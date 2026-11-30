@@ -2,7 +2,9 @@ import { withSupabase } from "npm:@supabase/server@^1";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@^2";
 
 import {
+  DocumentConflictError,
   documentErrorResponse,
+  DocumentNotFoundError,
   DocumentRequestError,
   normalizeDocumentResponse,
   readDocumentRpc,
@@ -11,11 +13,11 @@ import {
 } from "../_shared/document-api.ts";
 import { readFormData, readJson } from "../_shared/http.ts";
 import { type ClientContractsDatabase, RPC } from "./contracts.ts";
-import { parseJsonRequest, parseUploadRequest } from "./requests.ts";
+import { parseJsonRequest, parseTemplateUploadRequest } from "./requests.ts";
 import {
   deleteContractTemplate,
-  getContractDownload,
-  storeContractPdf,
+  getTemplateDownload,
+  storeTemplatePdf,
 } from "./storage.ts";
 
 const authenticatedFetch = withSupabase(
@@ -32,17 +34,16 @@ const authenticatedFetch = withSupabase(
           RPC.listFamilies,
           client.rpc(RPC.listFamilies),
         );
-        const upload = parseUploadRequest(
+        const upload = parseTemplateUploadRequest(
           await readFormData(request, DocumentRequestError),
         );
-        if (
-          upload.action === "uploadTemplate" &&
-          !families.some(({ family }) => family === upload.family)
-        ) {
-          throw new DocumentRequestError();
+        const family = families.find(({ family }) => family === upload.family);
+        if (!family) throw new DocumentNotFoundError();
+        if (family.family_id !== upload.expectedFamilyId) {
+          throw new DocumentConflictError();
         }
         return successResponse(
-          await storeContractPdf(
+          await storeTemplatePdf(
             client,
             context.supabaseAdmin,
             upload,
@@ -64,6 +65,13 @@ const authenticatedFetch = withSupabase(
           );
         case "createFamily":
         case "renameFamily":
+        case "deleteFamily":
+          return successResponse(
+            await readSingleDocumentRpc(
+              RPC[action.action],
+              client.rpc(RPC[action.action], action.args),
+            ),
+          );
         case "getTemplateConfiguration":
         case "saveTemplateConfiguration":
         case "copyTemplateConfiguration":
@@ -79,13 +87,6 @@ const authenticatedFetch = withSupabase(
             await readDocumentRpc(
               RPC.listTemplates,
               client.rpc(RPC.listTemplates),
-            ),
-          );
-        case "listAgreements":
-          return successResponse(
-            await readDocumentRpc(
-              RPC.listAgreements,
-              client.rpc(RPC.listAgreements),
             ),
           );
         case "approveTemplate":
@@ -107,7 +108,7 @@ const authenticatedFetch = withSupabase(
           );
         case "getDownloadUrl":
           return successResponse(
-            await getContractDownload(
+            await getTemplateDownload(
               client,
               context.supabaseAdmin,
               action.artifactType,

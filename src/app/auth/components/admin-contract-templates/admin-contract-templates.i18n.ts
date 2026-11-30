@@ -1,4 +1,4 @@
-import type { ConfigurationIssue, ContractFieldKind, ContractFieldRules } from '../../../core/types/contract-template-configuration';
+import type { ConfigurationIssue, ContractFamilyDeleteBlocker, ContractFieldKind, ContractFieldRules } from '../../../core/types/contract-template-configuration';
 import type { ContractPdfFillResult } from '../../../core/services/contract-pdf-fill/contract-pdf-fill';
 import {
   createCommonActionsI18n,
@@ -37,10 +37,17 @@ export function createAdminContractTemplatesI18n() {
     fileFailed: string;
     uploadUncertain: string;
     familiesTitle: string;
+    familySelectionChanged: string;
   }>(ADMIN_CONTRACT_TEMPLATES_SCOPE, 'catalog');
 
   const i18n = {
     copy,
+    familyDeletion: createScopedObjectI18n<{
+      confirm: string;
+      failed: string;
+      unknown: string;
+      blockers: Record<ContractFamilyDeleteBlocker, string>;
+    }>(ADMIN_CONTRACT_TEMPLATES_SCOPE, 'familyDeletion'),
     reassignment: createScopedObjectI18n<{
       title: string;
       description: string;

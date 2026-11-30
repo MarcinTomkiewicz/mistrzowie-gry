@@ -9,7 +9,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { filter, switchMap } from 'rxjs';
+import { filter, switchMap, type Observable } from 'rxjs';
 
 import { FileUpload } from '../../../common/file-upload/file-upload';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
@@ -45,7 +45,7 @@ export class ContractTemplateCatalog {
   protected readonly catalog = inject(ContractTemplatesFacade);
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly uploadForm = new FormGroup({
-    family: new FormControl<string | null>(null, Validators.required),
+    family: new FormControl<ContractFamily | null>(null, Validators.required),
     file: new FormControl<File | null>(null, [Validators.required, (control) => {
       const file: File | null = control.value;
       return file === null || (
@@ -54,21 +54,25 @@ export class ContractTemplateCatalog {
       ) ? null : { pdf: true };
     }]),
   });
+  private readonly uploadFamily = toSignal(this.uploadForm.controls.family.valueChanges, { initialValue: null });
+  protected readonly staleUploadFamily = computed(() => {
+    const family = this.uploadFamily();
+    return family !== null && !this.catalog.hasFamilyInstance(family);
+  });
   protected readonly editing = signal<ContractTemplate | null>(null);
   protected readonly familyDialog = signal<FamilyDialog | null>(null);
-  protected readonly families = computed(() => Array.from(this.catalog.familiesByKey().values()));
   protected readonly familyName = new FormControl('', { nonNullable: true });
   protected readonly familyForm = new FormGroup({ name: this.familyName });
-  protected readonly reassignmentTarget = new FormControl<string | null>(null);
+  protected readonly reassignmentTarget = new FormControl<ContractFamily | null>(null);
   protected readonly reassignmentForm = new FormGroup({ family: this.reassignmentTarget });
   protected readonly reassignmentTargetValue = toSignal(this.reassignmentTarget.valueChanges, { initialValue: null });
   protected readonly reassignmentTargets = computed(() => {
     const change = this.catalog.reassignment();
     const source = change?.state === 'ready' ? change.snapshot.family : change?.template.family;
-    return this.catalog.familyOptions().filter(({ value }) => value !== source);
+    return this.catalog.families().filter(({ family }) => family !== source);
   });
   protected readonly canSaveReassignment = computed(() => this.catalog.canChooseReassignment() &&
-    this.reassignmentTargets().some(({ value }) => value === this.reassignmentTargetValue()));
+    this.reassignmentTargets().some(({ family_id }) => family_id === this.reassignmentTargetValue()?.family_id));
   private readonly familyNameValue = toSignal(this.familyName.valueChanges, { initialValue: '' });
   private readonly renamingFamily = computed(() => this.familyDialog()?.mode === 'rename');
   private readonly familyLabel = computed(() => this.renamingFamily()
@@ -91,8 +95,9 @@ export class ContractTemplateCatalog {
     const dialog = this.familyDialog();
     if (dialog?.mode !== 'rename') return undefined;
     const { family } = dialog;
-    if (!this.catalog.renameIssue()) return family;
-    return this.catalog.canAct() ? this.catalog.familiesByKey().get(family.family) : undefined;
+    const latest = this.catalog.familiesByKey().get(family.family);
+    if (latest?.family_id !== family.family_id) return undefined;
+    return this.catalog.renameIssue() ? latest : family;
   });
   protected readonly canSaveFamily = computed(() => {
     const dialog = this.familyDialog();
@@ -143,7 +148,7 @@ export class ContractTemplateCatalog {
     if (!this.catalog.canAct()) return;
     this.uploadForm.markAllAsTouched();
     const { family, file } = this.uploadForm.getRawValue();
-    if (this.uploadForm.invalid || family === null || file === null) return;
+    if (this.uploadForm.invalid || family === null || file === null || !this.catalog.hasFamilyInstance(family)) return;
 
     this.catalog.upload({ family, file }).pipe(
       takeUntilDestroyed(this.destroyRef),
@@ -176,6 +181,17 @@ export class ContractTemplateCatalog {
     this.catalog.createFamily(family, label).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
+  protected familyDeletionReasons(family: ContractFamily): string[] {
+    const { blockers } = this.i18n.familyDeletion();
+    return family.delete_blockers.map((code) => blockers[code]);
+  }
+
+  protected confirmFamilyDeletion(family: ContractFamily): void {
+    if (!this.catalog.canAct() || !family.can_delete) return;
+    const message = this.i18n.familyDeletion().confirm.replace('{{label}}', () => family.label);
+    this.confirmDeletion(message, () => this.catalog.deleteFamily(family));
+  }
+
   private createOperations(template: ContractTemplate): MenuItem[] {
     const { preview, download, configure, delete: deleteLabel } = this.i18n.actions();
     const menu: MenuItem[] = [{
@@ -197,25 +213,29 @@ export class ContractTemplateCatalog {
       } });
     }
     if (template.can_delete) {
-      menu.push({ label: deleteLabel, icon: 'pi pi-demolish', command: () => this.confirmDeletion(template) });
+      menu.push({ label: deleteLabel, icon: 'pi pi-demolish', command: () => this.confirmTemplateDeletion(template) });
     }
     return menu;
   }
 
-  private confirmDeletion(template: ContractTemplate): void {
+  private confirmTemplateDeletion(template: ContractTemplate): void {
     if (!this.catalog.canAct() || !template.can_delete) return;
     const { deletion } = this.i18n.copy();
-    const actions = this.i18n.actions();
     const message = template.status === 'active' ? deletion.confirmActive : deletion.confirm;
+    this.confirmDeletion(message.replace('{{filename}}', () => template.original_filename), () => this.catalog.deleteTemplate(template));
+  }
+
+  private confirmDeletion(message: string, request: () => Observable<void>): void {
+    const actions = this.i18n.actions();
     this.confirm.modalDecision({
       header: actions.delete,
-      message: message.replace('{{filename}}', () => template.original_filename),
+      message,
       acceptLabel: actions.delete,
       rejectLabel: actions.cancel,
       acceptSeverity: 'danger',
     }).pipe(
       filter(Boolean),
-      switchMap(() => this.catalog.deleteTemplate(template)),
+      switchMap(request),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe();
   }

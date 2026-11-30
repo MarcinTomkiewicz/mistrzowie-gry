@@ -1,5 +1,6 @@
 import type {
   ConfigurationMode,
+  ContractFamilyDeleteBlocker,
   ContractPage,
   ContractTemplateConfiguration,
 } from "../../../src/app/core/types/contract-template-configuration.ts";
@@ -7,27 +8,14 @@ import type {
 export const CLIENT_CONTRACTS_BUCKET = "client-contracts";
 export const CLIENT_CONTRACT_PDF_MAX_BYTES = 26_214_400;
 
-export const PARTY_KINDS = ["individual", "institution"] as const;
-export const LINK_KINDS = [
-  "none",
-  "session_reservation",
-  "customer_entitlement",
-  "staffing_realization",
-] as const;
-export const ARTIFACT_TYPES = [
-  "template",
-  "active_template",
-  "agreement",
-] as const;
-
-type PartyKind = typeof PARTY_KINDS[number];
-type LinkKind = typeof LINK_KINDS[number];
-export type ArtifactType = typeof ARTIFACT_TYPES[number];
+export const TEMPLATE_ARTIFACT_TYPES = ["template", "active_template"] as const;
+export type TemplateArtifactType = typeof TEMPLATE_ARTIFACT_TYPES[number];
 
 export const RPC = {
   listFamilies: "list_admin_contract_families",
   createFamily: "create_admin_contract_family",
   renameFamily: "rename_admin_contract_family",
+  deleteFamily: "delete_admin_contract_family",
   getTemplateConfiguration: "get_admin_contract_template_configuration",
   saveTemplateConfiguration: "save_admin_contract_template_configuration",
   copyTemplateConfiguration: "copy_admin_contract_template_configuration",
@@ -36,8 +24,6 @@ export const RPC = {
   approveTemplate: "approve_admin_contract_template",
   listTemplates: "list_admin_contract_templates",
   deleteTemplate: "delete_admin_contract_template",
-  registerAgreement: "register_admin_client_contract",
-  listAgreements: "list_admin_client_contracts",
   getFile: "get_admin_contract_file",
 } as const;
 
@@ -72,24 +58,20 @@ export type ContractFileLocation = {
   storage_path: string;
 };
 
-type AgreementRegistration = {
-  document_id: string;
-  template_id: string;
-  created_at: string;
-};
-
-type AgreementRow = AgreementRegistration & PdfMetadata & {
-  template_family: string;
-  party_kind: PartyKind;
-  party_label: string;
-  party_email: string | null;
-  link_kind: LinkKind;
-  link_id: string | null;
-};
-
 type Rpc<Args, Row> = { Args: Args; Returns: Row[] };
 
-type FamilyRow = { family: string; label: string; created_at: string };
+type FamilyIdentity = { family: string; family_id: string };
+type FamilyRow = FamilyIdentity & {
+  label: string;
+  created_at: string;
+  can_delete: boolean;
+  delete_blockers: ContractFamilyDeleteBlocker[];
+};
+type FamilyExpectation = {
+  p_family: string;
+  p_expected_family_id: string;
+  p_expected_label: string;
+};
 type ConfigurationRow = TemplateState & {
   pdf_sha256: string;
   configuration_revision: number;
@@ -110,9 +92,10 @@ export type ClientContractsDatabase = {
       [RPC.listFamilies]: Rpc<never, FamilyRow>;
       [RPC.createFamily]: Rpc<{ p_family: string; p_label: string }, FamilyRow>;
       [RPC.renameFamily]: Rpc<
-        { p_family: string; p_expected_label: string; p_label: string },
+        FamilyExpectation & { p_label: string },
         FamilyRow
       >;
+      [RPC.deleteFamily]: Rpc<FamilyExpectation, FamilyIdentity>;
       [RPC.getTemplateConfiguration]: Rpc<
         { p_template_id: string; p_mode: ConfigurationMode },
         ConfigurationRow
@@ -130,11 +113,15 @@ export type ClientContractsDatabase = {
         ConfigurationRow
       >;
       [RPC.reassignTemplate]: Rpc<
-        RevisionArgs & { p_expected_family: string; p_target_family: string },
+        RevisionArgs & {
+          p_expected_family: string;
+          p_target_family: string;
+          p_target_family_id: string;
+        },
         ConfigurationRow
       >;
       [RPC.registerTemplate]: Rpc<
-        StoredPdfArgs & { p_family: string },
+        StoredPdfArgs & { p_family: string; p_expected_family_id: string },
         TemplateState
       >;
       [RPC.approveTemplate]: Rpc<
@@ -146,21 +133,12 @@ export type ClientContractsDatabase = {
         { p_template_id: string; p_confirm_active: boolean },
         ContractFileLocation & { already_deleted: boolean }
       >;
-      [RPC.registerAgreement]: Rpc<
-        StoredPdfArgs & {
-          p_template_id: string;
-          p_party_kind: PartyKind;
-          p_party_label: string;
-          p_party_email: string | null;
-          p_link_kind: LinkKind;
-          p_link_id: string | null;
-        },
-        AgreementRegistration
-      >;
-      [RPC.listAgreements]: Rpc<never, AgreementRow>;
       [RPC.getFile]: Rpc<
-        { p_artifact_type: ArtifactType; p_artifact_id: string },
-        ContractFileLocation & PdfMetadata & { original_filename: string }
+        { p_artifact_type: TemplateArtifactType; p_artifact_id: string },
+        ContractFileLocation & PdfMetadata & {
+          original_filename: string;
+          download_filename: string;
+        }
       >;
     };
   };

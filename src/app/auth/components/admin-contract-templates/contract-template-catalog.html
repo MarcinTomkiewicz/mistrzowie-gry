@@ -16,9 +16,11 @@
       <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
         <label id="contract-template-family-label" for="contract-template-family">{{ copy.family }}</label>
         <p-select class="w-100" size="small" inputId="contract-template-family" formControlName="family"
-          ariaLabelledBy="contract-template-family-label" [options]="catalog.familyOptions()" optionLabel="label" optionValue="value"
+          ariaLabelledBy="contract-template-family-label" [options]="catalog.families()" optionLabel="label" dataKey="family_id"
           [placeholder]="actions.select" [readonly]="!catalog.canAct()" appendTo="body" />
-        @if (upload.family.touched && upload.family.invalid) {
+        @if (catalog.canAct() && staleUploadFamily()) {
+          <small class="error-text" role="alert">{{ copy.familySelectionChanged }}</small>
+        } @else if (upload.family.touched && upload.family.invalid) {
           <small class="error-text">{{ i18n.form().required }}</small>
         }
       </div>
@@ -39,12 +41,12 @@
         <p-button type="button" size="small" severity="secondary" [label]="editor.addFamily"
           [disabled]="!catalog.canAct()" (onClick)="openFamilyDialog({ mode: 'create' })" />
         <p-button type="submit" size="small" severity="success" icon="pi pi-plus" [label]="copy.addTitle"
-          [disabled]="!catalog.canAct()" />
+          [disabled]="!catalog.canAct() || staleUploadFamily()" />
       </div>
     </form>
   </section>
 
-  @if (catalog.notice(); as notice) {
+  @if (!familyDialog() && catalog.notice(); as notice) {
     <section class="mg-card w-100" role="status"><p class="m-0">{{ notice }}</p></section>
   }
 
@@ -145,11 +147,12 @@
   @let pending = change.state === 'loading' || catalog.loading() || catalog.saving();
   @let matches = catalog.reassignmentMatchesCatalog();
   @let targets = reassignmentTargets();
+  @let selected = reassignmentTargetValue();
   <p-dialog [visible]="true" [modal]="true" [header]="assignment.title" appendTo="body"
     styleClass="mg-dialog mg-dialog--sm" [draggable]="false" [resizable]="false" [closable]="!catalog.saving()"
     [closeOnEscape]="!catalog.saving()" [closeAriaLabel]="actions.close" (visibleChange)="$event ? null : catalog.closeReassignment()">
     <form class="mg-form flex-col-start-stretch gap-sm" [formGroup]="reassignmentForm" [attr.aria-busy]="pending"
-      (ngSubmit)="catalog.reassignTemplate(reassignmentTargetValue())" novalidate>
+      (ngSubmit)="catalog.reassignTemplate(selected)" novalidate>
       <strong class="text-wrap-anywhere">{{ change.template.original_filename }}</strong>
       <p class="m-0 muted-text">{{ assignment.description }}</p>
       @if (change.review; as review) {
@@ -161,7 +164,7 @@
         }
         @if (change.snapshot.status !== 'staged') {
           <p class="m-0" role="status">{{ assignment.unavailable }}</p>
-        } @else if (change.snapshot.family === reassignmentTargetValue()) {
+        } @else if (change.snapshot.family === selected?.family && selected && catalog.hasFamilyInstance(selected)) {
           <p class="m-0" role="status">{{ assignment.alreadyAssigned }}</p>
         } @else if (!pending && matches && !targets.length) {
           <p class="m-0" role="status">{{ assignment.noTargets }}</p>
@@ -185,8 +188,11 @@
       <div class="flex-col-start-stretch gap-xs min-w-0">
         <label id="contract-target-family-label" for="contract-target-family">{{ assignment.targetFamily }}</label>
         <p-select class="w-100" size="small" inputId="contract-target-family" ariaLabelledBy="contract-target-family-label"
-          formControlName="family" [options]="targets" optionLabel="label" optionValue="value"
+          formControlName="family" [options]="targets" optionLabel="label" dataKey="family_id"
           [placeholder]="actions.select" [readonly]="!catalog.canChooseReassignment() || !targets.length" appendTo="body" />
+        @if (catalog.canAct() && selected && !catalog.hasFamilyInstance(selected)) {
+          <small class="error-text" role="alert">{{ copy.familySelectionChanged }}</small>
+        }
       </div>
       <div class="flex-row-end-center gap-sm">
         <p-button type="button" size="small" severity="secondary" [label]="actions.cancel"
@@ -214,10 +220,13 @@
         </div>
       }
       @if (dialog.mode === 'list') {
+        @if (catalog.notice(); as notice) {
+          <p class="m-0" role="status">{{ notice }}</p>
+        }
         @if (!catalog.loading() && !catalog.loadFailed()) {
-          @if (families().length) {
+          @if (catalog.families().length) {
             <div class="w-100 overflow-x-auto">
-              <p-table size="small" [value]="families()" dataKey="family" tableStyleClass="mg-responsive-table">
+              <p-table size="small" [value]="catalog.families()" dataKey="family_id" tableStyleClass="mg-responsive-table">
                 <ng-template #header>
                   <tr class="hide-down-sm">
                     <th scope="col" class="small-caps">{{ labels.name }}</th>
@@ -226,13 +235,23 @@
                 </ng-template>
                 <ng-template #body let-family>
                   <tr class="mg-responsive-table__row">
-                    <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ family.label }}</th>
+                    <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">
+                      {{ family.label }}
+                      @if (!family.can_delete) {
+                        <ul class="m-0 muted-text text-sm">
+                          @for (reason of familyDeletionReasons(family); track $index) { <li>{{ reason }}</li> }
+                        </ul>
+                      }
+                    </th>
                     <td class="mg-responsive-table__cell mg-responsive-table__cell--actions">
                       <span class="mg-responsive-table__label small-caps font-bold">{{ table.actions }}</span>
-                      <div class="mg-responsive-table__value flex-row-end-center">
+                      <div class="mg-responsive-table__value flex-row-end-center flex-wrap gap-xs">
                         <p-button type="button" size="small" severity="secondary" icon="pi pi-scroll-quill"
                           [label]="actions.edit" [ariaLabel]="actions.edit + ' - ' + family.label" [disabled]="!catalog.canAct()"
                           (onClick)="openFamilyDialog({ mode: 'rename', family })" />
+                        <p-button type="button" size="small" severity="danger" icon="pi pi-demolish" [outlined]="true"
+                          [label]="actions.delete" [ariaLabel]="actions.delete + ' - ' + family.label"
+                          [disabled]="!catalog.canAct() || !family.can_delete" (onClick)="confirmFamilyDeletion(family)" />
                       </div>
                     </td>
                   </tr>
@@ -254,14 +273,13 @@
           @if (renaming && catalog.renameIssue(); as issue) {
             <div class="flex-col-start-stretch gap-xs" role="alert">
               <p class="m-0 error-text">{{ issue === 'conflict' ? editor.renameFamilyConflict : editor.renameFamilyUnknown }}</p>
-              @if (catalog.canAct()) {
-                @if (familyForRename(); as current) {
-                  <p class="m-0 text-wrap-anywhere">{{ editor.currentFamilyName }}: <strong>{{ current.label }}</strong></p>
-                } @else {
-                  <p class="m-0 error-text">{{ i18n.errors().notFound }}</p>
-                }
+              @if (catalog.canAct() && familyForRename(); as current) {
+                <p class="m-0 text-wrap-anywhere">{{ editor.currentFamilyName }}: <strong>{{ current.label }}</strong></p>
               }
             </div>
+          }
+          @if (renaming && catalog.canAct() && !familyForRename()) {
+            <p class="m-0 error-text" role="alert">{{ copy.familySelectionChanged }}</p>
           }
           <p-iftalabel class="w-px-300 w-100-sm min-w-0">
             <input pInputText pSize="small" id="contract-family-label" class="w-100" formControlName="name"

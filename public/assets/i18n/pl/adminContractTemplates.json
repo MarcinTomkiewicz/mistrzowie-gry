@@ -4,6 +4,7 @@
     "addTitle": "Dodaj wzór",
     "family": "Rodzaj umowy",
     "familiesTitle": "Rodzaje umów",
+    "familySelectionChanged": "[PH] Wybrany rodzaj został usunięty lub zastąpiony. Wybierz rodzaj ponownie.",
     "statuses": {
       "staged": "[PH] Oczekuje na aktywację"
     },
@@ -26,6 +27,18 @@
     "deleteFailed": "[PH] Nie udało się usunąć wzoru.",
     "fileFailed": "[PH] Nie udało się pobrać pliku PDF.",
     "uploadUncertain": "[PH] Wynik dodawania wzoru jest nieznany. Sprawdź odświeżony katalog przed kolejną próbą."
+  },
+  "familyDeletion": {
+    "confirm": "[PH] Usunąć rodzaj umowy „{{label}}”?",
+    "failed": "[PH] Nie udało się usunąć rodzaju umowy.",
+    "unknown": "[PH] Wynik usunięcia rodzaju jest nieznany. Sprawdź odświeżony rejestr przed kolejną próbą.",
+    "blockers": {
+      "TEMPLATE_REFERENCES": "[PH] Rodzaj jest powiązany ze wzorami, w tym z historią usuniętych wzorów.",
+      "UPLOAD_PATH_HISTORY": "[PH] Rodzaj występuje w pierwotnej ścieżce pliku wzoru.",
+      "AUDIT_HISTORY": "[PH] Rodzaj występuje w historii zmian przypisania wzoru.",
+      "AGREEMENT_REFERENCES": "[PH] Rodzaj jest powiązany z zapisanymi umowami.",
+      "STORAGE_OBJECTS": "[PH] Magazyn plików zawiera bieżące lub historyczne obiekty dla tego rodzaju."
+    }
   },
   "reassignment": {
     "title": "Zmień rodzaj umowy",
@@ -62,7 +75,7 @@
     "addFamily": "[PH] Dodaj rodzaj umowy",
     "renameFamily": "[PH] Zmień nazwę rodzaju umowy",
     "currentFamilyName": "[PH] Aktualna nazwa",
-    "renameFamilyConflict": "[PH] Nazwa rodzaju zmieniła się w bazie. Sprawdź aktualną nazwę przed ponownym zapisem.",
+    "renameFamilyConflict": "[PH] Zmiana nazwy została odrzucona. Sprawdź aktualny stan przed ponownym zapisem.",
     "renameFamilyUnknown": "[PH] Wynik zmiany nazwy jest nieznany. Sprawdź aktualną nazwę przed ponownym zapisem.",
     "renameFamilyFailed": "[PH] Nie udało się zmienić nazwy rodzaju umowy.",
     "familyUncertain": "[PH] Wynik dodawania rodzaju jest nieznany. Sprawdź odświeżony katalog.",

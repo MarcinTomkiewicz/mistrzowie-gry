@@ -16,6 +16,7 @@ import {
   type ContractFamily,
   readActiveTemplate,
   readConfiguration,
+  readDeletedFamily,
   readDeletedTemplate,
   readFamilies,
   readFamily,
@@ -25,8 +26,9 @@ import {
 } from './admin-contract-templates.contract';
 
 type ContractTemplateArtifact = 'template' | 'active_template';
+type FamilyExpectation = { family: string; expected_family_id: string; expected_label: string };
 type FamilyWrite = { family: string; label: string } & (
-  { action: 'createFamily' } | { action: 'renameFamily'; expected_label: string }
+  { action: 'createFamily' } | ({ action: 'renameFamily' } & FamilyExpectation)
 );
 
 @Injectable({ providedIn: 'root' })
@@ -48,10 +50,17 @@ export class AdminContractTemplates {
   renameFamily(current: ContractFamily, label: string) {
     return this.writeFamily({
       action: 'renameFamily',
-      family: current.family,
-      expected_label: current.label,
+      ...this.familyExpectation(current),
       label: trimContractFamilyLabel(label),
     });
+  }
+
+  deleteFamily(current: ContractFamily) {
+    return this.invoke({ action: 'deleteFamily', ...this.familyExpectation(current) }, readDeletedFamily).pipe(map((result) => {
+      assertEdgeContract(result.family === current.family && result.family_id === current.family_id,
+        'response.data', 'the deleted family instance');
+      return result;
+    }));
   }
 
   getConfiguration(templateId: string, mode: ConfigurationMode) {
@@ -77,14 +86,15 @@ export class AdminContractTemplates {
     });
   }
 
-  reassignTemplate(snapshot: ContractConfiguration, targetFamily: string) {
+  reassignTemplate(snapshot: ContractConfiguration, target: ContractFamily) {
     return this.invoke({
       action: 'reassignTemplate',
       ...this.revisionArgs(snapshot),
       expected_family: snapshot.family,
-      target_family: targetFamily,
+      target_family: target.family,
+      target_family_id: target.family_id,
     }, readConfiguration).pipe(map((row) => {
-      assertEdgeContract(row.template_id === snapshot.template_id && row.family === targetFamily &&
+      assertEdgeContract(row.template_id === snapshot.template_id && row.family === target.family &&
         row.status === 'staged' && row.pdf_sha256 === snapshot.pdf_sha256 &&
         row.configuration_revision === snapshot.configuration_revision + 1 &&
         row.configuration_updated_at === snapshot.configuration_updated_at &&
@@ -97,10 +107,11 @@ export class AdminContractTemplates {
   upload({ family, file }: ContractTemplateUpload) {
     const body = new FormData();
     body.append('action', 'uploadTemplate');
-    body.append('family', family);
+    body.append('family', family.family);
+    body.append('expected_family_id', family.family_id);
     body.append('file', file);
     return this.invoke(body, readStagedTemplate).pipe(map((result) => {
-      assertEdgeContract(result.family === family, 'response.data.family', 'the requested family');
+      assertEdgeContract(result.family === family.family, 'response.data.family', 'the requested family');
       return result;
     }));
   }
@@ -166,10 +177,15 @@ export class AdminContractTemplates {
 
   private writeFamily(request: FamilyWrite) {
     return this.invoke(request, readFamily).pipe(map((result) => {
-      assertEdgeContract(result.family === request.family && result.label === request.label,
-        'response.data', 'the requested family key and label');
+      assertEdgeContract(result.family === request.family && result.label === request.label &&
+        (request.action === 'createFamily' || result.family_id === request.expected_family_id),
+      'response.data', 'the requested family and label');
       return result;
     }));
+  }
+
+  private familyExpectation(current: ContractFamily): FamilyExpectation {
+    return { family: current.family, expected_family_id: current.family_id, expected_label: current.label };
   }
 
   private invoke<TResult, TBody>(body: TBody, reader: EdgeReader<TResult>) {

@@ -1,11 +1,15 @@
 import { isRecord } from '../utils/is-record.ts';
 
 export const CONTRACT_FAMILY_KEY = /^[a-z][a-z0-9_]{0,63}$/u;
+export const CONTRACT_FAMILY_DELETE_BLOCKERS = [
+  'TEMPLATE_REFERENCES', 'UPLOAD_PATH_HISTORY', 'AUDIT_HISTORY', 'AGREEMENT_REFERENCES', 'STORAGE_OBJECTS',
+] as const;
 export const CONFIGURATION_MODES = ['catalog', 'generator'] as const;
 export const CONTRACT_FIELD_KINDS = ['text', 'multiline', 'email', 'date', 'select', 'checkbox', 'integer', 'decimal'] as const;
 export const CONFIGURATION_LIMITS = { pages: 100, fields: 200, placements: 1000, options: 100, bytes: 1_048_576 } as const;
 
 export type ConfigurationMode = typeof CONFIGURATION_MODES[number];
+export type ContractFamilyDeleteBlocker = typeof CONTRACT_FAMILY_DELETE_BLOCKERS[number];
 export type ContractFieldKind = typeof CONTRACT_FIELD_KINDS[number];
 export type ContractValue = string | number | boolean | null;
 export type ContractValues = Readonly<Record<string, ContractValue>>;

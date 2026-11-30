@@ -1,5 +1,6 @@
 import { CONTRACT_TEMPLATE_PDF_PATH_PREFIX } from '../../configs/admin-contract-templates.config';
 import {
+  CONTRACT_FAMILY_DELETE_BLOCKERS,
   CONTRACT_FAMILY_KEY,
   type ContractTemplateConfiguration,
   isContractConfiguration,
@@ -38,18 +39,20 @@ const readTemplate = createStrictEdgeObjectReader({
 });
 
 export type ContractTemplate = EdgeReaderResult<typeof readTemplate>;
-export type ContractTemplateUpload = {
-  family: string;
-  file: File;
-};
 
-const readFamilyRow = createStrictEdgeObjectReader({
+const familyIdentity = {
   family: readFamilyKey,
+  family_id: readEdgeUuid,
+};
+const readFamilyRecord = createStrictEdgeObjectReader({
+  ...familyIdentity,
   label: (value: unknown, path: string): string => {
     assertEdgeContract(isContractFamilyLabel(value), path, 'a valid contract family label');
     return value;
   },
   created_at: readEdgeTimestamp,
+  can_delete: readEdgeBoolean,
+  delete_blockers: createEdgeArrayReader(createEdgeLiteralReader(CONTRACT_FAMILY_DELETE_BLOCKERS)),
 });
 const readConfigurationRow = createStrictEdgeObjectReader({
   ...templateIdentity,
@@ -68,9 +71,11 @@ const readConfigurationRow = createStrictEdgeObjectReader({
 });
 
 export type ContractFamily = EdgeReaderResult<typeof readFamilyRow>;
+export type ContractTemplateUpload = { family: ContractFamily; file: File };
 export type ContractConfiguration = EdgeReaderResult<typeof readConfigurationRow>;
 export const readFamilies = readDocumentData(createEdgeArrayReader(readFamilyRow));
 export const readFamily = readDocumentData(readFamilyRow);
+export const readDeletedFamily = readDocumentData(createStrictEdgeObjectReader(familyIdentity));
 export const readConfiguration = readDocumentData((value, path) => {
   const row = readConfigurationRow(value, path);
   assertEdgeContract(row.configuration === null
@@ -103,6 +108,15 @@ function readDocumentData<TResult>(readData: EdgeReader<TResult>): EdgeReader<TR
     data: readData,
   });
   return (value, path) => readResponse(value, path).data;
+}
+
+function readFamilyRow(value: unknown, path: string) {
+  const row = readFamilyRecord(value, path);
+  const blockers = row.delete_blockers;
+  assertEdgeContract(row.can_delete === (blockers.length === 0) && blockers.every((code, index) =>
+    index === 0 || CONTRACT_FAMILY_DELETE_BLOCKERS.indexOf(code) > CONTRACT_FAMILY_DELETE_BLOCKERS.indexOf(blockers[index - 1])),
+  path, 'consistent family deletion availability and ordered blocker codes');
+  return row;
 }
 
 function readSignedTemplateUrl(value: unknown, path: string): string {

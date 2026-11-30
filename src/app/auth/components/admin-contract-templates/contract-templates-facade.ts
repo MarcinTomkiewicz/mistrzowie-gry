@@ -13,14 +13,14 @@ import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18
 
 type CatalogStatus = 'initial' | 'loading' | 'ready' | 'error';
 type MutationReview = 'conflict' | 'unknown';
-type TemplateChange = 'upload' | 'family';
+type CatalogChange = 'upload' | 'family' | 'deleteFamily';
 type TemplateDeletion = {
   templateId: string;
   filename: string;
   confirmActive: boolean;
 };
 type TemplateMutation =
-  | { kind: TemplateChange }
+  | { kind: CatalogChange }
   | { kind: 'renameFamily' }
   | { kind: 'reassignTemplate'; template: ContractTemplate }
   | { kind: 'delete'; deletion: TemplateDeletion };
@@ -44,12 +44,13 @@ export class ContractTemplatesFacade {
   private readonly mutating = signal(false);
   private readonly fileLoading = signal(false);
   private readonly currentPreview = signal<IPdfPreview | null>(null);
-  private readonly uncertainMutation = signal<TemplateChange | null>(null);
+  private readonly uncertainMutation = signal<CatalogChange | null>(null);
   private readonly incompleteDeletions = signal<PendingTemplateDeletion[]>([]);
   private readonly familyRenameFailure = signal<MutationReview | null>(null);
   private readonly reassignmentState = signal<TemplateReassignment | null>(null);
 
   readonly templates = this.rows.asReadonly();
+  readonly families = this.familyRows.asReadonly();
   readonly familiesByKey = computed(() => new Map(this.familyRows().map((family) => [family.family, family])));
   readonly familyOptions = computed(() => this.familyRows().map(({ family, label }) => ({ value: family, label })));
   readonly renameIssue = this.familyRenameFailure.asReadonly();
@@ -75,9 +76,12 @@ export class ContractTemplatesFacade {
   readonly pendingDeletions = this.incompleteDeletions.asReadonly();
   readonly preview = this.currentPreview.asReadonly();
   readonly notice = computed(() => {
-    const copy = this.i18n.copy();
     const outcome = this.uncertainMutation();
-    return outcome === 'upload' ? copy.uploadUncertain : outcome === 'family' ? this.i18n.editor().familyUncertain : null;
+    return outcome === null ? null : {
+      upload: this.i18n.copy().uploadUncertain,
+      family: this.i18n.editor().familyUncertain,
+      deleteFamily: this.i18n.familyDeletion().unknown,
+    }[outcome];
   });
 
   constructor() {
@@ -99,6 +103,14 @@ export class ContractTemplatesFacade {
 
   renameFamily(current: ContractFamily, label: string): Observable<void> {
     return this.mutate({ kind: 'renameFamily' }, () => this.api.renameFamily(current, label));
+  }
+
+  deleteFamily(family: ContractFamily): Observable<void> {
+    return family.can_delete ? this.mutate({ kind: 'deleteFamily' }, () => this.api.deleteFamily(family)) : EMPTY;
+  }
+
+  hasFamilyInstance(family: ContractFamily): boolean {
+    return this.familiesByKey().get(family.family)?.family_id === family.family_id;
   }
 
   clearRenameIssue(): void {
@@ -128,10 +140,10 @@ export class ContractTemplatesFacade {
     }
   }
 
-  reassignTemplate(target: string | null): void {
+  reassignTemplate(target: ContractFamily | null): void {
     const change = this.reassignment();
     if (change?.state !== 'ready' || !this.canChooseReassignment() || target === null ||
-        target === change.snapshot.family || !this.familiesByKey().has(target)) return;
+        target.family === change.snapshot.family || !this.hasFamilyInstance(target)) return;
     this.mutate({ kind: 'reassignTemplate', template: change.template }, () =>
       this.api.reassignTemplate(change.snapshot, target)).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -180,7 +192,8 @@ export class ContractTemplatesFacade {
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ templates, families }) => {
         const keys = new Set(families.map(({ family }) => family));
-        if (keys.size !== families.length || templates.some(({ family }) => !keys.has(family))) {
+        const ids = new Set(families.map(({ family_id }) => family_id));
+        if (keys.size !== families.length || ids.size !== families.length || templates.some(({ family }) => !keys.has(family))) {
           this.status.set('error');
           return;
         }
@@ -237,6 +250,7 @@ export class ContractTemplatesFacade {
             upload: uploaded,
             family: this.i18n.editor().familyCreated,
             renameFamily: this.i18n.status().changesSaved,
+            deleteFamily: this.i18n.status().changesSaved,
             reassignTemplate: this.i18n.status().changesSaved,
             delete: deleted,
           }[kind];
@@ -286,7 +300,7 @@ export class ContractTemplatesFacade {
     const { familyFailed, renameFamilyFailed } = this.i18n.editor();
     const fallback = {
       upload: uploadFailed, family: familyFailed, renameFamily: renameFamilyFailed,
-      reassignTemplate: this.i18n.reassignment().failed, delete: deleteFailed,
+      reassignTemplate: this.i18n.reassignment().failed, delete: deleteFailed, deleteFamily: this.i18n.familyDeletion().failed,
     }[kind];
     this.toast.danger({ summary: this.errorMessage(error, fallback) });
   }

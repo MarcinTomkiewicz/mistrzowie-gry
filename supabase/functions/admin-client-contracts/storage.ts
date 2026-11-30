@@ -14,14 +14,14 @@ import {
   privatePdfStorage,
 } from "../_shared/private-pdf-storage.ts";
 import {
-  type ArtifactType,
   CLIENT_CONTRACT_PDF_MAX_BYTES,
   CLIENT_CONTRACTS_BUCKET,
   type ClientContractsDatabase,
   type ContractFileLocation,
   RPC,
+  type TemplateArtifactType,
 } from "./contracts.ts";
-import type { parseUploadRequest } from "./requests.ts";
+import type { parseTemplateUploadRequest } from "./requests.ts";
 
 const { readPdfFile, uploadPdf, removeDocumentPaths, createDocumentDownload } =
   privatePdfStorage(CLIENT_CONTRACTS_BUCKET, CLIENT_CONTRACT_PDF_MAX_BYTES);
@@ -32,24 +32,17 @@ const TEMPLATE_PATH = new RegExp(
 );
 
 type ContractClient = SupabaseClient<ClientContractsDatabase>;
-type UploadRequest = ReturnType<typeof parseUploadRequest>;
+type TemplateUploadRequest = ReturnType<typeof parseTemplateUploadRequest>;
 
-export async function storeContractPdf(
+export async function storeTemplatePdf(
   client: ContractClient,
   storageClient: SupabaseClient,
-  request: UploadRequest,
+  request: TemplateUploadRequest,
   requestId: string,
 ) {
-  if (request.action === "saveAgreement") {
-    await getContractFile(client, "active_template", request.templateId);
-  }
-
   const bytes = await readPdfFile(request.file);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const directory = request.action === "uploadTemplate"
-    ? `templates/${request.family}`
-    : "agreements";
-  const path = `${directory}/${crypto.randomUUID()}.pdf`;
+  const path = `templates/${request.family}/${crypto.randomUUID()}.pdf`;
   const metadata = {
     p_storage_path: path,
     p_pdf_sha256: Array.from(
@@ -69,25 +62,12 @@ export async function storeContractPdf(
   }
 
   try {
-    if (request.action === "uploadTemplate") {
-      return await readSingleDocumentRpc(
-        RPC.registerTemplate,
-        client.rpc(RPC.registerTemplate, {
-          ...metadata,
-          p_family: request.family,
-        }),
-      );
-    }
     return await readSingleDocumentRpc(
-      RPC.registerAgreement,
-      client.rpc(RPC.registerAgreement, {
+      RPC.registerTemplate,
+      client.rpc(RPC.registerTemplate, {
         ...metadata,
-        p_template_id: request.templateId,
-        p_party_kind: request.partyKind,
-        p_party_label: request.partyLabel,
-        p_party_email: request.partyEmail,
-        p_link_kind: request.linkKind,
-        p_link_id: request.linkId,
+        p_family: request.family,
+        p_expected_family_id: request.expectedFamilyId,
       }),
     );
   } catch (error) {
@@ -162,35 +142,25 @@ export async function deleteContractTemplate(
   return { template_id: templateId };
 }
 
-export async function getContractDownload(
+export async function getTemplateDownload(
   client: ContractClient,
   storageClient: SupabaseClient,
-  artifactType: ArtifactType,
-  artifactId: string,
+  artifactType: TemplateArtifactType,
+  templateId: string,
 ): Promise<{ url: string; filename: string }> {
-  const file = await getContractFile(client, artifactType, artifactId);
+  const file = await readSingleDocumentRpc(
+    RPC.getFile,
+    client.rpc(RPC.getFile, {
+      p_artifact_type: artifactType,
+      p_artifact_id: templateId,
+    }),
+  );
+  if (!isTemplateLocation(file, templateId)) throw new DocumentContractError();
   return await createDocumentDownload(
     storageClient,
     file.storage_path,
-    safePdfFilename(file.original_filename, artifactType),
+    safePdfFilename(file.original_filename),
   );
-}
-
-async function getContractFile(
-  client: ContractClient,
-  type: ArtifactType,
-  id: string,
-) {
-  const file = await readSingleDocumentRpc(
-    RPC.getFile,
-    client.rpc(RPC.getFile, { p_artifact_type: type, p_artifact_id: id }),
-  );
-  const validLocation = type === "agreement"
-    ? file.bucket_id === CLIENT_CONTRACTS_BUCKET &&
-      file.storage_path.startsWith("agreements/")
-    : isTemplateLocation(file, id);
-  if (!validLocation) throw new DocumentContractError();
-  return file;
 }
 
 function isTemplateLocation(
@@ -203,10 +173,7 @@ function isTemplateLocation(
     TEMPLATE_PATH.test(file.storage_path);
 }
 
-function safePdfFilename(
-  originalFilename: string,
-  artifactType: ArtifactType,
-): string {
+function safePdfFilename(originalFilename: string): string {
   const stem = originalFilename.replace(/\.pdf$/i, "")
     .replace(/[łŁ]/g, (letter) => letter === "ł" ? "l" : "L")
     .normalize("NFD")
@@ -215,7 +182,5 @@ function safePdfFilename(
     .slice(0, 200)
     .replace(/^[. -]+|[. -]+$/g, "");
   const reserved = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(stem);
-  return `${reserved ? "_" : ""}${
-    stem || (artifactType === "agreement" ? "agreement" : "template")
-  }.pdf`;
+  return `${reserved ? "_" : ""}${stem || "template"}.pdf`;
 }
