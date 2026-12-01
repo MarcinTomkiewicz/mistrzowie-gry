@@ -9,6 +9,12 @@ import type {
   ContractPage,
   ContractTemplateConfiguration,
 } from "../../../src/app/core/types/contract-template-configuration.ts";
+import type {
+  ContractAgreementFilename,
+  ContractAgreementMetadata,
+  ContractAgreementReceipt,
+  ContractCounterparty,
+} from "../../../src/app/core/types/contract-agreement.ts";
 
 export const CLIENT_CONTRACTS_BUCKET = "client-contracts";
 
@@ -26,6 +32,9 @@ export const RPC = {
   listTemplates: "list_admin_contract_templates",
   deleteTemplate: "delete_admin_contract_template",
   getFile: "get_admin_contract_file",
+  listCounterparties: "list_admin_contract_counterparties",
+  getAgreementFilename: "get_admin_client_contract_filename",
+  registerAgreement: "register_admin_client_contract",
 } as const;
 
 type PdfMetadata = {
@@ -33,11 +42,15 @@ type PdfMetadata = {
   size_bytes: number;
 };
 
-type StoredPdfArgs = {
+export type StoredPdfArgs = {
   p_storage_path: string;
   p_pdf_sha256: string;
   p_size_bytes: number;
   p_original_filename: string;
+};
+
+type RegisterAgreementArgs = {
+  [Key in keyof ContractAgreementMetadata as `p_${Key}`]: ContractAgreementMetadata[Key];
 };
 
 type TemplateState = Pick<ContractTemplate, "template_id" | "family" | "status">;
@@ -107,6 +120,9 @@ export type ClientContractsDatabase = {
         TemplateState
       >;
       [RPC.listTemplates]: Rpc<never, ContractTemplate>;
+      [RPC.listCounterparties]: Rpc<never, ContractCounterparty>;
+      [RPC.getAgreementFilename]: Rpc<{ p_party_label: string }, ContractAgreementFilename>;
+      [RPC.registerAgreement]: Rpc<StoredPdfArgs & RegisterAgreementArgs, ContractAgreementReceipt>;
       [RPC.deleteTemplate]: Rpc<
         { p_template_id: string; p_confirm_active: boolean },
         ContractFileLocation & { already_deleted: boolean }

@@ -194,10 +194,10 @@ export function documentErrorResponse(
     const { status, code, message } = mapSqlState("23514");
     return errorResponse(status, code, message);
   }
-  if (
-    error instanceof DocumentWriteOutcomeUnknownError ||
-    error instanceof DocumentPostCommitCleanupError
-  ) {
+  if (error instanceof DocumentWriteOutcomeUnknownError) {
+    return errorResponse(502, error.code, error.message, requestId);
+  }
+  if (error instanceof DocumentPostCommitCleanupError) {
     return errorResponse(502, error.code, error.message);
   }
   if (error instanceof DocumentStorageError) {
@@ -229,8 +229,10 @@ function mapSqlState(sqlState: string | null): {
         code: "VALIDATION_FAILED",
         message: "Request is invalid for the current state.",
       };
+    case "23503":
     case "23514":
     case "40001":
+    case "40P01":
       return {
         status: 409,
         code: "CONFLICT",
@@ -257,8 +259,9 @@ function errorResponse(
   status: number,
   code: DocumentApiErrorCode,
   message: string,
+  reason?: string,
 ): Response {
-  return jsonNoStore({ ok: false, code, message }, { status });
+  return jsonNoStore({ ok: false, code, message, reason }, { status });
 }
 
 function logError(

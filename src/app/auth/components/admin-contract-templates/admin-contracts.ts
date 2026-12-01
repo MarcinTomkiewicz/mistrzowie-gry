@@ -5,6 +5,7 @@ import { TabsModule } from 'primeng/tabs';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { ADMIN_CONTRACT_TEMPLATES_SCOPE, createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractPreparation } from './contract-preparation';
+import { ContractPreparationFacade } from './contract-preparation-facade';
 import { ContractTemplateCatalog } from './contract-template-catalog';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 
@@ -12,9 +13,10 @@ import { ContractTemplatesFacade } from './contract-templates-facade';
   selector: 'app-admin-contracts',
   imports: [TabsModule, LoadingOverlay, ContractTemplateCatalog, ContractPreparation],
   templateUrl: './admin-contracts.html',
-  providers: [ContractTemplatesFacade, provideTranslocoScope(ADMIN_CONTRACT_TEMPLATES_SCOPE, 'common')],
+  providers: [ContractTemplatesFacade, ContractPreparationFacade, provideTranslocoScope(ADMIN_CONTRACT_TEMPLATES_SCOPE, 'common')],
 })
 export class AdminContracts {
   protected readonly catalog = inject(ContractTemplatesFacade);
+  protected readonly preparation = inject(ContractPreparationFacade);
   protected readonly i18n = createAdminContractTemplatesI18n();
 }

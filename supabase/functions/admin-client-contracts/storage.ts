@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@^2";
 import { CONTRACT_FAMILY_KEY, CONTRACT_TEMPLATE_PDF_MAX_BYTES } from "../../../src/app/core/configs/client-contracts.config.ts";
+import type { ContractAgreementMetadata } from "../../../src/app/core/types/contract-agreement.ts";
 import type { ContractTemplateArtifact } from "../../../src/app/core/types/contract-template.ts";
 
 import {
@@ -19,6 +20,7 @@ import {
   type ClientContractsDatabase,
   type ContractFileLocation,
   RPC,
+  type StoredPdfArgs,
 } from "./contracts.ts";
 import type { parseTemplateUploadRequest } from "./requests.ts";
 
@@ -39,9 +41,68 @@ export async function storeTemplatePdf(
   request: TemplateUploadRequest,
   requestId: string,
 ) {
-  const bytes = await readPdfFile(request.file);
+  return storePdf(
+    storageClient,
+    request.file,
+    `templates/${request.family}/${crypto.randomUUID()}.pdf`,
+    requestId,
+    (metadata) => readSingleDocumentRpc(
+      RPC.registerTemplate,
+      client.rpc(RPC.registerTemplate, {
+        ...metadata,
+        p_family: request.family,
+        p_expected_family_id: request.expectedFamilyId,
+      }),
+    ),
+  );
+}
+
+export async function storeAgreementPdf(
+  client: ContractClient,
+  storageClient: SupabaseClient,
+  file: File,
+  metadata: ContractAgreementMetadata,
+  requestId: string,
+) {
+  return storePdf(
+    storageClient,
+    file,
+    `agreements/${crypto.randomUUID()}.pdf`,
+    requestId,
+    async (pdf) => {
+      const receipt = await readSingleDocumentRpc(
+        RPC.registerAgreement,
+        client.rpc(RPC.registerAgreement, {
+          ...pdf,
+          p_template_id: metadata.template_id,
+          p_counterparty_id: metadata.counterparty_id,
+          p_party_kind: metadata.party_kind,
+          p_party_label: metadata.party_label,
+          p_party_email: metadata.party_email,
+          p_session_reservation_id: metadata.session_reservation_id,
+          p_customer_entitlement_id: metadata.customer_entitlement_id,
+          p_staffing_realization_id: metadata.staffing_realization_id,
+        }),
+      );
+      if (receipt.template_id !== metadata.template_id ||
+        (metadata.counterparty_id !== null && receipt.counterparty_id !== metadata.counterparty_id) ||
+        typeof receipt.download_filename !== "string" || receipt.download_filename === "") {
+        throw new DocumentContractError();
+      }
+      return receipt;
+    },
+  );
+}
+
+async function storePdf<T>(
+  storageClient: SupabaseClient,
+  file: File,
+  path: string,
+  requestId: string,
+  register: (metadata: StoredPdfArgs) => Promise<T>,
+): Promise<T> {
+  const bytes = await readPdfFile(file);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const path = `templates/${request.family}/${crypto.randomUUID()}.pdf`;
   const metadata = {
     p_storage_path: path,
     p_pdf_sha256: Array.from(
@@ -50,7 +111,7 @@ export async function storeTemplatePdf(
     )
       .join(""),
     p_size_bytes: bytes.byteLength,
-    p_original_filename: request.file.name,
+    p_original_filename: file.name,
   };
 
   try {
@@ -61,14 +122,7 @@ export async function storeTemplatePdf(
   }
 
   try {
-    return await readSingleDocumentRpc(
-      RPC.registerTemplate,
-      client.rpc(RPC.registerTemplate, {
-        ...metadata,
-        p_family: request.family,
-        p_expected_family_id: request.expectedFamilyId,
-      }),
-    );
+    return await register(metadata);
   } catch (error) {
     if (
       !shouldCompensateDocumentRegistration(error, {
@@ -154,11 +208,13 @@ export async function getTemplateDownload(
       p_artifact_id: templateId,
     }),
   );
-  if (!isTemplateLocation(file, templateId)) throw new DocumentContractError();
+  if (!isTemplateLocation(file, templateId) || typeof file.download_filename !== "string") {
+    throw new DocumentContractError();
+  }
   return await createDocumentDownload(
     storageClient,
     file.storage_path,
-    safePdfFilename(file.original_filename),
+    safePdfFilename(file.download_filename),
   );
 }
 

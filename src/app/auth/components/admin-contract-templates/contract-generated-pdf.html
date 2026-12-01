@@ -1,6 +1,5 @@
 @let generation = facade.generation();
 @let copy = i18n.preparation();
-@let actions = i18n.actions();
 @let previewStatus = facade.previewResult()?.status;
 @if (previewStatus === 'load-failed' || previewStatus === 'render-failed') {
   <p class="m-0 error-text" role="alert">{{ copy.previewFailed }}</p>
@@ -21,10 +20,7 @@
   }
   @case ('filled') {
     @if (generation.snapshot.revision.status === 'active') {
-      <div class="flex-row-end-center">
-        <p-button type="button" size="small" severity="success" icon="pi pi-missile-swarm" [label]="actions.download"
-          (onClick)="facade.download()" />
-      </div>
+      <app-contract-agreement-actions [allowSave]="allowSave()" />
     }
   }
 }

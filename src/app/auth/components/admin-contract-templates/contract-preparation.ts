@@ -15,7 +15,6 @@ import { ContractValuesForm } from './contract-values-form';
   selector: 'app-contract-preparation',
   imports: [FormsModule, ReadError, IftaLabelModule, SelectModule, LoadingOverlay, ContractValuesForm, ContractGeneratedPdf],
   templateUrl: './contract-preparation.html',
-  providers: [ContractPreparationFacade],
 })
 export class ContractPreparation {
   protected readonly facade = inject(ContractPreparationFacade);
@@ -30,5 +29,9 @@ export class ContractPreparation {
       untracked(() => this.facade.load(family, templates));
     });
     afterNextRender(() => this.catalog.refresh());
+  }
+
+  protected selectFamily(family: string | null): void {
+    if (!this.facade.contextLocked()) this.family.set(family);
   }
 }

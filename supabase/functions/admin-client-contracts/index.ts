@@ -13,10 +13,11 @@ import {
 } from "../_shared/document-api.ts";
 import { readFormData, readJson } from "../_shared/http.ts";
 import { type ClientContractsDatabase, RPC } from "./contracts.ts";
-import { parseJsonRequest, parseTemplateUploadRequest } from "./requests.ts";
+import { parseAgreementUploadRequest, parseJsonRequest, parseTemplateUploadRequest } from "./requests.ts";
 import {
   deleteContractTemplate,
   getTemplateDownload,
+  storeAgreementPdf,
   storeTemplatePdf,
 } from "./storage.ts";
 
@@ -34,9 +35,18 @@ const authenticatedFetch = withSupabase(
           RPC.listFamilies,
           client.rpc(RPC.listFamilies),
         );
-        const upload = parseTemplateUploadRequest(
-          await readFormData(request, DocumentRequestError),
-        );
+        const form = await readFormData(request, DocumentRequestError);
+        if (form.get("action") === "saveAgreement") {
+          const { file, metadata } = parseAgreementUploadRequest(form);
+          return successResponse(await storeAgreementPdf(
+            client,
+            context.supabaseAdmin,
+            file,
+            metadata,
+            requestId,
+          ));
+        }
+        const upload = parseTemplateUploadRequest(form);
         const family = families.find(({ family }) => family === upload.family);
         if (!family) throw new DocumentNotFoundError();
         if (family.family_id !== upload.expectedFamilyId) {
@@ -58,6 +68,7 @@ const authenticatedFetch = withSupabase(
       switch (action.action) {
         case "listFamilies":
         case "listTemplates":
+        case "listCounterparties":
           return successResponse(
             await readDocumentRpc(RPC[action.action], client.rpc(RPC[action.action])),
           );
@@ -69,6 +80,7 @@ const authenticatedFetch = withSupabase(
         case "copyTemplateConfiguration":
         case "reassignTemplate":
         case "approveTemplate":
+        case "getAgreementFilename":
           return successResponse(
             await readSingleDocumentRpc<unknown>(RPC[action.action], client.rpc(RPC[action.action], action.args)),
           );

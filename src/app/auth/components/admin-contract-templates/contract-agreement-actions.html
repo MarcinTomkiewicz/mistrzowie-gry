@@ -1,0 +1,116 @@
+@let copy = i18n.agreement();
+@let actions = i18n.actions();
+@let state = agreement();
+@let saving = state.status === 'saving';
+@let mode = dialog();
+@let pending = saving || downloading();
+
+<div class="flex-row-end-center flex-wrap gap-sm">
+  <p-button type="button" size="small" severity="success" icon="pi pi-missile-swarm"
+    [label]="actions.download" [disabled]="pending" (onClick)="openDownload()" />
+  @if (allowSave()) {
+    <p-button type="button" size="small" severity="secondary" [label]="copy.save"
+      [disabled]="pending || state.status === 'saved' || state.status === 'unknown'" (onClick)="openSave()" />
+  }
+</div>
+@if (state.status === 'saved') {
+  <p class="m-0 text-wrap-anywhere" role="status">{{ copy.saved }} {{ state.filename }}</p>
+} @else if (state.status === 'unknown') {
+  <div class="flex-col-start-stretch gap-xs">
+    <p class="m-0 error-text" role="alert">
+      {{ copy.saveUnknown }}
+      @if (state.requestId) {
+        {{ copy.requestId }} <strong class="text-wrap-anywhere">{{ state.requestId }}</strong>
+      }
+    </p>
+    <div class="flex-row-end-center">
+      <p-button type="button" size="small" severity="secondary" [label]="copy.checkSaveOutcome"
+        [disabled]="pending" (onClick)="confirmSaveOutcomeChecked()" />
+    </div>
+  </div>
+}
+
+@if (mode) {
+  @let options = choices();
+  @let controls = form.controls;
+  @let staleStaffing = mode === 'save' && options.status === 'ready' && staffingSelectionUnavailable();
+  <p-dialog [visible]="true" [modal]="true" appendTo="body" [header]="mode === 'save' ? copy.save : actions.download"
+    styleClass="mg-dialog mg-dialog--sm" [draggable]="false" [closable]="!pending"
+    [closeOnEscape]="!pending" [closeAriaLabel]="actions.close" (visibleChange)="$event || pending ? null : dialog.set(null)">
+    <form class="mg-form flex-col-start-stretch gap-sm" [formGroup]="form"
+      [attr.aria-busy]="pending || (mode === 'save' && options.status === 'loading')"
+      (ngSubmit)="mode === 'save' ? submitSave() : submitDownload()" novalidate>
+      @if (mode === 'save') {
+        @if (state.status === 'failed') {
+          @let error = state.error;
+          <p class="m-0 error-text" role="alert">
+            {{ error === 'sessionExpired' || error === 'accessDenied' ? i18n.errors()[error] : copy[error] }}
+          </p>
+        }
+        @if (options.status === 'loading') {
+          <p class="m-0" role="status">{{ i18n.status().loading }}</p>
+        } @else if (options.status === 'failed') {
+          <app-read-error [message]="options.accessError ? i18n.errors()[options.accessError] : copy.optionsFailed"
+            [label]="actions.retry" icon="" size="small" (retry)="retryOptions()" />
+        } @else if (options.status === 'ready') {
+          @let existing = !!controls.counterpartyId.value && controls.counterpartyId.value !== 'new';
+          <div class="flex-col-start-stretch gap-xs min-w-0">
+            <label id="agreement-counterparty-label" for="agreement-counterparty">{{ copy.counterparty }}</label>
+            <p-select inputId="agreement-counterparty" ariaLabelledBy="agreement-counterparty-label" class="w-100"
+              size="small" formControlName="counterpartyId" [options]="counterparties()" optionLabel="label" optionValue="value"
+              [filter]="true" [placeholder]="actions.select" [readonly]="pending" appendTo="body" required />
+          </div>
+          <div class="flex-col-start-stretch gap-xs min-w-0">
+            <label id="agreement-party-kind-label" for="agreement-party-kind">{{ copy.partyKind }}</label>
+            <p-select inputId="agreement-party-kind" ariaLabelledBy="agreement-party-kind-label" class="w-100"
+              size="small" formControlName="kind" [options]="kinds()" optionLabel="label" optionValue="value"
+              [placeholder]="actions.select" [readonly]="pending || existing" appendTo="body" required />
+          </div>
+        }
+      }
+
+      @if (mode === 'download' || options.status === 'ready') {
+        <p-iftalabel class="min-w-0">
+          <input pInputText pSize="small" id="agreement-party-label" class="w-100" formControlName="label"
+            [readOnly]="pending" [attr.aria-invalid]="controls.label.touched && controls.label.invalid" required />
+          <label for="agreement-party-label">{{ copy.partyLabel }}</label>
+        </p-iftalabel>
+        @if (controls.label.touched && controls.label.invalid) {
+          <small class="error-text">{{ i18n.form().invalid }}</small>
+        }
+      }
+      @if (mode === 'save' && options.status === 'ready') {
+        <p-iftalabel class="min-w-0">
+          <input pInputText pSize="small" id="agreement-party-email" type="email" class="w-100" formControlName="email"
+            [readOnly]="pending" [attr.aria-invalid]="controls.email.touched && controls.email.invalid" />
+          <label for="agreement-party-email">{{ i18n.labels().email }}</label>
+        </p-iftalabel>
+        @if (controls.email.touched && controls.email.invalid) {
+          <small class="error-text">{{ i18n.form().invalid }}</small>
+        }
+        <div class="flex-col-start-stretch gap-xs min-w-0">
+          <label id="agreement-staffing-label" for="agreement-staffing">{{ copy.staffing }}</label>
+          <p-select inputId="agreement-staffing" ariaLabelledBy="agreement-staffing-label" class="w-100"
+            size="small" formControlName="staffingRealizationId" [options]="realizations()" optionLabel="label" optionValue="value"
+            [filter]="true" [placeholder]="staleStaffing ? actions.select : copy.noStaffing"
+            [invalid]="staleStaffing" [readonly]="pending" appendTo="body" />
+          @if (staleStaffing) {
+            <small class="error-text" role="alert">{{ copy.staffingUnavailable }}</small>
+          }
+        </div>
+      }
+      <div class="flex-row-end-center flex-wrap gap-sm">
+        <p-button type="button" size="small" severity="secondary" [label]="actions.cancel"
+          [disabled]="pending" (onClick)="dialog.set(null)" />
+        @if (mode === 'save') {
+          <p-button type="submit" size="small" severity="success" [label]="copy.save" [loading]="saving"
+            [disabled]="form.invalid || options.status !== 'ready' || staleStaffing || state.status === 'unknown'" />
+        } @else {
+          <p-button type="submit" size="small" severity="success" [label]="actions.download" [loading]="downloading()"
+            [disabled]="controls.label.invalid" />
+        }
+      </div>
+    </form>
+  </p-dialog>
+}
+

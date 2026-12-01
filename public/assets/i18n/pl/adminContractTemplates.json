@@ -91,6 +91,33 @@
     "generate": "[PH] Przygotuj PDF",
     "invalidConfiguration": "[PH] Konfiguracja aktywnego wzoru jest niekompletna lub nie pasuje do stron PDF."
   },
+  "agreement": {
+    "save": "Zapisz w aplikacji",
+    "saved": "[PH] Umowa została zapisana.",
+    "counterparty": "[PH] Kontrahent",
+    "newCounterparty": "[PH] Nowy kontrahent",
+    "partyKind": "[PH] Rodzaj kontrahenta",
+    "partyLabel": "[PH] Imię i nazwisko lub nazwa kontrahenta",
+    "staffing": "[PH] Zlecenie Staffing",
+    "noStaffing": "[PH] Bez powiązania",
+    "staffingUnavailable": "[PH] Wybrane zlecenie jest niedostępne. Wybierz inne zlecenie albo wybierz opcję bez powiązania.",
+    "optionsFailed": "[PH] Nie udało się wczytać kontrahentów lub zleceń Staffing.",
+    "downloadFailed": "[PH] Nie udało się pobrać PDF. Sprawdź nazwę kontrahenta i spróbuj ponownie.",
+    "downloadStarted": "[PH] Rozpoczęto pobieranie PDF.",
+    "saveFailed": "[PH] Nie udało się zapisać umowy. PDF nadal można pobrać.",
+    "saveConflict": "[PH] Zapis został odrzucony. Sprawdź aktywny wzór oraz rodzaj kontrahenta.",
+    "saveNotFound": "[PH] Wybrany kontrahent lub zlecenie jest niedostępne. Otwórz ponownie formularz po odświeżeniu danych.",
+    "saveInvalid": "[PH] Zapis został odrzucony. Sprawdź dane kontrahenta i powiązanie.",
+    "saveUnknown": "[PH] Wynik zapisu jest nieznany. Przed ponowieniem sprawdź, czy umowa została zapisana.",
+    "checkSaveOutcome": "[PH] Potwierdź sprawdzenie wyniku",
+    "confirmSaveOutcome": "[PH] Potwierdź, że wynik zapisu został sprawdzony. Ponów zapis tylko wtedy, gdy ustalono, że umowa nie została zapisana.",
+    "saveOutcomeChecked": "[PH] Wynik został sprawdzony",
+    "requestId": "[PH] Identyfikator operacji",
+    "kinds": {
+      "individual": "[PH] Osoba",
+      "institution": "[PH] Instytucja"
+    }
+  },
   "editor": {
     "addFamily": "[PH] Dodaj rodzaj umowy",
     "renameFamily": "[PH] Zmień nazwę rodzaju umowy",

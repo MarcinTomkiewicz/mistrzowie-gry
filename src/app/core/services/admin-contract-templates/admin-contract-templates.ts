@@ -2,13 +2,11 @@ import { DocumentFiles } from '../document-files/document-files';
 import { DOCUMENT } from '@angular/common';
 import type { PDFDocument } from 'pdf-lib';
 import { inject, Injectable } from '@angular/core';
-import { catchError, concatMap, defer, finalize, forkJoin, from, map, type Observable, of, switchMap, toArray } from 'rxjs';
+import { catchError, defer, finalize, forkJoin, from, map, type Observable, of, switchMap } from 'rxjs';
 
-import { CONTRACT_TEMPLATE_FONT_PATH, CONTRACT_TEMPLATE_PDF_PATH_PREFIX } from '../../configs/admin-contract-templates.config';
+import { CONTRACT_TEMPLATE_FONT_PATH, CONTRACT_TEMPLATE_PDF_PATH_PREFIX, GENERATED_CONTRACT_PDF_FILENAME } from '../../configs/admin-contract-templates.config';
 import { PDF_MIME_TYPE } from '../../configs/pdf-upload.config';
 import { drawContractPdf, getRenderablePlacements } from '../../domain/client-contracts/contract-pdf-fill';
-import { readStaticContractPdfAreas } from '../../domain/client-contracts/contract-pdf-geometry';
-import { loadPdfDocument } from '../../utils/pdf';
 import { equalJson } from '../../domain/client-contracts/contract-template-validation';
 import {
   readActiveTemplate,
@@ -21,6 +19,9 @@ import {
   readTemplateDownload,
   readTemplates,
 } from '../../reads/client-contracts/admin-contract-templates.contract';
+import { readAgreementFilename, readAgreementReceipt, readContractCounterparties } from '../../reads/client-contracts/contract-agreement.contract';
+import { readVerifiedContractPdf } from '../../reads/client-contracts/verified-contract-pdf';
+import type { ContractAgreementMetadata } from '../../types/contract-agreement';
 import type {
   ContractConfiguration, ContractFamily, ContractTemplate, ContractFamilyExpectation, ContractFamilyWrite, ContractTemplateArtifact, ContractTemplateUpload,
 } from '../../types/contract-template';
@@ -48,50 +49,10 @@ export class AdminContractTemplates {
         if (revision.status === 'retired') return of({ original_filename: template.original_filename, revision });
         const request = this.getDownloadUrl(template.template_id, mode === 'generator' ? 'active_template' : 'template');
         return this.files.readPrivatePdf(request, CONTRACT_TEMPLATE_PDF_PATH_PREFIX).pipe(
-          switchMap(({ blob }) => this.verifyTemplate(template, revision, blob)),
+          switchMap(({ blob }) => readVerifiedContractPdf(template, revision, blob)),
         );
       }));
     });
-  }
-
-  private verifyTemplate(template: ContractTemplate, revision: ContractConfiguration, blob: Blob): Observable<VerifiedContractTemplate> {
-    assertEdgeContract(blob.size === template.size_bytes, 'template.size_bytes', 'the downloaded PDF size');
-    return from(blob.arrayBuffer()).pipe(
-      concatMap((pdfBytes) => from(crypto.subtle.digest('SHA-256', pdfBytes)).pipe(map((digest) => {
-        const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-        assertEdgeContract(hash === revision.pdf_sha256, 'template.pdf_sha256', 'the downloaded PDF digest');
-        return pdfBytes;
-      }))),
-      concatMap((pdfBytes) => this.readVerifiedPages(pdfBytes).pipe(
-        map((pages) => ({ original_filename: template.original_filename, revision, pdfBytes, pages })),
-      )),
-    );
-  }
-
-  private readVerifiedPages(bytes: ArrayBuffer): Observable<ContractPage[]> {
-    return from(import('pdf-lib')).pipe(
-      switchMap((lib) => from(lib.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true }))
-        .pipe(map((pdf) => readStaticContractPdfAreas(pdf, lib)))),
-      switchMap((areas) => {
-        const controller = new AbortController();
-        return loadPdfDocument(new Uint8Array(bytes.slice(0)), controller.signal).pipe(
-          switchMap((document) => {
-            assertEdgeContract(document.numPages === areas.length, 'pages', 'the verified PDF page count');
-            return from(areas).pipe(
-              concatMap((area, index) => from(document.getPage(index + 1)).pipe(map((page) => {
-                const [left, bottom, right, top] = page.view;
-                assertEdgeContract(page.rotate % 360 === 0 && page.userUnit === 1 &&
-                  left === area.x && bottom === area.y && right - left === area.width && top - bottom === area.height,
-                'pages', 'matching PDF reader and writer geometry');
-                return { width: area.width, height: area.height };
-              }))),
-              toArray(),
-            );
-          }),
-          finalize(() => controller.abort()),
-        );
-      }),
-    );
   }
 
   generatePdf(snapshot: VerifiedContractTemplate, values: ContractValues): Observable<ContractPdfFillResult> {
@@ -296,6 +257,27 @@ export class AdminContractTemplates {
       artifact_type: artifactType,
       artifact_id: templateId,
     }, readTemplateDownload);
+  }
+
+  listCounterparties() {
+    return this.backend.invokeEdgeData(ENDPOINT, { action: 'listCounterparties' }, readContractCounterparties);
+  }
+
+  getAgreementFilename(partyLabel: string) {
+    return this.backend.invokeEdgeData(ENDPOINT, { action: 'getAgreementFilename', party_label: partyLabel }, readAgreementFilename);
+  }
+
+  saveAgreement(pdf: Blob, metadata: ContractAgreementMetadata) {
+    const body = new FormData();
+    body.append('action', 'saveAgreement');
+    body.append('file', pdf, GENERATED_CONTRACT_PDF_FILENAME);
+    Object.entries(metadata).forEach(([key, value]) => body.append(key, value ?? ''));
+    return this.backend.invokeEdgeData(ENDPOINT, body, readAgreementReceipt).pipe(map((receipt) => {
+      assertEdgeContract(receipt.template_id === metadata.template_id &&
+        (metadata.counterparty_id === null || receipt.counterparty_id === metadata.counterparty_id),
+      'response.data', 'the registered agreement for the requested template and counterparty');
+      return receipt;
+    }));
   }
 
   private writeFamily(request: ContractFamilyWrite) {

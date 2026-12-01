@@ -15,7 +15,7 @@
 
       <p-tabs #tabs value="templates" [scrollable]="true" class="w-100 min-w-0">
         <p-tablist>
-          <p-tab value="templates">{{ catalogTitle }}</p-tab>
+          <p-tab value="templates" [disabled]="preparation.contextLocked()">{{ catalogTitle }}</p-tab>
           <p-tab value="prepare" [disabled]="catalog.busy()">{{ preparationTitle }}</p-tab>
         </p-tablist>
         <p-tabpanels>
