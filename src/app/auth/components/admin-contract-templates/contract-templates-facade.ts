@@ -1,39 +1,30 @@
+import { DocumentFiles } from '../../../core/services/document-files/document-files';
 import { afterNextRender, computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, defer, EMPTY, finalize, forkJoin, map, type Observable, tap } from 'rxjs';
+import { catchError, defer, EMPTY, finalize, map, type Observable, tap } from 'rxjs';
 
 import type { IPdfPreview } from '../../../core/interfaces/i-pdf';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
-import type { ContractConfiguration, ContractFamily, ContractTemplate, ContractTemplateUpload } from '../../../core/services/admin-contract-templates/admin-contract-templates.contract';
-import { Platform } from '../../../core/services/platform/platform';
+import { CONTRACT_TEMPLATE_PDF_PATH_PREFIX } from '../../../core/configs/admin-contract-templates.config';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
+import type { ContractFamily, ContractTemplate, ContractTemplateUpload } from '../../../core/types/contract-template';
+import type {
+  CatalogChange, CatalogStatus, MutationReview, PendingTemplateDeletion, ReassignmentReview, TemplateDeletion, TemplateReassignment,
+} from '../../../core/types/contract-template-catalog-state';
 import { EdgeFunctionError } from '../../../core/types/edge-function-error';
-import { isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
+import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 
-type CatalogStatus = 'initial' | 'loading' | 'ready' | 'error';
-type MutationReview = 'conflict' | 'unknown';
-type CatalogChange = 'upload' | 'family' | 'deleteFamily';
-type TemplateDeletion = {
-  templateId: string;
-  filename: string;
-  confirmActive: boolean;
-};
 type TemplateMutation =
   | { kind: CatalogChange }
   | { kind: 'renameFamily' }
   | { kind: 'reassignTemplate'; template: ContractTemplate }
   | { kind: 'delete'; deletion: TemplateDeletion };
-type PendingTemplateDeletion = TemplateDeletion & { outcome: 'unknown' | 'cleanupFailed' };
-type ReassignmentReview = MutationReview | 'changed';
-type TemplateReassignment = { template: ContractTemplate; review: ReassignmentReview | null } & (
-  { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; snapshot: ContractConfiguration }
-);
 
 @Injectable()
 export class ContractTemplatesFacade {
+  private readonly files = inject(DocumentFiles);
   private readonly api = inject(AdminContractTemplates);
-  private readonly platform = inject(Platform);
   private readonly toast = inject(UiToast);
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = createAdminContractTemplatesI18n();
@@ -41,8 +32,7 @@ export class ContractTemplatesFacade {
   private readonly status = signal<CatalogStatus>('initial');
   private readonly rows = signal<ContractTemplate[]>([]);
   private readonly familyRows = signal<ContractFamily[]>([]);
-  private readonly mutating = signal(false);
-  private readonly fileLoading = signal(false);
+  private readonly operation = signal<'write' | 'file' | null>(null);
   private readonly currentPreview = signal<IPdfPreview | null>(null);
   private readonly uncertainMutation = signal<CatalogChange | null>(null);
   private readonly incompleteDeletions = signal<PendingTemplateDeletion[]>([]);
@@ -52,26 +42,16 @@ export class ContractTemplatesFacade {
   readonly templates = this.rows.asReadonly();
   readonly families = this.familyRows.asReadonly();
   readonly familiesByKey = computed(() => new Map(this.familyRows().map((family) => [family.family, family])));
-  readonly familyOptions = computed(() => this.familyRows().map(({ family, label }) => ({ value: family, label })));
   readonly renameIssue = this.familyRenameFailure.asReadonly();
-  readonly saving = this.mutating.asReadonly();
+  readonly saving = computed(() => this.operation() === 'write');
   readonly loading = computed(() => this.status() === 'initial' || this.status() === 'loading');
   readonly loadFailed = computed(() => this.status() === 'error');
-  readonly busy = computed(() => this.loading() || this.saving() || this.fileLoading());
-  readonly canAct = computed(() => this.status() === 'ready' && !this.busy());
+  readonly busy = computed(() => this.loading() || this.operation() !== null);
+  readonly canAct = computed(() => this.status() === 'ready' && this.operation() === null);
   readonly reassignment = this.reassignmentState.asReadonly();
-  readonly reassignmentMatchesCatalog = computed(() => {
+  readonly assignmentContext = computed(() => {
     const change = this.reassignment();
-    if (change?.state !== 'ready') return false;
-    const { snapshot } = change;
-    const row = this.findTemplate(snapshot.template_id);
-    return row?.family === snapshot.family && row.status === snapshot.status &&
-      row.pdf_sha256 === snapshot.pdf_sha256 && this.familiesByKey().has(snapshot.family);
-  });
-  readonly canChooseReassignment = computed(() => {
-    const change = this.reassignment();
-    return change?.state === 'ready' && change.snapshot.status === 'staged' && change.review === null &&
-      this.canAct() && this.reassignmentMatchesCatalog();
+    return this.canAct() && change?.state === 'ready' && change.snapshot.status === 'staged' ? change : null;
   });
   readonly pendingDeletions = this.incompleteDeletions.asReadonly();
   readonly preview = this.currentPreview.asReadonly();
@@ -89,7 +69,7 @@ export class ContractTemplatesFacade {
   }
 
   refresh(): void {
-    if (this.status() === 'loading' || this.saving() || this.fileLoading()) return;
+    if (this.status() === 'loading' || this.operation() !== null) return;
     this.readCatalog();
   }
 
@@ -128,22 +108,23 @@ export class ContractTemplatesFacade {
   refreshReassignment(): void {
     const change = this.reassignment();
     if (!change || change.state === 'loading' || this.busy()) return;
-    this.readReassignment(change.template, change.review ?? (change.state === 'ready' ? 'changed' : null));
+    if (change.state === 'error') this.readReassignment(change.template, change.review);
     this.refresh();
   }
 
   confirmReassignmentContext(): void {
-    const change = this.reassignment();
-    if (change?.state === 'ready' && change.review && change.snapshot.status === 'staged' &&
-        this.canAct() && this.reassignmentMatchesCatalog()) {
-      this.reassignmentState.set({ ...change, review: null });
-    }
+    const change = this.assignmentContext();
+    if (change?.review) this.reassignmentState.set({ ...change, review: null });
+  }
+
+  canAssign(target: ContractFamily): boolean {
+    const change = this.assignmentContext();
+    return !!change && !change.review && target.family !== change.snapshot.family && this.hasFamilyInstance(target);
   }
 
   reassignTemplate(target: ContractFamily | null): void {
-    const change = this.reassignment();
-    if (change?.state !== 'ready' || !this.canChooseReassignment() || target === null ||
-        target.family === change.snapshot.family || !this.hasFamilyInstance(target)) return;
+    const change = this.assignmentContext();
+    if (!change || !target || !this.canAssign(target)) return;
     this.mutate({ kind: 'reassignTemplate', template: change.template }, () =>
       this.api.reassignTemplate(change.snapshot, target)).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -168,15 +149,14 @@ export class ContractTemplatesFacade {
   openFile(templateId: string, preview: boolean): void {
     const status = this.findTemplate(templateId)?.status;
     if (!this.canAct() || (status !== 'staged' && status !== 'active')) return;
-    this.fileLoading.set(true);
+    this.operation.set('file');
+    const download = this.api.getDownloadUrl(templateId);
     const request: Observable<unknown> = preview
-      ? this.api.getDownloadUrl(templateId).pipe(tap(({ url, filename }) =>
-        this.currentPreview.set({ url, title: filename })))
-      : this.api.downloadPdf(templateId).pipe(tap(({ blob, filename }) =>
-        this.platform.downloadBlob(blob, filename)));
+      ? this.files.openSigned(download, 'preview').pipe(tap((file) => this.currentPreview.set(file)))
+      : this.files.downloadPrivatePdf(download, CONTRACT_TEMPLATE_PDF_PATH_PREFIX);
     request.pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.fileLoading.set(false)),
+      finalize(() => this.operation.set(null)),
     ).subscribe({
       error: (error: unknown) => this.toast.danger({ summary: this.errorMessage(error, this.i18n.copy().fileFailed) }),
     });
@@ -188,15 +168,9 @@ export class ContractTemplatesFacade {
 
   private readCatalog(): void {
     this.status.set('loading');
-    forkJoin({ templates: this.api.list(), families: this.api.listFamilies() })
+    this.api.readCatalog()
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ templates, families }) => {
-        const keys = new Set(families.map(({ family }) => family));
-        const ids = new Set(families.map(({ family_id }) => family_id));
-        if (keys.size !== families.length || ids.size !== families.length || templates.some(({ family }) => !keys.has(family))) {
-          this.status.set('error');
-          return;
-        }
         this.familyRows.set(families);
         this.rows.set(templates);
         this.status.set('ready');
@@ -209,13 +183,9 @@ export class ContractTemplatesFacade {
     const reading = { template, review, state: 'loading' } as const;
     this.reassignmentState.set(reading);
     const fail = (message: string) => this.reassignmentState.set({ ...reading, state: 'error', message });
-    this.api.getConfiguration(template.template_id, 'catalog').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.readCurrentRevision(template).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (snapshot) => {
         if (this.reassignment() !== reading) return;
-        if (snapshot.pdf_sha256 !== template.pdf_sha256) {
-          fail(this.i18n.reassignment().readFailed);
-          return;
-        }
         const changed = snapshot.family !== template.family || snapshot.status !== template.status;
         this.reassignmentState.set({ template, snapshot, state: 'ready', review: review ?? (changed ? 'changed' : null) });
         if (!review && changed) this.refresh();
@@ -237,7 +207,7 @@ export class ContractTemplatesFacade {
     return defer(() => {
       const { kind } = mutation;
       if (kind === 'delete' ? this.busy() : !this.canAct()) return EMPTY;
-      this.mutating.set(true);
+      this.operation.set('write');
       if (kind !== 'delete') this.uncertainMutation.set(null);
       return defer(request).pipe(
         map(() => {
@@ -249,20 +219,17 @@ export class ContractTemplatesFacade {
           const message = {
             upload: uploaded,
             family: this.i18n.editor().familyCreated,
-            renameFamily: this.i18n.status().changesSaved,
-            deleteFamily: this.i18n.status().changesSaved,
-            reassignTemplate: this.i18n.status().changesSaved,
             delete: deleted,
-          }[kind];
+            changesSaved: this.i18n.status().changesSaved,
+          }[kind === 'upload' || kind === 'family' || kind === 'delete' ? kind : 'changesSaved'];
           this.toast.success({ summary: message });
-          this.readCatalog();
         }),
         catchError((error: unknown) => {
           this.handleMutationFailure(mutation, error);
-          this.readCatalog();
           return EMPTY;
         }),
-        finalize(() => this.mutating.set(false)),
+        tap({ complete: () => this.readCatalog() }),
+        finalize(() => this.operation.set(null)),
       );
     });
   }
@@ -310,11 +277,7 @@ export class ContractTemplatesFacade {
   }
 
   private errorMessage(error: unknown, fallback: string): string {
-    if (error instanceof EdgeFunctionError) {
-      const common = this.i18n.errors();
-      if (error.status === 401) return common.sessionExpired;
-      if (error.status === 403) return common.accessDenied;
-    }
-    return fallback;
+    const key = edgeAccessErrorKey(error);
+    return key ? this.i18n.errors()[key] : fallback;
   }
 }

@@ -1,6 +1,7 @@
 import type { Font } from '@pdf-lib/fontkit';
 
-import type { ContractPlacement } from '../types/contract-template-configuration';
+import type { ContractPdfTextLayout } from '../../types/contract-pdf';
+import type { ContractPlacement } from '../../types/contract-template-configuration';
 
 type TextField = Extract<ContractPlacement, { kind: 'text' }>;
 type MeasuredLine = {
@@ -9,12 +10,7 @@ type MeasuredLine = {
   readonly top: number;
   readonly bottom: number;
 };
-type FittedText = {
-  readonly size: number;
-  readonly lines: readonly { text: string; x: number; y: number }[];
-};
-
-export function fitContractPdfText(text: string, field: TextField, font: Font): FittedText | null {
+export function fitContractPdfText(text: string, field: TextField, font: Font): ContractPdfTextLayout | null {
   const paragraphs = text.split('\n');
   const measurements = new Map<string, MeasuredLine>();
   const measure = (line: string): MeasuredLine => {
@@ -26,7 +22,7 @@ export function fitContractPdfText(text: string, field: TextField, font: Font): 
   };
 
   const naturalLineHeight = (font.ascent - font.descent + Math.max(0, font.lineGap)) / font.unitsPerEm;
-  const fit = (size: number): FittedText | null => {
+  const fit = (size: number): ContractPdfTextLayout | null => {
     const fitsWidth = (line: string): boolean => measure(line).width * size <= field.width;
     const lines: { text: string; left: number }[] = [];
     let ascent = 0;

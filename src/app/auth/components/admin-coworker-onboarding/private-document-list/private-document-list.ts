@@ -1,3 +1,4 @@
+import { ResponsiveTableCell } from '../../../common/responsive-table-cell/responsive-table-cell';
 import { Component, computed, input, linkedSignal, output, type OnChanges, type SimpleChanges } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -27,7 +28,7 @@ import type {
 import { setControlValue } from '../../../../core/utils/form-controls';
 import { normalizeText } from '../../../../core/utils/normalize-text';
 import { stablePartition } from '../../../../core/utils/stable-partition';
-import { DocumentOperations } from '../../../common/document-operations/document-operations';
+import { DocumentOperations, documentFileItem } from '../../../common/document-operations/document-operations';
 import { isCurrentDocumentVersion } from '../document-version';
 import type { PrivateDocumentZipProgress } from '../private-document-zip';
 
@@ -46,7 +47,7 @@ export interface PrivateDocumentDownloadBatch {
 @Component({
   selector: 'app-private-document-list',
   imports: [
-    FormsModule, ReactiveFormsModule, ButtonModule, CheckboxModule, FloatLabelModule, InputTextModule,
+    ResponsiveTableCell, FormsModule, ReactiveFormsModule, ButtonModule, CheckboxModule, FloatLabelModule, InputTextModule,
     ProgressBarModule, SelectModule, TableModule, ToggleSwitchModule, DocumentOperations,
   ],
   templateUrl: './private-document-list.html',
@@ -186,21 +187,12 @@ export class PrivateDocumentList implements OnChanges {
     const actions = this.i18n.actions();
     const items: MenuItem[] = [];
     if (document.original_filename) {
-      items.push({
-        label: this.i18n.commonActions().download, icon: 'pi pi-missile-swarm',
-        command: () => this.operation.emit({ document, kind: 'download', target: 'source' }),
-      });
+      items.push(documentFileItem('download', this.i18n.commonActions().download, () => this.operation.emit({ document, kind: 'download', target: 'source' })));
     }
     if (document.signed_original_filename) {
       items.push(
-        {
-          label: actions.previewSigned, icon: 'pi pi-evil-book',
-          command: () => this.operation.emit({ document, kind: 'preview', target: 'signed' }),
-        },
-        {
-          label: actions.downloadSigned, icon: 'pi pi-missile-swarm',
-          command: () => this.operation.emit({ document, kind: 'download', target: 'signed' }),
-        },
+        documentFileItem('preview', actions.previewSigned, () => this.operation.emit({ document, kind: 'preview', target: 'signed' }), 'pi pi-evil-book'),
+        documentFileItem('download', actions.downloadSigned, () => this.operation.emit({ document, kind: 'download', target: 'signed' })),
       );
     }
     if (current && document.assignment_id && document.assignment_status === 'submitted') {

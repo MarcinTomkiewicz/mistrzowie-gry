@@ -8,6 +8,7 @@ import {
   createEdgeObjectReader,
   readEdgeObject,
 } from './edge-contract';
+import { exactKeys } from './is-record';
 
 export function createStrictEdgeObjectReader<
   const TReaders extends EdgeReaderMap,
@@ -17,10 +18,8 @@ export function createStrictEdgeObjectReader<
 
   return (value, path) => {
     const source = readEdgeObject(value, path);
-    const actualKeys = Object.keys(source);
     assertEdgeContract(
-      actualKeys.length === expectedKeys.length &&
-        actualKeys.every((key) => expectedKeys.includes(key)),
+      exactKeys(source, expectedKeys),
       path,
       `an object with exactly these fields: ${expectedKeys.join(', ')}`,
     );

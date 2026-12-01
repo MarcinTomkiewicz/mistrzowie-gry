@@ -4,6 +4,7 @@
 @let table = i18n.table();
 @let state = facade.loaded();
 @let draft = facade.draft();
+@let writeIssue = facade.writeIssue();
 
 <p-dialog [header]="copy.configuration" [visible]="true" [modal]="true" [draggable]="false"
   [closable]="!facade.pending() && !facade.dirty()" [closeOnEscape]="!facade.pending() && !facade.dirty()" appendTo="body"
@@ -17,17 +18,14 @@
       }
     </div>
     @if (facade.readFailed()) {
-      <div class="flex-col-start-stretch gap-sm" role="alert">
-        <p class="m-0 error-text">{{ copy.readFailed }}</p>
-        <div><p-button type="button" size="small" severity="secondary" [label]="actions.retry" (onClick)="reload()" /></div>
-      </div>
+      <app-read-error [message]="copy.readFailed" [label]="actions.retry" icon="" size="small" (retry)="reload()" />
     }
-    @if (facade.failed()) {
+    @if (writeIssue && facade.reconciling()) {
       <div class="mg-card flex-col-start-stretch gap-sm" role="alert">
         <p class="m-0 error-text">
-          {{ facade.familyChanged() ? copy.familyChanged : (facade.conflict() ? copy.revisionConflict : copy.reconciliation) }}
+          {{ facade.familyChanged() ? copy.familyChanged : (writeIssue.kind === 'revisionConflict' ? copy.revisionConflict : copy.reconciliation) }}
         </p>
-        @if (facade.remote(); as remote) {
+        @if (writeIssue.remote; as remote) {
           <p class="m-0">{{ copy.databaseVersion }} {{ remote.configuration_revision }} · {{ remote.status === 'staged' ? i18n.copy().statuses.staged : remote.status === 'active' ? i18n.entityStatuses().active.masculine : i18n.entityStatuses().withdrawn.masculine }}</p>
           @if (remote.configuration; as configuration) {
             <ul class="m-0">
@@ -39,11 +37,18 @@
         }
         <div class="flex-row-start-center flex-wrap gap-sm">
           <p-button type="button" size="small" severity="secondary" [label]="actions.refresh" (onClick)="reload()" />
-          @if (!facade.familyChanged() && facade.remote()?.status === 'staged') {
+          @if (!facade.familyChanged() && writeIssue.remote?.status === 'staged') {
             <p-button type="button" size="small" severity="warn" [label]="copy.keepDraft" (onClick)="facade.keepDraft()" />
           }
         </div>
       </div>
+    }
+    @if (writeIssue?.kind === 'sessionExpired' || writeIssue?.kind === 'accessDenied') {
+      <p class="m-0 error-text" role="alert">{{ i18n.errors()[writeIssue?.kind === 'sessionExpired' ? 'sessionExpired' : 'accessDenied'] }}</p>
+    } @else if (writeIssue?.kind === 'validationFailed') {
+      <p class="m-0 error-text" role="alert">{{ i18n.form().invalid }}</p>
+    } @else if (writeIssue?.kind === 'writeFailed') {
+      <p class="m-0 error-text" role="alert">{{ i18n.errors().internalError }}</p>
     }
     @if (state && draft) {
       @if (facade.editable()) {
@@ -57,7 +62,7 @@
             <p-button type="button" size="small" severity="secondary" [label]="copy.copyDraft"
               [disabled]="!sources().length || !sourceId() || !facade.canWrite()" (onClick)="copyFromSource()" />
           </div>
-          @if (facade.sourceUnavailable()) {
+          @if (writeIssue?.kind === 'sourceUnavailable') {
             <p class="m-0 error-text" role="alert">{{ copy.sourceUnavailable }}</p>
           }
         </section>
@@ -74,7 +79,7 @@
           </div>
           @if (fields().length) {
             <div class="w-100 overflow-x-auto">
-              <p-table size="small" [value]="fields()" dataKey="id" [rowTrackBy]="trackField" tableStyleClass="mg-responsive-table">
+              <p-table size="small" [value]="fields()" dataKey="id" [rowTrackBy]="trackProperty" tableStyleClass="mg-responsive-table">
                 <ng-template #header>
                   <tr class="hide-down-sm">
                     <th scope="col" class="small-caps">{{ commonLabels.name }}</th>
@@ -88,27 +93,17 @@
                   @let expanded = fieldId() === row.id;
                   <tr class="mg-responsive-table__row cursor-pointer" tabindex="0" [class.bg-info-subtle]="expanded"
                     [attr.aria-expanded]="expanded" [attr.aria-controls]="expanded ? 'contract-field-properties' : null"
-                    (click)="toggleProperties({ kind: 'field', id: row.id })"
-                    (keydown.enter)="toggleProperties({ kind: 'field', id: row.id }, $event)"
-                    (keydown.space)="toggleProperties({ kind: 'field', id: row.id }, $event)">
-                    <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ labels()[row.id] }}</th>
-                    <td class="mg-responsive-table__cell">
-                      <span class="mg-responsive-table__label small-caps font-bold">{{ copy.kind }}</span>
-                      <span class="mg-responsive-table__value">{{ i18n.fieldKindLabel(row.kind) }}</span>
-                    </td>
-                    <td class="mg-responsive-table__cell">
-                      <span class="mg-responsive-table__label small-caps font-bold">{{ copy.required }}</span>
-                      <span class="mg-responsive-table__value">{{ row.required ? i18n.values().yes : i18n.values().no }}</span>
-                    </td>
-                    <td class="mg-responsive-table__cell">
-                      <span class="mg-responsive-table__label small-caps font-bold">{{ copy.conditions }}</span>
-                      <span class="mg-responsive-table__value text-wrap-anywhere">{{ dependencies()[row.id] ?? '-' }}</span>
-                    </td>
+                    (click)="toggleProperties(row.id)"
+                    (keydown.enter)="toggleProperties(row.id, $event)"
+                    (keydown.space)="toggleProperties(row.id, $event)">
+                    <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ fieldsById().get(row.id)?.label }}</th>
+                    <td appResponsiveTableCell [label]="copy.kind" valueClass="text-wrap-anywhere">{{ i18n.fieldKindLabel(row.kind) }}</td>
+                    <td appResponsiveTableCell [label]="copy.required" valueClass="text-wrap-anywhere">{{ row.required ? i18n.values().yes : i18n.values().no }}</td>
+                    <td appResponsiveTableCell [label]="copy.conditions" valueClass="text-wrap-anywhere">{{ dependencies()[row.id] ?? '-' }}</td>
                     @if (facade.editable()) {
-                      <td class="mg-responsive-table__cell mg-responsive-table__cell--actions" (click)="$event.stopPropagation()"
-                        (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
-                        <span class="mg-responsive-table__label small-caps font-bold">{{ table.actions }}</span>
-                        <app-item-editor-actions class="mg-responsive-table__value" [index]="rowIndex" [itemCount]="fields().length"
+                      <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions"
+                        (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
+                        <app-item-editor-actions [index]="rowIndex" [itemCount]="fields().length"
                           [compact]="true" [disabled]="facade.pending()" removeIcon="pi pi-demolish"
                           (moveUp)="moveField(row.id, -1)" (moveDown)="moveField(row.id, 1)" (remove)="removeField(row.id)" />
                       </td>
@@ -125,9 +120,10 @@
             <div class="animate-grid-content flex-col-start-stretch min-w-0">
               <section class="mg-card flex-col-start-stretch flex-none gap-md min-w-0 mt-md">
                 <h3 class="mg-section__title mg-section__title--sm m-0 text-wrap-anywhere">
-                  {{ copy.fieldProperties }} - {{ labels()[selectedField.id] }}
+                  {{ copy.fieldProperties }} - {{ fieldsById().get(selectedField.id)?.label }}
                 </h3>
                 <app-contract-field-editor [field]="selectedField" [earlier]="earlier()" [editable]="facade.editable()"
+                  [calculationSource]="calculationSources().has(selectedField.id)"
                   (changed)="applyField($event)" />
               </section>
             </div>
@@ -139,14 +135,14 @@
         <section class="mg-card flex-col-start-stretch gap-md min-w-0">
           <div class="flex-row-between-center flex-wrap gap-sm">
             <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.placements }}</h3>
-            @if (state.document && !facade.familyChanged()) {
+            @if (state.pdfBytes && !facade.familyChanged()) {
               <p-button type="button" size="small" severity="secondary" icon="pi pi-report-spy" [label]="actions.openPdf"
                 (onClick)="openLayout()" />
             }
           </div>
           @if (placementRows().length) {
             <div class="w-100 overflow-x-auto">
-              <p-table size="small" [value]="placementRows()" dataKey="index" [rowTrackBy]="trackPlacement" tableStyleClass="mg-responsive-table">
+              <p-table size="small" [value]="placementRows()" dataKey="index" [rowTrackBy]="trackProperty" tableStyleClass="mg-responsive-table">
                 <ng-template #header>
                   <tr class="hide-down-sm">
                     <th scope="col" class="small-caps">{{ commonLabels.field }}</th>
@@ -158,19 +154,13 @@
                   @let expanded = placementIndex() === row.index;
                   <tr class="mg-responsive-table__row cursor-pointer" tabindex="0" [class.bg-info-subtle]="expanded"
                     [attr.aria-expanded]="expanded" [attr.aria-controls]="expanded ? 'contract-placement-properties' : null"
-                    (click)="toggleProperties({ kind: 'placement', index: row.index })"
-                    (keydown.enter)="toggleProperties({ kind: 'placement', index: row.index }, $event)"
-                    (keydown.space)="toggleProperties({ kind: 'placement', index: row.index }, $event)">
+                    (click)="toggleProperties(row.index)"
+                    (keydown.enter)="toggleProperties(row.index, $event)"
+                    (keydown.space)="toggleProperties(row.index, $event)">
                     <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ row.fieldLabel }}</th>
-                    <td class="mg-responsive-table__cell">
-                      <span class="mg-responsive-table__label small-caps font-bold">{{ commonLabels.page }}</span>
-                      <span class="mg-responsive-table__value">{{ row.page }}</span>
-                    </td>
+                    <td appResponsiveTableCell [label]="commonLabels.page" valueClass="text-wrap-anywhere">{{ row.page }}</td>
                     @if (hasPlacementOptions()) {
-                      <td class="mg-responsive-table__cell" [class.hide-down-sm]="!row.optionLabel">
-                        <span class="mg-responsive-table__label small-caps font-bold">{{ copy.option }}</span>
-                        <span class="mg-responsive-table__value text-wrap-anywhere">{{ row.optionLabel }}</span>
-                      </td>
+                      <td appResponsiveTableCell [label]="copy.option" valueClass="text-wrap-anywhere" [class.hide-down-sm]="!row.optionLabel">{{ row.optionLabel }}</td>
                     }
                   </tr>
                 </ng-template>
@@ -183,8 +173,8 @@
             animate.enter="animate-grid-enter" (animate.leave)="collapseProperties($event)">
             <div class="animate-grid-content flex-col-start-stretch min-w-0">
               <app-contract-placement-properties class="flex-none mt-md" [placement]="selected" [field]="placementField()"
-                [fieldLabel]="labels()[selected.fieldId]" [editable]="facade.editable()"
-                (changed)="updatePlacement($event)" (removed)="removePlacement()" />
+                [fieldLabel]="fieldsById().get(selected.fieldId)?.label ?? ''" [editable]="facade.editable()"
+                (changed)="replacePlacement(placementIndex(), $event)" (removed)="removePlacement()" />
             </div>
           </div>
         }
@@ -196,21 +186,19 @@
       @if (facade.issues().length) {
         <ul class="m-0 error-text">
           @for (issue of facade.issues(); track $index) {
-            <li>{{ copy.issues[issue.code] }} @if ('fieldId' in issue) { {{ labels()[issue.fieldId] }} }</li>
+            <li>{{ copy.issues[issue.code] }} @if ('fieldId' in issue) { {{ fieldsById().get(issue.fieldId)?.label }} }</li>
           }
         </ul>
       }
 
-      @if (facade.canPreview() && state.revision.configuration; as configuration) {
-        @if (state.document; as snapshot) {
-          <section class="mg-card flex-col-start-stretch gap-sm">
-            <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.previewValues }}</h3>
-            <app-contract-values-form [configuration]="configuration" [busy]="facade.generation.generating()"
-              [formId]="previewFormId" (valuesChange)="facade.generation.invalidate()"
-              (submitted)="facade.generation.generate(snapshot, $event)" />
-            <app-contract-generated-pdf />
-          </section>
-        }
+      @if (state.pdfBytes && facade.canPreview() && state.revision.configuration; as configuration) {
+        <section class="mg-card flex-col-start-stretch gap-sm">
+          <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.previewValues }}</h3>
+          <app-contract-values-form [configuration]="configuration" [busy]="facade.generation.generating()"
+            [formId]="previewFormId" (valuesChange)="facade.generation.invalidate()"
+            (submitted)="facade.generation.generate(state, $event)" />
+          <app-contract-generated-pdf />
+        </section>
       }
     }
   </div>
@@ -239,11 +227,12 @@
   </ng-template>
 </p-dialog>
 
-@if (layoutPreview(); as preview) {
-  <app-pdf-viewer-dialog [preview]="preview" [overlay]="layoutOverlay" [toolbar]="layoutToolbar"
-    [initialPage]="layoutInitialPage()"
-    [panEnabled]="!facade.editable() || !drawMode()"
-    (closed)="layoutOpen.set(false)" />
+@if (layoutInitialPage(); as page) {
+  @if (layoutPreview(); as preview) {
+    <app-pdf-viewer-dialog [preview]="preview" [overlay]="layoutOverlay" [toolbar]="layoutToolbar"
+      [initialPage]="page" [panEnabled]="!facade.editable() || !drawMode()"
+      (closed)="layoutInitialPage.set(null)" />
+  }
 }
 
 <ng-template #layoutToolbar>
@@ -274,13 +263,9 @@
 </ng-template>
 
 <ng-template #layoutOverlay let-surface>
-  @if (facade.loaded()?.document?.pages?.[surface.page - 1]; as page) {
-    @if (page.width === surface.width && page.height === surface.height) {
-      <app-contract-placement-overlay [surface]="surface" [page]="page" [placements]="draft?.placements ?? []"
-        [selected]="pdfPlacementIndex()" [editable]="facade.editable() && drawMode()" [canDraw]="canDraw()"
-        (selectedChange)="selectPdfPlacement($event)" (geometryChange)="geometry($event)" />
-    } @else {
-      <p class="position-absolute inset-0 error-text" role="alert">{{ copy.geometryMismatch }}</p>
-    }
+  @if (facade.loaded()?.pages?.[surface.page - 1]; as page) {
+    <app-contract-placement-overlay [surface]="surface" [page]="page" [placements]="draft?.placements ?? []"
+      [selected]="pdfPlacementIndex()" [editable]="facade.editable() && drawMode()" [canDraw]="canDraw()"
+      (selectedChange)="pdfPlacementIndex.set($event)" (geometryChange)="geometry($event)" />
   }
 </ng-template>

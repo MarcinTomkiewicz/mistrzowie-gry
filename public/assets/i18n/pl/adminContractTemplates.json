@@ -53,6 +53,23 @@
     "readFailed": "[PH] Nie udało się odczytać aktualnego przypisania wzoru.",
     "failed": "[PH] Nie udało się zmienić przypisania wzoru."
   },
+  "calculation": {
+    "enabled": "[PH] Wylicz automatycznie",
+    "readOnly": "[PH] Wyliczane automatycznie",
+    "nodeKind": "[PH] Element obliczenia",
+    "operator": "[PH] Operacja",
+    "constantHint": "[PH] Użyj kropki i maksymalnie czterech miejsc po przecinku.",
+    "left": "[PH] Lewa strona",
+    "right": "[PH] Prawa strona",
+    "invalid": "[PH] Sprawdź odwołania, wartości stałe i dzielniki w obliczeniu.",
+    "numericRequired": "[PH] Aby wybrać typ nieliczbowy, wyłącz obliczenie tego pola i usuń odwołania do niego, jeśli występują.",
+    "dependencyConflict": "[PH] Obliczenie pola „{{field}}” wymaga pól liczbowych umieszczonych wyżej. Zmień jego odwołania przed wykonaniem tej operacji.",
+    "kinds": {
+      "field": "[PH] Pole",
+      "constant": "[PH] Stała",
+      "binary": "[PH] Operacja"
+    }
+  },
   "preparation": {
     "title": "[PH] Przygotuj umowę",
     "noActiveTemplate": "[PH] Brak aktywnego wzoru dla tego rodzaju umowy.",
@@ -62,11 +79,14 @@
     "generationFailed": "[PH] Nie udało się przygotować PDF.",
     "previewFailed": "[PH] Nie udało się wyświetlić podglądu PDF. Otwórz go ponownie.",
     "fieldErrors": {
-      "unknown-field": "[PH] Tego pola nie ma w mapie wzoru.",
-      "invalid-area": "[PH] Obszar pola jest poza stroną lub ma nieprawidłowe wymiary.",
       "invalid-font": "[PH] Czcionka pola jest niedostępna lub nieprawidłowa.",
       "unsupported-character": "[PH] Czcionka nie obsługuje jednego ze znaków w polu.",
-      "text-overflow": "[PH] Tekst nie mieści się w polu przy minimalnym rozmiarze czcionki."
+      "text-overflow": "[PH] Tekst nie mieści się w polu przy minimalnym rozmiarze czcionki.",
+      "calculation-unavailable": "[PH] Brakuje wartości potrzebnej do obliczenia pola.",
+      "calculation-invalid-source": "[PH] Wartość pola użytego w obliczeniu jest nieprawidłowa.",
+      "calculation-division-by-zero": "[PH] Dzielenie przez zero. Sprawdź wartości użyte w obliczeniu.",
+      "calculation-out-of-range": "[PH] Wynik obliczenia przekracza dopuszczalny zakres.",
+      "calculation-precision-loss": "[PH] Wyniku nie można przedstawić z wymaganą liczbą miejsc po przecinku."
     },
     "generate": "[PH] Przygotuj PDF",
     "invalidConfiguration": "[PH] Konfiguracja aktywnego wzoru jest niekompletna lub nie pasuje do stron PDF."
@@ -86,7 +106,6 @@
     "reconciliation": "[PH] Operacja nie została potwierdzona. Robocza konfiguracja jest nadal dostępna. Sprawdź stan w bazie przed następnym zapisem.",
     "revisionConflict": "[PH] Baza odrzuciła operację z powodu konfliktu. Robocza konfiguracja jest nadal dostępna.",
     "familyChanged": "[PH] Wzór przypisano do innego rodzaju. Przeładuj konfigurację, aby wznowić pracę.",
-    "geometryMismatch": "[PH] Wymiary strony w podglądzie różnią się od zweryfikowanych wymiarów PDF.",
     "databaseVersion": "[PH] Rewizja w bazie",
     "keepDraft": "[PH] Zachowaj zmiany względem tej rewizji",
     "copyDraft": "[PH] Kopiuj konfigurację",

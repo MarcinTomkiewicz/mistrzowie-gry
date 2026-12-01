@@ -1,0 +1,53 @@
+@let copy = i18n.calculation();
+@let actions = i18n.actions();
+
+<ng-container [ngTemplateOutlet]="expression" [ngTemplateOutletContext]="{ $implicit: calculation(), path: '' }" />
+@if (!valid()) {
+  <p class="m-0 error-text" role="alert">{{ copy.invalid }}</p>
+}
+
+<ng-template #expression let-node let-path="path">
+  @let id = 'contract-calculation-' + fieldId() + '-' + path;
+  <div class="flex-col-start-stretch gap-sm min-w-0">
+    <div class="flex-row-start-end flex-wrap gap-sm min-w-0">
+      <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
+        <label [for]="id + '-kind'">{{ copy.nodeKind }}</label>
+        <p-select size="small" [inputId]="id + '-kind'" [ngModel]="node.kind" (ngModelChange)="setKind(path, node, $event)"
+          [options]="kindsByDepth()[path.length]" optionLabel="label" optionValue="value" optionDisabled="disabled"
+          [ariaLabel]="copy.nodeKind" [disabled]="!editable()" appendTo="body" />
+      </div>
+      @if (node.kind === 'constant') {
+        <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
+          <label [for]="id + '-constant'">{{ copy.kinds.constant }}</label>
+          <input pInputText pSize="small" [id]="id + '-constant'" [ngModel]="node.value" [readonly]="!editable()"
+            (ngModelChange)="replace(path, { kind: 'constant', value: $event })" [attr.aria-describedby]="id + '-hint'" />
+        </div>
+      } @else {
+        @let reference = node.kind === 'field';
+        @let label = reference ? i18n.labels().field : copy.operator;
+        @let controlId = id + (reference ? '-source' : '-operator');
+        <div class="flex-col-start-stretch gap-xs max-w-full min-w-0" [class.w-px-250]="reference" [class.w-px-150]="!reference">
+          <label [for]="controlId">{{ label }}</label>
+          <p-select size="small" [inputId]="controlId" [ngModel]="reference ? node.fieldId : node.operator"
+            (ngModelChange)="setChoice(path, node, $event)" [options]="reference ? sources() : operators"
+            optionLabel="label" optionValue="value" [placeholder]="reference ? actions.select : undefined"
+            [ariaLabel]="label" [disabled]="!editable()" appendTo="body" />
+        </div>
+      }
+    </div>
+    @if (node.kind === 'constant') {
+      <small class="muted-text" [id]="id + '-hint'">{{ copy.constantHint }}</small>
+    }
+    @if (node.kind === 'binary') {
+      <div class="flex-col-start-stretch gap-sm pl-sm min-w-0">
+        @for (side of sides; track side) {
+          <fieldset class="flex-col-start-stretch gap-xs border-top pt-sm min-w-0">
+            <legend class="text-sm font-bold">{{ copy[side] }}</legend>
+            <ng-container [ngTemplateOutlet]="expression"
+              [ngTemplateOutletContext]="{ $implicit: node[side], path: path + (side === 'left' ? 'l' : 'r') }" />
+          </fieldset>
+        }
+      </div>
+    }
+  </div>
+</ng-template>

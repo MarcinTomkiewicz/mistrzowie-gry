@@ -119,6 +119,9 @@
         </div>
       </ng-template>
     </p-fileupload>
+    @if (fileControl()?.value; as file) {
+      <small class="tag-badge tag-badge--muted text-wrap-anywhere">{{ selectedLabel() }}: {{ file.name }}</small>
+    }
   </div>
 </div>
 

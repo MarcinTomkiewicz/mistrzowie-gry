@@ -50,17 +50,10 @@
         </div>
       }
 
-      <app-file-upload
-        [options]="uploadOptions()"
-        [texts]="i18n.fileUploadTexts()"
-        (filesSelected)="selectFile($event)"
-      />
+      <app-file-upload [options]="uploadOptions()" [fileControl]="form.controls.file"
+        [texts]="i18n.fileUploadTexts()" [selectedLabel]="i18n.pdfUpload().selected" />
 
-      @if (form.controls.file.value; as file) {
-        <small class="tag-badge tag-badge--muted">
-          {{ i18n.pdfUpload().selected }}: {{ file.name }}
-        </small>
-      } @else if (form.controls.file.touched) {
+      @if (form.controls.file.touched && form.controls.file.invalid) {
         <small class="error-text">{{ i18n.pdfUpload().missingFile }}</small>
       }
 
@@ -81,15 +74,7 @@
     </h3>
 
     @if (loadFailed()) {
-      <section class="mg-card flex-col-start-stretch gap-sm w-100" role="alert">
-        <p class="m-0 error-text">{{ i18n.loadErrors().sharedDocuments }}</p>
-        <p-button
-          severity="secondary"
-          icon="pi pi-refresh"
-          [label]="i18n.commonActions().retry"
-          (onClick)="load()"
-        />
-      </section>
+      <app-read-error class="mg-card w-100" [message]="i18n.loadErrors().sharedDocuments" [label]="i18n.commonActions().retry" (retry)="load()" />
     } @else if (rows().length) {
       <div class="w-100 overflow-x-auto">
         <p-table size="small" [value]="rows()" dataKey="document.document_id"
@@ -113,29 +98,20 @@
                   }
                 </div>
               </th>
-              <td class="mg-responsive-table__cell">
-                <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonLabels().status }}</span>
-                <span class="mg-responsive-table__value"><span [class]="row.statusClass">{{ row.status }}</span></span>
+              <td appResponsiveTableCell [label]="i18n.commonLabels().status"><span [class]="row.statusClass">{{ row.status }}</span></td>
+              <td appResponsiveTableCell [label]="i18n.fields().assignments" valueClass="flex-col-start-start gap-xs">
+                <strong>{{ document.assignment_count }}</strong>
+                <small>{{ i18n.fields().acknowledgedAssignments }}: {{ document.acknowledged_assignment_count }}</small>
+                <small>{{ i18n.fields().pendingAssignments }}: {{ document.pending_assignment_count }}</small>
               </td>
-              <td class="mg-responsive-table__cell">
-                <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.fields().assignments }}</span>
-                <div class="mg-responsive-table__value flex-col-start-start gap-xs">
-                  <strong>{{ document.assignment_count }}</strong>
-                  <small>{{ i18n.fields().acknowledgedAssignments }}: {{ document.acknowledged_assignment_count }}</small>
-                  <small>{{ i18n.fields().pendingAssignments }}: {{ document.pending_assignment_count }}</small>
-                </div>
-              </td>
-              <td class="mg-responsive-table__cell mg-responsive-table__cell--actions">
-                <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonTable().actions }}</span>
-                <div class="mg-responsive-table__value flex-row-end-center flex-wrap gap-xs">
-                  <p-button type="button" size="small" severity="warn" icon="pi pi-horus"
-                    [label]="i18n.actions().showConfirmations" [disabled]="loading() || busy()"
-                    (onClick)="showAssignments(document)" />
-                  @if (row.menu.length) {
-                    <app-document-operations [items]="row.menu" [disabled]="loading() || busy()"
-                      [label]="i18n.commonTable().actions + ' - ' + document.title" />
-                  }
-                </div>
+              <td appResponsiveTableCell [label]="i18n.commonTable().actions" class="mg-responsive-table__cell--actions" valueClass="flex-row-end-center flex-wrap gap-xs">
+                <p-button type="button" size="small" severity="warn" icon="pi pi-horus"
+                  [label]="i18n.actions().showConfirmations" [disabled]="loading() || busy()"
+                  (onClick)="showAssignments(document)" />
+                @if (row.menu.length) {
+                  <app-document-operations [items]="row.menu" [disabled]="loading() || busy()"
+                    [label]="i18n.commonTable().actions + ' - ' + document.title" />
+                }
               </td>
             </tr>
           </ng-template>

@@ -1,3 +1,5 @@
+import { ResponsiveTableCell } from '../../../common/responsive-table-cell/responsive-table-cell';
+import { ReadError } from '../../../common/read-error/read-error';
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -33,7 +35,7 @@ import { getOnboardingMutationErrorToast } from '../../../common/onboarding-erro
 @Component({
   selector: 'app-document-categories',
   imports: [
-    ReactiveFormsModule, ButtonModule, IftaLabelModule, InputTextModule,
+    ResponsiveTableCell, ReadError, ReactiveFormsModule, ButtonModule, IftaLabelModule, InputTextModule,
     TableModule, LoadingOverlay, DocumentOperations,
   ],
   templateUrl: './document-categories.html',

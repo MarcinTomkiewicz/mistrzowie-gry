@@ -1,3 +1,5 @@
+import { PDF_UPLOAD_OPTIONS } from '../../../../core/configs/pdf-upload.config';
+import { COWORKER_DOCUMENT_MAX_FILE_SIZE } from '../../../../core/configs/coworker-document.config';
 import { Component, computed, input, output } from '@angular/core';
 import {
   FormArray,
@@ -12,7 +14,6 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 
 import {
-  COWORKER_PDF_UPLOAD_OPTIONS,
   DEFAULT_COWORKER_DOCUMENT_CATEGORY,
 } from '../../../../core/configs/coworker-onboarding.config';
 import type {
@@ -53,7 +54,8 @@ export class PrivateDocumentBatch {
   ]);
   protected readonly form = new FormGroup({ documents: this.rows });
   protected readonly uploadOptions = computed(() => ({
-    ...COWORKER_PDF_UPLOAD_OPTIONS,
+    ...PDF_UPLOAD_OPTIONS,
+    maxFileSize: COWORKER_DOCUMENT_MAX_FILE_SIZE,
     clearAfterSelect: false,
     disabled: this.busy(),
   }));

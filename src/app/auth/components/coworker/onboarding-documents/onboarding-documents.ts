@@ -1,3 +1,4 @@
+import { DocumentFiles } from '../../../../core/services/document-files/document-files';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord } from '@angular/forms';
@@ -11,7 +12,6 @@ import { PdfViewerDialog } from '../../../../common/pdf-viewer-dialog/pdf-viewer
 import type { ICoworkerDocumentPortal } from '../../../../core/interfaces/i-coworker-onboarding';
 import type { IPdfPreview } from '../../../../core/interfaces/i-pdf';
 import { CoworkerOnboarding } from '../../../../core/services/coworker-onboarding/coworker-onboarding';
-import { Platform } from '../../../../core/services/platform/platform';
 import { UiConfirm } from '../../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../../core/services/ui-toast/ui-toast';
 import {
@@ -40,8 +40,8 @@ import {
   providers: [provideTranslocoScope(COWORKER_ONBOARDING_SCOPE, 'common')],
 })
 export class OnboardingDocuments {
+  private readonly files = inject(DocumentFiles);
   private readonly api = inject(CoworkerOnboarding);
-  private readonly platform = inject(Platform);
   private readonly confirm = inject(UiConfirm);
   private readonly toast = inject(UiToast);
   private readonly destroyRef = inject(DestroyRef);
@@ -138,16 +138,9 @@ export class OnboardingDocuments {
   }
 
   protected openDocument({ assignmentId, target, preview }: DocumentFileRequest): void {
-    this.api.getDownload(assignmentId, target).pipe(
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: ({ url, filename }) => {
-        if (preview) {
-          this.preview.set({ url, title: filename });
-        } else {
-          this.platform.openNewTab(url);
-        }
-      },
+    const download = this.api.getDownload(assignmentId, target);
+    this.files.openSigned(download, preview ? 'preview' : 'download').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => { if (result) this.preview.set(result); },
       error: (error: unknown) => {
         const copy = this.i18n.toast();
         this.toast.danger({

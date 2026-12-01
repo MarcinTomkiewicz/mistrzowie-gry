@@ -1,3 +1,8 @@
+import { DocumentFiles } from '../../../../core/services/document-files/document-files';
+import { ResponsiveTableCell } from '../../../common/responsive-table-cell/responsive-table-cell';
+import { ReadError } from '../../../common/read-error/read-error';
+import { PDF_UPLOAD_OPTIONS } from '../../../../core/configs/pdf-upload.config';
+import { COWORKER_DOCUMENT_MAX_FILE_SIZE } from '../../../../core/configs/coworker-document.config';
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -17,14 +22,12 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { finalize, type Observable, type Subscription } from 'rxjs';
 
 import { STATUS_BADGE_CLASS } from '../../../../core/configs/badge-class.config';
-import { COWORKER_PDF_UPLOAD_OPTIONS } from '../../../../core/configs/coworker-onboarding.config';
 import type {
   IAdminSharedDocument,
   IAdminSharedDocumentAssignment,
 } from '../../../../core/interfaces/i-admin-coworker-onboarding';
 import type { IPdfPreview } from '../../../../core/interfaces/i-pdf';
 import { AdminCoworkerOnboarding } from '../../../../core/services/admin-coworker-onboarding/admin-coworker-onboarding';
-import { Platform } from '../../../../core/services/platform/platform';
 import { UiConfirm } from '../../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../../core/services/ui-toast/ui-toast';
 import {
@@ -38,14 +41,14 @@ import { FileUpload } from '../../../../common/file-upload/file-upload';
 import { LoadingOverlay } from '../../../../common/loading-overlay/loading-overlay';
 import { PdfThumbnail } from '../../../../common/pdf-thumbnail/pdf-thumbnail';
 import { PdfViewerDialog } from '../../../../common/pdf-viewer-dialog/pdf-viewer-dialog';
-import { DocumentOperations } from '../../../common/document-operations/document-operations';
+import { DocumentOperations, documentFileItem } from '../../../common/document-operations/document-operations';
 import { getOnboardingErrorMessage, getOnboardingMutationErrorToast } from '../../../common/onboarding-error';
 
 @Component({
   selector: 'app-admin-shared-documents',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
+    ResponsiveTableCell, ReadError, ReactiveFormsModule,
     ButtonModule,
     DialogModule,
     IftaLabelModule,
@@ -62,9 +65,9 @@ import { getOnboardingErrorMessage, getOnboardingMutationErrorToast } from '../.
   providers: [provideTranslocoScope(COWORKER_ONBOARDING_SCOPE, 'common')],
 })
 export class SharedDocuments {
+  private readonly files = inject(DocumentFiles);
   private readonly api = inject(AdminCoworkerOnboarding);
   private readonly confirm = inject(UiConfirm);
-  private readonly platform = inject(Platform);
   private readonly toast = inject(UiToast);
   private readonly destroyRef = inject(DestroyRef);
   private readonly editor = viewChild<ElementRef<HTMLElement>>('sharedDocumentEditor');
@@ -114,7 +117,8 @@ export class SharedDocuments {
     file: new FormControl<File | null>(null, Validators.required),
   });
   protected readonly uploadOptions = computed(() => ({
-    ...COWORKER_PDF_UPLOAD_OPTIONS,
+    ...PDF_UPLOAD_OPTIONS,
+    maxFileSize: COWORKER_DOCUMENT_MAX_FILE_SIZE,
     disabled: this.busy(),
   }));
   constructor() {
@@ -132,10 +136,6 @@ export class SharedDocuments {
         next: (documents) => this.documents.set(documents),
         error: () => this.loadFailed.set(true),
       });
-  }
-
-  protected selectFile(files: readonly File[]): void {
-    this.form.controls.file.setValue(files[0] ?? null);
   }
 
   protected cancelEdit(): void {
@@ -198,14 +198,8 @@ export class SharedDocuments {
     const items: MenuItem[] = [];
     if (document.current_version_id) {
       items.push(
-        {
-          label: this.i18n.commonActions().preview, icon: 'pi pi-horus',
-          command: () => this.openFile(document, 'preview'),
-        },
-        {
-          label: this.i18n.commonActions().download, icon: 'pi pi-missile-swarm',
-          command: () => this.openFile(document, 'download'),
-        },
+        documentFileItem('preview', this.i18n.commonActions().preview, () => this.openFile(document, 'preview')),
+        documentFileItem('download', this.i18n.commonActions().download, () => this.openFile(document, 'download')),
       );
     }
     if (document.status === 'active') {
@@ -258,17 +252,11 @@ export class SharedDocuments {
   private openFile(document: IAdminSharedDocument, purpose: 'preview' | 'download' | 'thumbnail'): void {
     if (purpose === 'preview') this.closeAssignments();
     if (purpose !== 'thumbnail') this.closePreview();
-    const request = this.api.getSharedSourceDownload(document.document_id).pipe(
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: ({ url, filename }) => {
-        if (purpose === 'preview') {
-          this.preview.set({ url, title: filename });
-        } else if (purpose === 'thumbnail') {
-          this.replacementThumbnail.set({ url, title: filename });
-        } else {
-          this.platform.openNewTab(url);
-        }
+    const download = this.api.getSharedSourceDownload(document.document_id);
+    const request = this.files.openSigned(download, purpose === 'thumbnail' ? 'preview' : purpose)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (preview) => {
+        if (preview) (purpose === 'thumbnail' ? this.replacementThumbnail : this.preview).set(preview);
       },
       error: (error: unknown) => {
         const copy = this.i18n.toast();

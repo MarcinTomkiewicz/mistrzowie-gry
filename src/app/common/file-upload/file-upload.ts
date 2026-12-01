@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  ChangeDetectorRef,
   DestroyRef,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -10,6 +12,8 @@ import {
   viewChild,
 } from '@angular/core';
 
+import type { FormControl } from '@angular/forms';
+import { setControlValue } from '../../core/utils/form-controls';
 import { ButtonModule } from 'primeng/button';
 import {
   FileRemoveEvent,
@@ -57,6 +61,8 @@ export class FileUpload {
   private readonly uploader = viewChild<PrimeFileUpload>('uploader');
   private isResettingUploader = false;
 
+  readonly fileControl = input<FormControl<File | null>>();
+  readonly selectedLabel = input<string>();
   readonly texts = input<Partial<FileUploadTexts>>({});
   readonly options = input<Partial<FileUploadOptions>>({});
   readonly cropConfig = input<Partial<FileUploadCropConfig>>({});
@@ -89,6 +95,11 @@ export class FileUpload {
   readonly isImageMode = computed(() => this.resolvedOptions().mode === 'image');
 
   constructor() {
+    const changeDetector = inject(ChangeDetectorRef);
+    effect((cleanup) => {
+      const subscription = this.fileControl()?.events.subscribe(() => changeDetector.markForCheck());
+      if (subscription) cleanup(() => subscription.unsubscribe());
+    });
     inject(DestroyRef).onDestroy(() => {
       this.revokeObjectUrl();
     });
@@ -103,7 +114,12 @@ export class FileUpload {
 
     if (!this.isImageMode()) {
       const { clearAfterSelect } = this.resolvedOptions();
-      this.filesSelected.emit(clearAfterSelect ? files : [...event.currentFiles]);
+      const control = this.fileControl();
+      if (control) {
+        setControlValue(control, files[0]);
+      } else {
+        this.filesSelected.emit(clearAfterSelect ? files : [...event.currentFiles]);
+      }
 
       if (clearAfterSelect) {
         this.uploader()?.clear();

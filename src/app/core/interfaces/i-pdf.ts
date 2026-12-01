@@ -1,22 +1,7 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist';
-
-export interface IPdfRenderResult {
-  pageCount: number;
-  pageNumber: number;
-  surface: IPdfPageSurface;
-}
-
 export interface IPdfPageSurface {
   readonly page: number;
-  readonly width: number;
-  readonly height: number;
   toPdfPoint(xRatio: number, yRatio: number): IPdfPointerPosition;
   toViewportPoint(x: number, y: number): IPdfPointerPosition;
-}
-
-export interface IPdfLoadResult {
-  document: PDFDocumentProxy;
-  pageCount: number;
 }
 
 export interface IPdfPreview {

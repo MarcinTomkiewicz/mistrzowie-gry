@@ -10,9 +10,13 @@
     <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
       <label for="contract-field-kind">{{ copy.kind }}</label>
       <p-select size="small" inputId="contract-field-kind" [ngModel]="field().kind" (ngModelChange)="setKind($event)"
-        [options]="kinds()" optionLabel="label" optionValue="value" [disabled]="!editable()" [placeholder]="copy.kind" appendTo="body" />
+        [options]="kinds()" optionLabel="label" optionValue="value" optionDisabled="disabled"
+        [disabled]="!editable()" [placeholder]="copy.kind" appendTo="body" />
     </div>
   </div>
+  @if (editable() && numericKindLocked()) {
+    <p class="m-0 text-sm muted-text">{{ i18n.calculation().numericRequired }}</p>
+  }
 
   <section class="flex-col-start-stretch gap-sm border-top pt-md">
     <h4 class="text-sm font-bold m-0">{{ copy.validation }}</h4>
@@ -34,6 +38,20 @@
       </div>
     }
   </section>
+
+  @if (numericField()) {
+    <section class="flex-col-start-stretch gap-sm border-top pt-md">
+      <div class="flex-row-start-center gap-sm">
+        <p-checkbox size="small" [inputId]="'contract-calculated-' + field().id" [ngModel]="!!field().rules.calculation"
+          [binary]="true" [disabled]="!editable()" (ngModelChange)="toggleCalculation($event)" />
+        <label [for]="'contract-calculated-' + field().id">{{ i18n.calculation().enabled }}</label>
+      </div>
+      @if (field().rules.calculation; as calculation) {
+        <app-contract-calculation-editor class="flex-col-start-stretch gap-sm min-w-0" [calculation]="calculation"
+          [fieldId]="field().id" [earlier]="earlier()" [editable]="editable()" (changed)="setCalculation($event)" />
+      }
+    </section>
+  }
 
   <section class="flex-col-start-stretch gap-sm border-top pt-md">
     <h4 class="text-sm font-bold m-0">{{ copy.conditions }}</h4>

@@ -1,7 +1,6 @@
-import { Component, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
+import { ReadError } from '../../common/read-error/read-error';
+import { Component, afterNextRender, effect, inject, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { SelectModule } from 'primeng/select';
 
@@ -14,7 +13,7 @@ import { ContractValuesForm } from './contract-values-form';
 
 @Component({
   selector: 'app-contract-preparation',
-  imports: [ReactiveFormsModule, ButtonModule, IftaLabelModule, SelectModule, LoadingOverlay, ContractValuesForm, ContractGeneratedPdf],
+  imports: [FormsModule, ReadError, IftaLabelModule, SelectModule, LoadingOverlay, ContractValuesForm, ContractGeneratedPdf],
   templateUrl: './contract-preparation.html',
   providers: [ContractPreparationFacade],
 })
@@ -22,9 +21,14 @@ export class ContractPreparation {
   protected readonly facade = inject(ContractPreparationFacade);
   protected readonly catalog = inject(ContractTemplatesFacade);
   protected readonly i18n = createAdminContractTemplatesI18n();
-  protected readonly family = new FormControl<string | null>(null);
+  protected readonly family = signal<string | null>(null);
 
   constructor() {
-    this.family.valueChanges.pipe(takeUntilDestroyed()).subscribe((family) => this.facade.load(family));
+    effect(() => {
+      const family = this.family();
+      const templates = this.catalog.loading() || this.catalog.loadFailed() ? null : this.catalog.templates();
+      untracked(() => this.facade.load(family, templates));
+    });
+    afterNextRender(() => this.catalog.refresh());
   }
 }

@@ -1,23 +1,28 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, type Observable } from 'rxjs';
+import { catchError, defer, EMPTY, finalize, ignoreElements, type Observable, of, switchMap, tap } from 'rxjs';
 
+import {
+  equalJson, getConfigurationIssues, hasCompleteConfiguration, isContractConfiguration,
+} from '../../../core/domain/client-contracts/contract-template-validation';
 import type { IPdfPreviewResult } from '../../../core/interfaces/i-pdf';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
-import type { ContractConfiguration, ContractTemplate } from '../../../core/services/admin-contract-templates/admin-contract-templates.contract';
-import { ContractTemplateLibrary, hasCompleteConfiguration, type CatalogContractTemplate } from '../../../core/services/admin-contract-templates/contract-template-library';
-import {
-  type ContractTemplateConfiguration, getConfigurationIssues, isContractConfiguration,
-} from '../../../core/types/contract-template-configuration';
-import { assertEdgeContract } from '../../../core/utils/edge-contract';
+import type { CatalogContractTemplate, VerifiedContractTemplate } from '../../../core/types/contract-pdf';
+import type { ContractConfiguration, ContractTemplate } from '../../../core/types/contract-template';
+import type { ContractTemplateConfiguration } from '../../../core/types/contract-template-configuration';
 import { EdgeFunctionError } from '../../../core/types/edge-function-error';
+import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
 import { ContractPreparationFacade } from './contract-preparation-facade';
 import { ContractTemplatesFacade } from './contract-templates-facade';
+
+type DraftWriteIssue = {
+  kind: 'sourceUnavailable' | 'revisionConflict' | 'reconciliation' | 'writeFailed' | 'validationFailed' | 'sessionExpired' | 'accessDenied';
+  remote: ContractConfiguration | null;
+};
 
 @Injectable()
 export class ContractConfigurationFacade {
   private readonly api = inject(AdminContractTemplates);
-  private readonly library = inject(ContractTemplateLibrary);
   private readonly catalog = inject(ContractTemplatesFacade);
   private readonly destroyRef = inject(DestroyRef);
   readonly generation = inject(ContractPreparationFacade);
@@ -25,11 +30,14 @@ export class ContractConfigurationFacade {
   readonly loaded = signal<CatalogContractTemplate | null>(null);
   readonly draft = signal<ContractTemplateConfiguration | null>(null);
   readonly pending = signal(false);
-  readonly failed = signal(false);
-  readonly conflict = signal(false);
   readonly readFailed = signal(false);
-  readonly sourceUnavailable = signal(false);
-  readonly remote = signal<ContractConfiguration | null>(null);
+  readonly writeIssue = signal<DraftWriteIssue | null>(null);
+  readonly remote = computed(() => this.writeIssue()?.remote ?? null);
+  readonly reconciling = computed(() => {
+    const kind = this.writeIssue()?.kind;
+    return kind === 'revisionConflict' || kind === 'reconciliation';
+  });
+  private readonly ready = computed(() => !this.pending() && !this.readFailed() && !this.reconciling());
 
   readonly familyChanged = computed(() => {
     const remote = this.remote();
@@ -41,39 +49,31 @@ export class ContractConfigurationFacade {
     const state = this.loaded();
     const draft = this.draft();
     if (!state || !draft) return false;
-    return JSON.stringify(draft) !== JSON.stringify(this.toDraft(state));
+    return !equalJson(draft, this.toDraft(state));
   });
   readonly structural = computed(() => isContractConfiguration(this.draft()));
   readonly issues = computed(() => getConfigurationIssues(this.draft() ?? { pages: [], fields: [], placements: [] }));
-  readonly canWrite = computed(() => this.editable() && !this.pending() && !this.failed() && !this.readFailed());
+  readonly canWrite = computed(() => this.editable() && this.ready());
   readonly canPreview = computed(() => {
-    const doc = this.loaded()?.document;
-    return !this.pending() && !this.failed() && !this.readFailed() && !this.dirty() && !!doc && hasCompleteConfiguration(doc);
+    const snapshot = this.loaded();
+    return this.ready() && !this.dirty() && !!snapshot?.pages &&
+      hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages);
   });
   readonly activationPreview = computed(() => {
     const generated = this.generation.generation();
     const preview = this.generation.previewResult();
-    return this.canWrite() && this.canPreview() && !this.generation.preview() &&
-      generated.status === 'filled' && generated.snapshot === this.loaded()?.document &&
+    return this.editable() && this.canPreview() && !this.generation.preview() &&
+      generated.status === 'filled' && generated.snapshot === this.loaded() &&
       preview?.status === 'rendered' ? preview : null;
   });
 
-  async load(templateId: string): Promise<void> {
+  load(template: ContractTemplate): void {
     if (this.pending()) return;
-    this.generation.invalidate();
-    this.pending.set(true);
     this.readFailed.set(false);
-    try {
-      const rows = await this.read(this.api.list());
-      const template = rows.find((row) => row.template_id === templateId);
-      if (!template) throw new Error('Template unavailable.');
-      const state = await this.read(this.library.loadCatalog(template));
-      this.accept(state);
-    } catch {
-      if (!this.destroyRef.destroyed) this.readFailed.set(true);
-    } finally {
-      if (!this.destroyRef.destroyed) this.pending.set(false);
-    }
+    this.run(() => this.api.loadTemplate(template, 'catalog').pipe(tap((state) => this.accept(state))), () => {
+      this.readFailed.set(true);
+      return EMPTY;
+    }).subscribe();
   }
 
   update(draft: ContractTemplateConfiguration): void {
@@ -82,103 +82,103 @@ export class ContractConfigurationFacade {
     this.draft.set(draft);
   }
 
-  async save(): Promise<void> {
-    const snapshot = this.loaded()?.document;
+  save(): void {
     const draft = this.draft();
-    if (!this.canWrite() || !draft || !snapshot || !isContractConfiguration(draft)) return;
-    await this.mutate(snapshot.template, async () => {
-      const saved = await this.read(this.api.saveConfiguration(snapshot.revision, draft));
-      await this.confirmRevision(snapshot.template, saved);
-      return true;
-    });
+    if (!draft || !this.structural()) return;
+    this.change((snapshot) => this.api.saveConfiguration(snapshot.revision, draft)).subscribe();
   }
 
-  async copy(sourceId: string): Promise<boolean> {
-    const snapshot = this.loaded()?.document;
-    if (!this.canWrite() || !snapshot || sourceId === snapshot.template.template_id) return false;
-    return this.mutate(snapshot.template, async () => {
-      const source = await this.read(this.api.getConfiguration(sourceId, 'catalog'));
-      if (!source.configuration || source.family !== snapshot.revision.family) {
-        this.sourceUnavailable.set(true);
-        return false;
+  copy(sourceId: string): Observable<unknown> {
+    return this.change(({ revision, pages }) => sourceId === revision.template_id ? EMPTY :
+      this.api.readCopySource(revision, sourceId).pipe(
+        catchError((error: unknown) => this.rejectWrite(error)),
+        switchMap((source) => source ? this.api.copyConfiguration(revision, source, pages) : of(null)),
+      ));
+  }
+
+  activate(confirmedPreview: IPdfPreviewResult): Observable<unknown> {
+    return defer(() => confirmedPreview === this.activationPreview() ? this.mutate(({ revision }) =>
+      this.api.approve(revision).pipe(tap(() => this.catalog.refresh()))) : EMPTY);
+  }
+
+  private change(write: (snapshot: VerifiedContractTemplate) => Observable<ContractConfiguration | null>): Observable<unknown> {
+    return this.mutate((snapshot) => write(snapshot).pipe(switchMap((revision) => {
+      if (revision === null) {
+        this.writeIssue.set({ kind: 'sourceUnavailable', remote: null });
+        return EMPTY;
       }
-      const saved = await this.read(this.api.copyConfiguration(snapshot.revision, source, snapshot.pages));
-      await this.confirmRevision(snapshot.template, saved);
-      return true;
-    });
-  }
-
-  async activate(confirmedPreview: IPdfPreviewResult): Promise<boolean> {
-    const snapshot = this.loaded()?.document;
-    if (!snapshot || confirmedPreview !== this.activationPreview()) return false;
-    return this.mutate(snapshot.template, async () => {
-      await this.read(this.api.approve(snapshot.revision, true));
-      this.catalog.refresh();
-      return true;
-    });
+      this.accept({ ...snapshot, revision });
+      return of(revision);
+    })));
   }
 
   keepDraft(): void {
     const remote = this.remote();
-    const state = this.loaded();
-    if (!remote || remote.status !== 'staged' || !state?.document || this.pending() || this.familyChanged()) return;
+    const snapshot = this.loaded();
+    if (!remote || remote.status !== 'staged' || !snapshot?.pdfBytes || this.pending() || this.familyChanged()) return;
     this.generation.invalidate();
-    this.loaded.set({ revision: remote, document: { ...state.document, revision: remote } });
-    this.failed.set(false);
-    this.remote.set(null);
+    this.loaded.set({ ...snapshot, revision: remote });
+    this.writeIssue.set(null);
   }
 
-  private async mutate(template: ContractTemplate, work: () => Promise<boolean>): Promise<boolean> {
+  private mutate(work: (snapshot: VerifiedContractTemplate) => Observable<unknown>): Observable<unknown> {
+    return defer(() => {
+      const snapshot = this.loaded();
+      if (!this.canWrite() || !snapshot?.pdfBytes) return EMPTY;
+      this.writeIssue.set(null);
+      return this.run(() => work(snapshot), (error) => this.handleWriteFailure(snapshot.revision, error));
+    });
+  }
+
+  private run(
+    request: () => Observable<unknown>, onError: (error: unknown) => Observable<never>,
+  ): Observable<unknown> {
     this.generation.invalidate();
     this.pending.set(true);
-    this.sourceUnavailable.set(false);
-    try {
-      return await work();
-    } catch (error: unknown) {
-      if (this.destroyRef.destroyed) return false;
-      this.failed.set(true);
-      this.conflict.set(error instanceof EdgeFunctionError && error.status === 409);
-      this.remote.set(null);
-      try {
-        const current = await this.read(this.api.getConfiguration(template.template_id, 'catalog'));
-        assertEdgeContract(current.template_id === template.template_id && current.pdf_sha256 === template.pdf_sha256,
-          'template', 'the same document identity');
-        this.remote.set(current);
-      } catch {
-        this.remote.set(null);
-      }
-      this.catalog.refresh();
-      return false;
-    } finally {
-      if (!this.destroyRef.destroyed) this.pending.set(false);
-    }
+    return defer(request).pipe(
+      catchError(onError),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.pending.set(false)),
+    );
   }
 
-  private async confirmRevision(template: ContractTemplate, expected: ContractConfiguration): Promise<void> {
-    const state = await this.read(this.library.loadCatalog(template));
-    assertEdgeContract(state.revision.configuration_revision === expected.configuration_revision,
-      'configuration_revision', 'the confirmed saved revision');
-    this.accept(state);
+  private handleWriteFailure(revision: ContractConfiguration, error: unknown): Observable<never> {
+    const conflict = error instanceof EdgeFunctionError && error.status === 409;
+    if (!conflict && error instanceof EdgeFunctionError && !isEdgeMutationResultUncertain(error)) {
+      return this.rejectWrite(error);
+    }
+
+    const kind = conflict ? 'revisionConflict' : 'reconciliation';
+    this.writeIssue.set({ kind, remote: null });
+    return this.api.readCurrentRevision(revision).pipe(
+      catchError(() => of(null)),
+      tap((remote) => {
+        this.writeIssue.set({ kind, remote });
+        this.catalog.refresh();
+      }),
+      ignoreElements(),
+    );
+  }
+
+  private rejectWrite(error: unknown): Observable<never> {
+    const access = edgeAccessErrorKey(error);
+    const kind = access ?? (error instanceof EdgeFunctionError && error.status === 400 ? 'validationFailed' : 'writeFailed');
+    this.writeIssue.set({ kind, remote: null });
+    return EMPTY;
   }
 
   private accept(state: CatalogContractTemplate): void {
     this.loaded.set(state);
     this.draft.set(this.toDraft(state));
-    this.remote.set(null);
-    this.failed.set(false);
-    this.sourceUnavailable.set(false);
+    this.writeIssue.set(null);
   }
 
   private toDraft(state: CatalogContractTemplate): ContractTemplateConfiguration {
     const config = state.revision.configuration;
     return {
-      pages: state.document?.pages ?? config?.pages ?? [],
+      pages: state.pages ?? config?.pages ?? [],
       fields: config?.fields ?? [],
       placements: config?.placements ?? [],
     };
-  }
-
-  private read<T>(request: Observable<T>): Promise<T> {
-    return firstValueFrom(request.pipe(takeUntilDestroyed(this.destroyRef)));
   }
 }

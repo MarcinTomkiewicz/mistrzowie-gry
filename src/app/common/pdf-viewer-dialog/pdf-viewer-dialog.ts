@@ -55,7 +55,7 @@ export class PdfViewerDialog {
   private readonly previewUrl = computed(() => this.preview()?.url ?? null);
   readonly document = computed(() => this.loadedDocument()?.document ?? null);
   readonly pageNumber = signal(1);
-  readonly pageCount = signal(0);
+  readonly pageCount = computed(() => this.document()?.numPages ?? 0);
   readonly zoom = signal(1);
   readonly isLoading = signal(false);
   readonly hasError = signal(false);
@@ -74,7 +74,6 @@ export class PdfViewerDialog {
     const viewportElement = viewport?.viewportElement();
 
     if (
-      !isPlatformBrowser(this.platformId) ||
       !loaded || loaded.url !== this.previewUrl() ||
       !canvasElement ||
       !viewportElement
@@ -101,7 +100,6 @@ export class PdfViewerDialog {
           this.documentLoad = undefined;
           this.loadedDocument.set(null);
           this.surface.set(null);
-          this.pageCount.set(0);
           this.pageNumber.set(1);
           this.zoom.set(1);
           this.viewport()?.resetToTop();
@@ -120,7 +118,7 @@ export class PdfViewerDialog {
           this.documentLoad = controller;
           return loadPdfDocument(url, controller.signal).pipe(
             filter(() => this.previewUrl() === url && this.documentLoad === controller),
-            map((result) => ({ ...result, url })),
+            map((document) => ({ url, document })),
             catchError((error: unknown) => {
               controller.abort();
               if (this.previewUrl() !== url || this.documentLoad !== controller) return of(null);
@@ -140,10 +138,9 @@ export class PdfViewerDialog {
             return;
           }
 
-          this.loadedDocument.set({ url: result.url, document: result.document });
-          this.pageCount.set(result.pageCount);
+          this.loadedDocument.set(result);
           const initialPage = this.initialPage();
-          this.pageNumber.set(Number.isInteger(initialPage) ? Math.max(1, Math.min(initialPage, result.pageCount)) : 1);
+          this.pageNumber.set(Number.isInteger(initialPage) ? Math.max(1, Math.min(initialPage, this.pageCount())) : 1);
           this.isLoading.set(false);
         },
       });
@@ -172,7 +169,7 @@ export class PdfViewerDialog {
             request.zoom,
           ).pipe(
             filter(() => this.renderRequest() === request),
-            map((result) => ({ result, request })),
+            map((surface) => ({ surface, request })),
             catchError((error: unknown) => {
               if (this.renderRequest() !== request) return of(null);
               reportPdfError('dialog-render', error);
@@ -191,10 +188,8 @@ export class PdfViewerDialog {
             return;
           }
 
-          const { result, request } = completed;
-          this.pageCount.set(result.pageCount);
-          this.pageNumber.set(result.pageNumber);
-          this.surface.set(result.surface);
+          const { surface, request } = completed;
+          this.surface.set(surface);
           this.isLoading.set(false);
           this.previewResult.emit({ url: request.url, status: 'rendered' });
           queueMicrotask(() => {

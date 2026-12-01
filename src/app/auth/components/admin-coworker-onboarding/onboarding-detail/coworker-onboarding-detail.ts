@@ -1,10 +1,11 @@
+import { DocumentFiles } from '../../../../core/services/document-files/document-files';
 import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
-import { finalize, Observable, Subscription } from 'rxjs';
+import { filter, finalize, Observable, Subscription } from 'rxjs';
 
 import { STATUS_BADGE_CLASS } from '../../../../core/configs/badge-class.config';
 import type {
@@ -51,6 +52,7 @@ import {
   providers: [provideTranslocoScope(COWORKER_ONBOARDING_SCOPE, 'common')],
 })
 export class CoworkerOnboardingDetail {
+  private readonly files = inject(DocumentFiles);
   private readonly api = inject(AdminCoworkerOnboarding);
   private readonly confirm = inject(UiConfirm);
   private readonly platform = inject(Platform);
@@ -210,15 +212,11 @@ export class CoworkerOnboardingDetail {
       : document.assignment_id;
     if (onboardingId !== expectedId || !targetId) return;
 
-    this.getDocumentDownload(target, targetId, onboardingId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ url, filename }) => {
-        if (this.onboardingId() !== onboardingId) return;
-        if (kind === 'preview') {
-          this.preview.set({ url, title: filename });
-        } else {
-          this.platform.openNewTab(url);
-        }
-      },
+    const download = this.getDocumentDownload(target, targetId, onboardingId).pipe(
+      filter(() => this.onboardingId() === onboardingId),
+    );
+    this.files.openSigned(download, kind).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => { if (result) this.preview.set(result); },
       error: (error: unknown) => {
         if (this.onboardingId() !== onboardingId) return;
         this.toast.danger({

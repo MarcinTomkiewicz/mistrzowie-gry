@@ -81,11 +81,6 @@ export interface ICoworkerPrivateDocument
 export interface ICoworkerSharedDocument
   extends Omit<ICoworkerSharedDocumentRow, 'storage_path'> {}
 
-export interface ICoworkerDocumentEdgeResponse<T> {
-  readonly ok: true;
-  readonly data: T;
-}
-
 export interface ICoworkerDocumentDownload {
   readonly url: string;
   readonly filename: string;

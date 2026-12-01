@@ -1,3 +1,5 @@
+import { PDF_UPLOAD_OPTIONS } from '../../../../../core/configs/pdf-upload.config';
+import { COWORKER_DOCUMENT_MAX_FILE_SIZE } from '../../../../../core/configs/coworker-document.config';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -15,7 +17,6 @@ import { map } from 'rxjs';
 
 import { FileUpload } from '../../../../../common/file-upload/file-upload';
 import { STATUS_BADGE_CLASS } from '../../../../../core/configs/badge-class.config';
-import { COWORKER_PDF_UPLOAD_OPTIONS } from '../../../../../core/configs/coworker-onboarding.config';
 import { createCoworkerOnboardingI18n } from '../../../../../core/translations/coworker-onboarding.i18n';
 import { normalizeText } from '../../../../../core/utils/normalize-text';
 import { stablePartition } from '../../../../../core/utils/stable-partition';
@@ -50,7 +51,8 @@ export class CoworkerPrivateDocuments {
 
   protected readonly i18n = createCoworkerOnboardingI18n();
   protected readonly uploadOptions = computed(() => ({
-    ...COWORKER_PDF_UPLOAD_OPTIONS,
+    ...PDF_UPLOAD_OPTIONS,
+    maxFileSize: COWORKER_DOCUMENT_MAX_FILE_SIZE,
     disabled: this.busy(),
   }));
   protected readonly filterForm = new FormGroup({

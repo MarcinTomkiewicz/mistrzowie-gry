@@ -57,44 +57,20 @@ const authenticatedFetch = withSupabase(
       );
       switch (action.action) {
         case "listFamilies":
+        case "listTemplates":
           return successResponse(
-            await readDocumentRpc(
-              RPC.listFamilies,
-              client.rpc(RPC.listFamilies),
-            ),
+            await readDocumentRpc(RPC[action.action], client.rpc(RPC[action.action])),
           );
         case "createFamily":
         case "renameFamily":
         case "deleteFamily":
-          return successResponse(
-            await readSingleDocumentRpc(
-              RPC[action.action],
-              client.rpc(RPC[action.action], action.args),
-            ),
-          );
         case "getTemplateConfiguration":
         case "saveTemplateConfiguration":
         case "copyTemplateConfiguration":
         case "reassignTemplate":
-          return successResponse(
-            await readSingleDocumentRpc(
-              RPC[action.action],
-              client.rpc(RPC[action.action], action.args),
-            ),
-          );
-        case "listTemplates":
-          return successResponse(
-            await readDocumentRpc(
-              RPC.listTemplates,
-              client.rpc(RPC.listTemplates),
-            ),
-          );
         case "approveTemplate":
           return successResponse(
-            await readSingleDocumentRpc(
-              RPC.approveTemplate,
-              client.rpc(RPC.approveTemplate, action.args),
-            ),
+            await readSingleDocumentRpc<unknown>(RPC[action.action], client.rpc(RPC[action.action], action.args)),
           );
         case "deleteTemplate":
           return successResponse(

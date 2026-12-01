@@ -6,6 +6,8 @@ import {
   EdgeReaderMap,
 } from '../types/edge-contract';
 
+import { isRecord } from './is-record';
+
 const BASE64_PATTERN =
   /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const UUID_PATTERN =
@@ -23,17 +25,11 @@ export function isEdgeFunctionSuccess<TResult>(
   return response.error === null;
 }
 
-export function isEdgeObject(
-  value: unknown,
-): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 export function readEdgeObject(
   value: unknown,
   path: string,
 ): Readonly<Record<string, unknown>> {
-  if (!isEdgeObject(value)) {
+  if (!isRecord(value)) {
     throw invalidEdgeResponse(path, 'an object');
   }
 
@@ -97,19 +93,6 @@ export function readEdgeNonBlankString(
   }
 
   return parsed;
-}
-
-export function createEdgeLimitedTextReader(
-  maxLength: number,
-  reader: EdgeReader<string> = readEdgeString,
-): EdgeReader<string> {
-  return (value, path) => {
-    const text = reader(value, path);
-    if (text.length > maxLength) {
-      throw invalidEdgeResponse(path, `at most ${maxLength} characters`);
-    }
-    return text;
-  };
 }
 
 export function readEdgeUuid(value: unknown, path: string): string {
@@ -235,19 +218,6 @@ export function createEdgeLiteralReader<
   return (value, path) => readEdgeLiteral(value, path, allowedValues);
 }
 
-export function createEdgeSuccessReader<const TAction extends EdgeLiteral>(
-  expectedAction: TAction,
-): EdgeReader<void> {
-  const reader = createEdgeObjectReader({
-    ok: createEdgeLiteralReader([true] as const),
-    action: createEdgeLiteralReader([expectedAction] as const),
-  });
-
-  return (value, path) => {
-    reader(value, path);
-  };
-}
-
 export function readEdgeNullableLiteral<TValue extends EdgeLiteral>(
   value: unknown,
   path: string,
@@ -264,21 +234,6 @@ export function assertEdgeContract(
   if (!condition) {
     throw invalidEdgeResponse(path, expected);
   }
-}
-
-export function assertEdgeArrayOrder<TValue>(
-  values: readonly TValue[],
-  compare: (left: TValue, right: TValue) => number,
-  path: string,
-): void {
-  assertEdgeContract(
-    values.every(
-      (value, index) =>
-        index === 0 || compare(values[index - 1]!, value) <= 0,
-    ),
-    path,
-    'in frozen contract order',
-  );
 }
 
 function invalidEdgeResponse(

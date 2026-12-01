@@ -19,8 +19,9 @@ import { EdgeReader } from '../../types/edge-contract';
 import { EdgeInvokeOptions } from '../../types/edge-http-method';
 import { FilterDefinition } from '../../types/filter';
 import { RpcError } from '../../types/rpc-error';
-import { isEdgeFunctionSuccess } from '../../utils/edge-contract';
+import { assertEdgeContract, isEdgeFunctionSuccess, readEdgeObject } from '../../utils/edge-contract';
 import { createEdgeFunctionError } from '../../utils/edge-function-error-mapping';
+import { exactKeys } from '../../utils/is-record';
 
 @Injectable({ providedIn: 'root' })
 export class Backend {
@@ -81,6 +82,21 @@ export class Backend {
   ): Observable<TResult> {
     return this.invokeEdge<unknown, TBody>(functionName, options).pipe(
       map((response) => reader(response, 'response')),
+    );
+  }
+
+  invokeEdgeData<TResult, TBody = unknown>(
+    functionName: string,
+    body: TBody,
+    reader?: EdgeReader<TResult>,
+  ): Observable<TResult> {
+    return this.invokeEdge<{ ok: true; data: TResult }, TBody>(functionName, { method: 'POST', body }).pipe(
+      map((response) => {
+        const envelope = readEdgeObject(response, 'response');
+        assertEdgeContract(envelope['ok'] === true && exactKeys(envelope, ['ok', 'data']),
+          'response', 'an object with exactly ok: true and data');
+        return reader ? reader(response.data, 'response.data') : response.data;
+      }),
     );
   }
 

@@ -1,10 +1,10 @@
 import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 
 import type { IPdfPageSurface, IPdfPointerPosition } from '../../../core/interfaces/i-pdf';
+import type { GeometryChange } from '../../../core/types/contract-pdf';
 import type { ContractArea, ContractPage, ContractPlacement } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 
-type GeometryChange = { index: number | null; area: ContractArea; page: number };
 type Gesture = { pointerId: number; index: number | null; mode: 'draw' | 'move' | 'resize'; start: IPdfPointerPosition; original: ContractArea };
 
 @Component({

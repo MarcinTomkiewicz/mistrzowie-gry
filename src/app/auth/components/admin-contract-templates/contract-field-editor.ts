@@ -7,27 +7,35 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
+import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
+import { findContractOption, isNumericFieldKind, isTextFieldKind } from '../../../core/domain/client-contracts/contract-template-validation';
 import {
-  CONFIGURATION_LIMITS, CONTRACT_FIELD_KINDS, type ContractField, type ContractFieldKind,
-  type ContractFieldRules, type ContractVisibility, isTextFieldKind,
+  CONTRACT_FIELD_KINDS, type ContractCalculation, type ContractField, type ContractFieldKind,
+  type ContractNumericRule, type ContractVisibility,
 } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { ContractCalculationEditor } from './contract-calculation-editor';
 import { contractConditionOptions } from './contract-configuration-fields';
 
 @Component({
   selector: 'app-contract-field-editor',
-  imports: [FormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, SelectModule, ItemEditorActions],
+  imports: [FormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, SelectModule, ItemEditorActions,
+    ContractCalculationEditor],
   templateUrl: './contract-field-editor.html',
 })
 export class ContractFieldEditor {
   readonly field = input.required<ContractField>();
   readonly earlier = input.required<readonly ContractField[]>();
+  readonly calculationSource = input(false);
   readonly editable = input(true);
   readonly changed = output<ContractField>();
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly limits = CONFIGURATION_LIMITS;
+  protected readonly numericField = computed(() => isNumericFieldKind(this.field().kind));
+  protected readonly numericKindLocked = computed(() => this.calculationSource() || !!this.field().rules.calculation);
   protected readonly kinds = computed(() => CONTRACT_FIELD_KINDS.map((value) => ({
     value, label: this.i18n.fieldKindLabel(value),
+    disabled: this.numericKindLocked() && !isNumericFieldKind(value),
   })));
   protected readonly sources = computed(() => this.earlier().filter((field) =>
     field.kind === 'checkbox' || (field.kind === 'select' && field.options.length > 0)));
@@ -35,7 +43,7 @@ export class ContractFieldEditor {
   protected readonly conditionOptions = computed(() => contractConditionOptions(
     this.sources().find(({ id }) => id === this.field().visibleWhen?.fieldId), this.i18n.values(),
   ));
-  protected readonly rules = computed((): (keyof ContractFieldRules)[] => {
+  protected readonly rules = computed((): ContractNumericRule[] => {
     const kind = this.field().kind;
     if (isTextFieldKind(kind)) return ['minLength', 'maxLength'];
     if (kind === 'integer') return ['min', 'max'];
@@ -47,13 +55,29 @@ export class ContractFieldEditor {
   }
 
   protected setKind(kind: ContractFieldKind): void {
-    this.patch({ kind, options: [], rules: kind === 'decimal' ? { decimalPlaces: 2 } : {} });
+    if (this.numericKindLocked() && !isNumericFieldKind(kind)) return;
+    const { calculation } = this.field().rules;
+    this.patch({ kind, options: [], rules: {
+      ...(kind === 'decimal' ? { decimalPlaces: 2 } : {}),
+      ...(calculation ? { calculation } : {}),
+    } });
   }
 
-  protected setRule(key: keyof ContractFieldRules, value: number | null): void {
+  protected setRule(key: ContractNumericRule, value: number | null): void {
     const rules = { ...this.field().rules };
     if (value === null) delete rules[key];
     else rules[key] = value;
+    this.patch({ rules });
+  }
+
+  protected toggleCalculation(enabled: boolean): void {
+    this.setCalculation(enabled ? this.field().rules.calculation ?? { kind: 'constant', value: '0' } : undefined);
+  }
+
+  protected setCalculation(calculation: ContractCalculation | undefined): void {
+    const rules = { ...this.field().rules };
+    if (calculation) rules.calculation = calculation;
+    else delete rules.calculation;
     this.patch({ rules });
   }
 
@@ -72,7 +96,7 @@ export class ContractFieldEditor {
   protected addOption(): void {
     const options = this.field().options;
     let sequence = options.length + 1;
-    while (options.some(({ value }) => value === 'option_' + sequence)) sequence++;
+    while (findContractOption(this.field(), 'option_' + sequence)) sequence++;
     this.patch({ options: [...options, { value: 'option_' + sequence, label: '' }] });
   }
 

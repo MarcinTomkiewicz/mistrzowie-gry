@@ -1,3 +1,5 @@
+import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
+import { ReadError } from '../../common/read-error/read-error';
 import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, type AnimationCallbackEvent } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -10,16 +12,21 @@ import { filter } from 'rxjs';
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { PdfViewerDialog } from '../../../common/pdf-viewer-dialog/pdf-viewer-dialog';
-import { CONTRACT_TEMPLATE_PDF_MIME } from '../../../core/configs/admin-contract-templates.config';
-import type { ContractTemplate } from '../../../core/services/admin-contract-templates/admin-contract-templates.contract';
+import { PDF_MIME_TYPE } from '../../../core/configs/pdf-upload.config';
+import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
+import {
+  contractCalculationSourceIds, findInvalidCalculationDependency, updateContractFields,
+} from '../../../core/domain/client-contracts/contract-template-fields';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
-import {
-  CONFIGURATION_LIMITS, type ContractArea, type ContractField, type ContractPlacement,
-} from '../../../core/types/contract-template-configuration';
+import type { ContractTemplate } from '../../../core/types/contract-template';
+import { findContractOption } from '../../../core/domain/client-contracts/contract-template-validation';
+import type { IPdfPreview } from '../../../core/interfaces/i-pdf';
+import type { GeometryChange } from '../../../core/types/contract-pdf';
+import type { ContractField, ContractPlacement } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractConfigurationFacade } from './contract-configuration-facade';
-import { contractDependencyLabels, contractPlacementRows, updateContractFields } from './contract-configuration-fields';
+import { contractDependencyLabels, contractPlacementRows } from './contract-configuration-fields';
 import { ContractFieldEditor } from './contract-field-editor';
 import { ContractGeneratedPdf } from './contract-generated-pdf';
 import { ContractPlacementOverlay } from './contract-placement-overlay';
@@ -28,12 +35,10 @@ import { ContractPreparationFacade } from './contract-preparation-facade';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 import { ContractValuesForm } from './contract-values-form';
 
-type PropertiesPanel = { kind: 'field'; id: string } | { kind: 'placement'; index: number };
-
 @Component({
   selector: 'app-contract-configuration-editor',
   imports: [
-    FormsModule, ButtonModule, DialogModule, SelectModule, TableModule, ItemEditorActions, LoadingOverlay, PdfViewerDialog,
+    ResponsiveTableCell, ReadError, FormsModule, ButtonModule, DialogModule, SelectModule, TableModule, ItemEditorActions, LoadingOverlay, PdfViewerDialog,
     ContractFieldEditor, ContractGeneratedPdf, ContractPlacementOverlay, ContractPlacementProperties, ContractValuesForm,
   ],
   providers: [ContractConfigurationFacade, ContractPreparationFacade],
@@ -53,7 +58,7 @@ export class ContractConfigurationEditor {
   private readonly confirm = inject(UiConfirm);
   private readonly toast = inject(UiToast);
 
-  private readonly properties = signal<PropertiesPanel | null>(null);
+  private readonly properties = signal<string | number | null>(null);
   protected readonly drawFieldId = signal<string | null>(null);
   protected readonly pdfPlacementIndex = signal<number | null>(null);
   protected readonly sourceId = signal<string | null>(null);
@@ -61,71 +66,70 @@ export class ContractConfigurationEditor {
   protected readonly drawMode = signal(true);
   protected readonly previewFormId = 'contract-example-values';
   protected readonly limits = CONFIGURATION_LIMITS;
-  protected readonly layoutOpen = signal(false);
-  protected readonly layoutInitialPage = signal(1);
+  protected readonly layoutInitialPage = signal<number | null>(null);
   protected readonly fields = computed(() => this.facade.draft()?.fields ?? []);
-  protected readonly fieldOptions = computed(() => this.fields().map(({ id, label }) => ({
-    id, label: this.i18n.fieldLabel(label),
-  })));
-  protected readonly labels = computed(() => Object.fromEntries(this.fieldOptions().map(({ id, label }) => [id, label])));
-  protected readonly dependencies = computed(() => contractDependencyLabels(this.fields(), this.labels(), this.i18n.values()));
+  protected readonly fieldsById = computed(() => new Map(this.fields().map((field, position) => [
+    field.id, { field, position, label: this.i18n.fieldLabel(field.label) },
+  ])));
+  protected readonly fieldOptions = computed(() => Array.from(this.fieldsById(), ([id, { label }]) => ({ id, label })));
+  protected readonly dependencies = computed(() => contractDependencyLabels(this.fieldsById(), this.i18n.values()));
+  protected readonly calculationSources = computed(() => contractCalculationSourceIds(this.fields()));
   protected readonly fieldId = computed(() => {
-    const panel = this.properties();
-    return panel?.kind === 'field' ? panel.id : null;
+    const selection = this.properties();
+    return typeof selection === 'string' ? selection : null;
   });
   protected readonly placementIndex = computed(() => {
-    const panel = this.properties();
-    return panel?.kind === 'placement' ? panel.index : null;
+    const selection = this.properties();
+    return typeof selection === 'number' ? selection : null;
   });
-  private readonly fieldIndex = computed(() => this.fields().findIndex(({ id }) => id === this.fieldId()));
+  private readonly fieldIndex = computed(() => this.fieldsById().get(this.fieldId() ?? '')?.position ?? -1);
   protected readonly field = computed<ContractField | undefined>(() => this.fields()[this.fieldIndex()]);
-  protected readonly drawField = computed(() => this.fields().find(({ id }) => id === this.drawFieldId()));
+  protected readonly drawField = computed(() => this.fieldsById().get(this.drawFieldId() ?? '')?.field);
   protected readonly earlier = computed(() => this.fields().slice(0, this.fieldIndex()));
-  protected readonly trackField = (_index: number, field: ContractField) => field.id;
   protected readonly placementRows = computed(() => contractPlacementRows(
-    this.facade.draft()?.placements ?? [], this.fields(), this.labels(), this.i18n.values().notProvided,
+    this.facade.draft()?.placements ?? [], this.fieldsById(), this.i18n.values().notProvided,
   ));
   protected readonly hasPlacementOptions = computed(() => this.placementRows().some(({ optionLabel }) => !!optionLabel));
-  protected readonly trackPlacement = (_index: number, row: { index: number }) => row.index;
+  protected readonly trackProperty = (_index: number, row: ContractField | { index: number }) =>
+    'id' in row ? row.id : row.index;
   protected readonly placement = computed(() => {
     const index = this.placementIndex();
     return index === null ? null : this.facade.draft()?.placements[index] ?? null;
   });
-  protected readonly placementField = computed(() => this.fields().find(({ id }) => id === this.placement()?.fieldId));
+  protected readonly placementField = computed(() => this.fieldsById().get(this.placement()?.fieldId ?? '')?.field);
   protected readonly sources = computed(() => {
     const revision = this.facade.loaded()?.revision;
     return revision ? this.catalog.templates().filter((row) =>
       row.family === revision.family && row.template_id !== revision.template_id) : [];
   });
-  protected readonly layoutPreview = signal<{ url: string; title: string } | null>(null);
+  protected readonly layoutPreview = signal<IPdfPreview | null>(null);
   protected readonly canDraw = computed(() =>
     this.facade.editable() && this.drawMode() && !!this.drawField() &&
     (this.facade.draft()?.placements.length ?? 0) < this.limits.placements);
 
   constructor() {
     effect(() => {
-      const id = this.template().template_id;
-      untracked(() => { void this.facade.load(id); });
+      const template = this.template();
+      untracked(() => this.facade.load(template));
     });
     effect((cleanup) => {
-      const snapshot = this.facade.loaded()?.document;
-      if (!this.layoutOpen() || !snapshot || this.facade.familyChanged()) {
+      const snapshot = this.facade.loaded();
+      if (this.layoutInitialPage() === null || !snapshot?.pdfBytes || this.facade.familyChanged()) {
         this.layoutPreview.set(null);
         return;
       }
-      const url = URL.createObjectURL(new Blob([snapshot.pdfBytes], { type: CONTRACT_TEMPLATE_PDF_MIME }));
-      this.layoutPreview.set({ url, title: snapshot.template.original_filename });
+      const url = URL.createObjectURL(new Blob([snapshot.pdfBytes], { type: PDF_MIME_TYPE }));
+      this.layoutPreview.set({ url, title: snapshot.original_filename });
       cleanup(() => URL.revokeObjectURL(url));
     });
   }
 
-  protected toggleProperties(panel: PropertiesPanel, event?: Event): void {
+  protected toggleProperties(panel: string | number, event?: Event): void {
     if (event instanceof KeyboardEvent) {
       event.preventDefault();
       if (event.repeat) return;
     }
-    const expanded = panel.kind === 'field' ? this.fieldId() === panel.id : this.placementIndex() === panel.index;
-    this.properties.set(expanded ? null : panel);
+    this.properties.set(this.properties() === panel ? null : panel);
   }
 
   protected collapseProperties({ target, animationComplete }: AnimationCallbackEvent): void {
@@ -141,16 +145,11 @@ export class ContractConfigurationEditor {
     this.drawOption.set(null);
   }
 
-  protected selectPdfPlacement(index: number): void {
-    this.pdfPlacementIndex.set(index);
-  }
-
   protected openLayout(): void {
     const index = this.placementIndex() ?? this.pdfPlacementIndex();
     const placement = index === null ? undefined : this.facade.draft()?.placements[index];
     this.pdfPlacementIndex.set(index);
     this.layoutInitialPage.set(placement?.page ?? 1);
-    this.layoutOpen.set(true);
   }
 
   protected addField(): void {
@@ -161,7 +160,7 @@ export class ContractConfigurationEditor {
     const id = 'field_' + sequence;
     this.updateFields([...draft.fields, { id, label: '', kind: 'text',
       required: false, options: [], visibleWhen: null, rules: {} }]);
-    this.properties.set({ kind: 'field', id });
+    this.properties.set(id);
   }
 
   protected applyField(field: ContractField): void {
@@ -187,7 +186,7 @@ export class ContractConfigurationEditor {
     this.updateFields(fields);
   }
 
-  protected geometry(change: { index: number | null; area: ContractArea; page: number }): void {
+  protected geometry(change: GeometryChange): void {
     const draft = this.facade.draft();
     if (!draft || !this.facade.editable() || this.facade.pending()) return;
     if (change.index !== null) {
@@ -203,12 +202,7 @@ export class ContractConfigurationEditor {
       ? { ...base, kind: 'checkbox', optionValue: field.kind === 'checkbox' ? null : option }
       : { ...base, kind: 'text', multiline: field.kind === 'multiline', font: { family: 'regular', sizePt: 11, minSizePt: 8 } };
     this.facade.update({ ...draft, placements: [...draft.placements, placement] });
-    this.selectPdfPlacement(draft.placements.length);
-  }
-
-  protected updatePlacement(placement: ContractPlacement): void {
-    const index = this.placementIndex();
-    if (index !== null) this.replacePlacement(index, placement);
+    this.pdfPlacementIndex.set(draft.placements.length);
   }
 
   protected removePlacement(): void {
@@ -223,9 +217,7 @@ export class ContractConfigurationEditor {
     const source = this.sourceId();
     if (!source) return;
     const copy = () => {
-      void this.facade.copy(source).then((copied) => {
-        if (copied) this.resetSelection();
-      });
+      this.facade.copy(source).subscribe(() => this.resetSelection());
     };
     if (this.facade.loaded()?.revision.configuration || this.facade.dirty()) {
       this.confirmAction(this.i18n.editor().copyWarning, this.i18n.editor().copyDraft, copy);
@@ -239,9 +231,9 @@ export class ContractConfigurationEditor {
     const load = () => {
       this.resetSelection();
       this.sourceId.set(null);
-      this.layoutOpen.set(false);
+      this.layoutInitialPage.set(null);
       this.catalog.refresh();
-      void this.facade.load(this.template().template_id);
+      this.facade.load(this.template());
     };
     if (this.facade.dirty()) this.confirmDiscard(load);
     else load();
@@ -254,8 +246,7 @@ export class ContractConfigurationEditor {
     const message = copy.message.replace('{{filename}}', () => this.template().original_filename);
     this.confirmAction(message + ' ' + this.i18n.editor().previewConfirmation,
       this.i18n.actions().activate, () => {
-        void this.facade.activate(preview).then((approved) => {
-          if (!approved) return;
+        this.facade.activate(preview).subscribe(() => {
           this.toast.success({ summary: this.i18n.copy().activated });
           this.closed.emit();
         });
@@ -274,11 +265,17 @@ export class ContractConfigurationEditor {
   private updateFields(fields: ContractField[]): void {
     const draft = this.facade.draft();
     if (!draft || !this.facade.editable() || this.facade.pending()) return;
+    const conflict = findInvalidCalculationDependency(fields);
+    if (conflict) {
+      const summary = this.i18n.calculation().dependencyConflict.replace('{{field}}', () => this.i18n.fieldLabel(conflict.label));
+      this.toast.danger({ summary });
+      return;
+    }
     const { configuration, retainedIndices } = updateContractFields(draft, fields);
     if (this.fieldId() !== null && !fields.some(({ id }) => id === this.fieldId())) this.properties.set(null);
     const target = fields.find(({ id }) => id === this.drawFieldId());
     if (!target) this.selectDrawField(null);
-    if (target?.kind !== 'select' || !target.options.some(({ value }) => value === this.drawOption())) this.drawOption.set(null);
+    if (!findContractOption(target, this.drawOption())) this.drawOption.set(null);
     this.remapPlacementSelection(retainedIndices);
     this.facade.update(configuration);
   }
@@ -287,7 +284,7 @@ export class ContractConfigurationEditor {
     const panel = this.placementIndex();
     if (panel !== null) {
       const index = retainedIndices.indexOf(panel);
-      this.properties.set(index < 0 ? null : { kind: 'placement', index });
+      this.properties.set(index < 0 ? null : index);
     }
     const selected = this.pdfPlacementIndex();
     if (selected !== null) {
@@ -302,9 +299,11 @@ export class ContractConfigurationEditor {
     this.pdfPlacementIndex.set(null);
   }
 
-  private replacePlacement(index: number, position: ContractPlacement): void {
+  protected replacePlacement(index: number | null, position: ContractPlacement): void {
     const draft = this.facade.draft();
-    if (draft) this.facade.update({ ...draft, placements: draft.placements.map((p, i) => i === index ? position : p) });
+    if (draft && index !== null) {
+      this.facade.update({ ...draft, placements: draft.placements.map((placement, i) => i === index ? position : placement) });
+    }
   }
 
   private confirmDiscard(action: () => void): void {

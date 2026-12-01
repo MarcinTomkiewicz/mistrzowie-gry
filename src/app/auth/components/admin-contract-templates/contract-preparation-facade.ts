@@ -2,35 +2,26 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
 
-import { CONTRACT_TEMPLATE_PDF_MIME } from '../../../core/configs/admin-contract-templates.config';
 import type { IPdfPreview, IPdfPreviewResult } from '../../../core/interfaces/i-pdf';
-import {
-  ContractTemplateLibrary, type ContractTemplateLoadResult, type VerifiedContractTemplate,
-} from '../../../core/services/admin-contract-templates/contract-template-library';
-import { ContractPdfFill, type ContractPdfFillResult } from '../../../core/services/contract-pdf-fill/contract-pdf-fill';
+import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import { Platform } from '../../../core/services/platform/platform';
+import type { ContractPdfFillResult, VerifiedContractTemplate } from '../../../core/types/contract-pdf';
+import type { ContractGenerationState, ContractPreparationLoadState } from '../../../core/types/contract-preparation-state';
 import type { ContractValues } from '../../../core/types/contract-template-configuration';
-import { EdgeFunctionError } from '../../../core/types/edge-function-error';
-
-type LoadState = ContractTemplateLoadResult | { status: 'idle' | 'loading' } |
-  { status: 'load-failed'; accessError: 'sessionExpired' | 'accessDenied' | null };
-type FieldIssue = Extract<ContractPdfFillResult, { status: 'invalid-fields' }>['errors'][number] & { label: string };
-type GenerationState =
-  | { status: 'idle' | 'generating' | 'failed' | 'missing-data' }
-  | { status: 'invalid-fields'; errors: readonly FieldIssue[] }
-  | { status: 'filled'; pdf: Blob; snapshot: VerifiedContractTemplate };
+import type { ContractTemplate } from '../../../core/types/contract-template';
+import { edgeAccessErrorKey } from '../../../core/utils/edge-function-error-mapping';
+import { hasCompleteConfiguration } from '../../../core/domain/client-contracts/contract-template-validation';
 
 @Injectable()
 export class ContractPreparationFacade {
-  private readonly library = inject(ContractTemplateLibrary);
-  private readonly filler = inject(ContractPdfFill);
+  private readonly templates = inject(AdminContractTemplates);
   private readonly platform = inject(Platform);
   private readonly destroyRef = inject(DestroyRef);
   private loadRequest?: Subscription;
-  private generationVersion = 0;
+  private generationRequest?: Subscription;
 
-  private readonly loadState = signal<LoadState>({ status: 'idle' });
-  private readonly generationState = signal<GenerationState>({ status: 'idle' });
+  private readonly loadState = signal<ContractPreparationLoadState>({ status: 'idle' });
+  private readonly generationState = signal<ContractGenerationState>({ status: 'idle' });
   private readonly activePreview = signal<IPdfPreview | null>(null);
   private readonly viewerResult = signal<IPdfPreviewResult | null>(null);
 
@@ -45,25 +36,30 @@ export class ContractPreparationFacade {
     this.destroyRef.onDestroy(() => this.invalidate());
   }
 
-  load(family: string | null): void {
+  load(family: string | null, available: readonly ContractTemplate[] | null): void {
     if (this.destroyRef.destroyed || !this.platform.isBrowser) return;
     this.loadRequest?.unsubscribe();
     this.invalidate();
-    if (family === null) {
+    if (family === null || available === null) {
       this.loadState.set({ status: 'idle' });
       return;
     }
+    const template = available.find((row) => row.family === family && row.status === 'active');
+    if (!template) {
+      this.loadState.set({ status: 'no-active-template' });
+      return;
+    }
     this.loadState.set({ status: 'loading' });
-    this.loadRequest = this.library.loadActive(family).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => this.loadState.set(result),
-      error: (error: unknown) => {
-        const status = error instanceof EdgeFunctionError ? error.status : null;
-        this.loadState.set({ status: 'load-failed', accessError: status === 401 ? 'sessionExpired' : status === 403 ? 'accessDenied' : null });
-      },
+    this.loadRequest = this.templates.loadTemplate(template, 'generator').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (snapshot) => this.loadState.set(
+        snapshot.pages && hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages)
+          ? { status: 'ready', snapshot } : { status: 'invalid-configuration' },
+      ),
+      error: (error: unknown) => this.loadState.set({ status: 'load-failed', accessError: edgeAccessErrorKey(error) }),
     });
   }
 
-  async generate(snapshot: VerifiedContractTemplate, values: ContractValues): Promise<void> {
+  generate(snapshot: VerifiedContractTemplate, values: ContractValues): void {
     if (this.destroyRef.destroyed || !this.platform.isBrowser || this.preview() || this.generating()) return;
     const current = this.generation();
     if (current.status === 'filled' && current.snapshot === snapshot) {
@@ -71,33 +67,34 @@ export class ContractPreparationFacade {
       return;
     }
     this.invalidate();
-    const version = this.generationVersion;
     this.generationState.set({ status: 'generating' });
-    try {
-      const result = await this.filler.fill(snapshot, values);
-      if (version !== this.generationVersion) return;
-      if (result.status === 'missing-data') {
-        this.generationState.set(result);
-        return;
-      }
-      if (result.status === 'invalid-fields') {
-        const labels = new Map(snapshot.revision.configuration?.fields.map(({ id, label }) => [id, label]));
-        this.generationState.set({
-          status: 'invalid-fields',
-          errors: result.errors.map((error) => ({ ...error, label: labels.get(error.fieldId) ?? error.fieldId })),
-        });
-        return;
-      }
-      const pdf = new Blob([Uint8Array.from(result.pdfBytes)], { type: CONTRACT_TEMPLATE_PDF_MIME });
-      this.generationState.set({ status: 'filled', pdf, snapshot });
-      this.openPreview(pdf);
-    } catch {
-      if (version === this.generationVersion) this.generationState.set({ status: 'failed' });
+    this.generationRequest = this.templates.generatePdf(snapshot, values).subscribe({
+      next: (result) => this.acceptGeneration(result, snapshot),
+      error: () => this.generationState.set({ status: 'failed' }),
+    });
+  }
+
+  private acceptGeneration(result: ContractPdfFillResult, snapshot: VerifiedContractTemplate): void {
+    if (result.status === 'missing-data') {
+      this.generationState.set(result);
+      return;
     }
+    if (result.status === 'invalid-fields') {
+      const labels = new Map(snapshot.revision.configuration?.fields.map(({ id, label }) => [id, label]));
+      this.generationState.set({
+        status: 'invalid-fields',
+        errors: result.errors.map((error) => ({ ...error, label: labels.get(error.fieldId) ?? error.fieldId })),
+      });
+      return;
+    }
+    const { pdf } = result;
+    this.generationState.set({ status: 'filled', pdf, snapshot });
+    this.openPreview(pdf);
   }
 
   invalidate(): void {
-    this.generationVersion++;
+    this.generationRequest?.unsubscribe();
+    this.generationRequest = undefined;
     this.closePreview();
     this.viewerResult.set(null);
     this.generationState.set({ status: 'idle' });
@@ -105,7 +102,11 @@ export class ContractPreparationFacade {
 
   private openPreview(pdf: Blob): void {
     this.viewerResult.set(null);
-    this.activePreview.set({ url: URL.createObjectURL(pdf), title: 'umowa.pdf' });
+    try {
+      this.activePreview.set({ url: URL.createObjectURL(pdf), title: 'umowa.pdf' });
+    } catch {
+      this.generationState.set({ status: 'failed' });
+    }
   }
 
   recordPreviewResult(result: IPdfPreviewResult): void {

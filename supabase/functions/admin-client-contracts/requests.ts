@@ -1,12 +1,14 @@
+import { CONTRACT_FAMILY_KEY, CONTRACT_PDF_SHA256 } from "../../../src/app/core/configs/client-contracts.config.ts";
 import {
-  CONFIGURATION_MODES,
-  CONTRACT_FAMILY_KEY,
+  exactKeys,
   isContractConfiguration,
   isContractFamilyLabel,
   isContractLabel,
   isContractPages,
   trimContractFamilyLabel,
-} from "../../../src/app/core/types/contract-template-configuration.ts";
+} from "../../../src/app/core/domain/client-contracts/contract-template-validation.ts";
+import { CONTRACT_TEMPLATE_ARTIFACTS } from "../../../src/app/core/types/contract-template.ts";
+import { CONFIGURATION_MODES } from "../../../src/app/core/types/contract-template-configuration.ts";
 
 import { DocumentRequestError } from "../_shared/document-api.ts";
 import {
@@ -15,7 +17,6 @@ import {
   readSingleFile,
   readUuid,
 } from "../_shared/document-request.ts";
-import { TEMPLATE_ARTIFACT_TYPES } from "./contracts.ts";
 
 export function parseJsonRequest(value: unknown) {
   const source = readObject(value);
@@ -25,15 +26,12 @@ export function parseJsonRequest(value: unknown) {
     case "listFamilies":
       requireKeys(source, []);
       return { action } as const;
-    case "createFamily": {
+    case "createFamily":
       requireKeys(source, ["family", "label"]);
-      const label = source["label"];
-      if (!isContractLabel(label)) throw new DocumentRequestError();
       return {
         action,
-        args: { p_family: readFamily(source["family"]), p_label: label },
+        args: { p_family: readFamily(source["family"]), p_label: readChecked(source["label"], isContractLabel) },
       } as const;
-    }
     case "renameFamily":
       requireKeys(source, [...FAMILY_EXPECTATION_KEYS, "label"]);
       return {
@@ -51,50 +49,38 @@ export function parseJsonRequest(value: unknown) {
       return {
         action,
         args: {
-          p_template_id: readUuid(source["template_id"]).toLowerCase(),
+          p_template_id: readId(source["template_id"]),
           p_mode: readEnum(source["mode"], CONFIGURATION_MODES),
         },
       } as const;
-    case "saveTemplateConfiguration": {
+    case "saveTemplateConfiguration":
       requireKeys(source, [...REVISION_KEYS, "configuration"]);
-      const configuration = source["configuration"];
-      if (!isContractConfiguration(configuration)) {
-        throw new DocumentRequestError();
-      }
       return {
         action,
-        args: { ...readRevisionArgs(source), p_configuration: configuration },
+        args: { ...readRevisionArgs(source), p_configuration: readChecked(source["configuration"], isContractConfiguration) },
       } as const;
-    }
-    case "copyTemplateConfiguration": {
+    case "copyTemplateConfiguration":
       requireKeys(source, [
         ...REVISION_KEYS,
         "source_template_id",
         "source_revision",
         "pages",
       ]);
-      const pages = source["pages"];
-      if (!isContractPages(pages)) throw new DocumentRequestError();
       return {
         action,
         args: {
           ...readRevisionArgs(source),
-          p_source_template_id: readUuid(source["source_template_id"])
-            .toLowerCase(),
+          p_source_template_id: readId(source["source_template_id"]),
           p_source_revision: readRevision(source["source_revision"]),
-          p_pages: pages,
+          p_pages: readChecked(source["pages"], isContractPages),
         },
       } as const;
-    }
-    case "approveTemplate": {
+    case "approveTemplate":
       requireKeys(source, [...REVISION_KEYS, "confirm_preview"]);
-      const confirmed = source["confirm_preview"];
-      if (typeof confirmed !== "boolean") throw new DocumentRequestError();
       return {
         action,
-        args: { ...readRevisionArgs(source), p_confirm_preview: confirmed },
+        args: { ...readRevisionArgs(source), p_confirm_preview: readBoolean(source["confirm_preview"]) },
       } as const;
-    }
     case "reassignTemplate":
       requireKeys(source, [
         ...REVISION_KEYS,
@@ -108,32 +94,25 @@ export function parseJsonRequest(value: unknown) {
           ...readRevisionArgs(source),
           p_expected_family: readFamily(source["expected_family"]),
           p_target_family: readFamily(source["target_family"]),
-          p_target_family_id: readUuid(source["target_family_id"])
-            .toLowerCase(),
+          p_target_family_id: readId(source["target_family_id"]),
         },
       } as const;
-    case "deleteTemplate": {
-      const confirmActive = source["confirm_active"];
-      if (
-        typeof confirmActive !== "boolean" || Object.keys(source).length !== 3
-      ) {
-        throw new DocumentRequestError();
-      }
+    case "deleteTemplate":
+      requireKeys(source, ["template_id", "confirm_active"]);
       return {
         action,
-        templateId: readUuid(source["template_id"]).toLowerCase(),
-        confirmActive,
+        templateId: readId(source["template_id"]),
+        confirmActive: readBoolean(source["confirm_active"]),
       } as const;
-    }
     case "getDownloadUrl":
       requireKeys(source, ["artifact_type", "artifact_id"]);
       return {
         action,
         artifactType: readEnum(
           source["artifact_type"],
-          TEMPLATE_ARTIFACT_TYPES,
+          CONTRACT_TEMPLATE_ARTIFACTS,
         ),
-        artifactId: readUuid(source["artifact_id"]).toLowerCase(),
+        artifactId: readId(source["artifact_id"]),
       } as const;
     default:
       throw new DocumentRequestError();
@@ -149,7 +128,7 @@ export function parseTemplateUploadRequest(form: FormData) {
   return {
     file: readSingleFile(form, "file"),
     family: readFamily(form.get("family")),
-    expectedFamilyId: readUuid(form.get("expected_family_id")).toLowerCase(),
+    expectedFamilyId: readId(form.get("expected_family_id")),
   };
 }
 
@@ -168,21 +147,16 @@ function requireKeys(
   source: Record<string, unknown>,
   keys: readonly string[],
 ): void {
-  if (
-    Object.keys(source).length !== keys.length + 1 ||
-    !keys.every((key) => Object.hasOwn(source, key))
-  ) {
-    throw new DocumentRequestError();
-  }
+  if (!exactKeys(source, ["action", ...keys])) throw new DocumentRequestError();
 }
 
 function readRevisionArgs(source: Record<string, unknown>) {
   const sha = source["pdf_sha256"];
-  if (typeof sha !== "string" || !/^[a-f0-9]{64}$/.test(sha)) {
+  if (typeof sha !== "string" || !CONTRACT_PDF_SHA256.test(sha)) {
     throw new DocumentRequestError();
   }
   return {
-    p_template_id: readUuid(source["template_id"]).toLowerCase(),
+    p_template_id: readId(source["template_id"]),
     p_pdf_sha256: sha,
     p_expected_revision: readRevision(source["expected_revision"]),
   };
@@ -205,14 +179,26 @@ function readFamily(value: unknown): string {
 function readFamilyExpectation(source: Record<string, unknown>) {
   return {
     p_family: readFamily(source["family"]),
-    p_expected_family_id: readUuid(source["expected_family_id"]).toLowerCase(),
+    p_expected_family_id: readId(source["expected_family_id"]),
     p_expected_label: readFamilyLabel(source["expected_label"]),
   };
 }
 
 function readFamilyLabel(value: unknown): string {
   if (typeof value !== "string") throw new DocumentRequestError();
-  const label = trimContractFamilyLabel(value);
-  if (!isContractFamilyLabel(label)) throw new DocumentRequestError();
-  return label;
+  return readChecked(trimContractFamilyLabel(value), isContractFamilyLabel);
+}
+
+function readChecked<T>(value: unknown, valid: (value: unknown) => value is T): T {
+  if (!valid(value)) throw new DocumentRequestError();
+  return value;
+}
+
+function readBoolean(value: unknown): boolean {
+  if (typeof value !== "boolean") throw new DocumentRequestError();
+  return value;
+}
+
+function readId(value: unknown): string {
+  return readUuid(value).toLowerCase();
 }

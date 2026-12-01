@@ -1,5 +1,8 @@
+import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
+import { ReadError } from '../../common/read-error/read-error';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { MenuItem } from 'primeng/api';
 import { AutoFocus } from 'primeng/autofocus';
@@ -15,16 +18,14 @@ import { FileUpload } from '../../../common/file-upload/file-upload';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { PdfViewerDialog } from '../../../common/pdf-viewer-dialog/pdf-viewer-dialog';
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
-import {
-  CONTRACT_TEMPLATE_PDF_MAX_BYTES,
-  CONTRACT_TEMPLATE_PDF_MIME,
-} from '../../../core/configs/admin-contract-templates.config';
-import type { ContractFamily, ContractTemplate } from '../../../core/services/admin-contract-templates/admin-contract-templates.contract';
+import { PDF_MIME_TYPE, PDF_UPLOAD_OPTIONS } from '../../../core/configs/pdf-upload.config';
+import { CONTRACT_TEMPLATE_PDF_MAX_BYTES } from '../../../core/configs/client-contracts.config';
+import { isContractFamilyLabel, isContractLabel, trimContractFamilyLabel } from '../../../core/domain/client-contracts/contract-template-validation';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
+import type { ContractFamily, ContractTemplate } from '../../../core/types/contract-template';
 import type { FileUploadOptions } from '../../../core/types/file-upload';
-import { isContractFamilyLabel, isContractLabel, trimContractFamilyLabel } from '../../../core/types/contract-template-configuration';
 import { stringToSlug } from '../../../core/utils/normalize-text';
-import { DocumentOperations } from '../../common/document-operations/document-operations';
+import { DocumentOperations, documentFileItem } from '../../common/document-operations/document-operations';
 import { ContractConfigurationEditor } from './contract-configuration-editor';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractTemplatesFacade } from './contract-templates-facade';
@@ -34,7 +35,7 @@ type FamilyDialog = { mode: 'list' | 'create' } | { mode: 'rename'; family: Cont
 @Component({
   selector: 'app-contract-template-catalog',
   imports: [
-    ReactiveFormsModule, AutoFocus, ButtonModule, IftaLabelModule, SelectModule, TableModule,
+    ResponsiveTableCell, ReadError, NgTemplateOutlet, ReactiveFormsModule, AutoFocus, ButtonModule, IftaLabelModule, SelectModule, TableModule,
     FileUpload, LoadingOverlay, PdfViewerDialog, DialogModule, InputTextModule, ContractConfigurationEditor, DocumentOperations,
   ],
   templateUrl: './contract-template-catalog.html',
@@ -50,46 +51,26 @@ export class ContractTemplateCatalog {
       const file: File | null = control.value;
       return file === null || (
         file.size >= 5 && file.size <= CONTRACT_TEMPLATE_PDF_MAX_BYTES &&
-        file.type === CONTRACT_TEMPLATE_PDF_MIME && file.name.toLowerCase().endsWith('.pdf')
+        file.type === PDF_MIME_TYPE && file.name.toLowerCase().endsWith('.pdf')
       ) ? null : { pdf: true };
     }]),
   });
-  private readonly uploadFamily = toSignal(this.uploadForm.controls.family.valueChanges, { initialValue: null });
-  protected readonly staleUploadFamily = computed(() => {
-    const family = this.uploadFamily();
-    return family !== null && !this.catalog.hasFamilyInstance(family);
-  });
   protected readonly editing = signal<ContractTemplate | null>(null);
   protected readonly familyDialog = signal<FamilyDialog | null>(null);
-  protected readonly familyName = new FormControl('', { nonNullable: true });
+  protected readonly familyName = new FormControl('', {
+    nonNullable: true,
+    validators: ({ value }) => {
+      const validate = this.familyDialog()?.mode === 'rename' ? isContractFamilyLabel : isContractLabel;
+      return typeof value === 'string' && validate(this.familyLabel(value)) ? null : { label: true };
+    },
+  });
   protected readonly familyForm = new FormGroup({ name: this.familyName });
   protected readonly reassignmentTarget = new FormControl<ContractFamily | null>(null);
   protected readonly reassignmentForm = new FormGroup({ family: this.reassignmentTarget });
-  protected readonly reassignmentTargetValue = toSignal(this.reassignmentTarget.valueChanges, { initialValue: null });
   protected readonly reassignmentTargets = computed(() => {
     const change = this.catalog.reassignment();
     const source = change?.state === 'ready' ? change.snapshot.family : change?.template.family;
     return this.catalog.families().filter(({ family }) => family !== source);
-  });
-  protected readonly canSaveReassignment = computed(() => this.catalog.canChooseReassignment() &&
-    this.reassignmentTargets().some(({ family_id }) => family_id === this.reassignmentTargetValue()?.family_id));
-  private readonly familyNameValue = toSignal(this.familyName.valueChanges, { initialValue: '' });
-  private readonly renamingFamily = computed(() => this.familyDialog()?.mode === 'rename');
-  private readonly familyLabel = computed(() => this.renamingFamily()
-    ? trimContractFamilyLabel(this.familyNameValue()) : this.familyNameValue().trim());
-  protected readonly familyLabelValid = computed(() => this.renamingFamily()
-    ? isContractFamilyLabel(this.familyLabel()) : isContractLabel(this.familyLabel()));
-  private readonly proposedFamilyKey = computed(() => {
-    if (!this.familyLabelValid()) return null;
-    const slug = stringToSlug(this.familyLabel()).replaceAll('-', '_');
-    const base = (/^[a-z]/.test(slug) ? slug : 'rodzaj_' + slug).slice(0, 64).replace(/_+$/, '');
-    const keys = this.catalog.familiesByKey();
-    let family = base;
-    for (let index = 2; keys.has(family); index++) {
-      const suffix = '_' + index;
-      family = base.slice(0, 64 - suffix.length) + suffix;
-    }
-    return family;
   });
   protected readonly familyForRename = computed(() => {
     const dialog = this.familyDialog();
@@ -98,13 +79,6 @@ export class ContractTemplateCatalog {
     const latest = this.catalog.familiesByKey().get(family.family);
     if (latest?.family_id !== family.family_id) return undefined;
     return this.catalog.renameIssue() ? latest : family;
-  });
-  protected readonly canSaveFamily = computed(() => {
-    const dialog = this.familyDialog();
-    if (!dialog || dialog.mode === 'list' || !this.catalog.canAct() || !this.familyLabelValid()) return false;
-    if (dialog.mode === 'create') return this.proposedFamilyKey() !== null;
-    const current = this.familyForRename();
-    return !!current && this.familyLabel() !== current.label;
   });
   protected readonly rows = computed(() => {
     const { statuses } = this.i18n.copy();
@@ -130,19 +104,10 @@ export class ContractTemplateCatalog {
     }));
   });
   protected readonly uploadOptions = computed<Partial<FileUploadOptions>>(() => ({
-    mode: 'files',
-    accept: CONTRACT_TEMPLATE_PDF_MIME,
+    ...PDF_UPLOAD_OPTIONS,
     maxFileSize: CONTRACT_TEMPLATE_PDF_MAX_BYTES,
-    clearAfterSelect: true,
-    chooseIcon: 'pi pi-report-spy',
-    emptyIcon: 'pi pi-report-spy',
     disabled: !this.catalog.canAct(),
   }));
-
-  protected selectFile(files: readonly File[]): void {
-    this.uploadForm.controls.file.setValue(files[0] ?? null);
-    this.uploadForm.controls.file.markAsTouched();
-  }
 
   protected addTemplate(): void {
     if (!this.catalog.canAct()) return;
@@ -158,8 +123,8 @@ export class ContractTemplateCatalog {
   protected openFamilyDialog(dialog: FamilyDialog = { mode: 'list' }): void {
     if (dialog.mode === 'list' ? this.catalog.saving() : !this.catalog.canAct()) return;
     this.catalog.clearRenameIssue();
-    this.familyName.reset(dialog.mode === 'rename' ? dialog.family.label : '');
     this.familyDialog.set(dialog);
+    this.familyName.reset(dialog.mode === 'rename' ? dialog.family.label : '');
   }
 
   protected closeFamilyDialog(): void {
@@ -175,10 +140,27 @@ export class ContractTemplateCatalog {
         .subscribe(() => this.familyDialog.set(null));
       return;
     }
-    const family = this.proposedFamilyKey();
-    if (family === null) return;
+    const slug = stringToSlug(label).replaceAll('-', '_');
+    const base = (/^[a-z]/.test(slug) ? slug : 'rodzaj_' + slug).slice(0, 64).replace(/_+$/, '');
+    const keys = this.catalog.familiesByKey();
+    let family = base;
+    for (let index = 2; keys.has(family); index++) {
+      const suffix = '_' + index;
+      family = base.slice(0, 64 - suffix.length) + suffix;
+    }
     this.closeFamilyDialog();
     this.catalog.createFamily(family, label).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  protected canSaveFamily(): boolean {
+    if (!this.catalog.canAct() || this.familyName.invalid) return false;
+    const mode = this.familyDialog()?.mode;
+    const current = this.familyForRename();
+    return mode === 'create' || (mode === 'rename' && !!current && this.familyLabel() !== current.label);
+  }
+
+  private familyLabel(label: string = this.familyName.value): string {
+    return this.familyDialog()?.mode === 'rename' ? trimContractFamilyLabel(label) : label.trim();
   }
 
   protected familyDeletionReasons(family: ContractFamily): string[] {
@@ -201,8 +183,8 @@ export class ContractTemplateCatalog {
     }];
     if (template.status === 'staged' || template.status === 'active') {
       menu.push(
-        { label: preview, icon: 'pi pi-horus', command: () => this.catalog.openFile(template.template_id, true) },
-        { label: download, icon: 'pi pi-missile-swarm', command: () => this.catalog.openFile(template.template_id, false) },
+        documentFileItem('preview', preview, () => this.catalog.openFile(template.template_id, true)),
+        documentFileItem('download', download, () => this.catalog.openFile(template.template_id, false)),
       );
     }
     if (template.status === 'staged') {

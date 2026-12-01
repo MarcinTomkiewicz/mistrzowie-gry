@@ -1,17 +1,15 @@
-import type { PDFPage } from 'pdf-lib';
+import type { PDFDocument, PDFPage } from 'pdf-lib';
 
-import { isContractPages, type ContractArea } from '../types/contract-template-configuration';
+import type { ContractArea } from '../../types/contract-template-configuration';
+import { isContractPages } from './contract-template-validation';
 
-export async function openStaticContractPdf(bytes: ArrayBuffer) {
-  const { PDFDocument, PDFName, PDFNumber } = await import('pdf-lib');
-  const pdf = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
+export function readStaticContractPdfAreas(
+  pdf: PDFDocument, { PDFName, PDFNumber }: Pick<typeof import('pdf-lib'), 'PDFName' | 'PDFNumber'>,
+): ContractArea[] {
   const form = pdf.catalog.getAcroForm();
-  if (form && (form.dict.has(PDFName.of('XFA')) || (form.Fields()?.size() ?? 0) > 0)) {
-    throw new Error('Interactive PDF.');
-  }
+  if (form && (form.dict.has(PDFName.of('XFA')) || (form.Fields()?.size() ?? 0) > 0)) throw new Error('Interactive PDF.');
 
-  const pages = pdf.getPages();
-  const areas = pages.map((page) => {
+  const areas = pdf.getPages().map((page) => {
     const userUnit = page.node.lookupMaybe(PDFName.of('UserUnit'), PDFNumber)?.asNumber() ?? 1;
     if (page.getRotation().angle % 360 !== 0 || userUnit !== 1) throw new Error('Unsupported PDF page.');
     return contractPdfPageArea(page);
@@ -19,10 +17,10 @@ export async function openStaticContractPdf(bytes: ArrayBuffer) {
   if (!areas.length || !isContractPages(areas.map(({ width, height }) => ({ width, height })))) {
     throw new Error('Invalid PDF page geometry.');
   }
-  return { pdf, pages, areas };
+  return areas;
 }
 
-function contractPdfPageArea(page: PDFPage): ContractArea {
+export function contractPdfPageArea(page: PDFPage): ContractArea {
   const crop = page.getCropBox();
   const media = page.getMediaBox();
   const x = Math.max(crop.x, media.x);

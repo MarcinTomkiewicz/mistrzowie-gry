@@ -1,11 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { type Observable } from 'rxjs';
 
 import { COWORKER_EDGE_FUNCTION } from '../../configs/coworker-edge-functions.config';
 import type {
   IAcknowledgeCoworkerDocumentsResult,
   ICoworkerDocumentDownload,
-  ICoworkerDocumentEdgeResponse,
   ICoworkerDocumentPortal,
   IRegisterCoworkerSignedSubmissionResult,
 } from '../../interfaces/i-coworker-onboarding';
@@ -17,7 +16,7 @@ export class CoworkerOnboarding {
   private readonly backend = inject(Backend);
 
   getPortal(): Observable<ICoworkerDocumentPortal> {
-    return this.invoke({ action: 'getPortal' });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.documents, { action: 'getPortal' });
   }
 
   uploadSignedDocument(
@@ -34,13 +33,13 @@ export class CoworkerOnboarding {
     body.append('assignment_id', assignmentId);
     body.append('signed_declared', 'true');
     body.append('file', file);
-    return this.invoke(body);
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.documents, body);
   }
 
   acknowledgeDocuments(
     assignmentIds: readonly string[],
   ): Observable<IAcknowledgeCoworkerDocumentsResult> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.documents, {
       action: 'acknowledgeDocuments',
       assignment_ids: assignmentIds,
     });
@@ -50,19 +49,10 @@ export class CoworkerOnboarding {
     assignmentId: string,
     target: CoworkerDocumentDownloadTarget,
   ): Observable<ICoworkerDocumentDownload> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.documents, {
       action: 'getDownloadUrl',
       assignment_id: assignmentId,
       target,
     });
-  }
-
-  private invoke<TResult, TBody>(body: TBody): Observable<TResult> {
-    return this.backend
-      .invokeEdge<ICoworkerDocumentEdgeResponse<TResult>, TBody>(
-        COWORKER_EDGE_FUNCTION.documents,
-        { method: 'POST', body },
-      )
-      .pipe(map((response) => response.data));
   }
 }

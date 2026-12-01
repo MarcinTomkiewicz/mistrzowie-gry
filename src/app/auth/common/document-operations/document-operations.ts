@@ -21,3 +21,9 @@ export class DocumentOperations {
   readonly label = input.required<string>();
   readonly disabled = input(false);
 }
+
+export function documentFileItem(
+  kind: 'preview' | 'download', label: string, command: () => void, previewIcon = 'pi pi-horus',
+): MenuItem {
+  return { label, icon: kind === 'preview' ? previewIcon : 'pi pi-missile-swarm', command };
+}

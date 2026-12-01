@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { type Observable } from 'rxjs';
 
 import { COWORKER_EDGE_FUNCTION } from '../../configs/coworker-edge-functions.config';
 import type {
@@ -23,7 +23,6 @@ import type {
 } from '../../interfaces/i-admin-coworker-onboarding';
 import type {
   ICoworkerDocumentDownload,
-  ICoworkerDocumentEdgeResponse,
 } from '../../interfaces/i-coworker-onboarding';
 import type { CoworkerDocumentReviewDecision } from '../../types/coworker-onboarding';
 import { Backend } from '../backend/backend';
@@ -35,24 +34,24 @@ export class AdminCoworkerOnboarding {
   getOnboardingCandidates(): Observable<
     readonly IAdminCoworkerOnboardingCandidate[]
   > {
-    return this.invoke({ action: 'listOnboardingCandidates' });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, { action: 'listOnboardingCandidates' });
   }
 
   getOnboardings(): Observable<readonly IAdminCoworkerOnboardingRow[]> {
-    return this.invoke({ action: 'listOnboardings' });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, { action: 'listOnboardings' });
   }
 
   getOnboarding(
     onboardingId: string,
   ): Observable<IAdminCoworkerOnboardingDetail> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'getOnboarding',
       onboarding_id: onboardingId,
     });
   }
 
   startOnboarding(userId: string): Observable<IStartCoworkerOnboardingResult> {
-    return this.invoke({ action: 'startOnboarding', user_id: userId });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, { action: 'startOnboarding', user_id: userId });
   }
 
   uploadPrivateDocuments(
@@ -74,11 +73,11 @@ export class AdminCoworkerOnboarding {
       ),
     );
     documents.forEach(({ file }) => body.append('files', file));
-    return this.invoke(body);
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, body);
   }
 
   getDocumentCategories(): Observable<readonly IAdminCoworkerDocumentCategory[]> {
-    return this.invoke({ action: 'listDocumentCategories' });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, { action: 'listDocumentCategories' });
   }
 
   saveDocumentCategory(
@@ -88,7 +87,7 @@ export class AdminCoworkerOnboarding {
     IAdminCoworkerDocumentCategory,
     'category_key' | 'category_name' | 'status' | 'updated_at'
   >> {
-    return this.invoke({ action: 'saveDocumentCategory', category_key: categoryKey, name });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, { action: 'saveDocumentCategory', category_key: categoryKey, name });
   }
 
   retireDocumentCategory(
@@ -97,7 +96,7 @@ export class AdminCoworkerOnboarding {
     IAdminCoworkerDocumentCategory,
     'category_key' | 'status' | 'retired_at' | 'document_count'
   >> {
-    return this.invoke({ action: 'retireDocumentCategory', category_key: categoryKey });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, { action: 'retireDocumentCategory', category_key: categoryKey });
   }
 
   setDocumentCategory(
@@ -105,7 +104,7 @@ export class AdminCoworkerOnboarding {
     documentIds: readonly string[],
     categoryKey: string,
   ): Observable<ISetAdminCoworkerDocumentCategoryResult> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'setDocumentCategory',
       onboarding_id: onboardingId,
       document_ids: documentIds,
@@ -116,13 +115,13 @@ export class AdminCoworkerOnboarding {
   getDocumentCategoryHistory(
     categoryKey: string | null,
   ): Observable<readonly IAdminCoworkerDocumentCategoryEvent[]> {
-    return this.invoke({ action: 'listDocumentCategoryHistory', category_key: categoryKey });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, { action: 'listDocumentCategoryHistory', category_key: categoryKey });
   }
 
   removePrivateDocument(
     documentId: string,
   ): Observable<Omit<IRemovePrivateDocumentResult, 'storage_paths'>> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'removePrivateDocument',
       document_id: documentId,
     });
@@ -133,7 +132,7 @@ export class AdminCoworkerOnboarding {
     decision: CoworkerDocumentReviewDecision,
     rejectionReason: string | null,
   ): Observable<Omit<IReviewCoworkerSignedSubmissionResult, 'signed_storage_path'>> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'reviewSignedDocument',
       assignment_id: assignmentId,
       decision,
@@ -144,7 +143,7 @@ export class AdminCoworkerOnboarding {
   completeOnboarding(
     onboardingId: string,
   ): Observable<ICompleteCoworkerOnboardingResult> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'completeOnboarding',
       onboarding_id: onboardingId,
     });
@@ -153,14 +152,14 @@ export class AdminCoworkerOnboarding {
   cancelOnboarding(
     onboardingId: string,
   ): Observable<ICancelCoworkerOnboardingResult> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'cancelOnboarding',
       onboarding_id: onboardingId,
     });
   }
 
   getSharedDocuments(): Observable<readonly IAdminSharedDocument[]> {
-    return this.invoke({ action: 'listSharedDocuments' });
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, { action: 'listSharedDocuments' });
   }
 
   uploadSharedDocument(
@@ -175,13 +174,13 @@ export class AdminCoworkerOnboarding {
     body.append('title', title);
     body.append('assign_after_onboarding', String(assignAfterOnboarding));
     body.append('file', file);
-    return this.invoke(body);
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, body);
   }
 
   archiveSharedDocument(
     documentId: string,
   ): Observable<IArchiveSharedDocumentResult> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'archiveSharedDocument',
       document_id: documentId,
     });
@@ -190,7 +189,7 @@ export class AdminCoworkerOnboarding {
   getSharedDocumentAssignments(
     documentId: string,
   ): Observable<readonly IAdminSharedDocumentAssignment[]> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'listSharedDocumentAssignments',
       document_id: documentId,
     });
@@ -200,7 +199,7 @@ export class AdminCoworkerOnboarding {
     versionId: string,
     onboardingId: string,
   ): Observable<ICoworkerDocumentDownload> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'getDownloadUrl',
       target: 'source',
       version_id: versionId,
@@ -211,7 +210,7 @@ export class AdminCoworkerOnboarding {
   getSharedSourceDownload(
     documentId: string,
   ): Observable<ICoworkerDocumentDownload> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'getDownloadUrl',
       target: 'source',
       document_id: documentId,
@@ -223,20 +222,11 @@ export class AdminCoworkerOnboarding {
     assignmentId: string,
     onboardingId: string,
   ): Observable<ICoworkerDocumentDownload> {
-    return this.invoke({
+    return this.backend.invokeEdgeData(COWORKER_EDGE_FUNCTION.adminDocuments, {
       action: 'getDownloadUrl',
       target: 'signed',
       assignment_id: assignmentId,
       onboarding_id: onboardingId,
     });
-  }
-
-  private invoke<TResult, TBody>(body: TBody): Observable<TResult> {
-    return this.backend
-      .invokeEdge<ICoworkerDocumentEdgeResponse<TResult>, TBody>(
-        COWORKER_EDGE_FUNCTION.adminDocuments,
-        { method: 'POST', body },
-      )
-      .pipe(map((response) => response.data));
   }
 }

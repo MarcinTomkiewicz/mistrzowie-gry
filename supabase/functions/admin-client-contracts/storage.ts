@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@^2";
-import { CONTRACT_FAMILY_KEY } from "../../../src/app/core/types/contract-template-configuration.ts";
+import { CONTRACT_FAMILY_KEY, CONTRACT_TEMPLATE_PDF_MAX_BYTES } from "../../../src/app/core/configs/client-contracts.config.ts";
+import type { ContractTemplateArtifact } from "../../../src/app/core/types/contract-template.ts";
 
 import {
   DocumentContractError,
@@ -14,17 +15,15 @@ import {
   privatePdfStorage,
 } from "../_shared/private-pdf-storage.ts";
 import {
-  CLIENT_CONTRACT_PDF_MAX_BYTES,
   CLIENT_CONTRACTS_BUCKET,
   type ClientContractsDatabase,
   type ContractFileLocation,
   RPC,
-  type TemplateArtifactType,
 } from "./contracts.ts";
 import type { parseTemplateUploadRequest } from "./requests.ts";
 
 const { readPdfFile, uploadPdf, removeDocumentPaths, createDocumentDownload } =
-  privatePdfStorage(CLIENT_CONTRACTS_BUCKET, CLIENT_CONTRACT_PDF_MAX_BYTES);
+  privatePdfStorage(CLIENT_CONTRACTS_BUCKET, CONTRACT_TEMPLATE_PDF_MAX_BYTES);
 const TEMPLATE_PATH = new RegExp(
   String.raw`^templates/(?:${
     CONTRACT_FAMILY_KEY.source.slice(1, -1)
@@ -145,7 +144,7 @@ export async function deleteContractTemplate(
 export async function getTemplateDownload(
   client: ContractClient,
   storageClient: SupabaseClient,
-  artifactType: TemplateArtifactType,
+  artifactType: ContractTemplateArtifact,
   templateId: string,
 ): Promise<{ url: string; filename: string }> {
   const file = await readSingleDocumentRpc(

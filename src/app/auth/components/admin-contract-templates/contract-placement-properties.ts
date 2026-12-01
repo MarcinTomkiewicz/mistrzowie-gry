@@ -5,6 +5,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 
+import { findContractOption } from '../../../core/domain/client-contracts/contract-template-validation';
 import type { ContractField, ContractPlacement } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 
@@ -40,7 +41,7 @@ export class ContractPlacementProperties {
 
   protected option(value: string): void {
     const placement = this.placement();
-    if (this.editable() && placement.kind === 'checkbox' && this.options().some((option) => option.value === value)) {
+    if (this.editable() && placement.kind === 'checkbox' && findContractOption(this.field(), value)) {
       this.changed.emit({ ...placement, optionValue: value });
     }
   }

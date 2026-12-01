@@ -12,11 +12,7 @@
   />
 
   @if (loadFailed()) {
-    <section class="mg-card flex-col-start-stretch gap-sm w-100" role="alert">
-      <p class="m-0 error-text">{{ i18n.loadErrors().documentCategories }}</p>
-      <p-button severity="secondary" icon="pi pi-refresh"
-        [label]="i18n.commonActions().retry" (onClick)="load()" />
-    </section>
+    <app-read-error class="mg-card w-100" [message]="i18n.loadErrors().documentCategories" [label]="i18n.commonActions().retry" (retry)="load()" />
   } @else {
     <section #categoryEditor class="mg-card flex-col-start-stretch gap-md w-100">
       <h3 class="mg-section__title mg-section__title--sm m-0">
@@ -64,29 +60,23 @@
               <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">
                 {{ category.category_name }}
               </th>
-              <td class="mg-responsive-table__cell">
-                <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonLabels().status }}</span>
-                <span class="mg-responsive-table__value">
-                  @if (category.status === 'active') {
-                    <span [class]="'tag-badge ' + STATUS_BADGE_CLASS.active">
-                      {{ i18n.commonEntityStatuses().active.feminine }}
-                    </span>
-                  } @else {
-                    <span [class]="'tag-badge ' + STATUS_BADGE_CLASS.archived">{{ withdrawn && withdrawn.feminine }}</span>
-                  }
-                </span>
+              <td appResponsiveTableCell [label]="i18n.commonLabels().status">
+                @if (category.status === 'active') {
+                  <span [class]="'tag-badge ' + STATUS_BADGE_CLASS.active">
+                    {{ i18n.commonEntityStatuses().active.feminine }}
+                  </span>
+                } @else {
+                  <span [class]="'tag-badge ' + STATUS_BADGE_CLASS.archived">{{ withdrawn && withdrawn.feminine }}</span>
+                }
               </td>
-              <td class="mg-responsive-table__cell mg-responsive-table__cell--actions">
-                <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonTable().actions }}</span>
-                <div class="mg-responsive-table__value flex-row-end-center flex-wrap gap-xs">
-                  @if (category.status === 'active') {
-                    <p-button size="small" severity="secondary" icon="pi pi-scroll-quill"
-                      [label]="i18n.commonActions().edit" [disabled]="busy()"
-                      (onClick)="editCategory(category)" />
-                  }
-                  <app-document-operations [items]="row.menu" [disabled]="busy()"
-                    [label]="i18n.commonTable().actions + ' - ' + category.category_name" />
-                </div>
+              <td appResponsiveTableCell [label]="i18n.commonTable().actions" class="mg-responsive-table__cell--actions" valueClass="flex-row-end-center flex-wrap gap-xs">
+                @if (category.status === 'active') {
+                  <p-button size="small" severity="secondary" icon="pi pi-scroll-quill"
+                    [label]="i18n.commonActions().edit" [disabled]="busy()"
+                    (onClick)="editCategory(category)" />
+                }
+                <app-document-operations [items]="row.menu" [disabled]="busy()"
+                  [label]="i18n.commonTable().actions + ' - ' + category.category_name" />
               </td>
             </tr>
           </ng-template>
@@ -109,9 +99,8 @@
         @if (historyLoading()) {
           <p class="m-0 muted-text" role="status">{{ i18n.commonStatus().loading }}</p>
         } @else if (historyFailed()) {
-          <p class="m-0 error-text" role="alert">{{ i18n.loadErrors().documentCategoryHistory }}</p>
-          <p-button severity="secondary" icon="pi pi-refresh"
-            [label]="i18n.commonActions().retry" (onClick)="loadHistory(historyKey() ?? null)" />
+          <app-read-error [message]="i18n.loadErrors().documentCategoryHistory" [label]="i18n.commonActions().retry"
+            (retry)="loadHistory(historyKey() ?? null)" />
         } @else {
           @for (event of history(); track event.event_id) {
             @let previous = historyValue(event, event.previous_value);

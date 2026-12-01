@@ -7,12 +7,12 @@
     [label]="facade.generating() ? copy.generating : i18n.status().loading" />
 
   @if (catalog.loadFailed()) {
-    <p class="m-0 error-text" role="alert">{{ i18n.copy().loadFailed }}</p>
-    <div><p-button type="button" severity="secondary" [label]="actions.retry" (onClick)="catalog.refresh()" /></div>
+    <app-read-error [message]="i18n.copy().loadFailed" [label]="actions.retry" icon="" size="small" (retry)="catalog.refresh()" />
   }
   <p-iftalabel class="w-px-250 w-100-sm min-w-0">
-    <p-select class="w-100" size="small" inputId="contract-preparation-family" [formControl]="family"
-      [options]="catalog.familyOptions()" optionLabel="label" optionValue="value"
+    <p-select class="w-100" size="small" inputId="contract-preparation-family" [ngModel]="family()"
+      (ngModelChange)="family.set($event)"
+      [options]="catalog.families()" optionLabel="label" optionValue="family"
       [placeholder]="actions.select" [readonly]="catalog.loading()" appendTo="body" />
     <label for="contract-preparation-family">{{ i18n.copy().family }}</label>
   </p-iftalabel>
@@ -25,16 +25,11 @@
       <p class="m-0 error-text" role="alert">{{ copy.invalidConfiguration }}</p>
     }
     @case ('load-failed') {
-      <div class="flex-col-start-stretch gap-sm" role="alert">
-        <p class="m-0 error-text">{{ template.accessError ? i18n.errors()[template.accessError] : copy.loadFailed }}</p>
-        <div>
-          <p-button type="button" severity="secondary" icon="pi pi-refresh"
-            [label]="actions.retry" (onClick)="facade.load(family.value)" />
-        </div>
-      </div>
+      <app-read-error [message]="template.accessError ? i18n.errors()[template.accessError] : copy.loadFailed"
+        [label]="actions.retry" size="small" (retry)="catalog.refresh()" />
     }
     @case ('ready') {
-      <strong class="text-wrap-anywhere">{{ template.snapshot.template.original_filename }}</strong>
+      <strong class="text-wrap-anywhere">{{ template.snapshot.original_filename }}</strong>
       @if (template.snapshot.revision.configuration; as configuration) {
         <app-contract-values-form [configuration]="configuration" [busy]="facade.generating()"
           [submitLabel]="copy.generate" (valuesChange)="facade.invalidate()"

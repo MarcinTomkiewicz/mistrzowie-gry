@@ -4,6 +4,8 @@
 @let table = i18n.table();
 @let editor = i18n.editor();
 @let upload = uploadForm.controls;
+@let uploadFamily = upload.family.value;
+@let staleUploadFamily = uploadFamily !== null && !catalog.hasFamilyInstance(uploadFamily);
 
 <div class="position-relative flex-col-start-stretch gap-lg w-100 min-w-0" [attr.aria-busy]="catalog.busy()">
   <app-loading-overlay [visible]="catalog.loading() || catalog.saving()"
@@ -13,26 +15,13 @@
     <h2 class="mg-section__title mg-section__title--sm m-0">{{ copy.addTitle }}</h2>
 
     <form class="mg-form flex-col-start-stretch gap-sm w-100" [formGroup]="uploadForm" (ngSubmit)="addTemplate()" novalidate>
-      <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-        <label id="contract-template-family-label" for="contract-template-family">{{ copy.family }}</label>
-        <p-select class="w-100" size="small" inputId="contract-template-family" formControlName="family"
-          ariaLabelledBy="contract-template-family-label" [options]="catalog.families()" optionLabel="label" dataKey="family_id"
-          [placeholder]="actions.select" [readonly]="!catalog.canAct()" appendTo="body" />
-        @if (catalog.canAct() && staleUploadFamily()) {
-          <small class="error-text" role="alert">{{ copy.familySelectionChanged }}</small>
-        } @else if (upload.family.touched && upload.family.invalid) {
-          <small class="error-text">{{ i18n.form().required }}</small>
-        }
-      </div>
+      <ng-container [ngTemplateOutlet]="familySelect" [ngTemplateOutletContext]="{
+        id: 'contract-template-family', label: copy.family, control: upload.family, options: catalog.families(),
+        readOnly: !catalog.canAct(), stale: staleUploadFamily, compact: true
+      }" />
 
-      <app-file-upload [options]="uploadOptions()"
-        [texts]="i18n.fileUploadTexts()"
-        (filesSelected)="selectFile($event)" />
-      @if (upload.file.value; as file) {
-        <small class="tag-badge tag-badge--muted text-wrap-anywhere">
-          {{ i18n.pdfUpload().selected }}: {{ file.name }}
-        </small>
-      }
+      <app-file-upload [options]="uploadOptions()" [fileControl]="upload.file"
+        [texts]="i18n.fileUploadTexts()" [selectedLabel]="i18n.pdfUpload().selected" />
       @if (upload.file.touched && upload.file.invalid) {
         <small class="error-text">{{ upload.file.hasError('required') ? i18n.pdfUpload().missingFile : i18n.form().invalid }}</small>
       }
@@ -41,7 +30,7 @@
         <p-button type="button" size="small" severity="secondary" [label]="editor.addFamily"
           [disabled]="!catalog.canAct()" (onClick)="openFamilyDialog({ mode: 'create' })" />
         <p-button type="submit" size="small" severity="success" icon="pi pi-plus" [label]="copy.addTitle"
-          [disabled]="!catalog.canAct() || staleUploadFamily()" />
+          [disabled]="!catalog.canAct() || staleUploadFamily" />
       </div>
     </form>
   </section>
@@ -64,11 +53,7 @@
   }
 
   @if (catalog.loadFailed()) {
-    <section class="mg-card flex-col-start-stretch gap-sm w-100" role="alert">
-      <p class="m-0 error-text">{{ copy.loadFailed }}</p>
-      <p-button type="button" size="small" severity="secondary" icon="pi pi-refresh" [label]="actions.retry"
-        (onClick)="catalog.refresh()" />
-    </section>
+    <app-read-error class="mg-card w-100" [message]="copy.loadFailed" [label]="actions.retry" size="small" (retry)="catalog.refresh()" />
   } @else if (!catalog.loading()) {
     <section class="flex-col-start-stretch gap-md w-100">
       <div class="flex-row-end-center flex-wrap gap-sm">
@@ -104,22 +89,11 @@
                 <th scope="row" class="mg-responsive-table__row-heading">
                   <strong class="text-wrap-anywhere">{{ template.original_filename }}</strong>
                 </th>
-                <td class="mg-responsive-table__cell">
-                  <span class="mg-responsive-table__label small-caps font-bold">{{ copy.family }}</span>
-                  <span class="mg-responsive-table__value">{{ row.familyLabel }}</span>
-                </td>
-                <td class="mg-responsive-table__cell">
-                  <span class="mg-responsive-table__label small-caps font-bold">{{ labels.status }}</span>
-                  <div class="mg-responsive-table__value">
-                    <span [class]="row.statusClass">{{ row.statusLabel }}</span>
-                  </div>
-                </td>
-                <td class="mg-responsive-table__cell mg-responsive-table__cell--actions">
-                  <span class="mg-responsive-table__label small-caps font-bold">{{ table.actions }}</span>
-                  <div class="mg-responsive-table__value flex-row-end-center flex-wrap gap-xs">
-                    <app-document-operations [items]="row.menu" [disabled]="!catalog.canAct()"
-                      [label]="table.actions + ' - ' + template.original_filename" />
-                  </div>
+                <td appResponsiveTableCell [label]="copy.family">{{ row.familyLabel }}</td>
+                <td appResponsiveTableCell [label]="labels.status"><span [class]="row.statusClass">{{ row.statusLabel }}</span></td>
+                <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions" valueClass="flex-row-end-center flex-wrap gap-xs">
+                  <app-document-operations [items]="row.menu" [disabled]="!catalog.canAct()"
+                    [label]="table.actions + ' - ' + template.original_filename" />
                 </td>
               </tr>
             </ng-template>
@@ -145,9 +119,8 @@
 @if (catalog.reassignment(); as change) {
   @let assignment = i18n.reassignment();
   @let pending = change.state === 'loading' || catalog.loading() || catalog.saving();
-  @let matches = catalog.reassignmentMatchesCatalog();
   @let targets = reassignmentTargets();
-  @let selected = reassignmentTargetValue();
+  @let selected = reassignmentTarget.value;
   <p-dialog [visible]="true" [modal]="true" [header]="assignment.title" appendTo="body"
     styleClass="mg-dialog mg-dialog--sm" [draggable]="false" [resizable]="false" [closable]="!catalog.saving()"
     [closeOnEscape]="!catalog.saving()" [closeAriaLabel]="actions.close" (visibleChange)="$event ? null : catalog.closeReassignment()">
@@ -166,39 +139,35 @@
           <p class="m-0" role="status">{{ assignment.unavailable }}</p>
         } @else if (change.snapshot.family === selected?.family && selected && catalog.hasFamilyInstance(selected)) {
           <p class="m-0" role="status">{{ assignment.alreadyAssigned }}</p>
-        } @else if (!pending && matches && !targets.length) {
+        } @else if (catalog.canAct() && !targets.length) {
           <p class="m-0" role="status">{{ assignment.noTargets }}</p>
         }
         @if (change.review && change.snapshot.status === 'staged') {
           <div><p-button type="button" size="small" severity="secondary" [label]="actions.confirm"
-            [disabled]="pending || !matches || !catalog.canAct()" (onClick)="catalog.confirmReassignmentContext()" /></div>
+            [disabled]="!catalog.assignmentContext()" (onClick)="catalog.confirmReassignmentContext()" /></div>
         }
       } @else if (change.state === 'error') {
         <p class="m-0 error-text" role="alert">{{ change.message }}</p>
       }
       @if (pending && !catalog.saving()) {
         <p class="m-0" role="status">{{ i18n.status().loading }}</p>
-      } @else if (!pending && (catalog.loadFailed() || !matches)) {
-        @if (catalog.loadFailed() || (change.state === 'ready' && !change.review)) {
-          <p class="m-0 error-text" role="alert">{{ catalog.loadFailed() ? copy.loadFailed : assignment.changed }}</p>
+      } @else if (!pending && (catalog.loadFailed() || change.state === 'error')) {
+        @if (catalog.loadFailed()) {
+          <p class="m-0 error-text" role="alert">{{ copy.loadFailed }}</p>
         }
         <div><p-button type="button" size="small" severity="secondary" [label]="actions.retry"
           (onClick)="catalog.refreshReassignment()" /></div>
       }
-      <div class="flex-col-start-stretch gap-xs min-w-0">
-        <label id="contract-target-family-label" for="contract-target-family">{{ assignment.targetFamily }}</label>
-        <p-select class="w-100" size="small" inputId="contract-target-family" ariaLabelledBy="contract-target-family-label"
-          formControlName="family" [options]="targets" optionLabel="label" dataKey="family_id"
-          [placeholder]="actions.select" [readonly]="!catalog.canChooseReassignment() || !targets.length" appendTo="body" />
-        @if (catalog.canAct() && selected && !catalog.hasFamilyInstance(selected)) {
-          <small class="error-text" role="alert">{{ copy.familySelectionChanged }}</small>
-        }
-      </div>
+      <ng-container [ngTemplateOutlet]="familySelect" [ngTemplateOutletContext]="{
+        id: 'contract-target-family', label: assignment.targetFamily, control: reassignmentTarget, options: targets,
+        readOnly: !catalog.assignmentContext() || !!change.review || !targets.length,
+        stale: selected && !catalog.hasFamilyInstance(selected)
+      }" />
       <div class="flex-row-end-center gap-sm">
         <p-button type="button" size="small" severity="secondary" [label]="actions.cancel"
           [disabled]="catalog.saving()" (onClick)="catalog.closeReassignment()" />
         <p-button type="submit" size="small" severity="success" [label]="actions.save"
-          [loading]="catalog.saving()" [disabled]="!canSaveReassignment()" />
+          [loading]="catalog.saving()" [disabled]="!selected || !catalog.canAssign(selected)" />
       </div>
     </form>
   </p-dialog>
@@ -214,10 +183,7 @@
       @if (catalog.loading()) {
         <p class="m-0" role="status">{{ i18n.status().loading }}</p>
       } @else if (catalog.loadFailed()) {
-        <div class="flex-col-start-stretch gap-xs" role="alert">
-          <p class="m-0 error-text">{{ copy.loadFailed }}</p>
-          <div><p-button type="button" size="small" severity="secondary" [label]="actions.retry" (onClick)="catalog.refresh()" /></div>
-        </div>
+        <app-read-error [message]="copy.loadFailed" [label]="actions.retry" icon="" size="small" (retry)="catalog.refresh()" />
       }
       @if (dialog.mode === 'list') {
         @if (catalog.notice(); as notice) {
@@ -243,16 +209,13 @@
                         </ul>
                       }
                     </th>
-                    <td class="mg-responsive-table__cell mg-responsive-table__cell--actions">
-                      <span class="mg-responsive-table__label small-caps font-bold">{{ table.actions }}</span>
-                      <div class="mg-responsive-table__value flex-row-end-center flex-wrap gap-xs">
-                        <p-button type="button" size="small" severity="secondary" icon="pi pi-scroll-quill"
-                          [label]="actions.edit" [ariaLabel]="actions.edit + ' - ' + family.label" [disabled]="!catalog.canAct()"
-                          (onClick)="openFamilyDialog({ mode: 'rename', family })" />
-                        <p-button type="button" size="small" severity="danger" icon="pi pi-demolish" [outlined]="true"
-                          [label]="actions.delete" [ariaLabel]="actions.delete + ' - ' + family.label"
-                          [disabled]="!catalog.canAct() || !family.can_delete" (onClick)="confirmFamilyDeletion(family)" />
-                      </div>
+                    <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions" valueClass="flex-row-end-center flex-wrap gap-xs">
+                      <p-button type="button" size="small" severity="secondary" icon="pi pi-scroll-quill"
+                        [label]="actions.edit" [ariaLabel]="actions.edit + ' - ' + family.label" [disabled]="!catalog.canAct()"
+                        (onClick)="openFamilyDialog({ mode: 'rename', family })" />
+                      <p-button type="button" size="small" severity="danger" icon="pi pi-demolish" [outlined]="true"
+                        [label]="actions.delete" [ariaLabel]="actions.delete + ' - ' + family.label"
+                        [disabled]="!catalog.canAct() || !family.can_delete" (onClick)="confirmFamilyDeletion(family)" />
                     </td>
                   </tr>
                 </ng-template>
@@ -284,10 +247,10 @@
           <p-iftalabel class="w-px-300 w-100-sm min-w-0">
             <input pInputText pSize="small" id="contract-family-label" class="w-100" formControlName="name"
               [pAutoFocus]="true" [attr.maxlength]="renaming ? null : 200" [readOnly]="catalog.saving()"
-              [attr.aria-invalid]="familyName.dirty && !familyLabelValid()" required />
+              [attr.aria-invalid]="familyName.dirty && familyName.invalid" required />
             <label for="contract-family-label">{{ labels.name }}</label>
           </p-iftalabel>
-          @if (familyName.dirty && !familyLabelValid()) {
+          @if (familyName.dirty && familyName.invalid) {
             <small class="error-text">{{ i18n.form().invalid }}</small>
           }
           <div class="flex-row-end-center gap-sm">
@@ -301,3 +264,18 @@
     </div>
   </p-dialog>
 }
+
+<ng-template #familySelect let-id="id" let-label="label" let-control="control"
+  let-options="options" let-readOnly="readOnly" let-stale="stale" let-compact="compact">
+  <div class="flex-col-start-stretch gap-xs min-w-0" [class.w-px-250]="compact" [class.w-100-sm]="compact">
+    <label [id]="id + '-label'" [for]="id">{{ label }}</label>
+    <p-select class="w-100" size="small" [inputId]="id" [ariaLabelledBy]="id + '-label'" [formControl]="control"
+      [options]="options" optionLabel="label" dataKey="family_id" [placeholder]="actions.select"
+      [readonly]="readOnly" appendTo="body" />
+    @if (catalog.canAct() && stale) {
+      <small class="error-text" role="alert">{{ copy.familySelectionChanged }}</small>
+    } @else if (control.touched && control.invalid) {
+      <small class="error-text">{{ i18n.form().required }}</small>
+    }
+  </div>
+</ng-template>

@@ -1,0 +1,11 @@
+import type { ContractPdfFieldError, ContractTemplateLoadResult, VerifiedContractTemplate } from './contract-pdf';
+
+export type ContractPreparationLoadState =
+  | ContractTemplateLoadResult
+  | { status: 'idle' | 'loading' }
+  | { status: 'load-failed'; accessError: 'sessionExpired' | 'accessDenied' | null };
+
+export type ContractGenerationState =
+  | { status: 'idle' | 'generating' | 'failed' | 'missing-data' }
+  | { status: 'invalid-fields'; errors: readonly (ContractPdfFieldError & { label: string })[] }
+  | { status: 'filled'; pdf: Blob; snapshot: VerifiedContractTemplate };

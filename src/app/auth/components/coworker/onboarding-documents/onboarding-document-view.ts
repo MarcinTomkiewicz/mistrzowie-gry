@@ -1,3 +1,4 @@
+import { documentFileItem } from '../../../common/document-operations/document-operations';
 import type { MenuItem } from 'primeng/api';
 
 import type { ICoworkerPrivateDocument } from '../../../../core/interfaces/i-coworker-onboarding';
@@ -39,19 +40,16 @@ export function createDocumentMenu(
   requestAcknowledgement?: (assignmentId: string) => void,
 ): MenuItem[] {
   const assignmentId = document.assignment_id;
-  const menu: MenuItem[] = [{
-    label: downloadLabel, icon: 'pi pi-missile-swarm',
-    command: () => requestFile({ assignmentId, target: 'source', preview: false }),
-  }];
+  const menu: MenuItem[] = [
+    documentFileItem('download', downloadLabel, () => requestFile({ assignmentId, target: 'source', preview: false })),
+  ];
 
   if (document.signed_original_filename) {
-    menu.push({
-      label: labels.previewSigned, icon: 'pi pi-evil-book',
-      command: () => requestFile({ assignmentId, target: 'signed', preview: true }),
-    }, {
-      label: labels.downloadSigned, icon: 'pi pi-missile-swarm',
-      command: () => requestFile({ assignmentId, target: 'signed', preview: false }),
-    });
+    menu.push(
+      documentFileItem('preview', labels.previewSigned,
+        () => requestFile({ assignmentId, target: 'signed', preview: true }), 'pi pi-evil-book'),
+      documentFileItem('download', labels.downloadSigned, () => requestFile({ assignmentId, target: 'signed', preview: false })),
+    );
   }
 
   if (requestAcknowledgement) {

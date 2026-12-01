@@ -6,7 +6,7 @@ import {
 } from '@supabase/supabase-js';
 
 import { EdgeFunctionError } from '../types/edge-function-error';
-import { isEdgeObject } from './edge-contract';
+import { isRecord } from './is-record';
 
 const INVALID_ERROR_MESSAGE = 'Edge Function returned an invalid error response.';
 const INVALID_SUCCESS_MESSAGE = 'Edge Function returned an invalid success response.';
@@ -58,28 +58,10 @@ export async function createEdgeFunctionError(
   );
 }
 
-export function normalizeEdgeFunctionError(
-  error: unknown,
-  fallbackMessage: string,
-): EdgeFunctionError {
-  if (error instanceof EdgeFunctionError) {
-    return error;
-  }
-
-  return new EdgeFunctionError(
-    null,
-    'UNEXPECTED_ERROR',
-    fallbackMessage,
-    {},
-    error,
-  );
-}
-
-export function isEdgeAccessError(
-  error: EdgeFunctionError | null | undefined,
-): boolean {
-  return error?.status === HttpStatusCode.Unauthorized ||
-    error?.status === HttpStatusCode.Forbidden;
+export function edgeAccessErrorKey(error: unknown): 'sessionExpired' | 'accessDenied' | null {
+  if (!(error instanceof EdgeFunctionError)) return null;
+  if (error.status === HttpStatusCode.Unauthorized) return 'sessionExpired';
+  return error.status === HttpStatusCode.Forbidden ? 'accessDenied' : null;
 }
 
 async function createHttpError(error: FunctionsHttpError): Promise<EdgeFunctionError> {
@@ -104,7 +86,7 @@ function parseErrorResponse(
   status: number,
   cause: unknown,
 ): EdgeFunctionError {
-  if (!isEdgeObject(value)) {
+  if (!isRecord(value)) {
     return invalidErrorResponse(status, cause);
   }
 
@@ -120,7 +102,7 @@ function parseErrorResponse(
   const reason = value['reason'];
 
   if (fieldErrors !== undefined) {
-    if (!isEdgeObject(fieldErrors)) {
+    if (!isRecord(fieldErrors)) {
       return invalidErrorResponse(status, cause);
     }
 

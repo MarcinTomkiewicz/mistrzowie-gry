@@ -49,14 +49,11 @@
       <ng-template #body let-row>
         @let document = row.document;
         <tr class="mg-responsive-table__row">
-          <td class="mg-responsive-table__cell" [class.hide-down-sm]="!row.selectable">
+          <td appResponsiveTableCell [label]="row.selectable ? bulk.selected : null"
+            [class.hide-down-sm]="!row.selectable" valueClass="flex-row-center-center flex-row-start-center-sm">
             @if (row.selectable) {
-              <span class="mg-responsive-table__label small-caps font-bold">{{ bulk.selected }}</span>
-              <div class="mg-responsive-table__value flex-row-center-center flex-row-start-center-sm">
-                <p-checkbox [binary]="true" [ngModel]="selection().has(document.document_id)"
-                  [ariaLabel]="document.title" [disabled]="busy()"
-                  (ngModelChange)="toggleDocument(document.document_id, $event)" />
-              </div>
+              <p-checkbox [binary]="true" [ngModel]="selection().has(document.document_id)"
+                [ariaLabel]="document.title" [disabled]="busy()" (ngModelChange)="toggleDocument(document.document_id, $event)" />
             }
           </td>
           <th scope="row" class="mg-responsive-table__row-heading">
@@ -70,38 +67,27 @@
               }
             </div>
           </th>
-          <td class="mg-responsive-table__cell">
-            <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonLabels().category }}</span>
-            <span class="mg-responsive-table__value text-wrap-anywhere">
-              {{ row.category ?? i18n.commonValues().notAvailable }}
-            </span>
+          <td appResponsiveTableCell [label]="i18n.commonLabels().category" valueClass="text-wrap-anywhere">{{ row.category ?? i18n.commonValues().notAvailable }}</td>
+          <td appResponsiveTableCell [label]="i18n.commonLabels().status" valueClass="flex-col-start-start gap-xs">
+            <span [class]="row.statusClass">{{ row.statusLabel }}</span>
+            @if (row.actionLabel) {
+              <small>{{ row.actionLabel }}</small>
+            }
+            @if (document.rejection_reason) {
+              <small class="error-text text-wrap-anywhere">
+                {{ i18n.commonLabels().rejectionReason }}: {{ document.rejection_reason }}
+              </small>
+            }
           </td>
-          <td class="mg-responsive-table__cell">
-            <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonLabels().status }}</span>
-            <div class="mg-responsive-table__value flex-col-start-start gap-xs">
-              <span [class]="row.statusClass">{{ row.statusLabel }}</span>
-              @if (row.actionLabel) {
-                <small>{{ row.actionLabel }}</small>
-              }
-              @if (document.rejection_reason) {
-                <small class="error-text text-wrap-anywhere">
-                  {{ i18n.commonLabels().rejectionReason }}: {{ document.rejection_reason }}
-                </small>
-              }
-            </div>
-          </td>
-          <td class="mg-responsive-table__cell mg-responsive-table__cell--actions">
-            <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonTable().actions }}</span>
-            <div class="mg-responsive-table__value flex-row-end-center flex-wrap gap-xs">
-              @if (document.original_filename) {
-                <p-button type="button" size="small" severity="warn" icon="pi pi-horus"
-                  [label]="i18n.commonActions().preview" [disabled]="busy()" (onClick)="preview(document)" />
-              }
-              @if (row.menu.length) {
-                <app-document-operations [items]="row.menu" [disabled]="busy()"
-                  [label]="i18n.commonTable().actions + ' - ' + document.title" />
-              }
-            </div>
+          <td appResponsiveTableCell [label]="i18n.commonTable().actions" class="mg-responsive-table__cell--actions" valueClass="flex-row-end-center flex-wrap gap-xs">
+            @if (document.original_filename) {
+              <p-button type="button" size="small" severity="warn" icon="pi pi-horus"
+                [label]="i18n.commonActions().preview" [disabled]="busy()" (onClick)="preview(document)" />
+            }
+            @if (row.menu.length) {
+              <app-document-operations [items]="row.menu" [disabled]="busy()"
+                [label]="i18n.commonTable().actions + ' - ' + document.title" />
+            }
           </td>
         </tr>
       </ng-template>
