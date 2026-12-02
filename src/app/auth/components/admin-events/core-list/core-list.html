@@ -13,7 +13,7 @@
     [visible]="isBusy() || disposition.cleanupActive()"
     [label]="
       disposition.cleanupActive() ? cleanup.progress
-        : activeActionKey() || disposition.phase() === 'apply'
+        : activation.busy() || disposition.phase() === 'apply'
           ? i18n.commonStatus().saving
           : i18n.commonStatus().loading
     "
@@ -42,16 +42,33 @@
     @if (selectedCount() > 100) { <p-message severity="warn" role="alert">{{ copy.selectionLimit }}</p-message> }
   }
 
-  @if (!isBusy() && pendingActivation(); as activation) {
+  @if (!isBusy() && activation.pendingActivation(); as pending) {
     <p-message severity="warn" role="status">
-      {{ activation.phase === 'refresh' ? i18n.activationReadback().ended : i18n.toast().activationUnconfirmedDetail }}
+      {{ pending.phase === 'refresh' ? i18n.activationReadback().ended : i18n.toast().activationUnconfirmedDetail }}
     </p-message>
-    @if (canEndActivationReadback()) {
+    @if (activation.canEndReadback()) {
       <div class="flex-row-start-center flex-wrap gap-sm">
         <p-button type="button" severity="warn" [outlined]="true" icon="pi pi-interdiction"
           [label]="i18n.activationReadback().end" (onClick)="endActivationReadback()" />
       </div>
     }
+  }
+  @if (!isBusy() && activationErrorFields().length) {
+    @let diagnostics = i18n.diagnostics();
+    <section class="mg-card flex-col-start-stretch gap-sm p-md w-100 min-w-0"
+      aria-labelledby="event-core-activation-diagnostics">
+      <h2 id="event-core-activation-diagnostics" class="mg-section__title mg-section__title--sm m-0">
+        {{ diagnostics.technical }}
+      </h2>
+      <dl class="flex-col-start-stretch gap-xs m-0">
+        @for (field of activationErrorFields(); track field.key) {
+          <div class="min-w-0">
+            <dt class="muted-text">{{ diagnostics.errorFields[field.key] }}</dt>
+            <dd class="m-0 text-wrap-anywhere">{{ field.value }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
   }
   @if (disposition.needsReadback() && dispositionError(); as error) {
     <p-message severity="warn" role="alert">{{ error }}</p-message>
@@ -199,7 +216,7 @@
                       [ariaLabel]="row.core.isActive ? i18n.commonActions().deactivate : i18n.commonActions().activate"
                       [pTooltip]="row.core.isActive ? i18n.commonActions().deactivate : i18n.commonActions().activate"
                       tooltipPosition="top" tooltipEvent="both"
-                      [loading]="isActionLoading(row.core.id, row.core.isActive ? 'deactivate' : 'activate')"
+                      [loading]="isActionLoading(row.core.id)"
                       [disabled]="locked()" (onClick)="setCoreActive(row.core, !row.core.isActive)" />
                   }
                   <p-button type="button" size="small" severity="danger" styleClass="square-7 p-0"

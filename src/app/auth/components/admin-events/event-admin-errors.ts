@@ -1,11 +1,18 @@
-import {
+import type {
   CoreRpcErrorsCopy,
   EditionRpcErrorsCopy,
 } from '../../../core/types/i18n/admin-events';
+import { EdgeFunctionError } from '../../../core/types/edge-function-error';
 import { RpcError } from '../../../core/types/rpc-error';
 import { joinTextParts } from '../../../core/utils/normalize-text';
 import type { EventGlobalSaveFailure, EventGlobalSaveGuard } from '../../../core/interfaces/i-event-global-saved-summary';
 import type { EventGlobalPublicationCopy } from '../../../core/types/i18n/event-global-draft';
+
+const CORE_CONSTRAINT_MESSAGES = new Map<string, keyof CoreRpcErrorsCopy>([
+  ['EFS053_ATOMIC_PUBLICATION_REQUIRED', 'atomicPublicationRequired'],
+  ['EFS053_REACTIVATION_REQUIRES_PUBLIC_MAIN_EDITION', 'reactivationRequiresPublicMainEdition'],
+  ['EFS095_ARCHIVED_CORE_IMMUTABLE', 'archivedCoreImmutable'],
+]);
 
 export class EventGlobalSaveError extends Error {
   constructor(readonly reason: EventGlobalSaveFailure, readonly guard: EventGlobalSaveGuard | null = null,
@@ -39,6 +46,18 @@ export function presentEventGlobalPreviewError(error: unknown) {
   return [];
 }
 
+export function presentEventCoreActivationError(error: unknown) {
+  if (error instanceof EdgeFunctionError && error.code === 'EDGE_INVALID_SUCCESS_RESPONSE') {
+    return [{ key: 'code' as const, value: error.code }];
+  }
+  if (!(error instanceof RpcError)) return [];
+  // Free-form RPC text can echo request data. Only fixed contract messages are safe to display.
+  return presentEventGlobalPreviewError(error).filter(({ key, value }) =>
+    key === 'code'
+      ? /^(?:[0-9][0-9A-Z]{4}|(?:F0|HV|P0|PT|XX)[0-9A-Z]{3}|PGRST[0-9]{3})$/.test(value)
+      : CORE_CONSTRAINT_MESSAGES.has(value));
+}
+
 export function resolveEventCoreAdminErrorMessage(
   error: unknown,
   copy: CoreRpcErrorsCopy,
@@ -51,14 +70,17 @@ export function resolveEventCoreAdminErrorMessage(
   switch (error.code) {
     case '42501':
       return copy.forbidden;
+    case 'P0002':
+      return copy.notFound;
     case '22023':
     case '22P02':
       return copy.invalid;
     case '23505':
       return copy.duplicateKey;
     case '23514':
-      return copy.constraint;
+      return copy[CORE_CONSTRAINT_MESSAGES.get(error.message) ?? 'constraint'];
     case '40001':
+    case '40P01':
       return conflictMessage;
     default:
       return copy.unknown;

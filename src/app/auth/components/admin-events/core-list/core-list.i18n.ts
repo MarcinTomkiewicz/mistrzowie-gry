@@ -23,6 +23,7 @@ import type {
   EventCoreDispositionCopy,
   EventCoreCoverCleanupCopy,
 } from '../../../../core/types/i18n/admin-events';
+import type { EventGlobalDiagnosticsCopy } from '../../../../core/types/i18n/event-global-draft';
 
 export function createEventCoreListI18n() {
   const transloco = inject(TranslocoService);
@@ -57,6 +58,7 @@ export function createEventCoreListI18n() {
     toast,
     activationReadback,
     rpcErrors,
+    diagnostics: createScopedObjectI18n<EventGlobalDiagnosticsCopy>('adminEvents', 'editor.diagnostics'),
     moreLocations: (count: number): string => transloco.translate<string>(
       'adminEvents.list.table.moreLocations',
       { count },

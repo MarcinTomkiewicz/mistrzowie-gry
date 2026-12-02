@@ -70,7 +70,8 @@
     "table": {
       "noUpcomingOccurrences": "Brak nadchodzących terminów",
       "noLocation": "-",
-      "moreLocations": "+{{count}} więcej"
+      "moreLocations": "+{{count}} więcej",
+      "publicPageHidden": "Ukryta"
     },
     "actions": {
       "createCore": "Dodaj wydarzenie"
@@ -889,6 +890,9 @@
     "invalid": "Dane wydarzenia są nieprawidłowe.",
     "duplicateKey": "Wydarzenie o takim kluczu już istnieje.",
     "constraint": "Operacja narusza reguły aktywacji lub publikacji wydarzenia.",
+    "atomicPublicationRequired": "[PH] Ta zmiana wymaga opublikowania wydarzenia w edytorze.",
+    "reactivationRequiresPublicMainEdition": "[PH] Wydarzenie nie ma aktywnej domyślnej edycji publicznej.",
+    "archivedCoreImmutable": "[PH] Zarchiwizowane wydarzenie jest dostępne tylko do odczytu.",
     "unknown": "Wystąpił nieoczekiwany błąd podczas operacji na wydarzeniu."
   }
 }

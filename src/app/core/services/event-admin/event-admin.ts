@@ -260,14 +260,16 @@ export class EventAdmin {
     });
   }
 
-  setCoreActive(
-    coreId: string,
-    isActive: boolean,
-  ): Observable<IEventCoreDetail> {
-    return this.backend.rpc<IEventCoreDetail>(EVENT_RPC.setCoreActive, {
+  setCoreActive(coreId: string, isActive: boolean): Observable<IEventCoreDetail> {
+    return this.backend.rpc<unknown>(EVENT_RPC.setCoreActive, {
       p_event_core_id: coreId,
       p_is_active: isActive,
-    });
+    }).pipe(map(value => {
+      const core = readAdminEventCoreDetail(value, coreId);
+      assertEdgeContract(core !== null && !core.archived && core.isActive === isActive,
+        'eventCore.activation', 'the requested non-archived Core with the requested active state');
+      return core;
+    }));
   }
 
   getEditionList(): Observable<IAdminEventListItem[]> {

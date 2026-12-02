@@ -11,6 +11,7 @@ export type CoreTableCopy = {
   noUpcomingOccurrences: string;
   noLocation: string;
   moreLocations: string;
+  publicPageHidden: string;
 };
 
 export type ListActionsCopy = {
@@ -115,6 +116,9 @@ export type CoreRpcErrorsCopy = {
   invalid: string;
   duplicateKey: string;
   constraint: string;
+  atomicPublicationRequired: string;
+  reactivationRequiresPublicMainEdition: string;
+  archivedCoreImmutable: string;
   unknown: string;
 };
 

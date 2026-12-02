@@ -10,14 +10,12 @@ import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TooltipModule } from 'primeng/tooltip';
-import { asapScheduler, EMPTY, finalize, map, type Observable, observeOn, Subscription, switchMap, tap } from 'rxjs';
+import { asapScheduler, EMPTY, finalize, map, type Observable, observeOn, Subscription, switchMap } from 'rxjs';
 
 import { LoadingOverlay } from '../../../../common/loading-overlay/loading-overlay';
 import type { AdminEventCoreDispositionPreview, AdminEventCoreDispositionResult,
   IEventCoreListItem } from '../../../../core/interfaces/i-event-admin';
-import { readAdminEventCoreRows } from '../../../../core/reads/events/admin-event-core-disposition-read';
 import { Auth } from '../../../../core/services/auth/auth';
-import { EventAdmin } from '../../../../core/services/event-admin/event-admin';
 import { Platform } from '../../../../core/services/platform/platform';
 import { UiConfirm } from '../../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../../core/services/ui-toast/ui-toast';
@@ -26,26 +24,19 @@ import { formatDateLabel } from '../../../../core/utils/date';
 import { assertEdgeContract } from '../../../../core/utils/edge-contract';
 import type { EventCoreListRow } from '../../../../core/utils/event-admin-list';
 import { setControlEnabled } from '../../../../core/utils/form-controls';
-import { isDefiniteEventAdminRpcRejection, resolveEventCoreAdminErrorMessage } from '../event-admin-errors';
+import { presentEventCoreActivationError, resolveEventCoreAdminErrorMessage } from '../event-admin-errors';
 import { createEventCoreListI18n } from './core-list.i18n';
+import { EventCoreActivationController, type EventCoreListRead } from './event-core-activation-controller';
 import { EventCoreDispositionController } from './event-core-disposition-controller';
-
-type CoreActivationContext = {
-  coreId: string;
-  isActive: boolean;
-  actorId: string;
-  phase: 'readback' | 'refresh';
-};
 
 @Component({
   selector: 'app-event-core-list',
   imports: [RouterLink, ReactiveFormsModule, ButtonModule, CheckboxModule, ChipModule,
     MessageModule, TableModule, ToggleSwitchModule, TooltipModule, LoadingOverlay],
   templateUrl: './core-list.html',
-  providers: [provideTranslocoScope('adminEvents', 'common'), EventCoreDispositionController],
+  providers: [provideTranslocoScope('adminEvents', 'common'), EventCoreActivationController, EventCoreDispositionController],
 })
 export class EventCoreList {
-  private readonly eventAdmin = inject(EventAdmin);
   private readonly auth = inject(Auth);
   private readonly platform = inject(Platform);
   private readonly toast = inject(UiToast);
@@ -53,7 +44,7 @@ export class EventCoreList {
   private readonly destroyRef = inject(DestroyRef);
   private readonly dispositionMessage = viewChild.required<TemplateRef<unknown>>('dispositionMessage');
   private loadSubscription: Subscription | null = null;
-  protected readonly pendingActivation = signal<CoreActivationContext | null>(null);
+  protected readonly activation = inject(EventCoreActivationController);
   protected readonly disposition = inject(EventCoreDispositionController);
   protected readonly i18n = createEventCoreListI18n();
   protected readonly showArchived = new FormControl(false, { nonNullable: true });
@@ -64,16 +55,12 @@ export class EventCoreList {
   protected readonly isLoading = signal(true);
   protected readonly confirming = signal(false);
   protected readonly loadErrorMessage = signal<string | null>(null);
-  protected readonly activeActionKey = signal<string | null>(null);
   protected readonly isAdmin = computed(() => this.auth.hasRole('admin'));
-  protected readonly isBusy = computed(() => this.isLoading() || this.activeActionKey() !== null ||
+  protected readonly isBusy = computed(() => this.isLoading() || this.activation.busy() ||
     this.disposition.busy() || this.confirming());
   protected readonly locked = computed(() => !this.isAdmin() || this.isBusy() ||
-    this.disposition.needsReadback() || this.disposition.cleanupBusy() || this.pendingActivation() !== null);
-  protected readonly canEndActivationReadback = computed(() => {
-    const pending = this.pendingActivation();
-    return pending?.phase === 'readback' && !this.isBusy() && this.isAdmin() && pending.actorId === this.auth.userId();
-  });
+    this.disposition.needsReadback() || this.disposition.cleanupBusy() || this.activation.pendingActivation() !== null);
+  protected readonly activationErrorFields = computed(() => presentEventCoreActivationError(this.activation.error()));
   protected readonly someSelected = computed(() => this.selectedCount() > 0 && this.selectedCount() < this.rows().length);
   protected readonly selectionValid = computed(() => this.selectedCount() > 0 && this.selectedCount() <= 100);
   protected readonly dispositionError = computed(() => {
@@ -102,14 +89,15 @@ export class EventCoreList {
     return this.rows().map(({ core, nextEdition, visibleCities, remainingCityCount }) => {
       const decision = decisions.get(core.id);
       const dispositionAction = decision?.action ?? core.dispositionAction;
+      const publicPageVisible = core.isActive && core.hasPublicPage;
       return {
         core, visibleCities,
         nextOccurrenceLabel: nextEdition ? formatDateLabel(nextEdition.nextOccurrenceDate) : table.noUpcomingOccurrences,
         moreLocationsLabel: remainingCityCount > 0 ? this.i18n.moreLocations(remainingCityCount) : null,
         activeLabel: core.archived ? values.archived : core.isActive ? status.active.neuter : status.inactive.neuter,
         activeBadgeClass: core.isActive ? 'tag-badge tag-badge--success' : 'tag-badge tag-badge--muted',
-        publicPageLabel: core.hasPublicPage ? values.yes : values.no,
-        publicPageBadgeClass: core.hasPublicPage ? 'tag-badge tag-badge--success' : 'tag-badge tag-badge--muted',
+        publicPageLabel: publicPageVisible ? values.yes : core.hasPublicPage ? table.publicPageHidden : values.no,
+        publicPageBadgeClass: publicPageVisible ? 'tag-badge tag-badge--success' : 'tag-badge tag-badge--muted',
         selectionLabel: copy.selectEvent.replace('{{name}}', core.name),
         dispositionAction,
         dispositionLabel: this.i18n.dispositionActions()[dispositionAction],
@@ -157,58 +145,52 @@ export class EventCoreList {
 
   canDeactivate(): boolean {
     return !this.isAdmin() || (!this.disposition.locked() && !this.confirming() &&
-      this.activeActionKey() === null && this.pendingActivation() === null);
+      !this.activation.busy() && this.activation.pendingActivation() === null);
   }
 
   protected loadCores(): void {
-    if (!this.isAdmin() || this.disposition.locked() || this.confirming() || this.activeActionKey() !== null) return;
+    if (!this.isAdmin() || this.disposition.locked() || this.confirming() || this.activation.busy()) return;
     this.loadSubscription?.unsubscribe();
-    if (!this.pendingActivation()) {
+    if (!this.activation.pendingActivation()) {
       this.selectedIds.reset();
       this.disposition.invalidate();
       this.rows.set([]);
     }
     this.isLoading.set(true);
     this.loadErrorMessage.set(null);
-    this.loadSubscription = this.readCores().pipe(
+    this.loadSubscription = this.activation.readCores(this.showArchived.value).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false)),
     ).subscribe({
-      next: rows => this.rows.set(rows),
+      next: result => this.acceptCoreRead(result),
       error: (error: unknown) => {
-        const detail = this.pendingActivation() ? this.i18n.toast().activationUnconfirmedDetail
-          : resolveEventCoreAdminErrorMessage(error, this.i18n.rpcErrors(), this.i18n.commonErrors().concurrentModification);
+        const detail = this.activation.pendingActivation() ? this.i18n.toast().activationUnconfirmedDetail
+          : this.coreErrorMessage(error);
         this.loadErrorMessage.set(detail);
         this.toast.danger({ summary: this.i18n.commonErrors().eventsLoadFailed, detail });
       },
     });
   }
 
-  private readCores(): Observable<EventCoreListRow[]> {
-    const pending = this.pendingActivation();
-    return readAdminEventCoreRows(this.eventAdmin, this.showArchived.value).pipe(tap(rows => {
-      if (!pending) return;
-      assertEdgeContract(this.pendingActivation() === pending && this.isAdmin() && this.auth.userId() === pending.actorId,
-        'eventCore.activation.actor', 'the retained operation and the same authorized administrator');
-      if (pending.phase === 'refresh') {
-        this.selectedIds.setValue(this.selectedIds.value.filter(id => rows.some(row => row.core.id === id)));
-        this.pendingActivation.set(null);
-        return;
-      }
-      const current = rows.find(row => row.core.id === pending.coreId)?.core;
-      assertEdgeContract(current !== undefined && !current.archived && current.isActive === pending.isActive,
-        'eventCore.activation.readback', 'the same non-archived Core with the requested active state');
-      this.pendingActivation.set(null);
-      this.selectedIds.reset();
-      const toast = this.i18n.toast();
-      this.toast.success(pending.isActive
-        ? { summary: toast.activateSuccessSummary, detail: toast.activateSuccessDetail }
-        : { summary: toast.deactivateSuccessSummary, detail: toast.deactivateSuccessDetail });
-    }));
+  private coreErrorMessage(error: unknown): string {
+    return resolveEventCoreAdminErrorMessage(error, this.i18n.rpcErrors(), this.i18n.commonErrors().concurrentModification);
+  }
+
+  private acceptCoreRead({ rows, confirmedActive }: EventCoreListRead): void {
+    this.rows.set(rows);
+    if (confirmedActive === null) {
+      this.selectedIds.setValue(this.selectedIds.value.filter(id => rows.some(row => row.core.id === id)));
+      return;
+    }
+    this.selectedIds.reset();
+    const toast = this.i18n.toast();
+    this.toast.success(confirmedActive
+      ? { summary: toast.activateSuccessSummary, detail: toast.activateSuccessDetail }
+      : { summary: toast.deactivateSuccessSummary, detail: toast.deactivateSuccessDetail });
   }
 
   protected endActivationReadback(): void {
-    const pending = this.pendingActivation();
-    if (!pending || !this.canEndActivationReadback()) return;
+    const pending = this.activation.pendingActivation();
+    if (!pending || this.isBusy() || !this.activation.canEndReadback()) return;
     const copy = this.i18n.activationReadback();
     this.confirming.set(true);
     this.confirm.modalDecision({
@@ -216,8 +198,7 @@ export class EventCoreList {
       message: copy.endWarning.replace('{{name}}', this.rows().find(row => row.core.id === pending.coreId)?.core.name ?? pending.coreId),
       acceptLabel: copy.end, rejectLabel: this.i18n.commonActions().cancel, acceptSeverity: 'warn',
     }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.confirming.set(false))).subscribe(accepted => {
-      if (!accepted || this.pendingActivation() !== pending || !this.isAdmin() || this.auth.userId() !== pending.actorId) return;
-      this.pendingActivation.set({ ...pending, phase: 'refresh' });
+      if (!accepted || !this.activation.endReadback(pending)) return;
       this.confirming.set(false);
       this.toast.warn({ summary: this.i18n.toast().activationUnconfirmedSummary, detail: copy.ended });
       this.loadCores();
@@ -302,7 +283,7 @@ export class EventCoreList {
   }
 
   protected resumeCleanup(operation: AdminEventCoreDispositionResult | 'retry' | null = null): void {
-    if (this.pendingActivation() || this.confirming() || this.activeActionKey() !== null) return;
+    if (this.activation.pendingActivation() || this.confirming() || this.activation.busy()) return;
     const result = operation === 'retry' ? null : operation;
     this.disposition.resumeCleanup().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
@@ -349,41 +330,24 @@ export class EventCoreList {
   }
 
   protected setCoreActive(core: IEventCoreListItem, isActive: boolean): void {
-    const actorId = this.auth.userId();
-    if (this.locked() || core.archived || !actorId) return;
-    const action = isActive ? 'activate' : 'deactivate';
+    if (this.locked() || core.archived) return;
     const toast = this.i18n.toast();
-    let rejected = false;
     this.disposition.invalidate();
-    this.pendingActivation.set({ coreId: core.id, isActive, actorId, phase: 'readback' });
-    this.activeActionKey.set(core.id + ':' + action);
-    this.eventAdmin.setCoreActive(core.id, isActive).pipe(
-      tap({
-        next: result => {
-          assertEdgeContract(result?.id === core.id, 'eventCore.activation.id', 'the requested Core UUID');
-          assertEdgeContract(result.isActive === isActive, 'eventCore.activation.isActive', 'the requested active state');
-        },
-        error: (error: unknown) => {
-          rejected = isDefiniteEventAdminRpcRejection(error);
-          if (rejected) this.pendingActivation.set(null);
-        },
-      }),
-      switchMap(() => this.readCores()),
-      takeUntilDestroyed(this.destroyRef), finalize(() => this.activeActionKey.set(null)),
+    this.activation.setCoreActive(core, isActive, this.showArchived.value).pipe(
+      takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: rows => this.rows.set(rows),
+      next: result => this.acceptCoreRead(result),
       error: (error: unknown) => {
-        if (rejected) {
-          this.toast.danger({ summary: toast.activationFailedSummary,
-            detail: resolveEventCoreAdminErrorMessage(error, this.i18n.rpcErrors(), this.i18n.commonErrors().concurrentModification) });
-        } else {
+        if (this.activation.pendingActivation()) {
           this.toast.warn({ summary: toast.activationUnconfirmedSummary, detail: toast.activationUnconfirmedDetail });
+        } else {
+          this.toast.danger({ summary: toast.activationFailedSummary, detail: this.coreErrorMessage(error) });
         }
       },
     });
   }
 
-  protected isActionLoading(coreId: string, action: 'activate' | 'deactivate'): boolean {
-    return this.activeActionKey() === coreId + ':' + action;
+  protected isActionLoading(coreId: string): boolean {
+    return this.activation.busy() && this.activation.pendingActivation()?.coreId === coreId;
   }
 }
