@@ -1,10 +1,8 @@
 import type { ContractFamilyDeleteBlocker, ContractTemplateConfiguration } from './contract-template-configuration.ts';
 
 export const CONTRACT_TEMPLATE_STATUSES = ['staged', 'active', 'retired'] as const;
-export const CONTRACT_TEMPLATE_ARTIFACTS = ['template', 'active_template'] as const;
 
 export type ContractTemplateStatus = typeof CONTRACT_TEMPLATE_STATUSES[number];
-export type ContractTemplateArtifact = typeof CONTRACT_TEMPLATE_ARTIFACTS[number];
 
 export type ContractTemplate = {
   readonly template_id: string;

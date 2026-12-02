@@ -113,12 +113,12 @@ function readSignedTemplateUrl(value: unknown, path: string): string {
   return url.href;
 }
 
-function readFamilyKey(value: unknown, path: string): string {
+export function readFamilyKey(value: unknown, path: string): string {
   assertEdgeContract(typeof value === 'string' && CONTRACT_FAMILY_KEY.test(value), path, 'a contract family key');
   return value;
 }
 
-function readSha(value: unknown, path: string): string {
+export function readSha(value: unknown, path: string): string {
   assertEdgeContract(typeof value === 'string' && CONTRACT_PDF_SHA256.test(value), path, 'a lowercase SHA-256 digest');
   return value;
 }

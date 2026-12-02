@@ -19,11 +19,11 @@ import {
   readTemplateDownload,
   readTemplates,
 } from '../../reads/client-contracts/admin-contract-templates.contract';
-import { readAgreementFilename, readAgreementReceipt, readContractCounterparties } from '../../reads/client-contracts/contract-agreement.contract';
+import { readAgreementDownload, readAgreementFilename, readAgreementReceipt, readArchivedAgreements, readContractCounterparties } from '../../reads/client-contracts/contract-agreement.contract';
 import { readVerifiedContractPdf } from '../../reads/client-contracts/verified-contract-pdf';
-import type { ContractAgreementMetadata } from '../../types/contract-agreement';
+import type { ContractAgreementMetadata, ContractArtifact } from '../../types/contract-agreement';
 import type {
-  ContractConfiguration, ContractFamily, ContractTemplate, ContractFamilyExpectation, ContractFamilyWrite, ContractTemplateArtifact, ContractTemplateUpload,
+  ContractConfiguration, ContractFamily, ContractTemplate, ContractFamilyExpectation, ContractFamilyWrite, ContractTemplateUpload,
 } from '../../types/contract-template';
 import type { ConfigurationMode, ContractPage, ContractTemplateConfiguration, ContractValues } from '../../types/contract-template-configuration';
 import type { CatalogContractTemplate, ContractPdfFillResult, EmbeddedFont, VerifiedContractTemplate } from '../../types/contract-pdf';
@@ -251,12 +251,16 @@ export class AdminContractTemplates {
     }));
   }
 
-  getDownloadUrl(templateId: string, artifactType: ContractTemplateArtifact = 'template') {
+  getDownloadUrl(artifactId: string, artifactType: ContractArtifact = 'template') {
     return this.backend.invokeEdgeData(ENDPOINT, {
       action: 'getDownloadUrl',
       artifact_type: artifactType,
-      artifact_id: templateId,
-    }, readTemplateDownload);
+      artifact_id: artifactId,
+    }, artifactType === 'agreement' ? readAgreementDownload : readTemplateDownload);
+  }
+
+  listAgreements() {
+    return this.backend.invokeEdgeData(ENDPOINT, { action: 'listAgreements' }, readArchivedAgreements);
   }
 
   listCounterparties() {

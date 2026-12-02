@@ -27,6 +27,7 @@ export function createAdminContractTemplatesI18n() {
       reassignment: 'reassignment',
       preparation: 'preparation',
       agreement: 'agreement',
+      archive: 'archive',
       editor: 'editor',
     }),
     ...createCommonPdfUploadI18n(),

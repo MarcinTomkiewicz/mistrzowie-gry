@@ -10,16 +10,23 @@ import { loadPdfDocument } from '../../utils/pdf';
 export function readVerifiedContractPdf(
   template: ContractTemplate, revision: ContractConfiguration, blob: Blob,
 ): Observable<VerifiedContractTemplate> {
-  assertEdgeContract(blob.size === template.size_bytes, 'template.size_bytes', 'the downloaded PDF size');
-  return from(blob.arrayBuffer()).pipe(
-    concatMap((pdfBytes) => from(crypto.subtle.digest('SHA-256', pdfBytes)).pipe(map((digest) => {
-      const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-      assertEdgeContract(hash === revision.pdf_sha256, 'template.pdf_sha256', 'the downloaded PDF digest');
-      return pdfBytes;
-    }))),
+  return readVerifiedContractPdfBytes(blob, { size_bytes: template.size_bytes, pdf_sha256: revision.pdf_sha256 }).pipe(
     concatMap((pdfBytes) => readVerifiedPages(pdfBytes).pipe(
       map((pages) => ({ original_filename: template.original_filename, revision, pdfBytes, pages })),
     )),
+  );
+}
+
+export function readVerifiedContractPdfBytes(
+  blob: Blob, expected: Pick<ContractTemplate, 'size_bytes' | 'pdf_sha256'>,
+): Observable<ArrayBuffer> {
+  assertEdgeContract(blob.size === expected.size_bytes, 'pdf.size_bytes', 'the downloaded PDF size');
+  return from(blob.arrayBuffer()).pipe(
+    concatMap((pdfBytes) => from(crypto.subtle.digest('SHA-256', pdfBytes)).pipe(map((digest) => {
+      const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+      assertEdgeContract(hash === expected.pdf_sha256, 'pdf.pdf_sha256', 'the downloaded PDF digest');
+      return pdfBytes;
+    }))),
   );
 }
 

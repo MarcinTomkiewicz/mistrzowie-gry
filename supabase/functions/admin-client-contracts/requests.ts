@@ -7,9 +7,8 @@ import {
   isContractPages,
   trimContractFamilyLabel,
 } from "../../../src/app/core/domain/client-contracts/contract-template-validation.ts";
-import { CONTRACT_TEMPLATE_ARTIFACTS } from "../../../src/app/core/types/contract-template.ts";
 import { CONFIGURATION_MODES } from "../../../src/app/core/types/contract-template-configuration.ts";
-import { CONTRACT_PARTY_KINDS, type ContractAgreementMetadata } from "../../../src/app/core/types/contract-agreement.ts";
+import { CONTRACT_ARTIFACTS, CONTRACT_PARTY_KINDS, type ContractAgreementMetadata } from "../../../src/app/core/types/contract-agreement.ts";
 
 import { DocumentRequestError } from "../_shared/document-api.ts";
 import {
@@ -25,6 +24,7 @@ export function parseJsonRequest(value: unknown) {
   const action = source["action"];
   switch (action) {
     case "listTemplates":
+    case "listAgreements":
     case "listFamilies":
     case "listCounterparties":
       requireKeys(source, []);
@@ -116,7 +116,7 @@ export function parseJsonRequest(value: unknown) {
         action,
         artifactType: readEnum(
           source["artifact_type"],
-          CONTRACT_TEMPLATE_ARTIFACTS,
+          CONTRACT_ARTIFACTS,
         ),
         artifactId: readId(source["artifact_id"]),
       } as const;

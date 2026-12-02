@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@^2";
-import { CONTRACT_FAMILY_KEY, CONTRACT_TEMPLATE_PDF_MAX_BYTES } from "../../../src/app/core/configs/client-contracts.config.ts";
-import type { ContractAgreementMetadata } from "../../../src/app/core/types/contract-agreement.ts";
-import type { ContractTemplateArtifact } from "../../../src/app/core/types/contract-template.ts";
+import {
+  CONTRACT_AGREEMENT_FILENAME,
+  CONTRACT_AGREEMENT_STORAGE_PATH,
+  CONTRACT_FAMILY_KEY,
+  CONTRACT_TEMPLATE_PDF_MAX_BYTES,
+} from "../../../src/app/core/configs/client-contracts.config.ts";
+import type { ContractAgreementMetadata, ContractArtifact } from "../../../src/app/core/types/contract-agreement.ts";
 
 import {
   DocumentContractError,
@@ -195,27 +199,30 @@ export async function deleteContractTemplate(
   return { template_id: templateId };
 }
 
-export async function getTemplateDownload(
+export async function getContractDownload(
   client: ContractClient,
   storageClient: SupabaseClient,
-  artifactType: ContractTemplateArtifact,
-  templateId: string,
+  artifactType: ContractArtifact,
+  artifactId: string,
 ): Promise<{ url: string; filename: string }> {
   const file = await readSingleDocumentRpc(
     RPC.getFile,
     client.rpc(RPC.getFile, {
       p_artifact_type: artifactType,
-      p_artifact_id: templateId,
+      p_artifact_id: artifactId,
     }),
   );
-  if (!isTemplateLocation(file, templateId) || typeof file.download_filename !== "string") {
-    throw new DocumentContractError();
+  const filename = file.download_filename;
+  if (typeof filename !== "string") throw new DocumentContractError();
+  if (artifactType === "agreement") {
+    if (file.bucket_id !== CLIENT_CONTRACTS_BUCKET || typeof file.storage_path !== "string" ||
+      !CONTRACT_AGREEMENT_STORAGE_PATH.test(file.storage_path) || !CONTRACT_AGREEMENT_FILENAME.test(filename)) {
+      throw new DocumentContractError();
+    }
+    return await createDocumentDownload(storageClient, file.storage_path, filename);
   }
-  return await createDocumentDownload(
-    storageClient,
-    file.storage_path,
-    safePdfFilename(file.download_filename),
-  );
+  if (!isTemplateLocation(file, artifactId)) throw new DocumentContractError();
+  return await createDocumentDownload(storageClient, file.storage_path, safePdfFilename(filename));
 }
 
 function isTemplateLocation(

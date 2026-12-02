@@ -2,7 +2,6 @@ import type {
   ContractConfiguration,
   ContractFamily,
   ContractTemplate,
-  ContractTemplateArtifact,
 } from "../../../src/app/core/types/contract-template.ts";
 import type {
   ConfigurationMode,
@@ -13,6 +12,8 @@ import type {
   ContractAgreementFilename,
   ContractAgreementMetadata,
   ContractAgreementReceipt,
+  ContractArchivedAgreement,
+  ContractArtifact,
   ContractCounterparty,
 } from "../../../src/app/core/types/contract-agreement.ts";
 
@@ -30,6 +31,7 @@ export const RPC = {
   registerTemplate: "register_admin_contract_template",
   approveTemplate: "approve_admin_contract_template",
   listTemplates: "list_admin_contract_templates",
+  listAgreements: "list_admin_client_contracts",
   deleteTemplate: "delete_admin_contract_template",
   getFile: "get_admin_contract_file",
   listCounterparties: "list_admin_contract_counterparties",
@@ -120,6 +122,7 @@ export type ClientContractsDatabase = {
         TemplateState
       >;
       [RPC.listTemplates]: Rpc<never, ContractTemplate>;
+      [RPC.listAgreements]: Rpc<never, ContractArchivedAgreement>;
       [RPC.listCounterparties]: Rpc<never, ContractCounterparty>;
       [RPC.getAgreementFilename]: Rpc<{ p_party_label: string }, ContractAgreementFilename>;
       [RPC.registerAgreement]: Rpc<StoredPdfArgs & RegisterAgreementArgs, ContractAgreementReceipt>;
@@ -128,7 +131,7 @@ export type ClientContractsDatabase = {
         ContractFileLocation & { already_deleted: boolean }
       >;
       [RPC.getFile]: Rpc<
-        { p_artifact_type: ContractTemplateArtifact; p_artifact_id: string },
+        { p_artifact_type: ContractArtifact; p_artifact_id: string },
         ContractFileLocation & PdfMetadata & {
           original_filename: string;
           download_filename: string;

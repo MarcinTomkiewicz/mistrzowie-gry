@@ -16,7 +16,7 @@ import { type ClientContractsDatabase, RPC } from "./contracts.ts";
 import { parseAgreementUploadRequest, parseJsonRequest, parseTemplateUploadRequest } from "./requests.ts";
 import {
   deleteContractTemplate,
-  getTemplateDownload,
+  getContractDownload,
   storeAgreementPdf,
   storeTemplatePdf,
 } from "./storage.ts";
@@ -68,6 +68,7 @@ const authenticatedFetch = withSupabase(
       switch (action.action) {
         case "listFamilies":
         case "listTemplates":
+        case "listAgreements":
         case "listCounterparties":
           return successResponse(
             await readDocumentRpc(RPC[action.action], client.rpc(RPC[action.action])),
@@ -96,7 +97,7 @@ const authenticatedFetch = withSupabase(
           );
         case "getDownloadUrl":
           return successResponse(
-            await getTemplateDownload(
+            await getContractDownload(
               client,
               context.supabaseAdmin,
               action.artifactType,
