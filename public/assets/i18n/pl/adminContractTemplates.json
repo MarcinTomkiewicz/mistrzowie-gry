@@ -115,7 +115,8 @@
     "requestId": "Kod próby zapisu:",
     "kinds": {
       "individual": "Osoba",
-      "institution": "Firma lub instytucja"
+      "company": "Firma",
+      "institution": "Instytucja"
     }
   },
   "archive": {

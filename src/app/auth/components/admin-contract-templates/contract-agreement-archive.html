@@ -64,7 +64,7 @@
                 </th>
                 <td appResponsiveTableCell [label]="agreement.counterparty" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
                   {{ row.party_label }}
-                  <small>{{ row.party_kind === 'individual' ? agreement.kinds.individual : agreement.kinds.institution }}</small>
+                  <small>{{ partyKindLabel(row.party_kind) }}</small>
                   @if (row.party_email) { <small>{{ row.party_email }}</small> }
                 </td>
                 <td appResponsiveTableCell [label]="labels.sourceTemplate" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">

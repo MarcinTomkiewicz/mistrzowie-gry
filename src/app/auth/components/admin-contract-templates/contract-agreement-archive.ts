@@ -7,6 +7,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
+import type { ContractPartyKind } from '../../../core/types/contract-agreement';
 import { formatTimestampLabel } from '../../../core/utils/date';
 import { ReadError } from '../../common/read-error/read-error';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
@@ -22,6 +23,10 @@ import { ContractAgreementArchiveFacade } from './contract-agreement-archive-fac
 export class ContractAgreementArchive {
   protected readonly archive = inject(ContractAgreementArchiveFacade);
   protected readonly i18n = createAdminContractTemplatesI18n();
+
+  protected partyKindLabel(kind: ContractPartyKind): string {
+    return this.i18n.agreement().kinds[kind];
+  }
 
   protected savedAt(timestamp: string): string | null {
     return formatTimestampLabel(timestamp, 'pl-PL', 'Europe/Warsaw');

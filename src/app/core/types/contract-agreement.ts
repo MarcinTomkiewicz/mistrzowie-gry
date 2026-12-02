@@ -1,7 +1,7 @@
 export const CONTRACT_ARTIFACTS = ['template', 'active_template', 'agreement'] as const;
 export type ContractArtifact = typeof CONTRACT_ARTIFACTS[number];
 
-export const CONTRACT_PARTY_KINDS = ['individual', 'institution'] as const;
+export const CONTRACT_PARTY_KINDS = ['individual', 'company', 'institution'] as const;
 export type ContractPartyKind = typeof CONTRACT_PARTY_KINDS[number];
 
 export type ContractPartySnapshot = {
