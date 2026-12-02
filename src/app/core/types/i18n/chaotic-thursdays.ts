@@ -30,7 +30,6 @@ export type StateCopy = {
 };
 
 export type ErrorCopy = {
-  coreNotFound: string;
   noEditions: string;
   invalidDefault: string;
   groupedRpc: string;

@@ -25,6 +25,7 @@ import {
 } from '../../../core/utils/structured-data';
 import { formatTimeLabel } from '../../../core/utils/time-format';
 import { FaqAccordion } from '../../../common/faq-accordion/faq-accordion';
+import { createEventPageI18n } from '../event-page/event-page.i18n';
 import { GmProfileDialog } from '../gm-profile-dialog/gm-profile-dialog';
 import { SessionDialog } from '../session-dialog/session-dialog';
 import {
@@ -33,7 +34,7 @@ import {
   CHAOTIC_STANDARDS_ICONS,
 } from './chaotic-thursdays.config';
 import { ChaoticThursdaysEventPanel } from './chaotic-thursdays-event-panel';
-import { ChaoticThursdaysFacade } from './chaotic-thursdays.facade';
+import { ChaoticThursdaysFacade } from './chaotic-thursdays-facade';
 import { createChaoticThursdaysI18n } from './chaotic-thursdays.i18n';
 
 @Component({
@@ -62,6 +63,7 @@ export class ChaoticThursdays {
   private readonly seo = inject(Seo);
   private readonly storage = inject(Storage);
   private readonly toast = inject(UiToast);
+  private readonly eventPageCopy = createEventPageI18n().page;
   private readonly pageUrl = buildSiteUrl('/chaotyczne-czwartki');
   private gmProfileRequest: Subscription | null = null;
 
@@ -77,10 +79,13 @@ export class ChaoticThursdays {
   readonly selectedCard = signal<IEventSlotCardVm | null>(null);
   readonly isSessionDialogVisible = signal(false);
 
-  private readonly gmProfileContextEffect = effect((onCleanup) => {
+  private readonly dialogContextEffect = effect((onCleanup) => {
     this.facade.selectedEdition();
     this.facade.selectedOccurrence();
-    onCleanup(() => this.onGmDialogVisibleChange(false));
+    onCleanup(() => {
+      this.onGmDialogVisibleChange(false);
+      this.onSessionDialogVisibleChange(false);
+    });
   });
 
   private readonly applySeoEffect = effect(() => {
@@ -91,6 +96,17 @@ export class ChaoticThursdays {
       this.seo.apply({
         title: seo.title,
         description: seo.description,
+        canonicalUrl: this.pageUrl,
+      });
+      return;
+    }
+
+    if (this.facade.unavailable()) {
+      const unavailable = this.eventPageCopy().unavailable;
+      this.responseStatus.set(200);
+      this.seo.apply({
+        title: `${this.i18n.commonNav().chaoticThursdays} - ${unavailable}`,
+        description: unavailable,
         canonicalUrl: this.pageUrl,
       });
       return;

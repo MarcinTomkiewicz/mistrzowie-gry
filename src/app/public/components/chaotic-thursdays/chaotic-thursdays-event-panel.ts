@@ -28,7 +28,7 @@ import { createEventPageI18n } from '../event-page/event-page.i18n';
 import { EventSlots } from '../../common/event-slots/event-slots';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { OccurrenceSwitcher } from '../../../common/occurrence-switcher/occurrence-switcher';
-import { ChaoticThursdaysFacade } from './chaotic-thursdays.facade';
+import { ChaoticThursdaysFacade } from './chaotic-thursdays-facade';
 import { createChaoticThursdaysI18n } from './chaotic-thursdays.i18n';
 
 @Component({
@@ -51,7 +51,7 @@ export class ChaoticThursdaysEventPanel implements OnInit {
   private readonly router = inject(Router);
   private readonly storage = inject(Storage);
   private readonly toast = inject(UiToast);
-  private readonly programI18n = createEventPageI18n();
+  protected readonly eventI18n = createEventPageI18n();
 
   readonly facade = inject(ChaoticThursdaysFacade);
   readonly i18n =
@@ -113,8 +113,6 @@ export class ChaoticThursdaysEventPanel implements OnInit {
     }
 
     switch (loadError.kind) {
-      case 'core-not-found':
-        return errors.coreNotFound;
       case 'no-editions':
         return errors.noEditions;
       case 'invalid-default':
@@ -139,8 +137,8 @@ export class ChaoticThursdaysEventPanel implements OnInit {
   });
 
   readonly slotCards = computed<IEventSlotCardVm[]>(() =>
-    createPublicEventProgramCards(this.slotItems(), this.storage, this.programI18n.program(),
-      this.programI18n.values().notProvided, this.programI18n.roles().gm, this.facade.page()?.core.name ?? ''),
+    createPublicEventProgramCards(this.slotItems(), this.storage, this.eventI18n.program(),
+      this.eventI18n.values().notProvided, this.eventI18n.roles().gm, this.facade.page()?.core.name ?? ''),
   );
 
   readonly canHostSignup = computed(() =>

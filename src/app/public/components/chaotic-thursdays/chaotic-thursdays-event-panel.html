@@ -83,7 +83,7 @@
       size="small"
       routerLink="/contact"
     />
-    @if (canHostSignup()) {
+    @if (!facade.unavailable() && canHostSignup()) {
       <p-button
         [label]="i18n().heroCta().hostSignupLabel"
         icon="pi pi-users"
@@ -96,45 +96,51 @@
     }
   </div>
 
-  <div class="mg-section__header mt-xl">
-    <h3 class="mg-section__title mg-section__title--md mb-md">
-      {{ i18n().hero().upcomingSessions }}
-    </h3>
-  </div>
-
-  @if (facade.loadError()) {
-    <section
-      class="mg-card flex-col-start-stretch gap-sm mb-md"
-      role="alert"
-    >
-      <p class="m-0">{{ loadErrorMessage() }}</p>
-
-      <p-button
-        [label]="i18n().actions().retry"
-        icon="pi pi-refresh"
-        severity="secondary"
-        size="small"
-        (onClick)="onRetry()"
-      />
-    </section>
-  } @else if (!facade.isLoading() && !facade.occurrences().length) {
-    <section class="mg-card mb-md">
-      <p class="m-0">{{ i18n().states().noOccurrences }}</p>
-    </section>
+  @if (facade.unavailable()) {
+    <div class="mg-card mt-md mb-md" role="status">
+      <p class="m-0">{{ eventI18n.page().unavailable }}</p>
+    </div>
   } @else {
-    <app-occurrence-switcher
-      [options]="facade.occurrenceOptions()"
-      [selectedIndex]="facade.safeSelectedOccurrenceIndex()"
-      [disabled]="facade.isLoading()"
-      (selectedIndexChange)="onOccurrenceSelect($event)"
-    />
+    <div class="mg-section__header mt-xl">
+      <h3 class="mg-section__title mg-section__title--md mb-md">
+        {{ i18n().hero().upcomingSessions }}
+      </h3>
+    </div>
 
-    <app-event-slots
-      [items]="slotCards()"
-      [slotCount]="slotCount()"
-      [isLoading]="facade.isLoading()"
-      (slotSelect)="slotSelect.emit($event)"
-      (gmSelect)="gmSelect.emit($event)"
-    />
+    @if (facade.loadError()) {
+      <section
+        class="mg-card flex-col-start-stretch gap-sm mb-md"
+        role="alert"
+      >
+        <p class="m-0">{{ loadErrorMessage() }}</p>
+
+        <p-button
+          [label]="i18n().actions().retry"
+          icon="pi pi-refresh"
+          severity="secondary"
+          size="small"
+          (onClick)="onRetry()"
+        />
+      </section>
+    } @else if (!facade.isLoading() && !facade.occurrences().length) {
+      <section class="mg-card mb-md">
+        <p class="m-0">{{ i18n().states().noOccurrences }}</p>
+      </section>
+    } @else {
+      <app-occurrence-switcher
+        [options]="facade.occurrenceOptions()"
+        [selectedIndex]="facade.safeSelectedOccurrenceIndex()"
+        [disabled]="facade.isLoading()"
+        (selectedIndexChange)="onOccurrenceSelect($event)"
+      />
+
+      <app-event-slots
+        [items]="slotCards()"
+        [slotCount]="slotCount()"
+        [isLoading]="facade.isLoading()"
+        (slotSelect)="slotSelect.emit($event)"
+        (gmSelect)="gmSelect.emit($event)"
+      />
+    }
   }
 </div>

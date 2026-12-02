@@ -19,6 +19,7 @@ import {
 import type { IPublicEventPage } from '../../../core/interfaces/i-event-page';
 import { EventRead } from '../../../core/reads/events/event-read';
 import { EventProgramRead } from '../../../core/reads/events/event-program-read';
+import { resolvePublicEventPage } from '../../../core/reads/events/public-event-page.contract';
 import { GmRead } from '../../../core/reads/gm/gm-read';
 import { Platform } from '../../../core/services/platform/platform';
 import type { PublicEventPageState, PublicEventProgramState } from '../../../core/types/public-event-page';
@@ -100,7 +101,7 @@ export class EventPageFacade {
     const cached = this.platform.isBrowser ? this.transferState.get(stateKey, null) : null;
     this.transferState.remove(stateKey);
     this.request = (cached ? of(cached) : this.read.getPublicPage(eventKey).pipe(
-      map((page) => this.resolvePage(page, editionSlug)),
+      map((page) => this.resolvePage(page, eventKey, editionSlug)),
       catchError((error: unknown) => {
         this.errorHandler.handleError(error);
         return of<PublicEventPageState>({ kind: 'error' });
@@ -114,42 +115,26 @@ export class EventPageFacade {
 
   private resolvePage(
     page: IPublicEventPage | null,
+    eventKey: string,
     editionSlug: string | null,
   ): PublicEventPageState {
-    if (!page || !page.editions.length) {
-      return { kind: 'not-found' };
+    const result = resolvePublicEventPage(page);
+    if (result.kind === 'unavailable') {
+      return { kind: 'unavailable', path: buildPublicEventPath(eventKey, editionSlug) };
     }
-
-    if (!isPublicEventSlug(page.core.key)) {
-      throw new Error('Public Event contains a noncanonical Core slug.');
-    }
-
-    const edition =
-      editionSlug === null
-        ? page.editions.find((item) => item.id === page.defaultEventId)
-        : page.editions.find((item) => item.slug === editionSlug);
-
-    if (!edition) {
-      if (editionSlug === null) {
-        throw new Error(
-          'Public Event default Edition is missing from the public page.',
-        );
-      }
-      return { kind: 'not-found' };
-    }
-
-    if (!isPublicEventSlug(edition.slug)) {
-      throw new Error('Public Event contains a noncanonical Edition slug.');
-    }
+    assertEdgeContract(result.kind === 'ready', 'publicEventPage.defaultEventId', 'a public Main Edition');
 
     if (editionSlug === null) {
       return {
         kind: 'redirect',
-        path: buildPublicEventPath(page.core.key, edition.slug),
+        path: buildPublicEventPath(result.page.core.key, result.defaultEdition.slug),
       };
     }
 
-    return { kind: 'ready', page, edition };
+    const edition = result.page.editions.find(item => item.slug === editionSlug);
+    return edition
+      ? { kind: 'ready', page: result.page, edition }
+      : { kind: 'unavailable', path: buildPublicEventPath(eventKey, editionSlug) };
   }
 
   loadProgram(): void {

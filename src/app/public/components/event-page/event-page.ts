@@ -113,7 +113,7 @@ export class EventPage implements OnInit {
           { label: this.i18n.cta().goHome, path: '/' },
           {
             label: view.page.core.name,
-            path: `/wydarzenia/${encodeURIComponent(view.page.core.key)}`,
+            path: buildPublicEventPath(view.page.core.key),
           },
           { label: view.edition.city },
         ]
@@ -137,6 +137,18 @@ export class EventPage implements OnInit {
     if (state.kind === 'redirect') {
       this.seo.apply({
         title: this.i18n.labels().event,
+        canonicalUrl: buildSiteUrl(state.path),
+        robots: 'noindex,nofollow',
+      });
+      return;
+    }
+
+    if (state.kind === 'unavailable') {
+      const message = this.i18n.page().unavailable;
+      this.responseStatus.set(404);
+      this.seo.apply({
+        title: message,
+        description: message,
         canonicalUrl: buildSiteUrl(state.path),
         robots: 'noindex,nofollow',
       });

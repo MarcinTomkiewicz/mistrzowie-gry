@@ -30,7 +30,6 @@
   },
 
   "errors": {
-    "coreNotFound": "To wydarzenie nie jest obecnie dostępne.",
     "noEditions": "Brak dostępnych edycji wydarzenia.",
     "invalidDefault": "Nie udało się wskazać domyślnej edycji wydarzenia.",
     "groupedRpc": "Nie udało się załadować danych wydarzenia.",

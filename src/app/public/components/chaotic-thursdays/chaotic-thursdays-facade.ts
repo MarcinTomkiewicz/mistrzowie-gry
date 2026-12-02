@@ -1,7 +1,6 @@
-import { computed, DestroyRef, ErrorHandler, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, ErrorHandler, inject, Injectable, makeStateKey, signal, TransferState } from '@angular/core';
 import { forkJoin, map, Subscription } from 'rxjs';
 
-import { EVENT_KEYS } from '../../../core/configs/events.config';
 import { EventOccurrenceStatus } from '../../../core/enums/event';
 import { IEventOccurrence } from '../../../core/interfaces/i-event-occurence';
 import { IPublicEventPage } from '../../../core/interfaces/i-event-page';
@@ -10,6 +9,8 @@ import { assertEdgeContract } from '../../../core/utils/edge-contract';
 import { IOccurrenceSwitcherOption } from '../../../core/interfaces/i-occurrence-switcher';
 import { EventProgramRead } from '../../../core/reads/events/event-program-read';
 import { EventRead } from '../../../core/reads/events/event-read';
+import { Navigation } from '../../../core/services/navigation/navigation';
+import { Platform } from '../../../core/services/platform/platform';
 import { ChaoticThursdaysLoadError } from '../../../core/types/chaotic-thursdays';
 import {
   formatDateLabel,
@@ -18,61 +19,52 @@ import {
   selectUpcomingOrLatestDate,
 } from '../../../core/utils/date';
 
+type ChaoticOccurrence = Pick<IEventOccurrence, 'id' | 'eventId' | 'occurrenceDate' | 'slotCapacity'>;
+type ChaoticSchedule = {
+  occurrences: ChaoticOccurrence[];
+  programs: [string, PublicEventProgramEntry[]][];
+  selectedIndex: number;
+  error: 'occurrences' | 'program' | null;
+};
+
+function scheduleStateKey(editionId: string) {
+  return makeStateKey<ChaoticSchedule | null>(`chaotic-thursdays-schedule:${editionId}`);
+}
+
 @Injectable()
 export class ChaoticThursdaysFacade {
   private readonly destroyRef = inject(DestroyRef);
   private readonly errorHandler = inject(ErrorHandler);
   private readonly eventProgramRead = inject(EventProgramRead);
   private readonly eventRead = inject(EventRead);
+  private readonly navigation = inject(Navigation);
+  private readonly platform = inject(Platform);
+  private readonly transferState = inject(TransferState);
 
   private readonly rangeEndIso = getEndOfNextMonthIso();
 
   readonly page = signal<IPublicEventPage | null>(null);
   readonly selectedEventId = signal<string | null>(null);
-  readonly occurrences = signal<IEventOccurrence[]>([]);
+  readonly occurrences = signal<ChaoticOccurrence[]>([]);
   readonly programsByOccurrenceId = signal<
     Map<string, PublicEventProgramEntry[]>
   >(new Map());
   readonly selectedOccurrenceIndex = signal(0);
-  readonly isLoading = signal(false);
+  readonly isLoading = signal(true);
+  readonly unavailable = signal(false);
   readonly loadError = signal<ChaoticThursdaysLoadError | null>(null);
 
   readonly editions = computed(() => this.page()?.editions ?? []);
 
-  readonly selectedEdition = computed(() => {
-    const selectedEventId = this.selectedEventId();
-
-    if (!selectedEventId) {
-      return null;
-    }
-
-    return (
-      this.editions().find((edition) => edition.id === selectedEventId) ?? null
-    );
-  });
-
-  readonly safeSelectedOccurrenceIndex = computed(() => {
-    const occurrenceCount = this.occurrences().length;
-
-    if (!occurrenceCount) {
-      return 0;
-    }
-
-    return Math.min(
-      Math.max(this.selectedOccurrenceIndex(), 0),
-      occurrenceCount - 1,
-    );
-  });
-
-  readonly selectedOccurrence = computed<IEventOccurrence | null>(() => {
-    const occurrences = this.occurrences();
-
-    if (!occurrences.length) {
-      return null;
-    }
-
-    return occurrences[this.safeSelectedOccurrenceIndex()] ?? null;
-  });
+  readonly selectedEdition = computed(() =>
+    this.editions().find(edition => edition.id === this.selectedEventId()) ?? null,
+  );
+  readonly safeSelectedOccurrenceIndex = computed(() =>
+    Math.max(0, Math.min(this.selectedOccurrenceIndex(), this.occurrences().length - 1)),
+  );
+  readonly selectedOccurrence = computed(() =>
+    this.occurrences()[this.safeSelectedOccurrenceIndex()] ?? null,
+  );
 
   readonly occurrenceOptions = computed<IOccurrenceSwitcherOption[]>(() =>
     this.occurrences().map((occurrence) => ({
@@ -82,37 +74,47 @@ export class ChaoticThursdaysFacade {
     })),
   );
 
-  readonly selectedProgramItems = computed<PublicEventProgramEntry[]>(
-    () => {
-      const occurrenceId = this.selectedOccurrence()?.id;
-
-      if (!occurrenceId) {
-        return [];
-      }
-
-      return this.programsByOccurrenceId().get(occurrenceId) ?? [];
-    },
-  );
+  readonly selectedProgramItems = computed(() => {
+    const occurrenceId = this.selectedOccurrence()?.id;
+    return occurrenceId ? this.programsByOccurrenceId().get(occurrenceId) ?? [] : [];
+  });
 
   private groupedPageRequest: Subscription | null = null;
   private occurrencesRequest: Subscription | null = null;
   private programRequest: Subscription | null = null;
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.cancelRequests());
+    this.destroyRef.onDestroy(() => {
+      this.groupedPageRequest?.unsubscribe();
+      this.cancelEditionRequests();
+    });
   }
 
   load(): void {
-    this.cancelRequests();
-    this.resetPageState();
-    this.beginLoad();
+    this.groupedPageRequest?.unsubscribe();
+    this.groupedPageRequest = this.navigation.chaoticThursdaysPage.subscribe(result => {
+      this.cancelEditionRequests();
+      this.page.set(null);
+      this.selectedEventId.set(null);
+      this.resetEditionState();
+      this.beginLoad();
+      this.unavailable.set(result.kind === 'unavailable');
 
-    this.groupedPageRequest = this.eventRead
-      .getPublicPage(EVENT_KEYS.chaoticThursdays)
-      .subscribe({
-        next: (page) => this.handlePage(page),
-        error: (cause: unknown) => this.fail({ kind: 'grouped-rpc', cause }),
-      });
+      switch (result.kind) {
+        case 'loading':
+          return;
+        case 'unavailable':
+          this.finishLoad();
+          return;
+        case 'ready':
+          this.page.set(result.page);
+          this.selectedEventId.set(result.defaultEdition.id);
+          this.loadOccurrences();
+          return;
+        default:
+          this.fail({ kind: result.kind });
+      }
+    });
   }
 
   retry(): void {
@@ -130,7 +132,7 @@ export class ChaoticThursdaysFacade {
         this.loadProgram(this.occurrences());
         return;
       default:
-        this.load();
+        this.navigation.refreshChaoticThursdaysPage();
     }
   }
 
@@ -150,35 +152,6 @@ export class ChaoticThursdaysFacade {
     this.selectedOccurrenceIndex.set(index);
   }
 
-  private handlePage(page: IPublicEventPage | null): void {
-    if (!page) {
-      this.fail({ kind: 'core-not-found' });
-      return;
-    }
-
-    this.page.set(page);
-
-    if (!page.editions.length) {
-      this.fail({ kind: 'no-editions' });
-      return;
-    }
-
-    const defaultEdition = page.editions.find(
-      (edition) => edition.id === page.defaultEventId,
-    );
-
-    if (!defaultEdition) {
-      this.fail({
-        kind: 'invalid-default',
-        defaultEventId: page.defaultEventId,
-      });
-      return;
-    }
-
-    this.selectedEventId.set(defaultEdition.id);
-    this.loadOccurrences();
-  }
-
   private loadOccurrences(): void {
     const edition = this.selectedEdition();
 
@@ -190,6 +163,20 @@ export class ChaoticThursdaysFacade {
     this.resetEditionState();
     this.beginLoad();
 
+    if (this.platform.isBrowser) {
+      const stateKey = scheduleStateKey(edition.id);
+      const transferred = this.transferState.get(stateKey, null);
+      this.transferState.remove(stateKey);
+      if (transferred !== null) {
+        this.occurrences.set(transferred.occurrences);
+        this.selectedOccurrenceIndex.set(transferred.selectedIndex);
+        this.programsByOccurrenceId.set(new Map(transferred.programs));
+        if (transferred.error === null) this.finishLoad();
+        else this.fail({ kind: transferred.error });
+        return;
+      }
+    }
+
     this.occurrencesRequest = this.eventRead
       .getOccurrencesInRange(
         edition.id,
@@ -198,7 +185,9 @@ export class ChaoticThursdaysFacade {
         [EventOccurrenceStatus.Published],
       )
       .subscribe({
-        next: (occurrences) => {
+        next: (rows) => {
+          const occurrences = rows.map(({ id, eventId, occurrenceDate, slotCapacity }) =>
+            ({ id, eventId, occurrenceDate, slotCapacity }));
           this.occurrences.set(occurrences);
           const preferred = selectUpcomingOrLatestDate(occurrences.map(day => day.occurrenceDate), getTodayIso(new Date(), edition.timezone));
           this.selectedOccurrenceIndex.set(Math.max(0, occurrences.findIndex(day => day.occurrenceDate === preferred)));
@@ -214,7 +203,7 @@ export class ChaoticThursdaysFacade {
       });
   }
 
-  private loadProgram(occurrences: IEventOccurrence[]): void {
+  private loadProgram(occurrences: ChaoticOccurrence[]): void {
     this.programRequest?.unsubscribe();
     this.programRequest = null;
     this.programsByOccurrenceId.set(new Map());
@@ -261,30 +250,33 @@ export class ChaoticThursdaysFacade {
   private finishLoad(): void {
     this.loadError.set(null);
     this.isLoading.set(false);
+    this.transferSchedule(null);
   }
 
   private fail(error: ChaoticThursdaysLoadError): void {
     this.loadError.set(error);
     this.isLoading.set(false);
-    if ('cause' in error) this.errorHandler.handleError(error.cause);
+    if (error.kind === 'occurrences' || error.kind === 'program') {
+      this.transferSchedule(error.kind);
+      if ('cause' in error) this.errorHandler.handleError(error.cause);
+    }
   }
 
-  private resetPageState(): void {
-    this.page.set(null);
-    this.selectedEventId.set(null);
-    this.resetEditionState();
+  private transferSchedule(error: ChaoticSchedule['error']): void {
+    const editionId = this.selectedEventId();
+    if (this.platform.isBrowser || editionId === null) return;
+    this.transferState.set(scheduleStateKey(editionId), {
+      occurrences: this.occurrences(),
+      programs: [...this.programsByOccurrenceId()],
+      selectedIndex: this.selectedOccurrenceIndex(),
+      error,
+    });
   }
 
   private resetEditionState(): void {
     this.selectedOccurrenceIndex.set(0);
     this.occurrences.set([]);
     this.programsByOccurrenceId.set(new Map());
-  }
-
-  private cancelRequests(): void {
-    this.groupedPageRequest?.unsubscribe();
-    this.groupedPageRequest = null;
-    this.cancelEditionRequests();
   }
 
   private cancelEditionRequests(): void {

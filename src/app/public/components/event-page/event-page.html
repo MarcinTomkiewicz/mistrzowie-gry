@@ -24,10 +24,10 @@
           (onClick)="reload()"
         />
       </div>
-    } @else if (state.kind === 'not-found') {
+    } @else if (state.kind === 'not-found' || state.kind === 'unavailable') {
       <div class="mg-card text-center">
         <h1 class="mg-section__title mg-section__title--sm">
-          {{ i18n.errors().notFound }}
+          {{ state.kind === 'unavailable' ? i18n.page().unavailable : i18n.errors().notFound }}
         </h1>
         <p-button
           [label]="i18n.cta().goHome"

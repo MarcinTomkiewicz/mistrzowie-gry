@@ -5,6 +5,7 @@ export type EventPageTranslations = {
   addressLabel: string;
   freeLabel: string;
   noOccurrences: string;
+  unavailable: string;
 };
 
 export type EventPageProgramTranslations = {

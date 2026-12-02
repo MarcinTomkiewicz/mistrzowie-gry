@@ -7,8 +7,13 @@ import type {
 
 export type PublicEventOccurrence = Pick<IEventOccurrence, 'id' | 'occurrenceDate'>;
 
+export type PublicEventPageResult =
+  | { kind: 'unavailable' | 'no-editions' | 'invalid-default' }
+  | { kind: 'ready'; page: IPublicEventPage; defaultEdition: IPublicEventEdition };
+
 export type PublicEventPageState =
   | { kind: 'loading' | 'not-found' | 'error' }
+  | { kind: 'unavailable'; path: string }
   | { kind: 'redirect'; path: string }
   | {
       kind: 'ready';

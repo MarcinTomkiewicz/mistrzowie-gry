@@ -24,7 +24,8 @@ export function isPublicEventSlug(value: string): boolean {
 
 export function buildPublicEventPath(
   eventKey: string,
-  editionSlug: string,
+  editionSlug: string | null = null,
 ): string {
-  return `/wydarzenia/${encodeURIComponent(eventKey)}/${encodeURIComponent(editionSlug)}`;
+  const corePath = `/wydarzenia/${encodeURIComponent(eventKey)}`;
+  return editionSlug === null ? corePath : `${corePath}/${encodeURIComponent(editionSlug)}`;
 }

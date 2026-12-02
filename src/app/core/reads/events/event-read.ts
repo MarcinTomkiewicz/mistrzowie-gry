@@ -11,16 +11,17 @@ import { IPublicEventPage } from '../../interfaces/i-event-page';
 import { FilterDefinition } from '../../types/filter';
 import type { PublicEventOccurrence } from '../../types/public-event-page';
 import { Backend } from '../../services/backend/backend';
+import { readPublicEventPage } from './public-event-page.contract';
 
 @Injectable({ providedIn: 'root' })
 export class EventRead {
   private readonly backend = inject(Backend);
 
   getPublicPage(eventKey: string): Observable<IPublicEventPage | null> {
-    return this.backend.rpc<IPublicEventPage | null>(
+    return this.backend.rpc<unknown>(
       EVENT_RPC.getPublicPage,
       { p_event_key: eventKey },
-    );
+    ).pipe(map(value => readPublicEventPage(value, eventKey)));
   }
 
   getPublicCatalog(): Observable<IPublicEventCatalogItem[]> {

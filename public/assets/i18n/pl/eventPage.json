@@ -4,7 +4,8 @@
     "placeLabel": "Miejsce",
     "addressLabel": "Adres",
     "freeLabel": "Bezpłatne",
-    "noOccurrences": "Nie ma teraz terminów w wybranym mieście."
+    "noOccurrences": "Nie ma teraz terminów w wybranym mieście.",
+    "unavailable": "To wydarzenie nie jest obecnie dostępne."
   },
   "program": {
     "eventScoped": "Sesje bez osobnych godzin",
