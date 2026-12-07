@@ -1,12 +1,12 @@
 import { CONTRACT_FAMILY_KEY, CONTRACT_PDF_SHA256 } from "../../../src/app/core/configs/client-contracts.config.ts";
 import {
-  exactKeys,
   isContractConfiguration,
   isContractFamilyLabel,
   isContractLabel,
   isContractPages,
   trimContractFamilyLabel,
 } from "../../../src/app/core/domain/client-contracts/contract-template-validation.ts";
+import { exactKeys } from "../../../src/app/core/utils/is-record.ts";
 import { CONFIGURATION_MODES } from "../../../src/app/core/types/contract-template-configuration.ts";
 import { CONTRACT_ARTIFACTS, CONTRACT_PARTY_KINDS, type ContractAgreementMetadata } from "../../../src/app/core/types/contract-agreement.ts";
 

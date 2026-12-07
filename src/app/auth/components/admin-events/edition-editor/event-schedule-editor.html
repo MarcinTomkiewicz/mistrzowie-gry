@@ -5,14 +5,18 @@
   <h2 class="mg-section__title mg-section__title--md m-0">{{ i18n.commonLabels().schedule }}</h2>
   @if (globalCalendar()) {
     <p class="m-0 muted-text">{{ i18n.info().globalDates }}</p>
-    <div class="mg-grid grid-3-cols grid-1-cols-sm gap-sm w-100" role="radiogroup" [attr.aria-label]="i18n.commonLabels().scheduleKind">
+    <div class="mg-grid grid-3-cols grid-1-cols-sm gap-sm w-100" role="radiogroup" [aria-label]="i18n.commonLabels().scheduleKind">
       @for (option of globalKindOptions(); track option.value) {
         @let selected = (kind === 'range' ? 'exact_dates' : kind) === option.value;
         <label class="mg-choice-card w-100 min-w-0 text-left" [class.active]="selected" [for]="'event-global-kind-' + option.value">
           <span class="flex-row-start-center gap-sm">
-            <p-radiobutton [inputId]="'event-global-kind-' + option.value" name="event-global-kind" [value]="option.value"
-              [ngModel]="kind === 'range' ? 'exact_dates' : kind" [ngModelOptions]="standaloneModel"
-              [disabled]="schedule.disabled" (ngModelChange)="selectGlobalKind($event)" />
+            @if (kind === 'range' && option.value === 'exact_dates') {
+              <p-radiobutton [inputId]="'event-global-kind-' + option.value" name="event-global-kind" value="range"
+                [formControl]="controls.kind" (onClick)="controls.kind.markAsTouched()" />
+            } @else {
+              <p-radiobutton [inputId]="'event-global-kind-' + option.value" name="event-global-kind" [value]="option.value"
+                [formControl]="controls.kind" (onClick)="controls.kind.markAsTouched()" />
+            }
             <span [class]="option.icon + ' square-7 flex-none'" aria-hidden="true"></span>
             <span class="flex-col-start-stretch gap-xs min-w-0">
               <strong>{{ option.label }}</strong>
@@ -23,7 +27,7 @@
       }
     </div>
     @if (kind === 'range' || kind === 'exact_dates') {
-      <div class="flex-row-start-center flex-wrap gap-sm" role="radiogroup" [attr.aria-label]="i18n.fields().dateSelection">
+      <div class="flex-row-start-center flex-wrap gap-sm" role="radiogroup" [aria-label]="i18n.fields().dateSelection">
         <div class="flex-row-start-center gap-xs">
           <p-radiobutton inputId="event-global-date-range" name="event-global-dates-mode" formControlName="kind" value="range" />
           <label for="event-global-date-range">{{ i18n.options().range }}</label>
@@ -64,9 +68,8 @@
     @for (field of dateFields(); track field.name) {
       <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full">
         <label [for]="'event-schedule-' + field.name">{{ field.label }}</label>
-        <p-datepicker ngSkipHydration [inputId]="'event-schedule-' + field.name" [attr.data-schedule-field]="field.name"
-          [ngModel]="controls[field.name].value | isoDateValue" [ngModelOptions]="standaloneModel" (ngModelChange)="setDate(field.name, $event)"
-          [disabled]="schedule.disabled" size="small" [readonlyInput]="true" [showIcon]="true"
+        <p-datepicker appIsoDateValue ngSkipHydration [inputId]="'event-schedule-' + field.name"
+          [formControl]="controls[field.name]" size="small" [readonlyInput]="true" [showIcon]="true"
           iconDisplay="input" appendTo="body" class="w-px-200 max-w-full" inputStyleClass="w-100" [invalid]="dateInvalid(field.name)"
           (onClose)="controls[field.name].markAsTouched()" />
       </div>
@@ -75,8 +78,8 @@
   @if (kind === 'recurring') {
     @switch (controls.recurrenceKind.value) {
       @case ('WEEKLY') {
-        <div class="flex-col-start-stretch gap-sm w-100" role="group" [attr.aria-label]="i18n.commonLabels().weekdays"
-          [attr.aria-invalid]="canShowError('weeklyDays') && schedule.hasError('weeklyDays')">
+        <div class="flex-col-start-stretch gap-sm w-100" role="group" [aria-label]="i18n.commonLabels().weekdays"
+          [aria-invalid]="canShowError('weeklyDays') && schedule.hasError('weeklyDays')">
           <strong>{{ i18n.commonLabels().weekdays }}</strong>
           <div class="flex-row-start-center flex-wrap gap-sm">
             @for (weekday of weekdayOptions; track weekday.value) {
@@ -126,17 +129,16 @@
     @let label = kind === 'exact_dates' ? i18n.fields().dates : i18n.commonLabels().excludedDates;
     <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full">
       <label [for]="'event-schedule-' + field">{{ label }}</label>
-      <p-datepicker ngSkipHydration [inputId]="'event-schedule-' + field" [attr.data-schedule-field]="field"
-        [ngModel]="controls[field].value | isoDateValue" [ngModelOptions]="standaloneModel" (ngModelChange)="setDates(field, $event)"
-        [disabled]="schedule.disabled" selectionMode="multiple" size="small"
+      <p-datepicker appIsoDateValue ngSkipHydration [inputId]="'event-schedule-' + field"
+        [formControl]="controls[field]" selectionMode="multiple" size="small"
         [readonlyInput]="true" [showIcon]="true" iconDisplay="input" appendTo="body" class="w-px-250 max-w-full" inputStyleClass="w-100"
         [invalid]="(canShowError('exactDatesRequired') && (schedule.hasError('exactDatesRequired') || schedule.hasError('exactDatesInvalid'))) || showExternalError()"
         (onClose)="controls[field].markAsTouched()" />
     </div>
-    <div class="flex-row-start-center flex-wrap gap-xs" role="list" [attr.aria-label]="label">
+    <div class="flex-row-start-center flex-wrap gap-xs" role="list" [aria-label]="label">
       @for (date of selectedDates(field); track date) {
         <span class="tag-badge tag-badge--muted flex-row-start-center gap-xs" role="listitem">
-          <time [attr.datetime]="date">{{ formatDateLabel(date) }}</time>
+          <time [dateTime]="date">{{ formatDateLabel(date) }}</time>
           <p-button type="button" size="small" severity="danger" [text]="true" icon="pi pi-demolish"
             [disabled]="schedule.disabled" [ariaLabel]="i18n.commonActions().removeItem + ': ' + formatDateLabel(date)"
             (onClick)="removeDate(field, date)" />
@@ -181,7 +183,7 @@
           <h4 class="m-0 text-sm">{{ i18n.fields().allExcludedDates }} ({{ exdates.length }})</h4>
           <div class="flex-row-start-center flex-wrap gap-xs pt-sm">
             @for (date of exdates; track date) {
-              <time class="tag-badge tag-badge--muted" [attr.datetime]="date">{{ formatDateLabel(date) }}</time>
+              <time class="tag-badge tag-badge--muted" [dateTime]="date">{{ formatDateLabel(date) }}</time>
             }
           </div>
         </section>

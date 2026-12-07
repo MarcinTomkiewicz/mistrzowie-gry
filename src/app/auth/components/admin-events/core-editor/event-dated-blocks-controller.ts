@@ -1,12 +1,13 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup } from '@angular/forms';
-import { defer, EMPTY, finalize, Observable, switchMap, tap, throwError } from 'rxjs';
+import { FormControl, FormGroup, ValueChangeEvent } from '@angular/forms';
+import { defer, EMPTY, filter, finalize, map, Observable, switchMap, tap, throwError } from 'rxjs';
 
 import { createEventGlobalTimeBlocksForm, mapEventGlobalTimeBlocks } from '../../../../core/factories/event-global-time-block-form.factory';
 import type { AdminDatedTimeBlocksPreview, AdminGlobalCalendarResult, EventDatedTimeBlocksCommand } from '../../../../core/interfaces/i-admin-global-event';
 import { EventAdmin } from '../../../../core/services/event-admin/event-admin';
 import { RpcError } from '../../../../core/types/rpc-error';
+import { setControlEnabled } from '../../../../core/utils/form-controls';
 import { assertEdgeContract } from '../../../../core/utils/edge-contract';
 import { EventGlobalSaveError } from '../event-admin-errors';
 import { EventGlobalScheduleController } from './event-global-schedule-controller';
@@ -24,8 +25,16 @@ export class EventDatedBlocksController {
   private readonly operation = signal<'preview' | 'save' | 'read' | null>(null);
   private savedRevision: number | null = null;
   readonly calendar = signal<AdminGlobalCalendarResult | null>(null);
-  readonly date = signal('');
-  readonly editionId = signal('');
+  readonly selection = new FormGroup({
+    date: new FormControl('', { nonNullable: true }),
+    scope: new FormControl('date', { nonNullable: true }),
+  });
+  private readonly selected = toSignal(this.selection.events.pipe(
+    filter(event => event instanceof ValueChangeEvent && event.source === this.selection),
+    map(() => this.selection.getRawValue()),
+  ), { initialValue: this.selection.getRawValue() });
+  readonly date = computed(() => this.selected().date);
+  readonly editionId = computed(() => this.selected().scope === 'date' ? '' : this.selected().scope);
   readonly preview = signal<AdminDatedTimeBlocksPreview | null>(null);
   readonly conflicted = signal(false);
   readonly error = signal<unknown | null>(null);
@@ -44,6 +53,7 @@ export class EventDatedBlocksController {
       this.form.controls.override.value && !sameScheduleBlocks(mapEventGlobalTimeBlocks(this.form.controls.timeBlocks), this.currentBlocks());
   });
   readonly isBusy = computed(() => this.operation() !== null);
+  private readonly selectionLocked = computed(() => this.isBusy() || this.isDirty() || this.readbackPending());
   readonly day = computed(() => this.calendar()?.datedTimeBlocks.find(row => row.date === this.date()));
   readonly city = computed(() => this.day()?.cities.find(row => row.editionId === this.editionId()));
   readonly currentBlocks = computed(() => this.editionId() ? this.city()?.timeBlocks ?? [] : this.day()?.timeBlocks ?? []);
@@ -79,6 +89,12 @@ export class EventDatedBlocksController {
 
   constructor() {
     effect(() => this.syncEnabled());
+    effect(() => setControlEnabled(this.selection, !this.selectionLocked()));
+    this.selection.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof ValueChangeEvent && event.source !== this.selection) {
+        this.changeSelection(event.source === this.selection.controls.date ? 'date' : 'scope');
+      }
+    });
     this.form.controls.override.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.syncEnabled());
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.invalidatePreview());
   }
@@ -104,8 +120,23 @@ export class EventDatedBlocksController {
     this.populate(date, editionId);
   }
 
-  select(date: string, editionId: string): void {
-    if (this.schedule.isBusy() || this.baseBlocks.isBusy() || this.isBusy() || this.isDirty() || this.readbackPending()) return;
+  private changeSelection(source: 'date' | 'scope'): void {
+    const { date, scope } = this.selection.getRawValue();
+    const editionId = source === 'date' || scope === 'date' ? '' : scope;
+    const day = this.calendar()?.datedTimeBlocks.find(row => row.date === date);
+    if (!day || typeof scope !== 'string' || (editionId && !day.cities.some(row => row.editionId === editionId)) || this.selection.disabled ||
+      this.schedule.isBusy() || this.baseBlocks.isBusy() || this.selectionLocked()) {
+      const accepted = this.selected();
+      const control = this.selection.controls[source];
+      this.selection.setValue(accepted, { emitEvent: false });
+      // The select writes its view value after invoking the form callback.
+      queueMicrotask(() => {
+        if (this.selected() === accepted && control.value === accepted[source]) {
+          control.setValue(accepted[source], { emitEvent: false, onlySelf: true });
+        }
+      });
+      return;
+    }
     this.populate(date, editionId);
   }
 
@@ -207,8 +238,7 @@ export class EventDatedBlocksController {
   }
 
   private populate(date: string, editionId: string): void {
-    this.date.set(date);
-    this.editionId.set(editionId);
+    this.selection.setValue({ date, scope: editionId || 'date' });
     const day = this.day();
     const city = this.city();
     assertEdgeContract(!date || (day !== undefined && (!editionId || city !== undefined)), 'datedTimeBlocks', 'the selected date and city');

@@ -6,7 +6,7 @@ import { catchError, defer, finalize, forkJoin, from, map, type Observable, of, 
 
 import { CONTRACT_TEMPLATE_FONT_PATH, CONTRACT_TEMPLATE_PDF_PATH_PREFIX, GENERATED_CONTRACT_PDF_FILENAME } from '../../configs/admin-contract-templates.config';
 import { PDF_MIME_TYPE } from '../../configs/pdf-upload.config';
-import { drawContractPdf, getRenderablePlacements } from '../../domain/client-contracts/contract-pdf-fill';
+import { drawContractPdf, prepareContractPdf } from '../../domain/client-contracts/contract-pdf-fill';
 import { equalJson } from '../../domain/client-contracts/contract-template-validation';
 import {
   readActiveTemplate,
@@ -57,9 +57,9 @@ export class AdminContractTemplates {
 
   generatePdf(snapshot: VerifiedContractTemplate, values: ContractValues): Observable<ContractPdfFillResult> {
     return defer(() => {
-      const config = snapshot.revision.configuration;
-      if (!config) throw new Error('Missing PDF configuration.');
-      const placements = getRenderablePlacements(config, values);
+      const prepared = prepareContractPdf(snapshot, values);
+      if (prepared.status === 'invalid-values') return of(prepared);
+      const { placements } = prepared;
       if (!placements.length) return of({ status: 'missing-data' } as const);
 
       const text = placements.find(({ placement }) => placement.kind === 'text');
@@ -71,7 +71,7 @@ export class AdminContractTemplates {
         switchMap((pdf) => (text ? this.embedFont(pdf) : of(null)).pipe(map((font) => ({ pdf, font })))),
         switchMap(({ pdf, font }) => {
           if (fontError && !font) return of(fontError);
-          const errors = drawContractPdf(pdf, config, placements, font);
+          const errors = drawContractPdf(pdf, placements, font);
           if (errors.length) return of({ status: 'invalid-fields', errors } as const);
 
           const embedded = font

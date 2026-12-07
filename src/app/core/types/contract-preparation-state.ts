@@ -1,4 +1,5 @@
 import type { ContractPdfFieldError, ContractTemplateLoadResult, VerifiedContractTemplate } from './contract-pdf';
+import type { ContractValueIssue } from './contract-template-configuration';
 
 export type ContractPreparationLoadState =
   | ContractTemplateLoadResult
@@ -8,6 +9,7 @@ export type ContractPreparationLoadState =
 export type ContractGenerationState =
   | { status: 'idle' | 'generating' | 'failed' | 'missing-data' }
   | { status: 'invalid-fields'; errors: readonly (ContractPdfFieldError & { label: string })[] }
+  | { status: 'invalid-values'; issues: readonly (ContractValueIssue & { label: string })[] }
   | { status: 'filled'; pdf: Blob; snapshot: VerifiedContractTemplate };
 
 export type ContractAgreementSaveState =

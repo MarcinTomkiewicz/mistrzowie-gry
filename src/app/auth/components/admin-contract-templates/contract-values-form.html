@@ -1,76 +1,36 @@
-<form [attr.id]="formId()" [formGroup]="form()" class="mg-form flex-col-start-stretch gap-sm w-100" autocomplete="off" novalidate
+<form [id]="formId()" [formGroup]="form()" class="mg-form flex-col-start-stretch gap-sm w-100" autocomplete="off" novalidate
   (ngSubmit)="submit()">
-  <div class="flex-row-start-end flex-wrap gap-sm w-100 min-w-0">
-    @for (field of resolved().visible; track field.id) {
-      @let control = form().controls[field.id];
-      @let calculationError = resolved().errors.get(field.id);
-      @let invalid = !!calculationError || (control?.touched && control.invalid);
-      @let calculated = !!field.rules.calculation;
-      @let inputId = 'contract-value-' + field.id;
-      <div class="flex-col-start-stretch gap-xs max-w-full min-w-0"
-        [class.w-px-150]="field.kind === 'integer' || field.kind === 'decimal'"
-        [class.w-px-200]="field.kind === 'date'" [class.w-px-250]="field.kind === 'select'"
-        [class.w-px-300]="field.kind === 'text' || field.kind === 'email'" [class.w-100]="field.kind === 'multiline'">
-        @if (field.kind === 'checkbox') {
-          <div class="flex-row-start-start gap-sm">
-            <p-checkbox size="small" [inputId]="inputId" [formControl]="control" [binary]="true" />
-            <label [for]="inputId">{{ field.label }}</label>
+  @for (section of sections(); track section.key) {
+    @if (section.group; as group) {
+      @if (resolved().groups.get(group.id); as result) {
+        @let rows = form().controls.groups.controls[group.id];
+        <section class="mg-card flex-col-start-stretch gap-sm min-w-0" [aria-labelledby]="'contract-group-' + group.id">
+          <div class="flex-row-between-center flex-wrap gap-sm">
+            <h4 class="mg-section__title mg-section__title--sm m-0" [id]="'contract-group-' + group.id">{{ group.label }}</h4>
+            <p-button type="button" size="small" severity="secondary" [label]="i18n.editor().addRow"
+              [disabled]="rows.length >= group.maxRows" (onClick)="addRow(group)" />
           </div>
-        } @else {
-          <p-iftalabel class="w-100">
-            @switch (field.kind) {
-              @case ('select') {
-                <p-select class="w-100" size="small" [inputId]="inputId" [formControl]="control"
-                  [options]="field.options" optionLabel="label" optionValue="value" [showClear]="!field.required"
-                  [placeholder]="i18n.actions().select" [ariaLabel]="field.label" [invalid]="invalid" appendTo="body" />
-              }
-              @case ('multiline') {
-                <textarea pTextarea class="w-100" [id]="inputId" [formControl]="control" [invalid]="invalid" rows="2"></textarea>
-              }
-              @case ('date') {
-                @let value = control.value;
-                <p-datepicker ngSkipHydration class="w-100 min-w-0" inputStyleClass="w-100 min-w-0" size="small"
-                  [inputId]="inputId" [ariaLabel]="field.label" [ngModel]="(typeof value === 'string' ? value : null) | isoDateValue"
-                  [ngModelOptions]="standaloneModel" (ngModelChange)="setDate(control, $event)"
-                  (onBlur)="control.markAsTouched()" (onClose)="control.markAsTouched()"
-                  [required]="field.required" [disabled]="control.disabled" [invalid]="invalid"
-                  [readonlyInput]="true" [showIcon]="true" [showClear]="true" iconDisplay="input" appendTo="body" />
-              }
-              @case ('integer')
-              @case ('decimal') {
-                @if (calculated) {
-                  @let value = resolved().values[field.id];
-                  <input pInputText pSize="small" class="w-100" [id]="inputId" [invalid]="invalid" readonly
-                    [value]="typeof value === 'number' ? formatNumber(value, 'pl-PL', {
-                      minimumFractionDigits: field.rules.decimalPlaces ?? 0,
-                      maximumFractionDigits: field.rules.decimalPlaces ?? 0,
-                    }) : ''" />
-                } @else {
-                  <p-inputnumber class="w-100" inputStyleClass="w-100" size="small" [inputId]="inputId" [formControl]="control"
-                    locale="pl-PL" [maxFractionDigits]="field.rules.decimalPlaces ?? 0" [invalid]="invalid" />
-                }
-              }
-              @default {
-                <input pInputText pSize="small" class="w-100" [id]="inputId" [formControl]="control" [invalid]="invalid"
-                  [type]="field.kind === 'email' ? 'email' : 'text'" autocomplete="off" />
-              }
+          @if (result.error !== null) {
+            <p class="m-0 error-text" role="alert">{{ i18n.preparation().groupErrors[result.error] }}</p>
+          } @else {
+            @for (row of result.rows; track row.id) {
+              <fieldset class="mg-form flex-col-start-stretch gap-xs w-100 min-w-0">
+                <legend>{{ i18n.editor().rowNumber }} {{ row.ordinal }}</legend>
+                <app-item-editor-actions [index]="$index" [itemCount]="rows.length" [compact]="true"
+                  [removable]="rows.length > group.minRows" (moveUp)="moveRow(group, $index, -1)"
+                  (moveDown)="moveRow(group, $index, 1)" (remove)="removeRow(group, $index)" />
+                <app-contract-value-fields [fields]="row.visible" [scope]="row" [controls]="rows.at($index).controls.values.controls"
+                  [idPrefix]="'contract-value-' + row.id + '-'" />
+              </fieldset>
             }
-            <label [for]="inputId">{{ field.label }}</label>
-          </p-iftalabel>
-        }
-        @if (calculationError) {
-          <small class="error-text" role="alert">{{ i18n.preparation().fieldErrors[calculationError] }}</small>
-        } @else if (control && invalid) {
-          <small class="error-text">
-            {{ control.hasError('required') || control.hasError('requiredTrimmed')
-              ? i18n.form().required : control.hasError('email') ? i18n.form().invalidEmail : i18n.form().invalid }}
-          </small>
-        } @else if (calculated) {
-          <small class="muted-text">{{ resolved().values[field.id] === null ? i18n.values().notProvided : i18n.calculation().readOnly }}</small>
-        }
-      </div>
+          }
+        </section>
+      }
+    } @else {
+      <app-contract-value-fields [fields]="section.fields" [scope]="resolved()" [controls]="form().controls.global.controls"
+        idPrefix="contract-value-" />
     }
-  </div>
+  }
   @if (submitLabel(); as label) {
     <div class="flex-row-end-center">
       <p-button type="submit" size="small" severity="success" [label]="label" [disabled]="busy()" />

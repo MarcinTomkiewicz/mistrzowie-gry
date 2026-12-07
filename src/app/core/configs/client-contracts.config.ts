@@ -1,5 +1,8 @@
 export const CONTRACT_FAMILY_KEY = /^[a-z][a-z0-9_]{0,63}$/u;
-export const CONFIGURATION_LIMITS = { pages: 100, fields: 200, placements: 1000, options: 100, bytes: 1_048_576 } as const;
+export const CONFIGURATION_LIMITS = {
+  pages: 100, fields: 200, placements: 1000, options: 100, bytes: 1_048_576,
+  groups: 200, rows: 100, outputPages: 200, blocks: 1000, columns: 32,
+} as const;
 export const CONTRACT_CALCULATION_LIMITS = { depth: 8, nodes: 63 } as const;
 export const CONTRACT_NUMERIC_LIMIT = 1_000_000_000_000;
 export const CONTRACT_FIELD_ID = /^[a-z][a-zA-Z0-9_]{0,63}$/u;

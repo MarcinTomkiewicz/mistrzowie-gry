@@ -10,8 +10,8 @@
     <div class="flex-col-start-stretch gap-xs w-100">
       <label for="global-event-name">{{ i18n.commonLabels().name }}</label>
       <input pInputText pSize="small" id="global-event-name" formControlName="name" class="w-100" maxlength="140"
-        [attr.aria-invalid]="controls.name.touched && controls.name.invalid"
-        [attr.aria-describedby]="controls.name.touched && controls.name.invalid ? 'global-event-name-error' : null" />
+        [aria-invalid]="controls.name.touched && controls.name.invalid"
+        [aria-describedby]="controls.name.touched && controls.name.invalid ? 'global-event-name-error' : null" />
       @if (controls.name.touched && controls.name.invalid) {
         <small id="global-event-name-error" class="mg-contact-error">
           @if (controls.name.hasError('required') || controls.name.hasError('requiredTrimmed')) { {{ i18n.commonForm().required }} }
@@ -56,7 +56,8 @@
     <app-event-global-time-blocks [blocks]="controls.timeBlocks" idPrefix="global-base"
       [validationAttempted]="scheduleValidationAttempted()" />
   </section>
-  <app-event-global-draft-date-blocks [form]="draft" [validationAttempted]="scheduleValidationAttempted()" />
+  <app-event-global-draft-date-blocks [form]="draft" [selectionDisabled]="draft.disabled || draft.controls.schedule.invalid"
+    [validationAttempted]="scheduleValidationAttempted()" />
 }
 @if (step() === 4) {
   <section class="mg-card flex-col-start-stretch gap-sm px-md py-sm w-100 min-w-0" [formGroup]="draft">

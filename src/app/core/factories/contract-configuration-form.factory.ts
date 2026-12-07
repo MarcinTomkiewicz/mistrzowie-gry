@@ -1,0 +1,159 @@
+import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
+
+import { equalJson, isContractConfiguration } from '../domain/client-contracts/contract-template-validation';
+import type {
+  ContractArea, ContractFont, ContractGroup, ContractPage, ContractPlacement, ContractTemplateConfiguration,
+} from '../types/contract-template-configuration';
+import { createContractFieldForm, mapContractFieldForm, patchContractFieldForm, type ContractFieldForm } from './contract-field-form.factory';
+
+export type ContractConfigurationForm = ReturnType<typeof createContractConfigurationForm>;
+export type ContractGroupForm = ReturnType<typeof createGroupForm>;
+export type ContractPlacementForm = ReturnType<typeof createPlacementForm>;
+
+const patchOptions = { emitEvent: false, onlySelf: true } as const;
+const defaultFont: ContractFont = { family: 'regular', sizePt: 11, minSizePt: 8 };
+
+export function createContractConfigurationForm() {
+  const form = new FormGroup({
+    pages: control<ContractPage[]>([]),
+    layout: control<ContractTemplateConfiguration['layout']>(undefined),
+    groupsPresent: control(false),
+    groups: new FormArray<ContractGroupForm>([]),
+    fields: new FormArray<ContractFieldForm>([]),
+    placements: new FormArray<ContractPlacementForm>([]),
+  });
+  form.addValidators(() => isContractConfiguration(mapContractConfigurationForm(form)) ? null : { contractConfiguration: true });
+  form.updateValueAndValidity(patchOptions);
+  return form;
+}
+
+export function resetContractConfigurationForm(form: ContractConfigurationForm, draft: ContractTemplateConfiguration): void {
+  const { fields, groups, placements } = form.controls;
+  fields.clear({ emitEvent: false });
+  groups.clear({ emitEvent: false });
+  placements.clear({ emitEvent: false });
+  patchContractConfigurationForm(form, draft);
+  form.markAsPristine({ emitEvent: false });
+  form.markAsUntouched({ emitEvent: false });
+}
+
+export function patchContractConfigurationForm(
+  form: ContractConfigurationForm, draft: ContractTemplateConfiguration, retainedPlacements?: readonly number[],
+): void {
+  const { pages, layout, groupsPresent, fields, groups, placements } = form.controls;
+  if (!equalJson(pages.value, draft.pages)) pages.setValue(draft.pages, patchOptions);
+  if (!equalJson(layout.value, draft.layout)) layout.setValue(draft.layout, patchOptions);
+  if (groupsPresent.value !== (draft.groups !== undefined)) groupsPresent.setValue(draft.groups !== undefined, patchOptions);
+
+  const fieldsById = new Map(fields.controls.map((field) => [field.controls.id.value, field]));
+  replaceControls(fields, draft.fields.map((field) => {
+    const existing = fieldsById.get(field.id);
+    if (!existing) return createContractFieldForm(field);
+    patchContractFieldForm(existing, field);
+    return existing;
+  }));
+  const groupsById = new Map(groups.controls.map((group) => [group.controls.id.value, group]));
+  replaceControls(groups, (draft.groups ?? []).map((group) => {
+    const existing = groupsById.get(group.id);
+    if (!existing) return createGroupForm(group);
+    if (!equalJson(existing.getRawValue(), group)) existing.setValue(group, patchOptions);
+    return existing;
+  }));
+  replaceControls(placements, draft.placements.map((placement, index) => {
+    const existing = placements.controls[retainedPlacements?.[index] ?? index];
+    if (!existing) return createPlacementForm(placement);
+    patchPlacementForm(existing, placement);
+    return existing;
+  }));
+  form.updateValueAndValidity(patchOptions);
+}
+
+export function mapContractConfigurationForm(form: ContractConfigurationForm): ContractTemplateConfiguration {
+  const { pages, layout, groupsPresent, groups, fields, placements } = form.controls;
+  return {
+    pages: pages.value,
+    fields: fields.controls.map(mapContractFieldForm),
+    placements: placements.controls.map(mapContractPlacementForm),
+    ...(groupsPresent.value ? { groups: groups.controls.map(mapContractGroupForm) } : {}),
+    ...(layout.value !== undefined ? { layout: layout.value } : {}),
+  };
+}
+
+export function mapContractPlacementForm(form: ContractPlacementForm): ContractPlacement {
+  const value = form.getRawValue();
+  const base = {
+    ...value.area, fieldId: value.fieldId, page: value.page,
+    ...(value.groupId !== undefined && value.rowIndex !== null ?
+      { row: { groupId: value.groupId, index: value.rowIndex } } : {}),
+    ...(value.regionId !== undefined ? { regionId: value.regionId } : {}),
+    ...(value.visibleWhen !== undefined ? { visibleWhen: value.visibleWhen } : {}),
+  };
+  return value.kind === 'text' ? { ...base, kind: 'text', multiline: value.multiline, font: {
+    family: 'regular', sizePt: value.fontSize ?? 0, minSizePt: value.minFontSize ?? 0,
+  } } : { ...base, kind: 'checkbox', optionValue: value.option };
+}
+
+function createGroupForm(group: ContractGroup) {
+  return new FormGroup({
+    id: control(group.id),
+    label: control(group.label),
+    minRows: control<number | null>(group.minRows),
+    maxRows: control<number | null>(group.maxRows),
+  });
+}
+
+export function mapContractGroupForm(form: ContractGroupForm): ContractGroup {
+  const { id, label, minRows, maxRows } = form.getRawValue();
+  return { id, label, minRows: minRows ?? -1, maxRows: maxRows ?? -1 };
+}
+
+function createPlacementForm(placement: ContractPlacement) {
+  const value = placementFormValue(placement);
+  return new FormGroup({
+    fieldId: control(value.fieldId),
+    page: control(value.page),
+    area: control<ContractArea>(value.area),
+    kind: control(value.kind),
+    groupId: control(value.groupId),
+    rowIndex: control(value.rowIndex),
+    regionId: control(value.regionId),
+    visibleWhen: control(value.visibleWhen),
+    multiline: control(value.multiline),
+    fontSize: control<number | null>(value.fontSize),
+    minFontSize: control<number | null>(value.minFontSize),
+    option: control(value.option),
+  });
+}
+
+function patchPlacementForm(form: ContractPlacementForm, placement: ContractPlacement): void {
+  const value = placementFormValue(placement);
+  for (const key of Object.keys(value) as (keyof typeof value)[]) {
+    if (!equalJson(form.controls[key].value, value[key])) {
+      form.patchValue({ [key]: value[key] }, patchOptions);
+    }
+  }
+}
+
+function placementFormValue({ fieldId, page, x, y, width, height, row, regionId, visibleWhen, ...presentation }: ContractPlacement) {
+  const font = presentation.kind === 'text' ? presentation.font : defaultFont;
+  return {
+    fieldId, page, area: { x, y, width, height }, kind: presentation.kind,
+    groupId: row?.groupId, rowIndex: row?.index ?? null, regionId, visibleWhen,
+    multiline: presentation.kind === 'text' && presentation.multiline,
+    fontSize: font.sizePt, minFontSize: font.minSizePt,
+    option: presentation.kind === 'checkbox' ? presentation.optionValue : null,
+  };
+}
+
+function replaceControls<T extends AbstractControl>(form: FormArray<T>, next: T[]): void {
+  if (form.length !== next.length || next.some((control, index) => form.at(index) !== control)) {
+    form.clear({ emitEvent: false });
+    form.push(next, { emitEvent: false });
+  } else {
+    form.updateValueAndValidity(patchOptions);
+  }
+}
+
+function control<T>(value: T): FormControl<T> {
+  return new FormControl({ value, disabled: false }, { nonNullable: true });
+}

@@ -58,6 +58,8 @@
     "readOnly": "Obliczane automatycznie",
     "nodeKind": "Składnik obliczenia",
     "operator": "Działanie",
+    "reference": "[PH] Źródło wartości",
+    "currentRow": "[PH] Bieżący wiersz",
     "constantHint": "Wpisz liczbę z kropką zamiast przecinka. Możesz użyć maksymalnie czterech miejsc po kropce.",
     "left": "Pierwsza wartość",
     "right": "Druga wartość",
@@ -67,7 +69,9 @@
     "kinds": {
       "field": "Wartość z pola",
       "constant": "Wpisana liczba",
-      "binary": "Działanie"
+      "binary": "Działanie",
+      "lookup": "[PH] Pole wybranego wiersza",
+      "rowNumber": "[PH] Numer wiersza"
     }
   },
   "preparation": {
@@ -76,6 +80,12 @@
     "loadFailed": "Nie udało się wczytać wzoru umowy. Spróbuj ponownie.",
     "generating": "Przygotowywanie dokumentu PDF",
     "missingData": "Uzupełnij brakujące dane umowy.",
+    "groupErrors": {
+      "invalid-group": "[PH] Dane grupy muszą mieć postać listy wierszy.",
+      "invalid-row": "[PH] Co najmniej jeden wiersz ma nieprawidłowy identyfikator lub dane.",
+      "duplicate-row": "[PH] Co najmniej dwa wiersze mają ten sam identyfikator.",
+      "row-count": "[PH] Liczba wierszy jest poza zakresem ustawionym dla tej grupy."
+    },
     "generationFailed": "Nie udało się przygotować umowy. Spróbuj ponownie.",
     "previewFailed": "Nie udało się wyświetlić podglądu umowy. Spróbuj otworzyć go ponownie.",
     "fieldErrors": {
@@ -89,7 +99,8 @@
       "calculation-precision-loss": "Nie można podać wyniku z wymaganą dokładnością. Sprawdź wartości w obliczeniu."
     },
     "generate": "Przygotuj PDF",
-    "invalidConfiguration": "Nie można przygotować umowy z tego wzoru. Sprawdź pola formularza i ich rozmieszczenie na stronach dokumentu."
+    "invalidConfiguration": "Nie można przygotować umowy z tego wzoru. Sprawdź pola formularza i ich rozmieszczenie na stronach dokumentu.",
+    "unsupportedConfiguration": "[PH] Wzór używa ustawień, które nie są jeszcze obsługiwane przy podglądzie, generowaniu lub aktywacji."
   },
   "agreement": {
     "save": "Zapisz w aplikacji",
@@ -155,7 +166,26 @@
     "discardDraft": "Zamknąć edytor? Niezapisane zmiany zostaną utracone.",
     "discardChanges": "Odrzuć zmiany",
     "sourceUnavailable": "Wybrany wzór nie ma zapisanych ustawień, które można skopiować.",
+    "copyPageMismatch": "[PH] Nie można skopiować układu. Strony wzoru źródłowego i docelowego muszą mieć tę samą liczbę, kolejność i wymiary.",
     "fields": "Pola formularza",
+    "groups": "[PH] Grupy powtarzalne",
+    "addGroup": "[PH] Dodaj grupę",
+    "removeGroup": "[PH] Usuń grupę",
+    "removeGroupConfirm": "[PH] Czy usunąć grupę wraz z jej polami i ich rozmieszczeniem w PDF?",
+    "groupName": "[PH] Nazwa grupy",
+    "group": "[PH] Grupa",
+    "minRows": "[PH] Minimalna liczba wierszy",
+    "maxRows": "[PH] Maksymalna liczba wierszy",
+    "addRow": "[PH] Dodaj wiersz",
+    "rowNumber": "[PH] Wiersz",
+    "staticOptions": "[PH] Opcje ręczne",
+    "optionGroup": "[PH] Grupa źródłowa",
+    "optionLabelField": "[PH] Pole etykiety opcji",
+    "dependencyConflict": "[PH] Zmiana narusza zależności między polami, grupami lub miejscami w PDF.",
+    "invalidRowLimits": "[PH] Wpisz całkowite limity wierszy. Maksimum musi wynosić co najmniej 1 i być większe lub równe minimum.",
+    "rowLimitInUse": "[PH] Maksimum jest niższe od numeru wiersza lub liczby wierszy użytej w układzie PDF.",
+    "invalidRowIndex": "[PH] Wpisz całkowity numer wiersza od 1 do maksimum ustawionego dla tej grupy.",
+    "groupRemovalNotApplied": "[PH] Ustawienia wzoru uległy zmianie. Sprawdź aktualną wersję przed usunięciem grupy.",
     "fieldProperties": "Ustawienia pola",
     "unnamedField": "Pole bez nazwy",
     "validation": "Wymagania",

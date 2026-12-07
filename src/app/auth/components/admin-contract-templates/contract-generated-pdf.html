@@ -18,6 +18,19 @@
       }
     </ul>
   }
+  @case ('invalid-values') {
+    <ul class="m-0 error-text" role="alert">
+      @for (issue of generation.issues; track $index) {
+        <li>
+          <strong>{{ issue.label }}</strong>
+          @if (issue.kind === 'field' && issue.ordinal !== undefined) {
+            ({{ i18n.editor().rowNumber }} {{ issue.ordinal }})
+          }
+          - {{ issue.kind === 'field' ? i18n.fieldValueError(issue.code) : copy.groupErrors[issue.code] }}
+        </li>
+      }
+    </ul>
+  }
   @case ('filled') {
     @if (generation.snapshot.revision.status === 'active') {
       <app-contract-agreement-actions [allowSave]="allowSave()" />

@@ -43,17 +43,19 @@
     />
   }
 
-  <p-button
-    type="button"
-    severity="danger"
-    size="small"
-    [text]="!compact()"
-    [outlined]="compact()"
-    [label]="compact() ? undefined : actions().removeItem"
-    [ariaLabel]="compact() ? actions().removeItem : undefined"
-    [styleClass]="compact() ? 'square-7 p-0' : undefined"
-    [icon]="removeIcon()"
-    [disabled]="disabled()"
-    (onClick)="remove.emit()"
-  />
+  @if (removable()) {
+    <p-button
+      type="button"
+      severity="danger"
+      size="small"
+      [text]="!compact()"
+      [outlined]="compact()"
+      [label]="compact() ? undefined : actions().removeItem"
+      [ariaLabel]="compact() ? actions().removeItem : undefined"
+      [styleClass]="compact() ? 'square-7 p-0' : undefined"
+      [icon]="removeIcon()"
+      [disabled]="disabled()"
+      (onClick)="remove.emit()"
+    />
+  }
 </div>

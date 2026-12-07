@@ -1,5 +1,6 @@
 import { afterNextRender, computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup } from '@angular/forms';
 import { catchError, finalize, map, of, switchMap, tap } from 'rxjs';
 
 import { CONTRACT_AGREEMENT_PDF_PATH_PREFIX } from '../../../core/configs/admin-contract-templates.config';
@@ -42,8 +43,13 @@ export class ContractAgreementArchiveFacade {
     [template_id, original_filename],
   )));
   readonly familiesByKey = this.catalog.familiesByKey;
-  readonly query = signal('');
-  readonly staffingFilter = signal<string | null>(null);
+  readonly filters = new FormGroup({
+    query: new FormControl('', { nonNullable: true }),
+    staffingId: new FormControl<string | null>(null),
+  });
+  private readonly filterValues = toSignal(this.filters.valueChanges.pipe(map(() => this.filters.getRawValue())), {
+    initialValue: this.filters.getRawValue(),
+  });
 
   readonly staffingOptions = computed(() => {
     const labels = this.staffingLabels();
@@ -55,8 +61,8 @@ export class ContractAgreementArchiveFacade {
   });
 
   readonly groups = computed(() => {
-    const query = normalizeText(this.query())?.toLocaleLowerCase('pl');
-    const staffingId = this.staffingFilter();
+    const { query: search, staffingId } = this.filterValues();
+    const query = normalizeText(search)?.toLocaleLowerCase('pl');
     const groups = new Map<string, ContractArchivedAgreement[]>();
     for (const row of this.rows()) {
       if (staffingId !== null && row.staffing_realization_id !== staffingId) continue;

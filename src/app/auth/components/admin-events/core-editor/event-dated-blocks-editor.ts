@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -15,7 +15,7 @@ import { sameScheduleBlocks } from './event-global-schedule-state';
 
 @Component({
   selector: 'app-event-dated-blocks-editor',
-  imports: [FormsModule, ReactiveFormsModule, MessageModule, SelectModule, ToggleSwitchModule,
+  imports: [ReactiveFormsModule, MessageModule, SelectModule, ToggleSwitchModule,
     EventGlobalTimeBlocks, EventGlobalTimeBlocksSummary, ContextHelp],
   templateUrl: './event-dated-blocks-editor.html',
   host: { class: 'd-block w-100 min-w-0' },
@@ -37,7 +37,6 @@ export class EventDatedBlocksEditor {
     !this.editor.isBusy() && !this.editor.readbackPending() && !this.editor.conflicted());
   protected readonly readOnlyCities = computed(() => this.editor.editionId() ? [] :
     this.editor.day()?.cities.filter(city => !sameScheduleBlocks(city.timeBlocks, this.editor.currentBlocks())) ?? []);
-  protected readonly selectionLocked = computed(() => this.editor.isBusy() || this.editor.isDirty() || this.editor.readbackPending());
   protected readonly errorMessage = computed(() => this.editor.error() === null ? null : resolveEventCoreAdminErrorMessage(
     this.editor.error(), this.i18n.rpcErrors(), this.i18n.commonErrors().concurrentModification,
   ));
@@ -48,9 +47,4 @@ export class EventDatedBlocksEditor {
       cities: day.cities.filter(city => !sameScheduleBlocks(city.timeBlocks, day.timeBlocks)),
     })).filter(day => (day.ownBlocks || day.cities.length > 0) && (!this.readOnly() || day.date !== this.editor.date())) ?? [];
   });
-
-  protected select(value: unknown, scope: 'date' | 'city'): void {
-    if (typeof value === 'string') this.editor.select(scope === 'date' ? value : this.editor.date(),
-      scope === 'city' && value !== 'date' ? value : '');
-  }
 }

@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputTextModule } from 'primeng/inputtext';
@@ -16,7 +16,7 @@ import { ContractAgreementArchiveFacade } from './contract-agreement-archive-fac
 
 @Component({
   selector: 'app-contract-agreement-archive',
-  imports: [ButtonModule, FloatLabelModule, FormsModule, InputTextModule, LoadingOverlay, ReadError, ResponsiveTableCell, SelectModule, TableModule],
+  imports: [ButtonModule, FloatLabelModule, ReactiveFormsModule, InputTextModule, LoadingOverlay, ReadError, ResponsiveTableCell, SelectModule, TableModule],
   templateUrl: './contract-agreement-archive.html',
   providers: [ContractAgreementArchiveFacade],
 })

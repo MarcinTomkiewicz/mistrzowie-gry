@@ -1,17 +1,18 @@
+@let controls = form().controls;
 @let copy = i18n.editor();
 @let actions = i18n.actions();
 <div class="flex-col-start-stretch gap-md min-w-0">
   <div class="flex-row-start-end flex-wrap gap-md min-w-0">
     <label class="flex-col-start-stretch gap-xs w-px-300 w-100-sm min-w-0">
       {{ i18n.labels().name }}
-      <input pInputText pSize="small" class="w-100" [ngModel]="field().label" (ngModelChange)="patch({ label: $event })"
-        [readonly]="!editable()" maxlength="200" />
+      <input pInputText pSize="small" class="w-100" [formControl]="controls.label"
+        maxlength="200" />
     </label>
     <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
       <label for="contract-field-kind">{{ copy.kind }}</label>
-      <p-select size="small" inputId="contract-field-kind" [ngModel]="field().kind" (ngModelChange)="setKind($event)"
+      <p-select size="small" inputId="contract-field-kind" [formControl]="controls.kind"
         [options]="kinds()" optionLabel="label" optionValue="value" optionDisabled="disabled"
-        [disabled]="!editable()" [placeholder]="copy.kind" appendTo="body" />
+        [placeholder]="copy.kind" appendTo="body" />
     </div>
   </div>
   @if (editable() && numericKindLocked()) {
@@ -20,16 +21,14 @@
 
   <div class="flex-row-start-center gap-sm">
     <p-checkbox size="small" inputId="contract-field-form-only"
-      [ngModel]="field().formOnly ?? false" [binary]="true" [disabled]="!editable()"
-      (click)="toggleFormOnly($event)" />
+      [formControl]="controls.formOnly" [binary]="true" />
     <label for="contract-field-form-only">{{ copy.formOnly }}</label>
   </div>
 
   <section class="flex-col-start-stretch gap-sm border-top pt-md">
     <h4 class="text-sm font-bold m-0">{{ copy.validation }}</h4>
     <div class="flex-row-start-center gap-sm">
-      <p-checkbox size="small" inputId="contract-field-required" [ngModel]="field().required" [binary]="true" [disabled]="!editable()"
-        (ngModelChange)="patch({ required: $event })" />
+      <p-checkbox size="small" inputId="contract-field-required" [formControl]="controls.required" [binary]="true" />
       <label for="contract-field-required">{{ copy.required }}</label>
     </div>
     @if (rules().length) {
@@ -38,24 +37,24 @@
           <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
             <label [for]="'contract-rule-' + rule">{{ copy.rules[rule] }}</label>
             <p-inputnumber size="small" inputStyleClass="w-100 min-w-0" [inputId]="'contract-rule-' + rule"
-              [ngModel]="field().rules[rule] ?? null" [disabled]="!editable()"
-              (ngModelChange)="setRule(rule, $event)" [maxFractionDigits]="rule === 'min' || rule === 'max' ? 4 : 0" />
+              [formControl]="controls.rules.controls[rule]" [maxFractionDigits]="rule === 'min' || rule === 'max' ? 4 : 0" />
           </div>
         }
       </div>
     }
   </section>
 
-  @if (numericField()) {
+  @if (canCalculate()) {
     <section class="flex-col-start-stretch gap-sm border-top pt-md">
       <div class="flex-row-start-center gap-sm">
-        <p-checkbox size="small" [inputId]="'contract-calculated-' + field().id" [ngModel]="!!field().rules.calculation"
-          [binary]="true" [disabled]="!editable()" (ngModelChange)="toggleCalculation($event)" />
+        <p-checkbox size="small" [inputId]="'contract-calculated-' + field().id" [formControl]="controls.calculated" [binary]="true" />
         <label [for]="'contract-calculated-' + field().id">{{ i18n.calculation().enabled }}</label>
       </div>
       @if (field().rules.calculation; as calculation) {
-        <app-contract-calculation-editor class="flex-col-start-stretch gap-sm min-w-0" [calculation]="calculation"
-          [fieldId]="field().id" [earlier]="earlier()" [editable]="editable()" (changed)="setCalculation($event)" />
+        @if (calculationSupported()) {
+          <app-contract-calculation-editor class="flex-col-start-stretch gap-sm min-w-0" [calculation]="calculation"
+            [field]="field()" [scope]="scope()" [editable]="editable()" [form]="controls.calculation" />
+        }
       }
     </section>
   }
@@ -67,15 +66,15 @@
     <div class="flex-row-start-end flex-wrap gap-md">
       <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
         <label for="contract-visibility-field">{{ copy.visibleWhen }}</label>
-        <p-select size="small" inputId="contract-visibility-field" [ngModel]="field().visibleWhen?.fieldId ?? null"
-          (ngModelChange)="condition($event)" [options]="sourceOptions()" [showClear]="editable()" [disabled]="!editable() || !hasSources"
+        <p-select size="small" inputId="contract-visibility-field" [formControl]="controls.conditionField"
+          [options]="sourceOptions()" [showClear]="editable()"
           [placeholder]="actions.select" optionLabel="label" optionValue="id" appendTo="body" />
       </div>
-      @if (field().visibleWhen; as condition) {
+      @if (field().visibleWhen) {
         <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
           <label for="contract-visibility-value">{{ copy.equals }}</label>
-          <p-select size="small" inputId="contract-visibility-value" [ngModel]="condition.equals" (ngModelChange)="conditionValue($event)"
-            [options]="conditionOptions()" optionLabel="label" optionValue="value" [disabled]="!editable()"
+          <p-select size="small" inputId="contract-visibility-value" [formControl]="controls.conditionValue"
+            [options]="conditionOptions()" optionLabel="label" optionValue="value"
             [placeholder]="actions.select" appendTo="body" />
         </div>
       }
@@ -85,17 +84,35 @@
   @if (field().kind === 'select') {
     <section class="flex-col-start-stretch gap-sm border-top pt-md">
       <h4 class="text-sm font-bold m-0">{{ copy.options }}</h4>
-      @for (option of field().options; track option.value; let index = $index) {
-        <div class="flex-row-start-center flex-wrap gap-sm">
-          <input pInputText pSize="small" class="w-px-250 w-100-sm min-w-0" [ngModel]="option.label" (ngModelChange)="optionLabel(index, $event)"
-            [attr.aria-label]="copy.optionLabel" [readonly]="!editable()" />
-          @if (editable()) {
-            <app-item-editor-actions [index]="index" [itemCount]="field().options.length" [compact]="true" removeIcon="pi pi-demolish"
-              (moveUp)="moveOption(index, -1)" (moveDown)="moveOption(index, 1)" (remove)="removeOption(index)" />
+      @if (optionGroups().length && !field().groupId) {
+        <div class="flex-row-start-end flex-wrap gap-md">
+          <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
+            <label for="contract-option-group">{{ copy.optionGroup }}</label>
+            <p-select size="small" inputId="contract-option-group" [formControl]="controls.optionGroup"
+              [options]="optionGroups()" optionLabel="label" optionValue="id" [placeholder]="copy.staticOptions"
+              [showClear]="editable()"
+              appendTo="body" />
+          </div>
+          @if (field().optionsFrom) {
+            <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
+              <label for="contract-option-label-field">{{ copy.optionLabelField }}</label>
+              <p-select size="small" inputId="contract-option-label-field" [formControl]="controls.optionLabel"
+                [options]="optionLabels()" optionLabel="label" optionValue="id" appendTo="body" />
+            </div>
           }
         </div>
       }
-      @if (editable()) {
+      @for (option of controls.options.controls; track option.controls.value.value; let index = $index) {
+        <div class="flex-row-start-center flex-wrap gap-sm">
+          <input pInputText pSize="small" class="w-px-250 w-100-sm min-w-0" [formControl]="option.controls.label"
+            [aria-label]="copy.optionLabel" [readonly]="!editable()" />
+          @if (editable()) {
+            <app-item-editor-actions [index]="index" [itemCount]="field().options.length" [compact]="true" removeIcon="pi pi-demolish"
+              (moveUp)="moveOption(index, -1)" (moveDown)="moveOption(index, 1)" (remove)="optionRemoved.emit(option.controls.value.value)" />
+          }
+        </div>
+      }
+      @if (editable() && !field().optionsFrom) {
         <div><p-button type="button" size="small" severity="secondary" [label]="copy.addOption"
           [disabled]="field().options.length >= limits.options" (onClick)="addOption()" /></div>
       }

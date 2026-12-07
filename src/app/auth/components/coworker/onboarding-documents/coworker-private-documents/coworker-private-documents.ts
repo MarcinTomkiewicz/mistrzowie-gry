@@ -3,7 +3,7 @@ import { COWORKER_DOCUMENT_MAX_FILE_SIZE } from '../../../../../core/configs/cow
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, FormRecord, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
@@ -30,7 +30,7 @@ import {
 @Component({
   selector: 'app-coworker-private-documents',
   imports: [
-    NgTemplateOutlet, RouterLink, FormsModule, ReactiveFormsModule, AccordionModule, ButtonModule,
+    NgTemplateOutlet, RouterLink, ReactiveFormsModule, AccordionModule, ButtonModule,
     CheckboxModule, FloatLabelModule, InputTextModule, SelectModule, TableModule, ToggleSwitchModule,
     DocumentOperations, FileUpload,
   ],

@@ -1,7 +1,7 @@
 import { ResponsiveTableCell } from '../../../common/responsive-table-cell/responsive-table-cell';
-import { Component, computed, input, linkedSignal, output, type OnChanges, type SimpleChanges } from '@angular/core';
+import { Component, computed, effect, input, output, type OnChanges, type SimpleChanges } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import type { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -25,7 +25,7 @@ import type {
   CoworkerDocumentDownloadTarget,
   CoworkerOnboardingLifecycleStatus,
 } from '../../../../core/types/coworker-onboarding';
-import { setControlValue } from '../../../../core/utils/form-controls';
+import { setControlEnabled, setControlValue } from '../../../../core/utils/form-controls';
 import { normalizeText } from '../../../../core/utils/normalize-text';
 import { stablePartition } from '../../../../core/utils/stable-partition';
 import { DocumentOperations, documentFileItem } from '../../../common/document-operations/document-operations';
@@ -47,7 +47,7 @@ export interface PrivateDocumentDownloadBatch {
 @Component({
   selector: 'app-private-document-list',
   imports: [
-    ResponsiveTableCell, FormsModule, ReactiveFormsModule, ButtonModule, CheckboxModule, FloatLabelModule, InputTextModule,
+    ResponsiveTableCell, ReactiveFormsModule, ButtonModule, CheckboxModule, FloatLabelModule, InputTextModule,
     ProgressBarModule, SelectModule, TableModule, ToggleSwitchModule, DocumentOperations,
   ],
   templateUrl: './private-document-list.html',
@@ -120,19 +120,18 @@ export class PrivateDocumentList implements OnChanges {
   protected readonly selectable = computed(() => new Map(
     this.rows().filter((row) => row.selectable).map(({ document }) => [document.document_id, document]),
   ));
-  protected readonly selection = linkedSignal({
-    source: () => ({ onboardingId: this.onboardingId(), documents: this.selectable() }),
-    computation: ({ onboardingId, documents }, previous): ReadonlySet<string> =>
-      previous?.source.onboardingId === onboardingId
-        ? new Set([...previous.value].filter((id) => documents.has(id)))
-        : new Set<string>(),
+  protected readonly selectedIds = new FormControl<string[]>([], { nonNullable: true });
+  protected readonly selectAll = new FormControl(false, { nonNullable: true });
+  private readonly selectedIdSet = toSignal(this.selectedIds.valueChanges.pipe(map(ids => new Set(ids))), {
+    initialValue: new Set<string>(),
   });
   protected readonly selectedDocuments = computed(() =>
-    [...this.selectable().values()].filter(({ document_id }) => this.selection().has(document_id)),
+    [...this.selectable().values()].filter(({ document_id }) => this.selectedIdSet().has(document_id)),
   );
   protected readonly allSelected = computed(() =>
-    this.selectable().size > 0 && this.selection().size === this.selectable().size,
+    this.selectable().size > 0 && this.selectedDocuments().length === this.selectable().size,
   );
+  protected readonly someSelected = computed(() => this.selectedDocuments().length > 0 && !this.allSelected());
   protected readonly missingSigned = computed(() =>
     this.selectedDocuments().filter(({ assignment_id, signed_original_filename }) =>
       !assignment_id || !signed_original_filename,
@@ -145,8 +144,25 @@ export class PrivateDocumentList implements OnChanges {
       .replace('{{total}}', String(progress.total)) : '';
   });
 
+  constructor() {
+    effect(() => {
+      const documents = this.selectable();
+      const retained = this.selectedIds.value.filter(id => documents.has(id));
+      if (retained.length !== this.selectedIds.value.length) this.selectedIds.setValue(retained);
+    });
+    effect(() => {
+      const enabled = !this.busy();
+      setControlEnabled(this.selectedIds, enabled);
+      setControlEnabled(this.selectAll, enabled && this.selectable().size > 0);
+    });
+    effect(() => this.selectAll.setValue(this.allSelected(), { emitEvent: false }));
+  }
+
   ngOnChanges(changes: SimpleChanges<PrivateDocumentList>): void {
-    if (changes.onboardingId) this.filterForm.reset();
+    if (changes.onboardingId) {
+      this.selectedIds.reset();
+      this.filterForm.reset();
+    }
   }
 
   protected onStatusChange(): void {
@@ -163,17 +179,12 @@ export class PrivateDocumentList implements OnChanges {
     this.operation.emit({ document, kind: 'preview', target: 'source' });
   }
 
-  protected toggleDocument(documentId: string, checked: boolean): void {
-    if (this.busy() || !this.selectable().has(documentId)) return;
-
-    const selection = new Set(this.selection());
-    if (checked) selection.add(documentId);
-    else selection.delete(documentId);
-    this.selection.set(selection);
-  }
-
-  protected toggleVisible(checked: boolean): void {
-    if (!this.busy()) this.selection.set(new Set(checked ? this.selectable().keys() : []));
+  protected toggleVisible(): void {
+    if (this.selectAll.disabled || this.busy()) {
+      this.selectAll.setValue(this.allSelected(), { emitEvent: false });
+      return;
+    }
+    setControlValue(this.selectedIds, this.selectAll.value ? [...this.selectable().keys()] : []);
   }
 
   protected downloadSelected(target: CoworkerDocumentDownloadTarget): void {

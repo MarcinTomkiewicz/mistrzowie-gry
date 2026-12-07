@@ -7,31 +7,39 @@
 }
 
 <ng-template #expression let-node let-path="path">
-  @let id = 'contract-calculation-' + fieldId() + '-' + path;
+  @let controls = form().controls[path].controls;
+  @let id = 'contract-calculation-' + field().id + '-' + path;
   <div class="flex-col-start-stretch gap-sm min-w-0">
     <div class="flex-row-start-end flex-wrap gap-sm min-w-0">
       <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
         <label [for]="id + '-kind'">{{ copy.nodeKind }}</label>
-        <p-select size="small" [inputId]="id + '-kind'" [ngModel]="node.kind" (ngModelChange)="setKind(path, node, $event)"
+        <p-select size="small" [inputId]="id + '-kind'" [formControl]="controls.kind"
           [options]="kindsByDepth()[path.length]" optionLabel="label" optionValue="value" optionDisabled="disabled"
-          [ariaLabel]="copy.nodeKind" [disabled]="!editable()" appendTo="body" />
+          [ariaLabel]="copy.nodeKind" appendTo="body" />
       </div>
       @if (node.kind === 'constant') {
         <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
           <label [for]="id + '-constant'">{{ copy.kinds.constant }}</label>
-          <input pInputText pSize="small" [id]="id + '-constant'" [ngModel]="node.value" [readonly]="!editable()"
-            (ngModelChange)="replace(path, { kind: 'constant', value: $event })" [attr.aria-describedby]="id + '-hint'" />
+          <input pInputText pSize="small" [id]="id + '-constant'" [formControl]="controls.value"
+            [aria-describedby]="id + '-hint'" />
         </div>
-      } @else {
+      } @else if (node.kind === 'lookup' || node.kind === 'rowNumber') {
+        @let lookup = node.kind === 'lookup';
+        <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
+          <label [for]="id + '-reference'">{{ copy.reference }}</label>
+          <p-select size="small" [inputId]="id + '-reference'" [formControl]="controls.value"
+            [options]="lookup ? lookups() : rowSources()" optionLabel="label" optionValue="value"
+            [placeholder]="actions.select" appendTo="body" />
+        </div>
+      } @else if (node.kind === 'field' || node.kind === 'binary') {
         @let reference = node.kind === 'field';
         @let label = reference ? i18n.labels().field : copy.operator;
         @let controlId = id + (reference ? '-source' : '-operator');
         <div class="flex-col-start-stretch gap-xs max-w-full min-w-0" [class.w-px-250]="reference" [class.w-px-150]="!reference">
           <label [for]="controlId">{{ label }}</label>
-          <p-select size="small" [inputId]="controlId" [ngModel]="reference ? node.fieldId : node.operator"
-            (ngModelChange)="setChoice(path, node, $event)" [options]="reference ? sources() : operators"
+          <p-select size="small" [inputId]="controlId" [formControl]="controls.value" [options]="reference ? sources() : operators"
             optionLabel="label" optionValue="value" [placeholder]="reference ? actions.select : undefined"
-            [ariaLabel]="label" [disabled]="!editable()" appendTo="body" />
+            [ariaLabel]="label" appendTo="body" />
         </div>
       }
     </div>

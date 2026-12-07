@@ -1,82 +1,74 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, effect, input } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 
 import { CONTRACT_CALCULATION_LIMITS } from '../../../core/configs/client-contracts.config';
-import { isContractCalculation, isNumericFieldKind } from '../../../core/domain/client-contracts/contract-template-validation';
+import { calculationChildren, isContractCalculation } from '../../../core/domain/client-contracts/contract-expression';
+import { contractLookups } from '../../../core/domain/client-contracts/contract-field-scope';
+import { isNumericFieldKind } from '../../../core/domain/client-contracts/contract-scalar';
+import { contractCalculationLookupKey, type ContractCalculationForm } from '../../../core/factories/contract-calculation-form.factory';
 import {
-  CONTRACT_CALCULATION_OPERATORS, type ContractCalculation, type ContractField,
+  CONTRACT_CALCULATION_OPERATORS, type ContractCalculation, type ContractField, type ContractScope,
 } from '../../../core/types/contract-template-configuration';
+import { setControlEnabled } from '../../../core/utils/form-controls';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 
 @Component({
   selector: 'app-contract-calculation-editor',
-  imports: [FormsModule, NgTemplateOutlet, InputTextModule, SelectModule],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, InputTextModule, SelectModule],
   templateUrl: './contract-calculation-editor.html',
 })
 export class ContractCalculationEditor {
   readonly calculation = input.required<ContractCalculation>();
-  readonly fieldId = input.required<string>();
-  readonly earlier = input.required<readonly ContractField[]>();
+  readonly field = input.required<ContractField>();
+  readonly scope = input.required<ContractScope>();
   readonly editable = input(true);
-  readonly changed = output<ContractCalculation>();
+  readonly form = input.required<ContractCalculationForm>();
 
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly operators = CONTRACT_CALCULATION_OPERATORS.map((value) => ({ value, label: value }));
   protected readonly sides = ['left', 'right'] as const;
-  protected readonly sources = computed(() => this.earlier()
+  protected readonly numeric = computed(() => isNumericFieldKind(this.field().kind));
+  protected readonly sources = computed(() => Array.from(this.scope().fields.values())
     .filter(({ kind }) => isNumericFieldKind(kind))
     .map(({ id, label }) => ({ value: id, label: this.i18n.fieldLabel(label) })));
-  protected readonly valid = computed(() => {
-    const sources = new Set(this.sources().map(({ value }) => value));
-    return isContractCalculation(this.calculation(), (id) => sources.has(id));
-  });
+  private readonly roles = computed(() => Array.from(this.scope().fields.values()).filter(({ optionsFrom }) => !!optionsFrom));
+  protected readonly lookups = computed(() => contractLookups(this.scope(), this.field().kind).map(({ node, role, field }) => ({
+    node, value: contractCalculationLookupKey(node), label: this.i18n.fieldLabel(role.label) + ' - ' + this.i18n.fieldLabel(field.label),
+  })));
+  protected readonly rowSources = computed(() => [
+    ...(this.scope().groupId ? [{ value: '', label: this.i18n.calculation().currentRow }] : []),
+    ...this.roles().map(({ id, label }) => ({ value: id, label: this.i18n.fieldLabel(label) })),
+  ]);
+  protected readonly valid = computed(() => isContractCalculation(this.calculation(), this.scope(), this.field().kind));
   protected readonly kindsByDepth = computed(() => {
     const labels = this.i18n.calculation().kinds;
     const full = countNodes(this.calculation()) + 2 > CONTRACT_CALCULATION_LIMITS.nodes;
     return Array.from({ length: CONTRACT_CALCULATION_LIMITS.depth }, (_, level) => [
-      { value: 'field', label: labels.field, disabled: !this.sources().length },
-      { value: 'constant', label: labels.constant, disabled: false },
-      { value: 'binary', label: labels.binary, disabled: full || level + 1 === CONTRACT_CALCULATION_LIMITS.depth },
+      ...(this.numeric() ? [
+        { value: 'field', label: labels.field, disabled: !this.sources().length },
+        { value: 'constant', label: labels.constant, disabled: false },
+        { value: 'binary', label: labels.binary, disabled: full || level + 1 === CONTRACT_CALCULATION_LIMITS.depth },
+        { value: 'rowNumber', label: labels.rowNumber, disabled: !this.rowSources().length },
+      ] : []),
+      { value: 'lookup', label: labels.lookup, disabled: !this.lookups().length },
     ]);
   });
 
-  protected setKind(path: string, node: ContractCalculation, kind: ContractCalculation['kind']): void {
-    if (node.kind === kind || !this.kindsByDepth()[path.length].some((option) => option.value === kind && !option.disabled)) return;
-    switch (kind) {
-      case 'field': {
-        const source = this.sources()[0];
-        if (source) this.replace(path, { kind: 'field', fieldId: source.value });
-        return;
+  constructor() {
+    effect(() => {
+      this.calculation();
+      const editable = this.editable();
+      for (const { controls: { kind, value } } of Object.values(this.form().controls)) {
+        setControlEnabled(kind, editable);
+        setControlEnabled(value, editable);
       }
-      case 'constant': this.replace(path, { kind: 'constant', value: '0' }); return;
-      case 'binary': this.replace(path, { kind: 'binary', operator: '+', left: node, right: { kind: 'constant', value: '0' } });
-    }
+    });
   }
-
-  protected setChoice(path: string, node: ContractCalculation, value: string): void {
-    if (node.kind === 'field') {
-      this.replace(path, { ...node, fieldId: value });
-    } else if (node.kind === 'binary') {
-      const operator = CONTRACT_CALCULATION_OPERATORS.find((option) => option === value);
-      if (operator) this.replace(path, { ...node, operator });
-    }
-  }
-
-  protected replace(path: string, replacement: ContractCalculation): void {
-    if (this.editable()) this.changed.emit(replaceNode(this.calculation(), path, replacement));
-  }
-}
-
-function replaceNode(node: ContractCalculation, path: string, replacement: ContractCalculation): ContractCalculation {
-  if (!path.length) return replacement;
-  if (node.kind !== 'binary') return node;
-  const side = path[0] === 'l' ? 'left' : 'right';
-  return { ...node, [side]: replaceNode(node[side], path.slice(1), replacement) };
 }
 
 function countNodes(node: ContractCalculation): number {
-  return node.kind === 'binary' ? 1 + countNodes(node.left) + countNodes(node.right) : 1;
+  return 1 + calculationChildren(node).reduce((count, child) => count + countNodes(child), 0);
 }

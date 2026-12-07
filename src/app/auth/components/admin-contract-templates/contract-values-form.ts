@@ -1,90 +1,97 @@
-import { Component, effect, input, output, signal } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, type FormControl, type FormRecord } from '@angular/forms';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
-import { DatePickerModule } from 'primeng/datepicker';
-import { IftaLabelModule } from 'primeng/iftalabel';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
 
-import { IsoDateValue } from '../../../common/iso-date-value/iso-date-value';
-import { resolveContractValues } from '../../../core/domain/client-contracts/contract-calculation';
-import { isTextFieldKind } from '../../../core/domain/client-contracts/contract-template-validation';
-import { createContractValuesForm, emptyContractFieldValue } from '../../../core/factories/contract-values-form.factory';
-import type {
-  ContractField, ContractTemplateConfiguration, ContractValue, ContractValues,
-} from '../../../core/types/contract-template-configuration';
-import { formatNumber } from '../../../core/utils/number-format';
-import { normalizeText } from '../../../core/utils/normalize-text';
-import { isValidDate, toIsoDate } from '../../../core/utils/date';
+import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
+import { contractSubmission, resolveContractValues } from '../../../core/domain/client-contracts/contract-values';
+import { createContractRowForm, createContractValuesForm, resolveContractFormValues, syncContractValuesForm } from '../../../core/factories/contract-values-form.factory';
+import { Platform } from '../../../core/services/platform/platform';
+import type { ContractField, ContractGroup, ContractTemplateConfiguration, ContractValues } from '../../../core/types/contract-template-configuration';
+import { moveFormArrayControl } from '../../../core/utils/form-controls';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { ContractValueFields } from './contract-value-fields';
+
+const emptyConfiguration = { pages: [], fields: [], placements: [] } satisfies ContractTemplateConfiguration;
+type ValueSection = { key: string; fields: ContractField[]; group?: ContractGroup };
 
 @Component({
   selector: 'app-contract-values-form',
-  imports: [
-    FormsModule, ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, IftaLabelModule,
-    InputNumberModule, InputTextModule, IsoDateValue, SelectModule, TextareaModule,
-  ],
+  imports: [ReactiveFormsModule, ButtonModule, ContractValueFields, ItemEditorActions],
   templateUrl: './contract-values-form.html',
 })
 export class ContractValuesForm {
   readonly configuration = input.required<ContractTemplateConfiguration>();
   readonly busy = input(false);
-  readonly formId = input<string | null>(null);
+  readonly formId = input('');
   readonly submitLabel = input<string | null>(null);
   readonly valuesChange = output<void>();
   readonly submitted = output<ContractValues>();
 
+  private readonly platform = inject(Platform);
   protected readonly i18n = createAdminContractTemplatesI18n();
-  protected readonly form = signal(createContractValuesForm([]));
-  protected readonly resolved = signal(resolveContractValues([], {}));
-  protected readonly formatNumber = formatNumber;
-  protected readonly standaloneModel = { standalone: true };
+  protected readonly sections = computed(() => {
+    const configuration = this.configuration();
+    const groups = new Map(configuration.groups?.map((group) => [group.id, group]));
+    const sections: ValueSection[] = [];
+    for (const field of configuration.fields) {
+      const group = field.groupId === undefined ? undefined : groups.get(field.groupId);
+      const previous = sections.at(-1);
+      if (previous && previous.group === group) previous.fields.push(field);
+      else sections.push({ key: group?.id ?? field.id, fields: [field], group });
+    }
+    return sections;
+  });
+  protected readonly form = signal(createContractValuesForm(emptyConfiguration, () => []));
+  protected readonly resolved = signal(resolveContractValues(emptyConfiguration, {}));
 
   constructor() {
     effect((cleanup) => {
-      const fields = this.configuration().fields;
-      const form = createContractValuesForm(fields);
+      const configuration = this.configuration();
+      if (!this.platform.isBrowser) return;
+      const form = createContractValuesForm(configuration, (group) => Array.from(
+        { length: group.minRows }, () => this.newRow(configuration, group),
+      ));
+      const sync = () => this.resolved.set(syncContractValuesForm(form, configuration));
       this.form.set(form);
-      this.syncValues(form, fields);
+      sync();
       const subscription = form.valueChanges.subscribe(() => {
-        this.syncValues(form, fields);
+        sync();
         this.valuesChange.emit();
       });
       cleanup(() => subscription.unsubscribe());
     });
   }
 
+  protected addRow(group: ContractGroup): void {
+    const rows = this.form().controls.groups.controls[group.id];
+    if (this.platform.isBrowser && rows.length < group.maxRows) rows.push(this.newRow(this.configuration(), group));
+  }
+
+  protected removeRow(group: ContractGroup, index: number): void {
+    const rows = this.form().controls.groups.controls[group.id];
+    if (rows.length > group.minRows) rows.removeAt(index);
+  }
+
+  protected moveRow(group: ContractGroup, index: number, direction: -1 | 1): void {
+    const rows = this.form().controls.groups.controls[group.id];
+    const target = index + direction;
+    if (target < 0 || target >= rows.length) return;
+    moveFormArrayControl(rows, index, target);
+  }
+
   protected submit(): void {
+    if (this.busy()) return;
     const form = this.form();
+    const configuration = this.configuration();
+    syncContractValuesForm(form, configuration);
     form.markAllAsTouched();
-    const { visible, errors, values } = this.resolved();
-    if (this.busy() || form.invalid || !visible.length || errors.size) return;
-    this.submitted.emit(Object.fromEntries(visible.map(({ id, kind }) =>
-      [id, isTextFieldKind(kind) ? normalizeText(values[id]) : values[id]])));
-  }
-
-  protected setDate(control: FormControl<ContractValue>, value: unknown): void {
-    if (control.disabled) return;
-    control.markAsDirty();
-    control.setValue(isValidDate(value) ? toIsoDate(value) : null);
-  }
-
-  private syncValues(form: FormRecord<FormControl<ContractValue>>, fields: readonly ContractField[]): void {
-    const resolved = resolveContractValues(fields, form.getRawValue());
-    const { values } = resolved;
-    for (const field of fields) {
-      const control = form.controls[field.id];
-      if (!control) continue;
-      if (Object.hasOwn(values, field.id)) {
-        if (control.disabled) control.enable({ onlySelf: true, emitEvent: false });
-      } else if (control.enabled) {
-        control.reset({ value: emptyContractFieldValue(field), disabled: true }, { onlySelf: true, emitEvent: false });
-      }
-    }
     form.updateValueAndValidity({ emitEvent: false });
-    this.resolved.set(resolved);
+    const values = resolveContractFormValues(form, configuration);
+    this.resolved.set(values);
+    if (form.valid) this.submitted.emit(contractSubmission(values));
+  }
+
+  private newRow(configuration: ContractTemplateConfiguration, group: ContractGroup) {
+    return createContractRowForm(crypto.randomUUID(), configuration.fields.filter(({ groupId }) => groupId === group.id));
   }
 }

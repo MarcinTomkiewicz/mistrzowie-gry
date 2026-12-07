@@ -1,37 +1,54 @@
 import type { PDFDocument, PDFPage } from 'pdf-lib';
 
-import type { ContractPdfFieldError, ContractPdfFillErrorCode, EmbeddedFont } from '../../types/contract-pdf';
+import type { ContractPdfFieldError, ContractPdfFillErrorCode, EmbeddedFont, VerifiedContractTemplate } from '../../types/contract-pdf';
 import type {
-  ContractArea, ContractField, ContractPlacement, ContractTemplateConfiguration, ContractValue, ContractValues,
+  ContractArea, ContractPlacement, ContractTemplateConfiguration, ContractValues, ResolvedContractValues,
 } from '../../types/contract-template-configuration';
-import { isValidIsoDate } from '../../utils/date';
-import { formatNumber } from '../../utils/number-format';
 import { contractPdfPageArea } from './contract-pdf-geometry';
 import { fitContractPdfText } from './contract-pdf-text';
-import { findContractOption } from './contract-template-validation';
+import { supportsContractGeneration } from './contract-runtime-support';
+import { hasCompleteConfiguration } from './contract-template-validation';
+import { formatContractValue } from './contract-value-format';
+import { resolveContractValues } from './contract-values';
 
-export function getRenderablePlacements({ placements }: ContractTemplateConfiguration, values: ContractValues) {
-  return placements.flatMap((placement, placementIndex) => {
-    const value = Object.hasOwn(values, placement.fieldId) ? values[placement.fieldId] : null;
-    if (value === null || (typeof value === 'string' && !value.trim())) return [];
+export function prepareContractPdf(snapshot: VerifiedContractTemplate, values: ContractValues) {
+  const config = snapshot.revision.configuration;
+  if (!hasCompleteConfiguration(config, snapshot.pages) || !supportsContractGeneration(config)) {
+    throw new Error('The PDF configuration cannot be rendered.');
+  }
+  const resolved = resolveContractValues(config, values);
+  return resolved.issues.length ? { status: 'invalid-values', issues: resolved.issues } as const :
+    { status: 'ready', placements: getRenderablePlacements(config, resolved) } as const;
+}
+
+function getRenderablePlacements(config: ContractTemplateConfiguration, resolved: ResolvedContractValues) {
+  const fields = new Map(config.fields.map((field) => [field.id, field]));
+  return config.placements.flatMap((placement, placementIndex) => {
+    const field = fields.get(placement.fieldId);
+    if (!field) return [];
+    const group = placement.row ? resolved.groups.get(placement.row.groupId) : undefined;
+    const scope = placement.row ? (group?.error === null ? group.rows[placement.row.index - 1] : undefined) : resolved;
+    if (!scope) return [];
+    const fieldScope = field.groupId === undefined ? resolved : scope;
+    const value = fieldScope.values.get(field.id);
+    if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return [];
     if (placement.kind === 'checkbox' && value !== (placement.optionValue ?? true)) return [];
-    return [{ placement, placementIndex, value }];
+    const text = placement.kind === 'text' ? formatContractValue(field, value, fieldScope.options.get(field.id)) : null;
+    return [{ placement, placementIndex, text }];
   });
 }
 
 export function drawContractPdf(
   pdf: PDFDocument,
-  config: ContractTemplateConfiguration,
   placements: ReturnType<typeof getRenderablePlacements>,
   font: EmbeddedFont | null,
 ): ContractPdfFieldError[] {
-  const fields = Object.fromEntries(config.fields.map((field) => [field.id, field]));
   const pages = pdf.getPages();
   const areas = pages.map(contractPdfPageArea);
   const errors: ContractPdfFieldError[] = [];
-  for (const { placementIndex, placement, value } of placements) {
+  for (const { placementIndex, placement, text } of placements) {
     const index = placement.page - 1;
-    const code = drawPlacement(pages[index], areas[index], placement, fields[placement.fieldId], value, font);
+    const code = drawPlacement(pages[index], areas[index], placement, text, font);
     if (code !== undefined) errors.push({ fieldId: placement.fieldId, placementIndex, code });
   }
   return errors;
@@ -41,8 +58,7 @@ function drawPlacement(
   page: PDFPage,
   area: ContractArea,
   placement: ContractPlacement,
-  field: ContractField,
-  value: Exclude<ContractValue, null>,
+  formatted: string | null,
   embedded: EmbeddedFont | null,
 ): ContractPdfFillErrorCode | undefined {
   const x = area.x + placement.x;
@@ -52,7 +68,6 @@ function drawPlacement(
     return undefined;
   }
 
-  const formatted = formatValue(field, value);
   if (formatted === null) return 'invalid-value';
   const text = formatted.replace(/\r\n?/g, '\n').normalize('NFC');
   if ((!placement.multiline && text.includes('\n')) || /[\p{Cc}\u2028\u2029]/u.test(text.replaceAll('\n', ''))) {
@@ -72,21 +87,6 @@ function drawPlacement(
     if (line.text) page.drawText(line.text, { x: x + line.x, y: y + line.y, size: layout.size, font: embedded.pdfFont });
   }
   return undefined;
-}
-
-function formatValue(field: ContractField, value: Exclude<ContractValue, null>): string | null {
-  switch (field.kind) {
-    case 'select': return findContractOption(field, value)?.label ?? null;
-    case 'date': return isValidIsoDate(value) && value.length === 10 ? value.split('-').reverse().join('.') : null;
-    case 'integer':
-    case 'decimal': {
-      const places = field.rules.decimalPlaces ?? 0;
-      return typeof value === 'number' ? formatNumber(value, 'pl-PL', {
-        minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false,
-      }) : null;
-    }
-    default: return typeof value === 'string' ? value : null;
-  }
 }
 
 function drawCheck(page: PDFPage, x: number, y: number, width: number, height: number): void {

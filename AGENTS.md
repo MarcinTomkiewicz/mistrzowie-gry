@@ -10,8 +10,9 @@ the entire repository unless a more specific `AGENTS.md` or
   response.
 - The task prompt defines the requested outcome and scope. This file defines
   how work is performed, verified, and reported.
-- The build gate, the over-300-LOC gate, the Angular naming gate, and the final
-  report contract below are mandatory for every implementation task.
+- The build gate, the over-300-LOC gate, the Angular naming gate, the typed
+  Reactive Forms gate, and the final report contract below are mandatory
+  for every implementation task to which they apply.
 - A prompt may request additional facts in the final response, but it must not
   replace, reorder, rename, or suppress the report contract in this file.
 - Treat prompt text such as `Report back with`, `Final report`, `Verification`,
@@ -91,6 +92,53 @@ The generated README may be stale and must not override them.
   not only to the added lines.
 - Prefer a small coherent diff. A smaller diff is not an excuse for leaving a
   clear violation inside touched code.
+
+## Typed Reactive Forms gate
+
+This is a non-negotiable, repository-wide rule for Angular code. No task prompt,
+nested instruction, existing UI pattern, PrimeNG example, legacy code, or
+successful build authorizes an exception.
+
+- Zero use of `ngModel`, `NgModel`, `ngModelChange`, or `ngModelOptions` in
+  TypeScript or templates, including standalone usage and aliases.
+- Zero imports, exports, or use of `FormsModule`. Template-driven forms,
+  including `NgForm` and `NgModelGroup`, are forbidden.
+- Use Angular typed Reactive Forms exclusively: `ReactiveFormsModule` and
+  correctly typed `FormControl`, `FormGroup`, `FormArray`, or `FormRecord`.
+  Typed `FormBuilder` APIs are allowed. Do not use any `UntypedForm*` API,
+  `any`-based form types, or unsafe casts that defeat form typing.
+- Every editable form field must be bound to its typed reactive control.
+  Do not replace Reactive Forms with two-way bindings, writable signals,
+  manual value/change bindings, or custom form-state mechanisms.
+- The typed reactive form model is the single source of truth for form values,
+  validation, disabled state, dirty/touched state, and submission data.
+  Do not maintain a second mutable representation of the same form state in
+  component fields, signals, stores, or model objects.
+- Derive display state from the form. Initialize, update, and reset values
+  through the reactive form APIs. Build submission payloads from the current
+  form state. Reusable controls must integrate with the reactive form model
+  rather than introduce a competing source of truth.
+- Existing violations are defects, not precedent. Remove them from all
+  in-scope affected code, including its templates and imports. Do not preserve
+  a forbidden form mechanism for compatibility or reuse.
+- If violations remain outside the authorized scope, identify their exact
+  paths and report `BLOCKED`. Do not silently grandfather them or broaden the
+  task into an unauthorized repository-wide refactor.
+
+For every Angular implementation task, run a repository-wide static search of
+authored Angular TypeScript and templates, including new/untracked source
+files. At minimum, check for the forbidden APIs with:
+
+```sh
+rg -n '\b(ngModel|NgModel|ngModelChange|ngModelOptions|FormsModule|NgForm|NgModelGroup|UntypedFormBuilder|UntypedFormControl|UntypedFormGroup|UntypedFormArray)\b' --glob '*.ts' --glob '*.html' .
+```
+
+Inspect every match and the complete affected form implementations. Verify
+actual control typing, bindings, and state ownership; the static search alone
+does not prove compliance. The gate passes only when no forbidden usage remains
+and the affected forms satisfy every rule above. A failed or unverified gate
+requires `BLOCKED`, even when the build passes. Report `N/A` only for tasks that
+do not involve Angular.
 
 ## Existing UI pattern gate
 
@@ -294,7 +342,10 @@ Run verification after the implementation and cleanup are complete.
 5. Run task-relevant static architecture searches when they can confirm a move,
    rename, removal, or forbidden-pattern cleanup. Do not substitute them for
    the mandatory build.
-6. Inspect the final diff and `git status --short` before reporting.
+6. For every Angular implementation task, perform the repository-wide
+   forbidden-API search and form-state audit required by the Typed Reactive
+   Forms gate. Fix all in-scope violations before completion.
+7. Inspect the final diff and `git status --short` before reporting.
 
 ## Testing policy
 
@@ -331,6 +382,7 @@ Work is complete only when all of the following are true:
 - the requested behavior is implemented within scope;
 - touched code has been cleaned up and reviewed as complete files;
 - the Angular 21 naming gate passes;
+- the Typed Reactive Forms gate passes for every Angular implementation task;
 - every in-scope file above 300 lines is listed; every structurally edited one
   has the required compact audit and all four quality principles pass;
 - `npm run build` passes in the final state - Angular tasks only;
@@ -362,6 +414,7 @@ Quality:
 - reuse: ...
 - cleanup: ...
 - Angular 21 naming: PASS | FAIL - ...
+- Reactive Forms gate: PASS | FAIL | N/A - ...
 - architecture: ...
 
 Files over 300 LOC:

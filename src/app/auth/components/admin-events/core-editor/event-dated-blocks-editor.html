@@ -8,7 +8,7 @@
     <div class="flex-col-start-stretch gap-sm pt-sm w-100 min-w-0">
       @for (day of exceptions(); track day.globalOccurrenceId) {
         <section class="flex-col-start-stretch gap-xs border-bottom pb-sm w-100 min-w-0">
-          <h3 class="m-0 text-sm"><time [attr.datetime]="day.date">{{ formatDateLabel(day.date) }}</time></h3>
+          <h3 class="m-0 text-sm"><time [dateTime]="day.date">{{ formatDateLabel(day.date) }}</time></h3>
           @if (day.ownBlocks && !(editor.canEdit() && editor.form.controls.override.value && editor.date() === day.date && !editor.editionId())) {
             <span class="muted-text text-sm">{{ copy.sources[day.source] }}</span>
             <app-event-global-time-blocks-summary [blocks]="day.timeBlocks" />
@@ -25,12 +25,12 @@
         <div class="flex-col-start-stretch gap-xs flex-none w-px-250 max-w-full min-w-0">
           <label class="text-sm" for="dated-blocks-date">{{ i18n.commonLabels().eventDate }}</label>
           <p-select inputId="dated-blocks-date" [options]="dateOptions()" optionLabel="label" optionValue="value" size="small"
-            [ngModel]="editor.date()" (ngModelChange)="select($event, 'date')" [disabled]="selectionLocked()" appendTo="body" class="w-100 min-w-0" />
+            [formControl]="editor.selection.controls.date" appendTo="body" class="w-100 min-w-0" />
         </div>
         @if (showScope()) { <div class="flex-col-start-stretch gap-xs flex-none w-px-300 max-w-full min-w-0">
           <label class="text-sm" for="dated-blocks-scope">{{ copy.scope }}</label>
           <p-select inputId="dated-blocks-scope" [options]="scopeOptions()" optionLabel="label" optionValue="value" size="small"
-            [ngModel]="editor.editionId() || 'date'" (ngModelChange)="select($event, 'city')" [disabled]="selectionLocked()" appendTo="body" class="w-100 min-w-0" />
+            [formControl]="editor.selection.controls.scope" appendTo="body" class="w-100 min-w-0" />
         </div> }
       </div>
       @if (editor.isDirty()) { <small class="muted-text">{{ i18n.saveChanges().title }}</small> }
@@ -41,7 +41,7 @@
       @if (editor.day(); as day) {
         @if (readOnly()) {
           <section class="flex-col-start-stretch gap-sm w-100 min-w-0">
-            <h3 class="m-0 text-sm"><time [attr.datetime]="day.date">{{ formatDateLabel(day.date) }}</time></h3>
+            <h3 class="m-0 text-sm"><time [dateTime]="day.date">{{ formatDateLabel(day.date) }}</time></h3>
             @if (editor.editionId()) {
               @if (editor.city(); as city) {
                 <h4 class="m-0 text-sm">{{ city.city }} - {{ city.publishedSnapshot ? copy.sources.published_snapshot : city.isOverride ? copy.cityOverride : copy.fromDate }}</h4>

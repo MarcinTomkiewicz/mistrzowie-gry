@@ -1,18 +1,21 @@
 import {
-  CONFIGURATION_LIMITS, CONTRACT_CALCULATION_LIMITS, CONTRACT_CONSTANT_SCALE, CONTRACT_FIELD_ID, CONTRACT_LABEL_LIMIT,
-  CONTRACT_NUMERIC_LIMIT, CONTRACT_OPTION_VALUE, CONTRACT_PDF_LIMITS, CONTRACT_TEXT_LIMIT, MAX_CONTRACT_DECIMAL_PLACES,
+  CONFIGURATION_LIMITS, CONTRACT_FIELD_ID, CONTRACT_LABEL_LIMIT, CONTRACT_NUMERIC_LIMIT, CONTRACT_OPTION_VALUE,
+  CONTRACT_PDF_LIMITS, CONTRACT_TEXT_LIMIT, MAX_CONTRACT_DECIMAL_PLACES,
 } from '../../configs/client-contracts.config.ts';
 import {
-  CONTRACT_CALCULATION_OPERATORS, CONTRACT_FIELD_KINDS, type ConfigurationIssue, type ContractArea, type ContractCalculation,
-  type ContractField, type ContractFieldKind, type ContractPage, type ContractPlacement, type ContractTemplateConfiguration,
+  CONTRACT_FIELD_KINDS, type ConfigurationIssue, type ContractField, type ContractFieldKind, type ContractGroup,
+  type ContractPage, type ContractPlacement, type ContractScope, type ContractTemplateConfiguration,
 } from '../../types/contract-template-configuration.ts';
 import { exactKeys, isRecord } from '../../utils/is-record.ts';
-import { toScaledBigInt, toScaledConstant } from './contract-decimal.ts';
+import { toScaledBigInt } from './contract-decimal.ts';
+import { hasContractPlacementCondition, isContractCalculation, isContractCondition } from './contract-expression.ts';
+import { contractFieldScope, isDynamicSource } from './contract-field-scope.ts';
+import { contractRepeatGroups, isContractLayout } from './contract-layout-validation.ts';
+import { findContractOption, isContractDefaultValue, isNumericFieldKind, isTextFieldKind } from './contract-scalar.ts';
+import { fitsContractPage, integerBetween, isContractArea, isContractFont, numberBetween } from './contract-shape.ts';
 
-export { exactKeys } from '../../utils/is-record.ts';
-
-const CALCULATION_CONSTANT_LIMIT = BigInt(CONTRACT_NUMERIC_LIMIT) * CONTRACT_CONSTANT_SCALE;
-const { minDimension, maxDimension, minFont, maxFont } = CONTRACT_PDF_LIMITS;
+const { minDimension, maxDimension } = CONTRACT_PDF_LIMITS;
+const limits = CONFIGURATION_LIMITS;
 
 export function isContractLabel(value: unknown): value is string {
   return isBoundedLabel(value) && value.trim() === value;
@@ -31,118 +34,104 @@ function isBoundedLabel(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && [...value].length <= CONTRACT_LABEL_LIMIT && !/\p{Cc}/u.test(value);
 }
 
+function isId(value: unknown): value is string {
+  return typeof value === 'string' && CONTRACT_FIELD_ID.test(value);
+}
+
 export function isContractConfiguration(value: unknown): value is ContractTemplateConfiguration {
-  if (!isRecord(value) || !exactKeys(value, ['pages', 'fields', 'placements'])) return false;
-  const { pages, fields, placements } = value;
-  if (
-    !isContractPages(pages) || !Array.isArray(fields) || fields.length > CONFIGURATION_LIMITS.fields ||
-    !Array.isArray(placements) || placements.length > CONFIGURATION_LIMITS.placements
-  ) return false;
+  if (!isRecord(value) || !exactKeys(value, ['pages', 'fields', 'placements'], ['groups', 'layout'])) return false;
+  const { pages, fields, placements, layout } = value;
+  const groups = Object.hasOwn(value, 'groups') ? value['groups'] : [];
+  if (!isContractPages(pages) || !Array.isArray(groups) || groups.length > limits.groups || !groups.every(isGroup) ||
+      !Array.isArray(fields) || fields.length > limits.fields || !fields.every(isField) ||
+      !Array.isArray(placements) || placements.length > limits.placements) return false;
 
-  const earlier = new Map<string, ContractField>();
-  for (const field of fields) {
-    if (!isField(field, earlier) || earlier.has(field.id)) return false;
-    earlier.set(field.id, field);
-  }
+  const groupsById = new Map(groups.map((group) => [group.id, group]));
+  const fieldsById = new Map(fields.map((field) => [field.id, field]));
+  if (groupsById.size !== groups.length || fieldsById.size !== fields.length ||
+      fields.some(({ id }) => groupsById.has(id)) || !hasContiguousContractGroups(fields, groups) ||
+      fields.some((field, index) => !hasValidFieldReferences(field, contractFieldScope(fields, index)))) return false;
 
-  const areas = new Set<string>();
+  if (!placements.every((placement: unknown) => isPlacement(placement, fieldsById, groupsById))) return false;
+  if (Object.hasOwn(value, 'layout') && layout === undefined) return false;
+  if (layout !== undefined && !isContractLayout(layout, pages, groupsById, placements)) return false;
+  const regions = contractRepeatGroups(layout);
+
+  const seen = new Set<string>();
   for (const placement of placements) {
-    if (!isPlacement(placement, earlier)) return false;
-    const { fieldId, page, x, y, width, height } = placement;
+    const field = fieldsById.get(placement.fieldId);
+    const groupId = placement.regionId === undefined ? placement.row?.groupId : regions.get(placement.regionId);
+    if (!field || (field.groupId !== undefined && field.groupId !== groupId) ||
+        (placement.regionId !== undefined && groupId === undefined)) return false;
+    if (!hasContractPlacementCondition(placement, fieldsById, regions)) return false;
+    const { fieldId, page, x, y, width, height, row, regionId, visibleWhen } = placement;
     const appearance = placement.kind === 'text'
       ? ['text', placement.multiline, placement.font.sizePt, placement.font.minSizePt]
       : ['checkbox', placement.optionValue];
-    const key = JSON.stringify([fieldId, page, x, y, width, height, appearance]);
-    if (areas.has(key)) return false;
-    areas.add(key);
+    const key = JSON.stringify([fieldId, page, x, y, width, height, row?.groupId, row?.index, regionId,
+      visibleWhen?.fieldId, visibleWhen?.equals, appearance]);
+    if (seen.has(key)) return false;
+    seen.add(key);
   }
 
-  return new TextEncoder().encode(JSON.stringify(value)).byteLength <= CONFIGURATION_LIMITS.bytes;
+  return new TextEncoder().encode(JSON.stringify(value)).byteLength <= limits.bytes;
+}
+
+function isGroup(value: unknown): value is ContractGroup {
+  return isRecord(value) && exactKeys(value, ['id', 'label', 'minRows', 'maxRows']) &&
+    isId(value['id']) && isContractLabel(value['label']) && integerBetween(value['maxRows'], 1, limits.rows) &&
+    integerBetween(value['minRows'], 0, value['maxRows']);
+}
+
+export function hasContiguousContractGroups(fields: readonly ContractField[], groups: readonly ContractGroup[]): boolean {
+  const seen = new Set<string>();
+  const declared = new Set(groups.map(({ id }) => id));
+  let previous: string | undefined;
+  for (const { groupId } of fields) {
+    if (groupId !== previous && groupId !== undefined) {
+      if (!declared.has(groupId) || seen.has(groupId)) return false;
+      seen.add(groupId);
+    }
+    previous = groupId;
+  }
+  return seen.size === declared.size;
+}
+
+export function hasValidFieldReferences(field: ContractField, scope: ContractScope, referencesOnly = false): boolean {
+  return (field.visibleWhen === null || isContractCondition(field.visibleWhen, scope.fields)) &&
+    isDynamicSource(field, scope) &&
+    (field.rules.calculation === undefined || isContractCalculation(field.rules.calculation, scope, field.kind, referencesOnly));
 }
 
 export function isContractPages(value: unknown): value is ContractPage[] {
-  return Array.isArray(value) && value.length <= CONFIGURATION_LIMITS.pages &&
+  return Array.isArray(value) && value.length <= limits.pages &&
     value.every((page: unknown) => isRecord(page) && exactKeys(page, ['width', 'height']) &&
       numberBetween(page['width'], minDimension, maxDimension) && numberBetween(page['height'], minDimension, maxDimension));
 }
 
-export function fitsContractPage(area: ContractArea, page: ContractPage | undefined): boolean {
-  return page !== undefined && area.x >= 0 && area.y >= 0 &&
-    area.x + area.width <= page.width && area.y + area.height <= page.height;
-}
-
-export function getConfigurationIssues(config: ContractTemplateConfiguration): ConfigurationIssue[] {
-  const issues: ConfigurationIssue[] = [];
-  if (!config.pages.length || !config.fields.length || !config.placements.length) issues.push({ code: 'empty' });
-  config.fields.forEach((field) => {
-    const placements = config.placements.filter(({ fieldId }) => fieldId === field.id);
-    if (!field.formOnly && !placements.length) issues.push({ code: 'unmapped-field', fieldId: field.id });
-    if (field.kind !== 'select') return;
-    if (!field.options.length) issues.push({ code: 'empty-options', fieldId: field.id });
-    const checks = placements.filter((item) => item.kind === 'checkbox');
-    if (checks.length && field.options.some(({ value }) => !checks.some((item) => item.optionValue === value))) {
-      issues.push({ code: 'unmapped-option', fieldId: field.id });
-    }
-  });
-  config.placements.forEach((area, placementIndex) => {
-    if (!fitsContractPage(area, config.pages[area.page - 1])) {
-      issues.push({ code: 'outside-page', fieldId: area.fieldId, placementIndex });
-    }
-  });
-  return issues;
-}
-
-export function isTextFieldKind(kind: ContractFieldKind): boolean {
-  return kind === 'text' || kind === 'multiline' || kind === 'email';
-}
-
-export function isNumericFieldKind(kind: ContractFieldKind | undefined): boolean {
-  return kind === 'integer' || kind === 'decimal';
-}
-
-export function isContractCalculation(value: unknown, canReference: (fieldId: string) => boolean): value is ContractCalculation {
-  let nodes = 0;
-  function visit(node: unknown, depth: number): node is ContractCalculation {
-    if (depth > CONTRACT_CALCULATION_LIMITS.depth || ++nodes > CONTRACT_CALCULATION_LIMITS.nodes || !isRecord(node)) return false;
-    switch (node['kind']) {
-      case 'field': {
-        const id = node['fieldId'];
-        return exactKeys(node, ['kind', 'fieldId']) && typeof id === 'string' && canReference(id);
-      }
-      case 'constant': {
-        if (!exactKeys(node, ['kind', 'value'])) return false;
-        const scaled = toScaledConstant(node['value']);
-        return scaled !== null && scaled >= -CALCULATION_CONSTANT_LIMIT && scaled <= CALCULATION_CONSTANT_LIMIT;
-      }
-      case 'binary': {
-        const { operator, left, right } = node;
-        return exactKeys(node, ['kind', 'operator', 'left', 'right']) &&
-          CONTRACT_CALCULATION_OPERATORS.some((item) => item === operator) && visit(left, depth + 1) && visit(right, depth + 1) &&
-          !(operator === '/' && right.kind === 'constant' && toScaledConstant(right.value) === 0n);
-      }
-      default: return false;
-    }
-  }
-  return visit(value, 1);
-}
-
-function isField(value: unknown, earlier: ReadonlyMap<string, ContractField>): value is ContractField {
-  if (!isRecord(value)) return false;
+function isField(value: unknown): value is ContractField {
   const keys = ['id', 'label', 'kind', 'required', 'options', 'visibleWhen', 'rules'];
-  const hasFormOnly = Object.hasOwn(value, 'formOnly');
-  if (!exactKeys(value, hasFormOnly ? [...keys, 'formOnly'] : keys) ||
-      (hasFormOnly && typeof value['formOnly'] !== 'boolean')) return false;
-  const { id, label, kind, required, options, visibleWhen, rules } = value;
-  return typeof id === 'string' && CONTRACT_FIELD_ID.test(id) && isContractLabel(label) && isKind(kind) &&
-    typeof required === 'boolean' && isOptions(options, kind) && isVisibility(visibleWhen, earlier) && isRules(rules, kind, earlier);
+  if (!isRecord(value) || !exactKeys(value, keys, ['formOnly', 'groupId', 'defaultValue', 'optionsFrom'])) return false;
+  const { id, label, kind, required, options, rules, optionsFrom, defaultValue } = value;
+  if (!isId(id) || !isContractLabel(label) || !isKind(kind) || typeof required !== 'boolean' ||
+      !isOptions(options, kind) || !isRules(rules, kind) ||
+      (Object.hasOwn(value, 'formOnly') && typeof value['formOnly'] !== 'boolean') ||
+      (Object.hasOwn(value, 'groupId') && !isId(value['groupId'])) ||
+      (Object.hasOwn(value, 'optionsFrom') && (!isRecord(optionsFrom) ||
+        !exactKeys(optionsFrom, ['groupId', 'labelFieldId']) || !isId(optionsFrom['groupId']) || !isId(optionsFrom['labelFieldId'])))) {
+    return false;
+  }
+  return !Object.hasOwn(value, 'defaultValue') ||
+    (!Object.hasOwn(rules, 'calculation') &&
+      isContractDefaultValue({ id, label, kind, required, options, rules, visibleWhen: null }, defaultValue));
 }
 
 function isKind(value: unknown): value is ContractFieldKind {
   return CONTRACT_FIELD_KINDS.some((kind) => kind === value);
 }
 
-function isOptions(value: unknown, kind: ContractFieldKind): boolean {
-  if (!Array.isArray(value) || value.length > CONFIGURATION_LIMITS.options) return false;
+function isOptions(value: unknown, kind: ContractFieldKind): value is ContractField['options'] {
+  if (!Array.isArray(value) || value.length > limits.options) return false;
   if (kind !== 'select') return value.length === 0;
   const keys = new Set<string>();
   for (const option of value) {
@@ -154,79 +143,83 @@ function isOptions(value: unknown, kind: ContractFieldKind): boolean {
   return true;
 }
 
-function isVisibility(value: unknown, earlier: ReadonlyMap<string, ContractField>): boolean {
-  if (value === null) return true;
-  if (!isRecord(value) || !exactKeys(value, ['fieldId', 'equals']) || typeof value['fieldId'] !== 'string') return false;
-  return matchesVisibilityValue(earlier.get(value['fieldId']), value['equals']);
-}
-
-export function matchesVisibilityValue(field: ContractField | undefined, value: unknown): boolean {
-  return field?.kind === 'checkbox' ? typeof value === 'boolean' : findContractOption(field, value) !== undefined;
-}
-
-export function findContractOption(field: ContractField | undefined, value: unknown) {
-  return field?.kind === 'select' ? field.options.find((option) => option.value === value) : undefined;
-}
-
 export function matchesPlacementField(field: ContractField, kind: unknown, option: unknown): boolean {
   if (field.formOnly) return false;
   return kind === 'text' ? field.kind !== 'checkbox' :
     kind === 'checkbox' && (field.kind === 'checkbox' ? option === null : findContractOption(field, option) !== undefined);
 }
 
-function isRules(value: unknown, kind: ContractFieldKind, earlier: ReadonlyMap<string, ContractField>): boolean {
+function isRules(value: unknown, kind: ContractFieldKind): value is ContractField['rules'] {
   if (!isRecord(value)) return false;
+  const calculation = kind === 'select' ? [] : ['calculation'];
+  if (Object.hasOwn(value, 'calculation') && !isRecord(value['calculation'])) return false;
   if (isTextFieldKind(kind)) {
     const { minLength, maxLength } = value;
-    return onlyKeys(value, ['minLength', 'maxLength']) &&
+    return exactKeys(value, [], [...calculation, 'minLength', 'maxLength']) &&
       (!Object.hasOwn(value, 'minLength') || integerBetween(minLength, 0, CONTRACT_TEXT_LIMIT)) &&
       (!Object.hasOwn(value, 'maxLength') || integerBetween(maxLength, 1, CONTRACT_TEXT_LIMIT)) &&
       orderedBounds(minLength, maxLength);
   }
-  if (!isNumericFieldKind(kind)) return Object.keys(value).length === 0;
-
-  const { min, max, decimalPlaces, calculation } = value;
-  if (kind === 'integer' ? !onlyKeys(value, ['min', 'max', 'calculation']) :
-    !onlyKeys(value, ['min', 'max', 'decimalPlaces', 'calculation']) ||
-    !integerBetween(decimalPlaces, 0, MAX_CONTRACT_DECIMAL_PLACES)) return false;
-  if (Object.hasOwn(value, 'calculation') && !isContractCalculation(calculation, (id) => isNumericFieldKind(earlier.get(id)?.kind))) {
-    return false;
-  }
-  const places = typeof decimalPlaces === 'number' ? decimalPlaces : 0;
-  return orderedBounds(min, max) && ['min', 'max'].every((key) =>
-    !Object.hasOwn(value, key) ||
-    (numberBetween(value[key], -CONTRACT_NUMERIC_LIMIT, CONTRACT_NUMERIC_LIMIT) && toScaledBigInt(value[key], places) !== null));
+  if (!isNumericFieldKind(kind)) return exactKeys(value, [], calculation);
+  const { min, max, decimalPlaces } = value;
+  const places = kind === 'decimal' ? decimalPlaces : 0;
+  return exactKeys(value, kind === 'decimal' ? ['decimalPlaces'] : [], [...calculation, 'min', 'max']) &&
+    integerBetween(places, 0, MAX_CONTRACT_DECIMAL_PLACES) && orderedBounds(min, max) && ['min', 'max'].every((key) =>
+      !Object.hasOwn(value, key) ||
+      (numberBetween(value[key], -CONTRACT_NUMERIC_LIMIT, CONTRACT_NUMERIC_LIMIT) && toScaledBigInt(value[key], places) !== null));
 }
 
-function isPlacement(value: unknown, fields: ReadonlyMap<string, ContractField>): value is ContractPlacement {
+function isPlacement(
+  value: unknown, fields: ReadonlyMap<string, ContractField>, groups: ReadonlyMap<string, ContractGroup>,
+): value is ContractPlacement {
   if (!isRecord(value)) return false;
-  const { fieldId, page, x, y, width, height, kind, multiline, font, optionValue } = value;
+  const { fieldId, page, kind, multiline, font, optionValue, row, regionId } = value;
   const field = typeof fieldId === 'string' ? fields.get(fieldId) : undefined;
-  if (!field || !matchesPlacementField(field, kind, optionValue) || !integerBetween(page, 1, CONFIGURATION_LIMITS.pages) ||
-      !numberBetween(x, 0, maxDimension) || !numberBetween(y, 0, maxDimension) ||
-      !numberBetween(width, minDimension, maxDimension) || !numberBetween(height, minDimension, maxDimension)) return false;
+  if (!field || !matchesPlacementField(field, kind, optionValue) ||
+      !integerBetween(page, 1, limits.pages) || !isContractArea(value)) return false;
+  if (Object.hasOwn(value, 'row')) {
+    if (Object.hasOwn(value, 'regionId') || !isRecord(row) || !exactKeys(row, ['groupId', 'index']) || !isId(row['groupId'])) return false;
+    const group = groups.get(row['groupId']);
+    if (!group || !integerBetween(row['index'], 1, group.maxRows)) return false;
+  }
+  if ((Object.hasOwn(value, 'regionId') && !isId(regionId)) ||
+      (Object.hasOwn(value, 'visibleWhen') && !isRecord(value['visibleWhen']))) return false;
   const base = ['fieldId', 'kind', 'page', 'x', 'y', 'width', 'height'];
-  if (kind === 'checkbox') return exactKeys(value, [...base, 'optionValue']);
-  return exactKeys(value, [...base, 'multiline', 'font']) && typeof multiline === 'boolean' &&
-    (field.kind !== 'multiline' || multiline) &&
-    isRecord(font) && exactKeys(font, ['family', 'sizePt', 'minSizePt']) && font['family'] === 'regular' &&
-    numberBetween(font['sizePt'], minFont, maxFont) && numberBetween(font['minSizePt'], minFont, font['sizePt']);
-}
-
-function onlyKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
-  return Object.keys(value).every((key) => keys.includes(key));
-}
-
-function numberBetween(value: unknown, min: number, max: number): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
-}
-
-function integerBetween(value: unknown, min: number, max: number): value is number {
-  return numberBetween(value, min, max) && Number.isInteger(value);
+  const scope = ['row', 'regionId', 'visibleWhen'];
+  return kind === 'checkbox' ? exactKeys(value, [...base, 'optionValue'], scope) :
+    exactKeys(value, [...base, 'multiline', 'font'], scope) && typeof multiline === 'boolean' &&
+    (field.kind !== 'multiline' || multiline) && isContractFont(font);
 }
 
 function orderedBounds(min: unknown, max: unknown): boolean {
   return typeof min !== 'number' || typeof max !== 'number' || min <= max;
+}
+
+export function getConfigurationIssues(config: ContractTemplateConfiguration): ConfigurationIssue[] {
+  const issues: ConfigurationIssue[] = [];
+  if (!config.pages.length || !config.fields.length || !config.placements.length) issues.push({ code: 'empty' });
+  for (const field of config.fields) {
+    const placements = config.placements.filter(({ fieldId }) => fieldId === field.id);
+    const group = config.groups?.find(({ id }) => id === field.groupId);
+    if (!field.formOnly && (!placements.length || (group && !placements.some(({ regionId }) => regionId !== undefined) &&
+        Array.from({ length: group.maxRows }, (_, i) => i + 1).some((i) => !placements.some(({ row }) => row?.index === i))))) {
+      issues.push({ code: 'unmapped-field', fieldId: field.id });
+    }
+    if (field.kind !== 'select' || field.optionsFrom) continue;
+    if (!field.options.length) issues.push({ code: 'empty-options', fieldId: field.id });
+    const checks = placements.filter((item) => item.kind === 'checkbox');
+    if (checks.some((check) => field.options.some(({ value }) => !checks.some((item) =>
+      item.optionValue === value && item.row?.groupId === check.row?.groupId &&
+      item.row?.index === check.row?.index && item.regionId === check.regionId)))) {
+      issues.push({ code: 'unmapped-option', fieldId: field.id });
+    }
+  }
+  config.placements.forEach((area, placementIndex) => {
+    if (!fitsContractPage(area, config.pages[area.page - 1])) {
+      issues.push({ code: 'outside-page', fieldId: area.fieldId, placementIndex });
+    }
+  });
+  return issues;
 }
 
 export function hasCompleteConfiguration(

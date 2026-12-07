@@ -1,5 +1,5 @@
 import { afterNextRender, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { Subscription, tap } from 'rxjs';
@@ -11,6 +11,7 @@ import type { IEventCoreDetail } from '../../../../core/interfaces/i-event-admin
 import { assertAdminEventTimelineScope } from '../../../../core/reads/events/admin-event-timeline.contract';
 import { EventAdmin } from '../../../../core/services/event-admin/event-admin';
 import { UiToast } from '../../../../core/services/ui-toast/ui-toast';
+import { setControlEnabled } from '../../../../core/utils/form-controls';
 import { assertEdgeContract } from '../../../../core/utils/edge-contract';
 import { getTodayIso, selectUpcomingOrLatestDate } from '../../../../core/utils/date';
 import { resolveEventEditionAdminErrorMessage } from '../event-admin-errors';
@@ -23,7 +24,7 @@ import { EventAdminTimeline } from '../event-admin-timeline/event-admin-timeline
 
 @Component({
   selector: 'app-event-global-program',
-  imports: [FormsModule, ButtonModule, SelectModule, EventManualProgramEditor, EventAdminTimeline, LoadingOverlay],
+  imports: [ReactiveFormsModule, ButtonModule, SelectModule, EventManualProgramEditor, EventAdminTimeline, LoadingOverlay],
   templateUrl: './event-global-program.html',
   host: { class: 'd-block w-100 min-w-0' },
 })
@@ -87,6 +88,7 @@ export class EventGlobalProgram {
   constructor() {
     // Admin programme data is fetched only after browser rendering, never during SSR.
     afterNextRender(() => this.browserReady.set(true));
+    effect(() => setControlEnabled(this.global.editionControl, !this.selectionLocked()));
     effect(() => this.manual.blocked.set(this.disabled() || this.save.dirty() || this.save.pending()));
     effect(() => {
       const data = this.data();
@@ -133,13 +135,6 @@ export class EventGlobalProgram {
     });
   }
 
-  protected selectCity(value: unknown): void {
-    if (this.selectionLocked() || typeof value !== 'string' || !this.cityOptions().some(option => option.value === value)) return;
-    this.clearRead();
-    this.selectedOccurrenceId.set(null);
-    this.global.selectEdition(value);
-  }
-
   protected selectOccurrence(value: unknown): void {
     if (this.selectionLocked() || typeof value !== 'string' || !this.occurrences().some(option => option.id === value)) return;
     if (value === this.selectedOccurrenceId()) return;
@@ -148,8 +143,11 @@ export class EventGlobalProgram {
 
   protected refresh(): void {
     if (this.selectionLocked() || this.loading()) return;
-    if (!this.edition()) this.selectCity(this.global.selectedEditionId());
-    else this.readAttempt.update(value => value + 1);
+    if (this.edition()) this.readAttempt.update(value => value + 1);
+    else {
+      const editionId = this.global.selectedEditionId();
+      if (editionId && this.cityOptions().some(option => option.value === editionId)) this.global.selectEdition(editionId);
+    }
   }
 
   protected acceptReadback(timeline: AdminEventTimeline): void {

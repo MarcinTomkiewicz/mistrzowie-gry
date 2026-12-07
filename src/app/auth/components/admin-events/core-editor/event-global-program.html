@@ -1,5 +1,5 @@
 @let copy = i18n.copy();
-<section id="global-event-program" tabindex="-1" class="mg-card position-relative flex-col-start-stretch gap-md p-md w-100 min-w-0" [attr.aria-busy]="loading()">
+<section id="global-event-program" tabindex="-1" class="mg-card position-relative flex-col-start-stretch gap-md p-md w-100 min-w-0" [aria-busy]="loading()">
   <header class="flex-row-between-center flex-wrap gap-sm w-100">
     <h2 class="mg-section__title mg-section__title--md m-0">{{ copy.title }}</h2>
     <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
@@ -9,7 +9,7 @@
   <div class="mg-form flex-col-start-stretch gap-xs w-px-300 max-w-full min-w-0">
     <label class="text-sm" for="global-program-city">{{ i18n.labels().city }}</label>
     <p-select inputId="global-program-city" [options]="cityOptions()" optionValue="value" optionLabel="label" size="small"
-      [ngModel]="global.selectedEditionId()" (ngModelChange)="selectCity($event)" [disabled]="selectionLocked()"
+      [formControl]="global.editionControl"
       [loading]="global.isReadingEdition()" appendTo="body" class="w-100" />
   </div>
   <app-loading-overlay [visible]="loading()" [label]="i18n.status().loading" />

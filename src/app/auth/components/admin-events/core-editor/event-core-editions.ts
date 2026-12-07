@@ -1,6 +1,6 @@
-import { Component, computed, DestroyRef, ElementRef, inject, input, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { MessageModule } from 'primeng/message';
@@ -11,6 +11,7 @@ import type { IEventCoreDetail } from '../../../../core/interfaces/i-event-admin
 import type { AdminGlobalEventPageFieldError } from '../../../../core/interfaces/i-admin-global-event-preview';
 import type { EventGlobalCityCopy } from '../../../../core/types/i18n/event-global-draft';
 import { UiToast } from '../../../../core/services/ui-toast/ui-toast';
+import { setControlEnabled } from '../../../../core/utils/form-controls';
 import { parseIsoDate } from '../../../../core/utils/date';
 import { scrollElementIntoViewWhenReady } from '../../../../core/utils/scroll';
 import { createTimeZoneOptions } from '../../../../core/utils/time-zone';
@@ -22,7 +23,7 @@ import { selectEventGlobalDiagnosticIssues } from './event-global-diagnostic-mes
 
 @Component({
   selector: 'app-event-core-editions',
-  imports: [FormsModule, ReactiveFormsModule, ButtonModule, MessageModule, FloatLabelModule, SelectModule, EventGlobalCityFields, LoadingOverlay],
+  imports: [ReactiveFormsModule, ButtonModule, MessageModule, FloatLabelModule, SelectModule, EventGlobalCityFields, LoadingOverlay],
   templateUrl: './event-core-editions.html',
   host: { class: 'd-block w-100' },
 })
@@ -58,9 +59,13 @@ export class EventCoreEditions {
       ? new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12)) : this.initialDate);
   });
 
-  protected selectEdition(value: unknown): void {
-    if (typeof value !== 'string' || this.selectionDisabled() || !this.editionOptions().some(option => option.value === value)) return;
-    this.globalDraft.selectEdition(value);
+  constructor() {
+    effect(() => setControlEnabled(this.globalDraft.editionControl, !this.selectionDisabled()));
+  }
+
+  protected retryEdition(): void {
+    const editionId = this.globalDraft.selectedEditionId();
+    if (editionId !== null && !this.selectionDisabled()) this.globalDraft.selectEdition(editionId);
   }
 
   protected cityHasErrors(editionId: string): boolean {

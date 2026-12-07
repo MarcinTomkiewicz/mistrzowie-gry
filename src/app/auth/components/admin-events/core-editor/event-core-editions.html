@@ -1,9 +1,9 @@
 @let loadedCore = core();
 <section id="event-core-editions" tabindex="-1" class="mg-card position-relative flex-col-start-stretch gap-md p-md w-100"
-  [attr.aria-busy]="globalDraft.isReadingEdition()" [class.border-danger]="fieldErrors().length > 0">
+  [aria-busy]="globalDraft.isReadingEdition()" [class.border-danger]="fieldErrors().length > 0">
   <p-floatlabel variant="on" class="w-px-300 max-w-full">
     <p-select inputId="global-edition-selection" [options]="editionOptions()" optionLabel="label" optionValue="value" size="small"
-      [ngModel]="globalDraft.selectedEditionId()" (ngModelChange)="selectEdition($event)" [disabled]="selectionDisabled()"
+      [formControl]="globalDraft.editionControl"
       [loading]="globalDraft.isReadingEdition()" appendTo="body" class="w-100" />
     <label for="global-edition-selection">{{ i18n.commonLabels().city }}</label>
   </p-floatlabel>
@@ -11,7 +11,7 @@
   @if (editionErrorMessage(); as error) {
     <p-message severity="error" role="alert">{{ error }}</p-message>
     <p-button type="button" size="small" severity="secondary" [label]="i18n.commonActions().retry" icon="pi pi-trail"
-      [disabled]="selectionDisabled()" (onClick)="selectEdition(globalDraft.selectedEditionId())" />
+      [disabled]="selectionDisabled()" (onClick)="retryEdition()" />
   }
   <div class="flex-row-between-center flex-wrap gap-sm w-100">
     <h2 class="mg-section__title mg-section__title--md m-0">

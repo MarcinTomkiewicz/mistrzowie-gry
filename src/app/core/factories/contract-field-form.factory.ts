@@ -1,0 +1,124 @@
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
+
+import type { ContractField, ContractFieldOption, ContractFieldRules } from '../types/contract-template-configuration';
+import {
+  createContractCalculationForm, mapContractCalculationForm, patchContractCalculationForm,
+} from './contract-calculation-form.factory';
+
+export type ContractFieldForm = ReturnType<typeof createContractFieldForm>;
+
+const patchOptions = { emitEvent: false, onlySelf: true } as const;
+
+export function createContractFieldForm(field: ContractField) {
+  const value = fieldFormValue(field);
+  return new FormGroup({
+    id: control(value.id),
+    label: control(value.label),
+    kind: control(value.kind),
+    groupId: control(value.groupId),
+    defaultValue: control(value.defaultValue),
+    formOnly: control(value.formOnly),
+    required: control(value.required),
+    conditionField: control(value.conditionField),
+    conditionValue: control(value.conditionValue),
+    optionGroup: control(value.optionGroup),
+    optionLabel: control(value.optionLabel),
+    options: new FormArray(field.options.map(createContractFieldOptionForm)),
+    rules: new FormGroup({
+      minLength: control(value.rules.minLength),
+      maxLength: control(value.rules.maxLength),
+      min: control(value.rules.min),
+      max: control(value.rules.max),
+      decimalPlaces: control(value.rules.decimalPlaces),
+    }),
+    calculated: control(value.calculated),
+    calculation: createContractCalculationForm(field.rules.calculation),
+  });
+}
+
+export function patchContractFieldForm(form: ContractFieldForm, field: ContractField): void {
+  const { rules, ...value } = fieldFormValue(field);
+  for (const key of Object.keys(value) as (keyof typeof value)[]) {
+    if (!Object.is(form.controls[key].value, value[key])) {
+      form.patchValue({ [key]: value[key] }, patchOptions);
+    }
+  }
+  for (const key of Object.keys(rules) as (keyof typeof rules)[]) {
+    if (!Object.is(form.controls.rules.controls[key].value, rules[key])) {
+      form.controls.rules.patchValue({ [key]: rules[key] }, patchOptions);
+    }
+  }
+  const options = form.controls.options;
+  const byValue = new Map(options.controls.map((option) => [option.controls.value.value, option]));
+  const next = field.options.map((option) => {
+    const existing = byValue.get(option.value);
+    if (!existing) return createContractFieldOptionForm(option);
+    if (existing.controls.label.value !== option.label) existing.controls.label.setValue(option.label, patchOptions);
+    return existing;
+  });
+  if (next.length !== options.length || next.some((option, i) => options.at(i) !== option)) {
+    options.clear({ emitEvent: false });
+    options.push(next, { emitEvent: false });
+  }
+  options.updateValueAndValidity(patchOptions);
+  patchContractCalculationForm(form.controls.calculation, field.rules.calculation);
+  form.updateValueAndValidity(patchOptions);
+}
+
+export function mapContractFieldForm(form: ContractFieldForm): ContractField {
+  const value = form.getRawValue();
+  const rules: ContractFieldRules = {};
+  for (const key of Object.keys(value.rules) as (keyof typeof value.rules)[]) {
+    const entry = value.rules[key];
+    if (entry !== null) rules[key] = entry;
+  }
+  const calculation = value.calculated ? mapContractCalculationForm(form.controls.calculation) : undefined;
+  if (calculation) rules.calculation = calculation;
+  return {
+    id: value.id,
+    label: value.label,
+    kind: value.kind,
+    required: value.required,
+    options: value.options,
+    visibleWhen: value.conditionField && value.conditionValue !== null ?
+      { fieldId: value.conditionField, equals: value.conditionValue } : null,
+    rules,
+    ...(value.groupId !== undefined ? { groupId: value.groupId } : {}),
+    ...(value.defaultValue !== undefined ? { defaultValue: value.defaultValue } : {}),
+    ...(value.formOnly !== undefined ? { formOnly: value.formOnly } : {}),
+    ...(value.optionGroup !== null && value.optionLabel !== null ?
+      { optionsFrom: { groupId: value.optionGroup, labelFieldId: value.optionLabel } } : {}),
+  };
+}
+
+export function createContractFieldOptionForm(option: ContractFieldOption) {
+  return new FormGroup({ value: control(option.value), label: control(option.label) });
+}
+
+function control<T>(value: T): FormControl<T> {
+  return new FormControl({ value, disabled: false }, { nonNullable: true });
+}
+
+function fieldFormValue(field: ContractField) {
+  return {
+    id: field.id,
+    label: field.label,
+    kind: field.kind,
+    groupId: field.groupId,
+    defaultValue: field.defaultValue,
+    formOnly: field.formOnly,
+    required: field.required,
+    conditionField: field.visibleWhen?.fieldId ?? null,
+    conditionValue: field.visibleWhen?.equals ?? null,
+    optionGroup: field.optionsFrom?.groupId ?? null,
+    optionLabel: field.optionsFrom?.labelFieldId ?? null,
+    calculated: !!field.rules.calculation,
+    rules: {
+      minLength: field.rules.minLength ?? null,
+      maxLength: field.rules.maxLength ?? null,
+      min: field.rules.min ?? null,
+      max: field.rules.max ?? null,
+      decimalPlaces: field.rules.decimalPlaces ?? null,
+    },
+  };
+}

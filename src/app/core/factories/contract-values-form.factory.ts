@@ -1,50 +1,106 @@
-import { FormControl, FormRecord, Validators, type ValidatorFn } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, FormRecord } from '@angular/forms';
 
-import { toScaledFieldValue } from '../domain/client-contracts/contract-decimal';
-import {
-  findContractOption, isNumericFieldKind, isTextFieldKind,
-} from '../domain/client-contracts/contract-template-validation';
-import type { ContractField, ContractValue } from '../types/contract-template-configuration';
-import { normalizeText } from '../utils/normalize-text';
-import { isoDateValidator } from '../validators/form-value.validator';
-import { requiredTrimmedValidator } from '../validators/required-trimmed.validator';
+import { emptyContractFieldValue, resolveContractValues } from '../domain/client-contracts/contract-values';
+import type {
+  ContractField, ContractGroup, ContractTemplateConfiguration, ContractValue, ResolvedContractScope, ResolvedContractValues,
+} from '../types/contract-template-configuration';
+import { isValidDate, toIsoDate } from '../utils/date';
 
-export function createContractValuesForm(fields: readonly ContractField[]): FormRecord<FormControl<ContractValue>> {
+type ContractFormValue = ContractValue | Date;
+export type ContractValueControls = Record<string, FormControl<ContractFormValue>>;
+type RowForm = ReturnType<typeof createContractRowForm>;
+
+export function createContractValuesForm(configuration: ContractTemplateConfiguration, rows: (group: ContractGroup) => RowForm[]) {
+  const form = new FormGroup({
+    global: createScalarForm(configuration.fields.filter(({ groupId }) => groupId === undefined)),
+    groups: new FormRecord(Object.fromEntries((configuration.groups ?? []).map((group) => [group.id, new FormArray(rows(group))]))),
+  });
+  form.addValidators(() => {
+    const resolved = resolveContractFormValues(form, configuration);
+    applyContractValueErrors(form, resolved);
+    return resolved.issues.length ? { contractValues: resolved.issues } : null;
+  });
+  form.updateValueAndValidity({ emitEvent: false });
+  return form;
+}
+
+export function createContractRowForm(id: string, fields: ContractField[]) {
+  return new FormGroup({ id: new FormControl(id, { nonNullable: true }), values: createScalarForm(fields) });
+}
+
+function createScalarForm(fields: ContractField[]): FormRecord<FormControl<ContractFormValue>> {
   return new FormRecord(Object.fromEntries(fields.filter(({ rules }) => !rules.calculation).map((field) => [
-    field.id,
-    new FormControl<ContractValue>(emptyContractFieldValue(field), validators(field)),
+    field.id, new FormControl<ContractFormValue>(emptyContractFieldValue(field), { nonNullable: true }),
   ])));
 }
 
-export function emptyContractFieldValue(field: ContractField): ContractValue {
-  return field.kind === 'checkbox' ? false : null;
+function readContractValues(
+  form: ReturnType<typeof createContractValuesForm>, fields: readonly ContractField[],
+): Readonly<Record<string, unknown>> {
+  const { global, groups } = form.getRawValue();
+  const dateIds = new Set(fields.filter(({ kind }) => kind === 'date').map(({ id }) => id));
+  return {
+    ...contractFormScalars(global, dateIds),
+    ...Object.fromEntries(Object.entries(groups).map(([id, rows]) => [
+      id, rows.map((row) => ({ id: row.id, values: contractFormScalars(row.values, dateIds) })),
+    ])),
+  };
 }
 
-function validators(field: ContractField): ValidatorFn[] {
-  const rules: ValidatorFn[] = [];
-  if (field.required) {
-    rules.push(field.kind === 'checkbox' ? Validators.requiredTrue :
-      isTextFieldKind(field.kind) ? requiredTrimmedValidator() : Validators.required);
+function contractFormScalars(values: Record<string, ContractFormValue>, dateIds: ReadonlySet<string>) {
+  return Object.fromEntries(Object.entries(values).map(([id, value]) => [id,
+    dateIds.has(id) && isValidDate(value) ? toIsoDate(value) : value,
+  ]));
+}
+
+export function resolveContractFormValues(
+  form: ReturnType<typeof createContractValuesForm>, configuration: ContractTemplateConfiguration,
+): ResolvedContractValues {
+  return resolveContractValues(configuration, readContractValues(form, configuration.fields));
+}
+
+export function syncContractValuesForm(
+  form: ReturnType<typeof createContractValuesForm>, configuration: ContractTemplateConfiguration,
+): ResolvedContractValues {
+  const resolved = resolveContractFormValues(form, configuration);
+  syncControls(form.controls.global.controls, resolved);
+  for (const [groupId, group] of resolved.groups) {
+    if (group.error !== null) continue;
+    const forms = form.controls.groups.controls[groupId];
+    group.rows.forEach((row, index) => syncControls(forms.at(index).controls.values.controls, row));
   }
-  if (field.kind === 'email') rules.push((control) => normalizeText(control.value) === null ? null : Validators.email(control));
-  if (field.kind === 'date') rules.push(isoDateValidator());
-  if (field.kind === 'select') {
-    rules.push(({ value }) => value === null || findContractOption(field, value) !== undefined
-      ? null : { option: true });
+  return resolved;
+}
+
+function applyContractValueErrors(form: ReturnType<typeof createContractValuesForm>, resolved: ResolvedContractValues): void {
+  applyFieldErrors(form.controls.global.controls, resolved);
+  for (const [groupId, group] of resolved.groups) {
+    const rows = form.controls.groups.controls[groupId];
+    if (group.error === null) {
+      group.rows.forEach((row, index) => applyFieldErrors(rows.at(index).controls.values.controls, row));
+    }
+    rows.setErrors(group.error === null ? null : { [group.error]: true }, { emitEvent: false });
   }
-  const { minLength, maxLength } = field.rules;
-  if (minLength !== undefined || maxLength !== undefined) {
-    rules.push(({ value }) => {
-      const text = normalizeText(value);
-      if (text === null) return null;
-      const length = [...text].length;
-      return (minLength !== undefined && length < minLength) || (maxLength !== undefined && length > maxLength)
-        ? { length: true } : null;
-    });
+}
+
+function applyFieldErrors(controls: ContractValueControls, scope: ResolvedContractScope): void {
+  for (const [id, control] of Object.entries(controls)) {
+    const error = control.enabled ? scope.errors.get(id) : undefined;
+    control.setErrors(error ? { [error]: true } : null, { emitEvent: false });
   }
-  if (isNumericFieldKind(field.kind)) {
-    rules.push(({ value }) => value === null || toScaledFieldValue(value, field.rules) !== null
-      ? null : { numeric: true });
+}
+
+function syncControls(controls: ContractValueControls, scope: ResolvedContractScope): void {
+  const visible = new Set(scope.visible.map(({ id }) => id));
+  for (const [id, control] of Object.entries(controls)) {
+    if (!visible.has(id)) {
+      if (control.enabled) control.reset({ value: control.defaultValue, disabled: true }, { emitEvent: false });
+      continue;
+    }
+    if (control.disabled) control.enable({ emitEvent: false });
+    if (scope.options.has(id) && scope.values.get(id) === null && control.value !== null) {
+      control.markAsTouched();
+      control.setValue(null, { emitEvent: false });
+    }
   }
-  return rules;
 }

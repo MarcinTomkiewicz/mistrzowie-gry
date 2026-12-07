@@ -28,6 +28,8 @@ export function setControlEnabled(
   control: AbstractControl,
   enabled: boolean,
 ): void {
+  if (control instanceof FormControl && control.enabled === enabled) return;
+
   if (enabled) {
     control.enable({ emitEvent: false });
     return;
@@ -46,8 +48,12 @@ export function moveFormArrayControl<TControl extends AbstractControl>(
   if (!control) {
     throw new RangeError(`FormArray control ${fromIndex} does not exist.`);
   }
+  if (!Number.isInteger(toIndex) || toIndex < 0 || toIndex >= formArray.controls.length) {
+    throw new RangeError(`FormArray destination ${toIndex} does not exist.`);
+  }
+  if (fromIndex === toIndex) return;
 
-  formArray.removeAt(fromIndex);
+  formArray.removeAt(fromIndex, { emitEvent: false });
   formArray.insert(toIndex, control);
   formArray.markAsDirty();
 }

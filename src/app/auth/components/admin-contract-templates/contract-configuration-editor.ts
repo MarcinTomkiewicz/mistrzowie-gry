@@ -1,8 +1,8 @@
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
 import { ReadError } from '../../common/read-error/read-error';
-import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, type AnimationCallbackEvent } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { type AbstractControl, FormControl, ReactiveFormsModule, ValueChangeEvent } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
@@ -11,26 +11,27 @@ import { filter } from 'rxjs';
 
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
-import { PdfViewerDialog } from '../../../common/pdf-viewer-dialog/pdf-viewer-dialog';
-import { PDF_MIME_TYPE } from '../../../core/configs/pdf-upload.config';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
+import { setControlEnabled } from '../../../core/utils/form-controls';
 import {
-  contractCalculationSourceIds, findInvalidCalculationDependency, updateContractFields,
+  contractCalculationSourceIds, moveContractField, newContractField, nextContractId, updateContractFields,
 } from '../../../core/domain/client-contracts/contract-template-fields';
+import { mapContractGroupForm } from '../../../core/factories/contract-configuration-form.factory';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractTemplate } from '../../../core/types/contract-template';
-import { findContractOption, matchesPlacementField } from '../../../core/domain/client-contracts/contract-template-validation';
-import type { IPdfPreview } from '../../../core/interfaces/i-pdf';
-import type { GeometryChange } from '../../../core/types/contract-pdf';
-import type { ContractField, ContractPlacement } from '../../../core/types/contract-template-configuration';
+import { contractFieldScope } from '../../../core/domain/client-contracts/contract-field-scope';
+import { integerBetween } from '../../../core/domain/client-contracts/contract-shape';
+import type { ContractField, ContractGroup, ContractTemplateConfiguration } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractConfigurationFacade } from './contract-configuration-facade';
-import { contractDependencyLabels, contractPlacementRows } from './contract-configuration-fields';
+import {
+  collapseContractProperties, contractDependencyLabels, editedContractFormRow, prepareContractFieldEdit,
+} from './contract-configuration-fields';
 import { ContractFieldEditor } from './contract-field-editor';
 import { ContractGeneratedPdf } from './contract-generated-pdf';
-import { ContractPlacementOverlay } from './contract-placement-overlay';
-import { ContractPlacementProperties } from './contract-placement-properties';
+import { ContractConfigurationLayout } from './contract-configuration-layout';
+import { ContractGroupEditor } from './contract-group-editor';
 import { ContractPreparationFacade } from './contract-preparation-facade';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 import { ContractValuesForm } from './contract-values-form';
@@ -38,8 +39,8 @@ import { ContractValuesForm } from './contract-values-form';
 @Component({
   selector: 'app-contract-configuration-editor',
   imports: [
-    ResponsiveTableCell, ReadError, FormsModule, ButtonModule, DialogModule, SelectModule, TableModule, ItemEditorActions, LoadingOverlay, PdfViewerDialog,
-    ContractFieldEditor, ContractGeneratedPdf, ContractPlacementOverlay, ContractPlacementProperties, ContractValuesForm,
+    ResponsiveTableCell, ReadError, ReactiveFormsModule, ButtonModule, DialogModule, SelectModule, TableModule, ItemEditorActions, LoadingOverlay,
+    ContractConfigurationLayout, ContractFieldEditor, ContractGeneratedPdf, ContractGroupEditor, ContractValuesForm,
   ],
   providers: [ContractConfigurationFacade, ContractPreparationFacade],
   templateUrl: './contract-configuration-editor.html',
@@ -58,187 +59,153 @@ export class ContractConfigurationEditor {
   private readonly confirm = inject(UiConfirm);
   private readonly toast = inject(UiToast);
 
-  private readonly properties = signal<string | number | null>(null);
-  protected readonly drawFieldId = signal<string | null>(null);
-  protected readonly pdfPlacementIndex = signal<number | null>(null);
-  protected readonly sourceId = signal<string | null>(null);
-  protected readonly drawOption = signal<string | null>(null);
-  protected readonly drawMode = signal(true);
-  protected readonly previewFormId = 'contract-example-values';
+  protected readonly fieldId = signal<string | null>(null);
+  protected readonly collapseProperties = collapseContractProperties;
+  private readonly layout = viewChild(ContractConfigurationLayout);
+  protected readonly sourceId = new FormControl<string | null>(null);
+  protected readonly copySource = toSignal(this.sourceId.valueChanges, { initialValue: this.sourceId.value });
   protected readonly limits = CONFIGURATION_LIMITS;
-  protected readonly layoutInitialPage = signal<number | null>(null);
   protected readonly fields = computed(() => this.facade.draft()?.fields ?? []);
   protected readonly fieldsById = computed(() => new Map(this.fields().map((field, position) => [
     field.id, { field, position, label: this.i18n.fieldLabel(field.label) },
   ])));
-  private readonly mappableFields = computed(() => new Map(
-    [...this.fieldsById()].filter(([, { field }]) => !field.formOnly),
-  ));
-  protected readonly fieldOptions = computed(() => Array.from(this.mappableFields(), ([id, { label }]) => ({ id, label })));
   protected readonly dependencies = computed(() => contractDependencyLabels(this.fieldsById(), this.i18n.values()));
   protected readonly calculationSources = computed(() => contractCalculationSourceIds(this.fields()));
-  protected readonly fieldId = computed(() => {
-    const selection = this.properties();
-    return typeof selection === 'string' ? selection : null;
-  });
-  protected readonly placementIndex = computed(() => {
-    const selection = this.properties();
-    return typeof selection === 'number' ? selection : null;
-  });
+  protected readonly optionLabelSources = computed(() => new Set(this.fields().flatMap(({ optionsFrom }) =>
+    optionsFrom ? [optionsFrom.labelFieldId] : [])));
   private readonly fieldIndex = computed(() => this.fieldsById().get(this.fieldId() ?? '')?.position ?? -1);
   protected readonly field = computed<ContractField | undefined>(() => this.fields()[this.fieldIndex()]);
-  protected readonly drawField = computed(() => this.mappableFields().get(this.drawFieldId() ?? '')?.field);
-  protected readonly earlier = computed(() => this.fields().slice(0, this.fieldIndex()));
-  protected readonly placementRows = computed(() => contractPlacementRows(
-    this.facade.draft()?.placements ?? [], this.fieldsById(), this.i18n.values().notProvided,
-  ));
-  protected readonly hasPlacementOptions = computed(() => this.placementRows().some(({ optionLabel }) => !!optionLabel));
-  protected readonly trackProperty = (_index: number, row: ContractField | { index: number }) =>
-    'id' in row ? row.id : row.index;
-  protected readonly placement = computed(() => {
-    const index = this.placementIndex();
-    return index === null ? null : this.facade.draft()?.placements[index] ?? null;
+  protected readonly fieldScope = computed(() => contractFieldScope(this.fields(), this.fieldIndex()));
+  protected readonly groups = computed(() => this.facade.draft()?.groups ?? []);
+  protected readonly groupsById = computed(() => new Map(this.groups().map((group) => [group.id, group])));
+  protected readonly fieldForm = computed(() => {
+    this.fields();
+    return this.facade.form.controls.fields.controls[this.fieldIndex()];
   });
-  protected readonly placementField = computed(() => this.fieldsById().get(this.placement()?.fieldId ?? '')?.field);
+  protected readonly trackProperty = (_index: number, row: ContractField) => row.id;
   protected readonly sources = computed(() => {
     const revision = this.facade.loaded()?.revision;
     return revision ? this.catalog.templates().filter((row) =>
       row.family === revision.family && row.template_id !== revision.template_id) : [];
   });
-  protected readonly layoutPreview = signal<IPdfPreview | null>(null);
-  protected readonly canDraw = computed(() =>
-    this.facade.editable() && this.drawMode() && !!this.drawField() &&
-    (this.facade.draft()?.placements.length ?? 0) < this.limits.placements);
-
   constructor() {
+    this.facade.form.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof ValueChangeEvent) this.acceptFormEdit(event.source);
+    });
+    effect(() => setControlEnabled(this.sourceId, this.facade.canWrite() && this.sources().length > 0));
     effect(() => {
       const template = this.template();
       untracked(() => this.facade.load(template));
     });
-    effect((cleanup) => {
-      const snapshot = this.facade.loaded();
-      if (this.layoutInitialPage() === null || !snapshot?.pdfBytes || this.facade.familyChanged()) {
-        this.layoutPreview.set(null);
-        return;
-      }
-      const url = URL.createObjectURL(new Blob([snapshot.pdfBytes], { type: PDF_MIME_TYPE }));
-      this.layoutPreview.set({ url, title: snapshot.original_filename });
-      cleanup(() => URL.revokeObjectURL(url));
-    });
   }
 
-  protected toggleProperties(panel: string | number, event?: Event): void {
-    if (event instanceof KeyboardEvent) {
-      event.preventDefault();
-      if (event.repeat) return;
-    }
-    this.properties.set(this.properties() === panel ? null : panel);
+  protected toggleProperties(id: string, event?: Event): void {
+    event?.preventDefault();
+    if (event instanceof KeyboardEvent && event.repeat) return;
+    this.fieldId.set(this.fieldId() === id ? null : id);
   }
 
-  protected collapseProperties({ target, animationComplete }: AnimationCallbackEvent): void {
-    target.setAttribute('inert', '');
-    target.removeAttribute('id');
-    target.classList.add('animate-grid-leave');
-    void Promise.allSettled(target.getAnimations().map((animation) => animation.finished)).then(() => animationComplete());
+  protected addField(groupId?: string): void {
+    const fields = this.fields();
+    if (fields.length >= this.limits.fields) return;
+    const groups = this.groups();
+    const field = newContractField(fields, groups, groupId);
+    const index = groupId === undefined ? fields.length : fields.reduce(
+      (end, item, position) => item.groupId === groupId ? position + 1 : end, 0,
+    );
+    if (this.updateFields([...fields.slice(0, index), field, ...fields.slice(index)])) this.fieldId.set(field.id);
   }
 
-  protected selectDrawField(id: string | null): void {
-    if (id !== null && !this.mappableFields().has(id)) return;
-    if (this.drawFieldId() === id) return;
-    this.drawFieldId.set(id);
-    this.drawOption.set(null);
+  protected addGroup(): void {
+    const fields = this.fields();
+    const groups = this.groups();
+    if (fields.length >= this.limits.fields || groups.length >= this.limits.groups) return;
+    const group = { id: nextContractId(fields, groups, 'group'), label: '', minRows: 0, maxRows: 1 };
+    const field = newContractField(fields, [...groups, group], group.id);
+    if (this.updateFields([...fields, field], [...groups, group])) this.fieldId.set(field.id);
   }
 
-  protected openLayout(): void {
-    const index = this.placementIndex() ?? this.pdfPlacementIndex();
-    const placement = index === null ? undefined : this.facade.draft()?.placements[index];
-    this.pdfPlacementIndex.set(index);
-    this.layoutInitialPage.set(placement?.page ?? 1);
-  }
-
-  protected addField(): void {
+  private acceptFormEdit(source: AbstractControl): void {
     const draft = this.facade.draft();
-    if (!draft || !this.facade.editable() || this.facade.pending() || draft.fields.length >= this.limits.fields) return;
-    let sequence = draft.fields.length + 1;
-    while (draft.fields.some(({ id }) => id === 'field_' + sequence)) sequence++;
-    const id = 'field_' + sequence;
-    this.updateFields([...draft.fields, { id, label: '', kind: 'text',
-      required: false, options: [], visibleWhen: null, rules: {} }]);
-    this.properties.set(id);
-  }
-
-  protected applyField(field: ContractField): void {
-    const draft = this.facade.draft();
-    const previous = this.fieldsById().get(field.id)?.field;
-    if (!draft || !previous || !this.facade.editable() || this.facade.pending()) return;
-
-    const fields = draft.fields.map((item) => item.id === field.id ? field : item);
-    if (field.formOnly && !previous.formOnly && draft.placements.some(({ fieldId }) => fieldId === field.id)) {
-      const template = this.template();
-      const copy = this.i18n.editor();
-      this.confirmAction(copy.formOnlyWarning, this.i18n.actions().confirm, () => {
-        if (this.template() !== template || this.facade.draft() !== draft ||
-            !this.facade.editable() || this.facade.pending()) {
-          this.toast.danger({ summary: copy.formOnlyChangeNotApplied });
-          return;
-        }
-        this.updateFields(fields);
-      }, { header: copy.formOnly, acceptSeverity: 'danger' });
+    if (!draft) return;
+    if (!this.facade.canWrite() || source.disabled) {
+      this.facade.rollbackFormEdit(draft, source);
       return;
     }
+    const { fields, groups, placements } = this.facade.form.controls;
+    const field = editedContractFormRow(fields, source);
+    const group = editedContractFormRow(groups, source);
+    const placement = editedContractFormRow(placements, source);
+    let accepted = false;
+    if (field && field === this.fieldForm()) {
+      const index = fields.controls.indexOf(field);
+      const previous = draft.fields[index];
+      const next = prepareContractFieldEdit(field, source, previous, this.fieldScope(), this.groups(),
+        this.calculationSources().has(previous.id), this.optionLabelSources().has(previous.id));
+      accepted = next ? this.applyField(draft, previous, next) : this.rejectEdit(this.i18n.editor().dependencyConflict);
+    } else if (group) {
+      accepted = this.changeGroup(draft, mapContractGroupForm(group));
+    } else if (placement) {
+      accepted = this.layout()?.applyPlacementEdit(placements.controls.indexOf(placement), placement, source) ?? false;
+    }
+    if (!accepted) this.facade.rollbackFormEdit(draft, source);
+  }
 
-    this.updateFields(fields);
+  private changeGroup(draft: ContractTemplateConfiguration, group: ContractGroup): boolean {
+    if (!integerBetween(group.maxRows, 1, this.limits.rows) || !integerBetween(group.minRows, 0, group.maxRows)) {
+      return this.rejectEdit(this.i18n.editor().invalidRowLimits);
+    }
+    const invalidRows = draft.placements.some(({ row }) => row?.groupId === group.id && row.index > group.maxRows);
+    const invalidRegion = draft.layout?.pages.some(({ blocks }) => blocks.some((block) =>
+      block.kind === 'repeat' && block.groupId === group.id && block.minPrintedRows > group.maxRows));
+    if (invalidRows || invalidRegion) return this.rejectEdit(this.i18n.editor().rowLimitInUse);
+    const updated = this.facade.applyFormConfiguration({ ...draft, groups: this.groups().map((item) => item.id === group.id ? group : item) });
+    if (updated) this.layout()?.reconcileDrawing(this.fieldsById(), this.groupsById());
+    return updated;
+  }
+
+  protected removeGroup(group: ContractGroup): void {
+    const draft = this.facade.draft();
+    if (!draft || !this.facade.canWrite()) return;
+    const copy = this.i18n.editor();
+    this.confirmDraftChange(draft, copy.removeGroupConfirm, copy.removeGroup, copy.groupRemovalNotApplied, () =>
+      this.updateFields(draft.fields.filter(({ groupId }) => groupId !== group.id), draft.groups?.filter(({ id }) => id !== group.id)));
+  }
+
+  private applyField(draft: ContractTemplateConfiguration, previous: ContractField, field: ContractField): boolean {
+    if (field === previous) return true;
+    const fields = draft.fields.map((item) => item.id === field.id ? field : item);
+    if (field.formOnly && !previous.formOnly && draft.placements.some(({ fieldId }) => fieldId === field.id)) {
+      const copy = this.i18n.editor();
+      this.confirmDraftChange(draft, copy.formOnlyWarning, this.i18n.actions().confirm, copy.formOnlyChangeNotApplied,
+        () => this.updateFields(fields), copy.formOnly);
+      return false;
+    }
+
+    return this.updateFields(fields);
+  }
+
+  protected removeOption(fieldId: string, value: string): void {
+    if (this.fieldId() !== fieldId) return;
+    this.updateFields(this.fields().map((field) => field.id === fieldId
+      ? { ...field, options: field.options.filter((option) => option.value !== value) } : field));
   }
 
   protected removeField(fieldId: string): void {
-    this.updateFields(this.fields().filter(({ id }) => id !== fieldId));
+    const updated = this.fields().filter(({ id }) => id !== fieldId);
+    const group = this.groups().find(({ id }) => id === this.fieldsById().get(fieldId)?.field.groupId);
+    if (group && !updated.some(({ groupId }) => groupId === group.id)) this.removeGroup(group);
+    else this.updateFields(updated);
   }
 
   protected moveField(fieldId: string, delta: number): void {
-    if (!this.facade.editable() || this.facade.pending()) return;
-    const fields = [...this.fields()];
-    const index = fields.findIndex(({ id }) => id === fieldId);
-    const other = index + delta;
-    if (index < 0 || other < 0 || other >= fields.length) return;
-    [fields[index], fields[other]] = [fields[other], fields[index]];
-    if (fields.some((field, position) => field.visibleWhen !== null &&
-      !fields.slice(0, position).some(({ id }) => id === field.visibleWhen?.fieldId))) {
-      this.toast.danger({ summary: this.i18n.editor().invalidOrder });
-      return;
-    }
-    this.updateFields(fields);
-  }
-
-  protected geometry(change: GeometryChange): void {
-    const draft = this.facade.draft();
-    if (!draft || !this.facade.editable() || this.facade.pending()) return;
-    if (change.index !== null) {
-      const placement = draft.placements[change.index];
-      if (placement) this.replacePlacement(change.index, { ...placement, ...change.area });
-      return;
-    }
-    const field = this.drawField();
-    if (!field || !this.canDraw()) return;
-    const base = { ...change.area, fieldId: field.id, page: change.page };
-    const option = this.drawOption();
-    const placement: ContractPlacement = field.kind === 'checkbox' || (field.kind === 'select' && option !== null)
-      ? { ...base, kind: 'checkbox', optionValue: field.kind === 'checkbox' ? null : option }
-      : { ...base, kind: 'text', multiline: field.kind === 'multiline', font: { family: 'regular', sizePt: 11, minSizePt: 8 } };
-    this.facade.update({ ...draft, placements: [...draft.placements, placement] });
-    this.pdfPlacementIndex.set(draft.placements.length);
-  }
-
-  protected removePlacement(): void {
-    const index = this.placementIndex();
-    const draft = this.facade.draft();
-    if (!draft || index === null || !this.facade.editable() || this.facade.pending()) return;
-    this.remapPlacementSelection([...draft.placements.keys()].filter((position) => position !== index));
-    this.facade.update({ ...draft, placements: draft.placements.filter((_, position) => index !== position) });
+    const updated = moveContractField(this.fields(), fieldId, delta);
+    if (updated) this.updateFields(updated);
   }
 
   protected copyFromSource(): void {
-    const source = this.sourceId();
-    if (!source) return;
+    const source = this.sourceId.value;
+    if (!source || !this.facade.canWrite()) return;
     const copy = () => {
       this.facade.copy(source).subscribe(() => this.resetSelection());
     };
@@ -253,8 +220,7 @@ export class ContractConfigurationEditor {
     if (this.facade.pending()) return;
     const load = () => {
       this.resetSelection();
-      this.sourceId.set(null);
-      this.layoutInitialPage.set(null);
+      this.sourceId.reset();
       this.catalog.refresh();
       this.facade.load(this.template());
     };
@@ -285,55 +251,41 @@ export class ContractConfigurationEditor {
     }
   }
 
-  private updateFields(fields: ContractField[]): void {
+  private updateFields(fields: ContractField[], groups?: ContractGroup[]): boolean {
     const draft = this.facade.draft();
-    if (!draft || !this.facade.editable() || this.facade.pending()) return;
-    const conflict = findInvalidCalculationDependency(fields);
-    if (conflict) {
-      const summary = this.i18n.calculation().dependencyConflict.replace('{{field}}', () => this.i18n.fieldLabel(conflict.label));
-      this.toast.danger({ summary });
-      return;
-    }
-    const { configuration, retainedIndices } = updateContractFields(draft, fields);
-    if (this.fieldId() !== null && !fields.some(({ id }) => id === this.fieldId())) this.properties.set(null);
-    const target = fields.find(({ id }) => id === this.drawFieldId());
-    if (!target || target.formOnly) this.selectDrawField(null);
-    else if (!findContractOption(target, this.drawOption())) this.drawOption.set(null);
-    this.remapPlacementSelection(retainedIndices);
-    this.facade.update(configuration);
+    if (!draft || !this.facade.canWrite()) return false;
+    const updated = updateContractFields(draft, fields, groups);
+    if (!updated) return this.rejectEdit(this.i18n.editor().dependencyConflict);
+    if (!this.facade.applyFormConfiguration(updated.configuration, updated.retainedIndices)) return false;
+    const selected = this.fieldId();
+    if (selected !== null && !fields.some(({ id }) => id === selected)) this.fieldId.set(null);
+    this.layout()?.remapPlacementSelection(updated.retainedIndices, this.fieldsById(), this.groupsById());
+    return true;
   }
 
-  private remapPlacementSelection(retainedIndices: readonly number[]): void {
-    const panel = this.placementIndex();
-    if (panel !== null) {
-      const index = retainedIndices.indexOf(panel);
-      this.properties.set(index < 0 ? null : index);
-    }
-    const selected = this.pdfPlacementIndex();
-    if (selected !== null) {
-      const index = retainedIndices.indexOf(selected);
-      this.pdfPlacementIndex.set(index < 0 ? null : index);
-    }
+  private rejectEdit(summary: string): false {
+    this.toast.danger({ summary });
+    return false;
   }
 
   private resetSelection(): void {
-    this.properties.set(null);
-    this.selectDrawField(null);
-    this.pdfPlacementIndex.set(null);
-  }
-
-  protected replacePlacement(index: number | null, position: ContractPlacement): void {
-    const draft = this.facade.draft();
-    const field = this.fieldsById().get(position.fieldId)?.field;
-    if (draft && index !== null && draft.placements[index]?.fieldId === position.fieldId && field &&
-        matchesPlacementField(field, position.kind, position.kind === 'checkbox' ? position.optionValue : null)) {
-      this.facade.update({ ...draft, placements: draft.placements.map((placement, i) => i === index ? position : placement) });
-    }
+    this.fieldId.set(null);
+    this.layout()?.reset();
   }
 
   private confirmDiscard(action: () => void): void {
     const copy = this.i18n.editor();
     this.confirmAction(copy.discardDraft, copy.discardChanges, action, { acceptSeverity: 'danger' });
+  }
+
+  private confirmDraftChange(
+    draft: ContractTemplateConfiguration, message: string, label: string, staleMessage: string, apply: () => void, header = label,
+  ): void {
+    const template = this.template();
+    this.confirmAction(message, label, () => {
+      if (this.template() === template && this.facade.draft() === draft && this.facade.canWrite()) apply();
+      else this.rejectEdit(staleMessage);
+    }, { header, acceptSeverity: 'danger' });
   }
 
   private confirmAction(message: string, acceptLabel: string, action: () => void,

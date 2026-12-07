@@ -1,5 +1,5 @@
-import { Component, computed, input, output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, effect, input, output } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -8,116 +8,87 @@ import { SelectModule } from 'primeng/select';
 
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
-import { findContractOption, isNumericFieldKind, isTextFieldKind } from '../../../core/domain/client-contracts/contract-template-validation';
+import { contractLookups, selectableContractGroups } from '../../../core/domain/client-contracts/contract-field-scope';
+import { supportsContractCalculation } from '../../../core/domain/client-contracts/contract-runtime-support';
+import { findContractOption, isNumericFieldKind } from '../../../core/domain/client-contracts/contract-scalar';
+import { createContractFieldOptionForm, type ContractFieldForm } from '../../../core/factories/contract-field-form.factory';
 import {
-  CONTRACT_FIELD_KINDS, type ContractCalculation, type ContractField, type ContractFieldKind,
-  type ContractNumericRule, type ContractVisibility,
+  CONTRACT_FIELD_KINDS, type ContractField,
+  type ContractGroup, type ContractScope,
 } from '../../../core/types/contract-template-configuration';
+import { moveFormArrayControl, setControlEnabled } from '../../../core/utils/form-controls';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractCalculationEditor } from './contract-calculation-editor';
-import { contractConditionOptions } from './contract-configuration-fields';
+import { contractConditionOptions, contractFieldKindDisabled, contractRulesForKind } from './contract-configuration-fields';
 
 @Component({
   selector: 'app-contract-field-editor',
-  imports: [FormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, SelectModule, ItemEditorActions,
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, SelectModule, ItemEditorActions,
     ContractCalculationEditor],
   templateUrl: './contract-field-editor.html',
 })
 export class ContractFieldEditor {
   readonly field = input.required<ContractField>();
-  readonly earlier = input.required<readonly ContractField[]>();
+  readonly scope = input.required<ContractScope>();
+  readonly groups = input.required<readonly ContractGroup[]>();
   readonly calculationSource = input(false);
+  readonly optionLabelSource = input(false);
   readonly editable = input(true);
-  readonly changed = output<ContractField>();
+  readonly form = input.required<ContractFieldForm>();
+  readonly optionRemoved = output<string>();
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly limits = CONFIGURATION_LIMITS;
   protected readonly numericField = computed(() => isNumericFieldKind(this.field().kind));
-  protected readonly numericKindLocked = computed(() => this.calculationSource() || !!this.field().rules.calculation);
+  protected readonly numericKindLocked = computed(() => this.numericField() && (this.calculationSource() || !!this.field().rules.calculation));
   protected readonly kinds = computed(() => CONTRACT_FIELD_KINDS.map((value) => ({
     value, label: this.i18n.fieldKindLabel(value),
-    disabled: this.numericKindLocked() && !isNumericFieldKind(value),
+    disabled: contractFieldKindDisabled(this.field(), value, this.calculationSource(), this.optionLabelSource()),
   })));
-  protected readonly sources = computed(() => this.earlier().filter((field) =>
+  protected readonly sources = computed(() => Array.from(this.scope().fields.values()).filter((field) =>
     field.kind === 'checkbox' || (field.kind === 'select' && field.options.length > 0)));
   protected readonly sourceOptions = computed(() => this.sources().map(({ id, label }) => ({ id, label: this.i18n.fieldLabel(label) })));
   protected readonly conditionOptions = computed(() => contractConditionOptions(
     this.sources().find(({ id }) => id === this.field().visibleWhen?.fieldId), this.i18n.values(),
   ));
-  protected readonly rules = computed((): ContractNumericRule[] => {
-    const kind = this.field().kind;
-    if (isTextFieldKind(kind)) return ['minLength', 'maxLength'];
-    if (kind === 'integer') return ['min', 'max'];
-    return kind === 'decimal' ? ['min', 'max', 'decimalPlaces'] : [];
-  });
+  protected readonly optionGroups = computed(() => selectableContractGroups(this.groups(), this.scope()));
+  protected readonly optionLabels = computed(() =>
+    this.optionGroups().find(({ id }) => id === this.field().optionsFrom?.groupId)?.labels ?? []);
+  protected readonly calculationSupported = computed(() => supportsContractCalculation(this.field().rules.calculation));
+  protected readonly initialLookup = computed(() => contractLookups(this.scope(), this.field().kind)[0]?.node);
+  protected readonly canCalculate = computed(() => this.field().kind !== 'select' &&
+    (this.numericField() || !!this.initialLookup() || !!this.field().rules.calculation));
+  protected readonly rules = computed(() => contractRulesForKind(this.field().kind));
 
-  protected patch(patch: Partial<ContractField>): void {
-    if (this.editable()) this.changed.emit({ ...this.field(), ...patch });
-  }
-
-  protected toggleFormOnly(event: Event): void {
-    // Keep the checkbox at its accepted value until the parent applies the change.
-    event.preventDefault();
-    this.patch({ formOnly: !this.field().formOnly });
-  }
-
-  protected setKind(kind: ContractFieldKind): void {
-    if (this.numericKindLocked() && !isNumericFieldKind(kind)) return;
-    const { calculation } = this.field().rules;
-    this.patch({ kind, options: [], rules: {
-      ...(kind === 'decimal' ? { decimalPlaces: 2 } : {}),
-      ...(calculation ? { calculation } : {}),
-    } });
-  }
-
-  protected setRule(key: ContractNumericRule, value: number | null): void {
-    const rules = { ...this.field().rules };
-    if (value === null) delete rules[key];
-    else rules[key] = value;
-    this.patch({ rules });
-  }
-
-  protected toggleCalculation(enabled: boolean): void {
-    this.setCalculation(enabled ? this.field().rules.calculation ?? { kind: 'constant', value: '0' } : undefined);
-  }
-
-  protected setCalculation(calculation: ContractCalculation | undefined): void {
-    const rules = { ...this.field().rules };
-    if (calculation) rules.calculation = calculation;
-    else delete rules.calculation;
-    this.patch({ rules });
-  }
-
-  protected condition(fieldId: string | null): void {
-    const source = this.sources().find(({ id }) => id === fieldId);
-    this.patch({ visibleWhen: source ? {
-      fieldId: source.id, equals: source.kind === 'checkbox' ? true : source.options[0].value,
-    } : null });
-  }
-
-  protected conditionValue(equals: ContractVisibility['equals']): void {
-    const source = this.field().visibleWhen;
-    if (source) this.patch({ visibleWhen: { ...source, equals } });
+  constructor() {
+    effect(() => {
+      const field = this.field();
+      const { label, kind, formOnly, required, calculated, conditionField, conditionValue,
+        optionGroup, optionLabel, options, rules } = this.form().controls;
+      const editable = this.editable();
+      for (const control of [label, kind, formOnly, conditionValue, optionLabel,
+        ...Object.values(rules.controls), ...options.controls.map((option) => option.controls.label)]) {
+        setControlEnabled(control, editable);
+      }
+      setControlEnabled(required, editable && !this.optionLabelSource());
+      setControlEnabled(calculated, editable && this.calculationSupported() && field.defaultValue === undefined);
+      setControlEnabled(conditionField, editable && this.sources().length > 0 && !this.optionLabelSource());
+      setControlEnabled(optionGroup, editable && !field.options.length && field.defaultValue === undefined);
+    });
   }
 
   protected addOption(): void {
-    const options = this.field().options;
-    let sequence = options.length + 1;
-    while (findContractOption(this.field(), 'option_' + sequence)) sequence++;
-    this.patch({ options: [...options, { value: 'option_' + sequence, label: '' }] });
-  }
-
-  protected optionLabel(index: number, label: string): void {
-    this.patch({ options: this.field().options.map((item, position) => position === index ? { ...item, label } : item) });
+    const field = this.field();
+    if (!this.editable() || field.optionsFrom || field.options.length >= this.limits.options) return;
+    let sequence = field.options.length + 1;
+    while (findContractOption(field, 'option_' + sequence)) sequence++;
+    this.form().controls.options.push(createContractFieldOptionForm({ value: 'option_' + sequence, label: '' }));
   }
 
   protected moveOption(index: number, delta: number): void {
-    const options = [...this.field().options];
-    const [item] = options.splice(index, 1);
-    options.splice(index + delta, 0, item);
-    this.patch({ options });
-  }
-
-  protected removeOption(index: number): void {
-    this.patch({ options: this.field().options.filter((_, position) => position !== index) });
+    const options = this.form().controls.options;
+    const destination = index + delta;
+    if (this.editable() && index >= 0 && index < options.length && destination >= 0 && destination < options.length) {
+      moveFormArrayControl(options, index, destination);
+    }
   }
 }

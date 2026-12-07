@@ -88,8 +88,8 @@
               @if (row.pendingAction === 'upload_signed') {
                 <button pButton type="button" size="small" severity="secondary" [outlined]="true"
                   [pRowToggler]="row" [disabled]="busy()" class="text-wrap max-w-full"
-                  [attr.aria-expanded]="expanded"
-                  [attr.aria-controls]="expanded ? 'private-signature-table-' + assignmentId : null">
+                  [aria-expanded]="expanded"
+                  [aria-controls]="expanded ? 'private-signature-table-' + assignmentId : null">
                   <i pButtonIcon [class]="expanded ? 'pi pi-chevron-up' : 'pi pi-jetpack'" aria-hidden="true"></i>
                   <span pButtonLabel>
                     {{ expanded ? i18n.coworkerPrivate().collapseUpload : i18n.actions().uploadSigned }}
@@ -190,8 +190,8 @@
         </div>
       }
       <div class="flex-row-start-center gap-xs">
-        <p-checkbox [binary]="true" [inputId]="formId + '-declaration'" [ngModel]="declaration.value"
-          [disabled]="busy()" (ngModelChange)="declaration.setValue($event)" />
+        <p-checkbox [binary]="true" [inputId]="formId + '-declaration'" [formControl]="declaration"
+          (onChange)="declaration.setValue(declaration.value, { emitEvent: false })" />
         <label [for]="formId + '-declaration'">{{ i18n.coworkerPrivate().declaration }}</label>
       </div>
       <div class="flex-row-end-center">

@@ -1,10 +1,15 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, signal, untracked } from '@angular/core';
+import { type AbstractControl, FormControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, defer, EMPTY, finalize, ignoreElements, type Observable, of, switchMap, tap } from 'rxjs';
 
+import { supportsContractGeneration } from '../../../core/domain/client-contracts/contract-runtime-support';
 import {
-  equalJson, getConfigurationIssues, hasCompleteConfiguration, isContractConfiguration,
+  equalJson, getConfigurationIssues, hasCompleteConfiguration,
 } from '../../../core/domain/client-contracts/contract-template-validation';
+import {
+  createContractConfigurationForm, mapContractConfigurationForm, patchContractConfigurationForm, resetContractConfigurationForm,
+} from '../../../core/factories/contract-configuration-form.factory';
 import type { IPdfPreviewResult } from '../../../core/interfaces/i-pdf';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import type { CatalogContractTemplate, VerifiedContractTemplate } from '../../../core/types/contract-pdf';
@@ -16,7 +21,8 @@ import { ContractPreparationFacade } from './contract-preparation-facade';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 
 type DraftWriteIssue = {
-  kind: 'sourceUnavailable' | 'revisionConflict' | 'reconciliation' | 'writeFailed' | 'validationFailed' | 'sessionExpired' | 'accessDenied';
+  kind: 'sourceUnavailable' | 'copyPageMismatch' | 'revisionConflict' | 'reconciliation' |
+    'writeFailed' | 'validationFailed' | 'sessionExpired' | 'accessDenied';
   remote: ContractConfiguration | null;
 };
 
@@ -28,7 +34,9 @@ export class ContractConfigurationFacade {
   readonly generation = inject(ContractPreparationFacade);
 
   readonly loaded = signal<CatalogContractTemplate | null>(null);
-  readonly draft = signal<ContractTemplateConfiguration | null>(null);
+  readonly form = createContractConfigurationForm();
+  private readonly formRevision = signal<number | null>(null);
+  readonly draft = computed(() => this.formRevision() === null ? null : mapContractConfigurationForm(this.form));
   readonly pending = signal(false);
   readonly readFailed = signal(false);
   readonly writeIssue = signal<DraftWriteIssue | null>(null);
@@ -51,12 +59,16 @@ export class ContractConfigurationFacade {
     if (!state || !draft) return false;
     return !equalJson(draft, this.toDraft(state));
   });
-  readonly structural = computed(() => isContractConfiguration(this.draft()));
+  readonly structural = computed(() => this.draft() !== null && this.form.valid);
+  readonly unsupported = computed(() => {
+    const config = this.draft();
+    return config !== null && !supportsContractGeneration(config);
+  });
   readonly issues = computed(() => getConfigurationIssues(this.draft() ?? { pages: [], fields: [], placements: [] }));
   readonly canWrite = computed(() => this.editable() && this.ready());
   readonly canPreview = computed(() => {
     const snapshot = this.loaded();
-    return this.ready() && !this.dirty() && !!snapshot?.pages &&
+    return this.ready() && !this.dirty() && !this.unsupported() && !!snapshot?.pages &&
       hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages);
   });
   readonly activationPreview = computed(() => {
@@ -76,15 +88,33 @@ export class ContractConfigurationFacade {
     }).subscribe();
   }
 
-  update(draft: ContractTemplateConfiguration): void {
-    if (!this.editable() || this.pending()) return;
-    this.generation.invalidate();
-    this.draft.set(draft);
+  applyFormConfiguration(draft: ContractTemplateConfiguration, retainedPlacements?: readonly number[]): boolean {
+    if (!this.canWrite()) return false;
+    const changed = !equalJson(this.draft(), draft);
+    patchContractConfigurationForm(this.form, draft, retainedPlacements);
+    if (changed) {
+      this.generation.invalidate();
+      this.publishForm();
+    }
+    return true;
+  }
+
+  rollbackFormEdit(previous: ContractTemplateConfiguration, source: AbstractControl): void {
+    patchContractConfigurationForm(this.form, previous);
+    if (!(source instanceof FormControl)) return;
+    // A CVA can finish its own write after the synchronous form event.
+    const expected: unknown = source.value;
+    const snapshot = this.loaded();
+    queueMicrotask(() => {
+      if (this.loaded() === snapshot && source.root === this.form && Object.is(source.value, expected)) {
+        source.setValue(expected, { emitEvent: false, onlySelf: true });
+      }
+    });
   }
 
   save(): void {
-    const draft = this.draft();
-    if (!draft || !this.structural()) return;
+    if (!this.structural() || !this.form.valid) return;
+    const draft = mapContractConfigurationForm(this.form);
     this.change((snapshot) => this.api.saveConfiguration(snapshot.revision, draft)).subscribe();
   }
 
@@ -92,7 +122,14 @@ export class ContractConfigurationFacade {
     return this.change(({ revision, pages }) => sourceId === revision.template_id ? EMPTY :
       this.api.readCopySource(revision, sourceId).pipe(
         catchError((error: unknown) => this.rejectWrite(error)),
-        switchMap((source) => source ? this.api.copyConfiguration(revision, source, pages) : of(null)),
+        switchMap((source) => {
+          if (!source) return of(null);
+          if (source.configuration?.layout && !equalJson(source.configuration.pages, pages)) {
+            this.writeIssue.set({ kind: 'copyPageMismatch', remote: null });
+            return EMPTY;
+          }
+          return this.api.copyConfiguration(revision, source, pages);
+        }),
       ));
   }
 
@@ -169,16 +206,20 @@ export class ContractConfigurationFacade {
 
   private accept(state: CatalogContractTemplate): void {
     this.loaded.set(state);
-    this.draft.set(this.toDraft(state));
+    resetContractConfigurationForm(this.form, this.toDraft(state));
+    this.publishForm();
     this.writeIssue.set(null);
+  }
+
+  private publishForm(): void {
+    this.formRevision.update((current) => (current ?? 0) + 1);
+    // Cache the accepted projection before the next synchronous control edit.
+    untracked(this.draft);
   }
 
   private toDraft(state: CatalogContractTemplate): ContractTemplateConfiguration {
     const config = state.revision.configuration;
-    return {
-      pages: state.pages ?? config?.pages ?? [],
-      fields: config?.fields ?? [],
-      placements: config?.placements ?? [],
-    };
+    if (!config) return { pages: state.pages ?? [], fields: [], placements: [] };
+    return config.layout || !state.pages ? config : { ...config, pages: state.pages };
   }
 }

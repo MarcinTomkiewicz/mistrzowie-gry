@@ -33,9 +33,8 @@
           <th scope="col" class="w-px-50 w-100-sm">
             <div class="flex-row-center-center flex-row-start-center-sm gap-sm">
               <p-checkbox inputId="private-document-select-visible" [binary]="true"
-                [ngModel]="allSelected()" [indeterminate]="selection().size > 0 && !allSelected()"
-                [disabled]="busy() || !selectable().size" [ariaLabel]="bulk.selectVisible"
-                (ngModelChange)="toggleVisible($event)" />
+                [formControl]="selectAll" [indeterminate]="someSelected()" [ariaLabel]="bulk.selectVisible"
+                (onChange)="toggleVisible()" />
               <label class="mg-responsive-table__label" for="private-document-select-visible">{{ bulk.selectVisible }}</label>
             </div>
           </th>
@@ -52,8 +51,7 @@
           <td appResponsiveTableCell [label]="row.selectable ? bulk.selected : null"
             [class.hide-down-sm]="!row.selectable" valueClass="flex-row-center-center flex-row-start-center-sm">
             @if (row.selectable) {
-              <p-checkbox [binary]="true" [ngModel]="selection().has(document.document_id)"
-                [ariaLabel]="document.title" [disabled]="busy()" (ngModelChange)="toggleDocument(document.document_id, $event)" />
+              <p-checkbox [formControl]="selectedIds" [value]="document.document_id" [ariaLabel]="document.title" />
             }
           </td>
           <th scope="row" class="mg-responsive-table__row-heading">
@@ -137,7 +135,7 @@
             <p-progressbar class="position-absolute bottom-0 left-0 right-0 pointer-events-none"
               style="--p-progressbar-height: 0.25rem"
               [value]="progress.completed / progress.total * 100" [showValue]="false"
-              [attr.aria-label]="zipProgressLabel()" />
+              [aria-label]="zipProgressLabel()" />
           }
         </footer>
       </ng-template>

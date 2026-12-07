@@ -1,5 +1,5 @@
 import { DocumentFiles } from '../../../../core/services/document-files/document-files';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -18,6 +18,7 @@ import {
   COWORKER_ONBOARDING_SCOPE,
   createCoworkerOnboardingI18n,
 } from '../../../../core/translations/coworker-onboarding.i18n';
+import { setControlEnabled } from '../../../../core/utils/form-controls';
 import { getOnboardingErrorMessage, getOnboardingMutationErrorToast } from '../../../common/onboarding-error';
 import { CoworkerPrivateDocuments } from './coworker-private-documents/coworker-private-documents';
 import { CoworkerSharedDocuments } from './coworker-shared-documents/coworker-shared-documents';
@@ -78,6 +79,7 @@ export class OnboardingDocuments {
   });
 
   constructor() {
+    effect(() => setControlEnabled(this.declarationControls, !this.busy()));
     this.load();
   }
 
@@ -190,7 +192,7 @@ export class OnboardingDocuments {
       if (!form.controls[assignmentId]) {
         form.addControl(
           assignmentId,
-          new FormControl(false, { nonNullable: true }),
+          new FormControl({ value: false, disabled: this.busy() }, { nonNullable: true }),
           { emitEvent: false },
         );
       }

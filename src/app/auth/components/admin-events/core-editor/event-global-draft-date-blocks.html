@@ -6,10 +6,9 @@
     <app-context-help [text]="copy.creationHint" [ariaLabel]="copy.title + ': ' + i18n.creation().help" />
     <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full">
       <label class="text-sm" for="global-blocks-date">{{ i18n.commonLabels().eventDate }}</label>
-      <p-datepicker ngSkipHydration inputId="global-blocks-date" [ngModel]="selectedDate() | isoDateValue"
-        [ngModelOptions]="{ standalone: true }" (ngModelChange)="selectDate($event)" [disabled]="draft.disabled || draft.controls.schedule.invalid"
+      <p-datepicker appIsoDateValue ngSkipHydration inputId="global-blocks-date" [formControl]="dateControl"
         [readonlyInput]="true" size="small" appendTo="body" class="w-100" inputStyleClass="w-100"
-        [invalid]="!!selectedDate() && !dateAllowed(selectedDate())" />
+        [invalid]="dateControl.invalid" />
     </div>
     @if (draft.controls.schedule.controls.kind.value === 'recurring') {
       <app-context-help [text]="copy.recurrenceHint" [ariaLabel]="copy.dateScope + ': ' + i18n.creation().help" />
@@ -20,7 +19,7 @@
         <div class="flex-col-start-stretch gap-xs">
           <p-button type="button" size="small" severity="secondary" [outlined]="selectedDate() !== date" [disabled]="draft.disabled"
             [pt]="{ root: { 'aria-pressed': selectedDate() === date, 'aria-describedby': invalid ? 'global-dated-error-' + index : null } }"
-            [label]="formatDateLabel(date)" (onClick)="selectedDate.set(date)" />
+            [label]="formatDateLabel(date)" (onClick)="dateControl.setValue(date)" />
           @if (invalid) { <small class="mg-contact-error" [id]="'global-dated-error-' + index">{{ i18n.commonForm().invalid }}</small> }
         </div>
       }

@@ -16,6 +16,7 @@ import type { ContractValues } from '../../../core/types/contract-template-confi
 import type { ContractTemplate } from '../../../core/types/contract-template';
 import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
 import { hasCompleteConfiguration } from '../../../core/domain/client-contracts/contract-template-validation';
+import { supportsContractGeneration } from '../../../core/domain/client-contracts/contract-runtime-support';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 
 @Injectable()
@@ -66,10 +67,12 @@ export class ContractPreparationFacade {
     }
     this.loadState.set({ status: 'loading' });
     this.loadRequest = this.templates.loadTemplate(template, 'generator').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (snapshot) => this.loadState.set(
-        snapshot.pages && hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages)
-          ? { status: 'ready', snapshot } : { status: 'invalid-configuration' },
-      ),
+      next: (snapshot) => {
+        const config = snapshot.revision.configuration;
+        if (config && !supportsContractGeneration(config)) this.loadState.set({ status: 'unsupported-configuration' });
+        else if (snapshot.pages && hasCompleteConfiguration(config, snapshot.pages)) this.loadState.set({ status: 'ready', snapshot });
+        else this.loadState.set({ status: 'invalid-configuration' });
+      },
       error: (error: unknown) => this.loadState.set({ status: 'load-failed', accessError: edgeAccessErrorKey(error) }),
     });
   }
@@ -92,6 +95,18 @@ export class ContractPreparationFacade {
   private acceptGeneration(result: ContractPdfFillResult, snapshot: VerifiedContractTemplate): void {
     if (result.status === 'missing-data') {
       this.generationState.set(result);
+      return;
+    }
+    if (result.status === 'invalid-values') {
+      const config = snapshot.revision.configuration;
+      const labels = new Map([...(config?.fields ?? []), ...(config?.groups ?? [])].map(({ id, label }) => [id, label]));
+      this.generationState.set({
+        status: result.status,
+        issues: result.issues.map((issue) => {
+          const id = issue.kind === 'field' ? issue.fieldId : issue.groupId;
+          return { ...issue, label: labels.get(id) ?? id };
+        }),
+      });
       return;
     }
     if (result.status === 'invalid-fields') {

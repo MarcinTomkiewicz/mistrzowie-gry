@@ -1,4 +1,4 @@
-import type { ContractFieldKind } from '../../../core/types/contract-template-configuration';
+import type { ContractFieldKind, ContractFieldValueError } from '../../../core/types/contract-template-configuration';
 import {
   createCommonActionsI18n,
   createCommonEmptyI18n,
@@ -48,5 +48,13 @@ export function createAdminContractTemplatesI18n() {
     fieldKindLabel: (kind: ContractFieldKind) => kind === 'date' || kind === 'email'
       ? i18n.labels()[kind] : i18n.editor().kinds[kind],
     fieldLabel: (label: string) => label.trim() ? label : i18n.editor().unnamedField,
+    fieldValueError: (error: ContractFieldValueError): string => {
+      switch (error) {
+        case 'required': return i18n.form().required;
+        case 'email': return i18n.form().invalidEmail;
+        case 'invalid': return i18n.form().invalid;
+        default: return i18n.preparation().fieldErrors[error];
+      }
+    },
   };
 }

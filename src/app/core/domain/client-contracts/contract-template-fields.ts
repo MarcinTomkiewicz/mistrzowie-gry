@@ -1,45 +1,78 @@
 import type {
-  ContractCalculation, ContractField, ContractPlacement, ContractTemplateConfiguration,
+  ContractCalculation, ContractField, ContractGroup, ContractPlacement, ContractTemplateConfiguration,
 } from '../../types/contract-template-configuration';
-import { isNumericFieldKind, matchesPlacementField, matchesVisibilityValue } from './contract-template-validation';
+import { calculationChildren, hasContractPlacementCondition } from './contract-expression';
+import { contractFieldScope } from './contract-field-scope';
+import { contractRepeatGroups } from './contract-layout-validation';
+import { hasContiguousContractGroups, hasValidFieldReferences, matchesPlacementField } from './contract-template-validation';
 
 export function contractCalculationSourceIds(fields: readonly ContractField[]): ReadonlySet<string> {
   const ids = new Set<string>();
-  for (const { rules } of fields) calculationReferences(rules.calculation, ids);
+  for (const field of fields) calculationReferences(field.rules.calculation, ids);
   return ids;
-}
-
-export function findInvalidCalculationDependency(fields: readonly ContractField[]): ContractField | undefined {
-  const earlier = new Set<string>();
-  for (const field of fields) {
-    if ([...calculationReferences(field.rules.calculation)].some((id) => !earlier.has(id))) return field;
-    if (isNumericFieldKind(field.kind)) earlier.add(field.id);
-  }
-  return undefined;
 }
 
 export function calculationReferences(calculation: ContractCalculation | undefined, ids = new Set<string>()): ReadonlySet<string> {
-  if (calculation?.kind === 'field') ids.add(calculation.fieldId);
-  if (calculation?.kind === 'binary') {
-    calculationReferences(calculation.left, ids);
-    calculationReferences(calculation.right, ids);
-  }
+  if (!calculation) return ids;
+  if ('fieldId' in calculation) ids.add(calculation.fieldId);
+  if ('selectId' in calculation && calculation.selectId !== undefined) ids.add(calculation.selectId);
+  if (calculation.kind === 'if') ids.add(calculation.condition.fieldId);
+  if (calculation.kind === 'sum' && calculation.where) ids.add(calculation.where.fieldId);
+  for (const child of calculationChildren(calculation)) calculationReferences(child, ids);
   return ids;
 }
 
-export function updateContractFields(draft: ContractTemplateConfiguration, fields: ContractField[]) {
+export function updateContractFields(draft: ContractTemplateConfiguration, fields: ContractField[], groups = draft.groups) {
+  const retainedGroups = new Set(groups?.map(({ id }) => id));
+  const regions = contractRepeatGroups(draft.layout);
+  if (!hasContiguousContractGroups(fields, groups ?? []) ||
+      fields.some((field, index) => !hasValidFieldReferences(field, contractFieldScope(fields, index), true)) ||
+      [...regions.values()].some((groupId) => !retainedGroups.has(groupId))) return null;
+
   const byId = new Map(fields.map((field) => [field.id, field]));
   const retainedIndices: number[] = [];
   const placements = draft.placements.flatMap<ContractPlacement>((placement, index) => {
     const field = byId.get(placement.fieldId);
-    if (!field || !matchesPlacementField(field, placement.kind, placement.kind === 'checkbox' ? placement.optionValue : null)) return [];
+    if (!field || (placement.row && !retainedGroups.has(placement.row.groupId)) ||
+        !matchesPlacementField(field, placement.kind, placement.kind === 'checkbox' ? placement.optionValue : null)) return [];
     retainedIndices.push(index);
     return [placement.kind === 'text' && field.kind === 'multiline' ? { ...placement, multiline: true } : placement];
   });
-  const updatedFields = fields.map((field) => {
-    const condition = field.visibleWhen;
-    if (!condition || matchesVisibilityValue(byId.get(condition.fieldId), condition.equals)) return field;
-    return { ...field, visibleWhen: null };
-  });
-  return { configuration: { ...draft, fields: updatedFields, placements }, retainedIndices };
+  if (placements.some((placement) => !hasContractPlacementCondition(placement, byId, regions))) return null;
+  return { configuration: { ...draft, fields, placements, ...(groups ? { groups } : {}) }, retainedIndices };
+}
+
+export function newContractField(
+  fields: readonly ContractField[], groups: readonly ContractGroup[], groupId?: string,
+): ContractField {
+  return { id: nextContractId(fields, groups, 'field'), label: '', kind: 'text',
+    required: groupId !== undefined, options: [], visibleWhen: null, rules: {}, ...(groupId ? { groupId } : {}) };
+}
+
+export function nextContractId(fields: readonly ContractField[], groups: readonly ContractGroup[], prefix: 'field' | 'group'): string {
+  const ids = new Set([...fields, ...groups].map(({ id }) => id));
+  let sequence = 1;
+  while (ids.has(prefix + '_' + sequence)) sequence++;
+  return prefix + '_' + sequence;
+}
+
+export function moveContractField(fields: readonly ContractField[], id: string, delta: number): ContractField[] | null {
+  const index = fields.findIndex((field) => field.id === id);
+  const neighbor = index + delta;
+  if (index < 0 || neighbor < 0 || neighbor >= fields.length) return null;
+  const result = [...fields];
+  if (fields[index].groupId === fields[neighbor].groupId) {
+    [result[index], result[neighbor]] = [result[neighbor], result[index]];
+    return result;
+  }
+  const first = Math.min(index, neighbor);
+  const second = Math.max(index, neighbor);
+  let from = first;
+  let to = second + 1;
+  const left = fields[first].groupId;
+  const right = fields[second].groupId;
+  while (left !== undefined && from > 0 && fields[from - 1].groupId === left) from--;
+  while (right !== undefined && to < fields.length && fields[to].groupId === right) to++;
+  result.splice(from, to - from, ...fields.slice(second, to), ...fields.slice(from, second));
+  return result;
 }

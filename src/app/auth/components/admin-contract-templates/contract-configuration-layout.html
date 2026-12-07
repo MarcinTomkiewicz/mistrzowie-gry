@@ -1,0 +1,109 @@
+@let copy = i18n.editor();
+@let actions = i18n.actions();
+@let commonLabels = i18n.labels();
+@let state = facade.loaded();
+@let draft = facade.draft();
+
+<div class="min-w-0">
+  <section class="mg-card flex-col-start-stretch gap-md min-w-0">
+    <div class="flex-row-between-center flex-wrap gap-sm">
+      <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.placements }}</h3>
+      @if (state?.pdfBytes && !facade.familyChanged()) {
+        <p-button type="button" size="small" severity="secondary" icon="pi pi-report-spy" [label]="actions.openPdf"
+          (onClick)="openLayout()" />
+      }
+    </div>
+    @if (placementRows().length) {
+      <div class="w-100 overflow-x-auto">
+        <p-table size="small" [value]="placementRows()" dataKey="index" [rowTrackBy]="trackProperty" tableStyleClass="mg-responsive-table">
+          <ng-template #header>
+            <tr class="hide-down-sm">
+              <th scope="col" class="small-caps">{{ commonLabels.field }}</th>
+              <th scope="col" class="small-caps w-px-100">{{ commonLabels.page }}</th>
+              @if (hasPlacementRows()) { <th scope="col" class="small-caps">{{ copy.rowNumber }}</th> }
+              @if (hasPlacementOptions()) { <th scope="col" class="small-caps">{{ copy.option }}</th> }
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            @let expanded = placementIndex() === row.index;
+            <tr class="mg-responsive-table__row cursor-pointer" tabindex="0" [class.bg-info-subtle]="expanded"
+              [aria-expanded]="expanded" [aria-controls]="expanded ? 'contract-placement-properties' : null"
+              (click)="toggleProperties(row.index)"
+              (keydown.enter)="toggleProperties(row.index, $event)"
+              (keydown.space)="toggleProperties(row.index, $event)">
+              <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ row.fieldLabel }}</th>
+              <td appResponsiveTableCell [label]="commonLabels.page" valueClass="text-wrap-anywhere">{{ row.page }}</td>
+              @if (hasPlacementRows()) {
+                <td appResponsiveTableCell [label]="copy.rowNumber" [class.hide-down-sm]="!row.rowIndex">{{ row.rowIndex }}</td>
+              }
+              @if (hasPlacementOptions()) {
+                <td appResponsiveTableCell [label]="copy.option" valueClass="text-wrap-anywhere" [class.hide-down-sm]="!row.optionLabel">{{ row.optionLabel }}</td>
+              }
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+  </section>
+  @let selected = placement();
+  @let properties = placementForm();
+  @if (selected && properties) {
+    <div id="contract-placement-properties" class="animate-grid-size"
+      animate.enter="animate-grid-enter" (animate.leave)="collapseProperties($event)">
+      <div class="animate-grid-content flex-col-start-stretch min-w-0">
+        <app-contract-placement-properties class="flex-none mt-md" [placement]="selected" [field]="placementField()"
+          [fieldLabel]="fieldsById().get(selected.fieldId)?.label ?? ''" [group]="placementGroup()" [editable]="editable()"
+          [form]="properties" (removed)="removePlacement()" />
+      </div>
+    </div>
+  }
+</div>
+
+@if (layoutInitialPage(); as page) {
+  @if (layoutPreview(); as preview) {
+    <app-pdf-viewer-dialog [preview]="preview" [overlay]="layoutOverlay" [toolbar]="layoutToolbar"
+      [initialPage]="page" [panEnabled]="!editable() || !drawMode()"
+      (closed)="layoutInitialPage.set(null)" />
+  }
+}
+
+<ng-template #layoutToolbar>
+  @if (editable()) {
+    <div class="mg-form flex-col-start-stretch gap-xs p-sm">
+      <div class="flex-row-start-center flex-wrap gap-sm">
+        <button pButton type="button" size="small" severity="secondary" [outlined]="!drawMode()"
+          [aria-pressed]="drawMode()" (click)="drawMode.set(true)"><span pButtonLabel>{{ copy.draw }}</span></button>
+        <button pButton type="button" size="small" severity="secondary" [outlined]="drawMode()"
+          [aria-pressed]="!drawMode()" (click)="drawMode.set(false)"><span pButtonLabel>{{ copy.pan }}</span></button>
+        @if (drawMode()) {
+          <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="drawingForm.controls.fieldId" [options]="fieldOptions()" optionLabel="label" optionValue="id"
+            [ariaLabel]="commonLabels.field" [placeholder]="commonLabels.field" appendTo="body" />
+          @if (drawField() && !drawField()?.groupId && groups().length) {
+          <p-select size="small" class="w-px-200 w-100-sm min-w-0" [formControl]="drawingForm.controls.groupId" [options]="groups()" optionLabel="label" optionValue="id"
+            [showClear]="true" [ariaLabel]="copy.group" [placeholder]="copy.group" appendTo="body" />
+        }
+        @if (drawGroup(); as group) {
+          <p-inputnumber size="small" class="w-px-150 max-w-full" inputStyleClass="w-100"
+            [ariaLabel]="copy.rowNumber" [formControl]="drawingForm.controls.row" [min]="1" [max]="group.maxRows" />
+        }
+        @if (drawField()?.kind === 'select' && !drawField()?.optionsFrom) {
+            <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="drawingForm.controls.option" [options]="drawField()?.options ?? []"
+              optionLabel="label" optionValue="value" [showClear]="true" appendTo="body"
+              [ariaLabel]="copy.checkboxOption" [placeholder]="copy.checkboxOption" />
+          }
+        }
+      </div>
+      <p class="m-0 text-sm muted-text" role="status">
+        {{ drawMode() ? (drawField() ? copy.drawHint : copy.selectFieldHint) : copy.panHint }}
+      </p>
+    </div>
+  }
+</ng-template>
+
+<ng-template #layoutOverlay let-surface>
+  @if (facade.loaded()?.pages?.[surface.page - 1]; as page) {
+    <app-contract-placement-overlay [surface]="surface" [page]="page" [placements]="draft?.placements ?? []"
+      [selected]="pdfPlacementIndex()" [editable]="editable() && drawMode()" [canDraw]="canDraw()"
+      (selectedChange)="pdfPlacementIndex.set($event)" (geometryChange)="geometry($event)" />
+  }
+</ng-template>

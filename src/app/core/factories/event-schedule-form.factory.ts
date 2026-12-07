@@ -4,9 +4,10 @@ import type { IEventSchedule } from '../interfaces/i-event-schedule';
 import type { EventGlobalSchedule } from '../interfaces/i-admin-global-event';
 import type { EventScheduleExclusionRuleFormGroup, EventScheduleFormGroup } from '../types/event-admin-form';
 import type { EventMonthlyNth, EventRecurrenceKind, EventScheduleMode } from '../types/event';
+import { isValidIsoDate } from '../utils/date';
 import { buildEventScheduleExdates, excludesEveryEventRecurrenceCandidate, expandEventDateRange, getEventDateRangeLength } from '../utils/event-schedule';
 import { eventMonthlyWeekdayRuleValidator, eventScheduleValidator } from '../validators/event-admin.validator';
-import { integerValidator, isoDateValidator } from '../validators/form-value.validator';
+import { integerValidator } from '../validators/form-value.validator';
 
 export function createEventScheduleForm(globalCalendar = false): EventScheduleFormGroup {
   const form: EventScheduleFormGroup = new FormGroup(
@@ -15,7 +16,7 @@ export function createEventScheduleForm(globalCalendar = false): EventScheduleFo
         nonNullable: true,
       }),
       date: new FormControl('', { nonNullable: true }),
-      dates: new FormArray<FormControl<string>>([]),
+      dates: new FormControl<string[]>([], { nonNullable: true }),
       recurrenceKind: new FormControl<EventRecurrenceKind>('WEEKLY', {
         nonNullable: true,
       }),
@@ -33,7 +34,13 @@ export function createEventScheduleForm(globalCalendar = false): EventScheduleFo
       dayOfMonth: new FormControl<number | null>(null),
       startDate: new FormControl('', { nonNullable: true }),
       endDate: new FormControl('', { nonNullable: true }),
-      exdates: new FormArray<FormControl<string>>([]),
+      exdates: new FormControl<string[]>([], {
+        nonNullable: true,
+        validators: control => {
+          const values: unknown = control.value;
+          return Array.isArray(values) && values.every(isValidIsoDate) ? null : { isoDate: true };
+        },
+      }),
       exclusionRules: new FormArray<EventScheduleExclusionRuleFormGroup>([]),
     },
     { validators: [control => eventScheduleValidator(control, globalCalendar)] },
@@ -62,15 +69,6 @@ export function getEventScheduleExdates(form: EventScheduleFormGroup): string[] 
   return buildEventScheduleExdates(value.startDate, value.endDate, value.exdates, value.exclusionRules);
 }
 
-export function createEventExdateControl(
-  value = '',
-): FormControl<string> {
-  return new FormControl(value, {
-    nonNullable: true,
-    validators: [Validators.required, isoDateValidator()],
-  });
-}
-
 export function populateEventScheduleForm(
   form: EventScheduleFormGroup,
   schedule: IEventSchedule | EventGlobalSchedule | null,
@@ -81,6 +79,8 @@ export function populateEventScheduleForm(
     {
       kind: schedule?.kind ?? 'single',
       date: schedule?.kind === 'single' ? schedule.date : '',
+      dates: schedule?.kind === 'exact_dates' ? [...schedule.dates] : [],
+      exdates: [...(recurring?.exdates ?? [])],
       recurrenceKind: recurring?.recurrenceKind ?? 'WEEKLY',
       interval: recurring?.interval ?? 1,
       byweekday: recurring?.recurrenceKind === 'WEEKLY' ? recurring.byweekday ?? [] : [],
@@ -93,20 +93,7 @@ export function populateEventScheduleForm(
     { emitEvent: false },
   );
 
-  form.controls.dates.clear({ emitEvent: false });
-  for (const date of schedule?.kind === 'exact_dates' ? schedule.dates : []) {
-    form.controls.dates.push(new FormControl(date, { nonNullable: true }), {
-      emitEvent: false,
-    });
-  }
-
-  form.controls.exdates.clear({ emitEvent: false });
   form.controls.exclusionRules.clear({ emitEvent: false });
-  for (const exdate of recurring?.exdates ?? []) {
-    form.controls.exdates.push(createEventExdateControl(exdate), {
-      emitEvent: false,
-    });
-  }
   form.updateValueAndValidity({ emitEvent: false });
 }
 

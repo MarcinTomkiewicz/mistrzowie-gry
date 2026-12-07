@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, input, OnInit, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DatePicker, DatePickerModule } from 'primeng/datepicker';
@@ -9,10 +9,10 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { SelectModule } from 'primeng/select';
 
 import { IsoDateValue } from '../../../../common/iso-date-value/iso-date-value';
-import { createEventExdateControl, createEventScheduleExclusionRule, getEventScheduleExdates } from '../../../../core/factories/event-schedule-form.factory';
+import { createEventScheduleExclusionRule, getEventScheduleExdates } from '../../../../core/factories/event-schedule-form.factory';
 import type { EventScheduleFormGroup } from '../../../../core/types/event-admin-form';
-import type { EventMonthlyNth, EventRecurrenceKind, EventScheduleKind, EventScheduleMode } from '../../../../core/types/event';
-import { formatDateLabel, getWeekdayLabels, isValidDate, isValidIsoDate, toIsoDate } from '../../../../core/utils/date';
+import type { EventMonthlyNth, EventRecurrenceKind, EventScheduleMode } from '../../../../core/types/event';
+import { formatDateLabel, getWeekdayLabels, isValidIsoDate } from '../../../../core/utils/date';
 import { setControlValue } from '../../../../core/utils/form-controls';
 import { createEventScheduleEditorI18n } from './edition-editor.i18n';
 
@@ -28,7 +28,7 @@ const ERROR_FIELDS: Record<string, readonly (keyof EventScheduleFormGroup['contr
 
 @Component({
   selector: 'app-event-schedule-editor',
-  imports: [FormsModule, ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule,
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule,
     InputNumberModule, RadioButtonModule, SelectModule, IsoDateValue],
   templateUrl: './event-schedule-editor.html',
   host: { class: 'd-block w-100 min-w-0' },
@@ -41,7 +41,6 @@ export class EventScheduleEditor implements OnInit {
   readonly validationAttempted = input(false);
   readonly externalError = input<string | null>(null);
   protected readonly i18n = createEventScheduleEditorI18n();
-  protected readonly standaloneModel = { standalone: true };
   protected readonly formatDateLabel = formatDateLabel;
   protected readonly globalKindOptions = computed(() => {
     const options = this.i18n.options();
@@ -80,12 +79,6 @@ export class EventScheduleEditor implements OnInit {
     form.controls.kind.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(kind => this.syncScheduleKind(kind));
     form.controls.recurrenceKind.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(kind => this.syncRecurrenceKind(kind));
     this.syncScheduleKind(form.controls.kind.value);
-  }
-
-  protected selectGlobalKind(kind: EventScheduleKind): void {
-    const control = this.form().controls.kind;
-    if (this.form().disabled || (kind === 'exact_dates' && control.value === 'range')) return;
-    setControlValue(control, kind);
   }
 
   protected addExclusionRule(): void {
@@ -136,34 +129,10 @@ export class EventScheduleEditor implements OnInit {
     return this.canShowError(kind === 'single' ? 'singleDate' : kind === 'exact_dates' ? 'exactDatesInvalid' : 'recurrenceDates');
   }
 
-  protected setDate(field: DateField, value: unknown): void {
-    if (this.form().disabled) return;
-    if (value !== null && !isValidDate(value)) throw new Error('[EVENT_SCHEDULE] Invalid date selection.');
-    setControlValue(this.form().controls[field], value === null ? '' : toIsoDate(value));
-  }
-
-  protected setDates(field: 'dates' | 'exdates', value: unknown): void {
-    if (this.form().disabled) return;
-    const selection = value === null ? [] : value;
-    if (!Array.isArray(selection) || !selection.every(isValidDate)) throw new Error('[EVENT_SCHEDULE] Invalid dates selection.');
-    const dates = this.form().controls[field];
-    dates.clear({ emitEvent: false });
-    for (const date of [...new Set(selection.map(toIsoDate))].sort()) {
-      dates.push(field === 'exdates' ? createEventExdateControl(date) : new FormControl(date, { nonNullable: true }), { emitEvent: false });
-    }
-    dates.markAsDirty();
-    dates.markAsTouched();
-    dates.updateValueAndValidity();
-  }
-
   protected removeDate(field: 'dates' | 'exdates', date: string): void {
     const dates = this.form().controls[field];
     if (dates.disabled) return;
-    const index = dates.getRawValue().indexOf(date);
-    if (index < 0) return;
-    dates.removeAt(index);
-    dates.markAsDirty();
-    dates.markAsTouched();
+    if (dates.value.includes(date)) setControlValue(dates, dates.value.filter(value => value !== date));
   }
 
   protected selectedDates(field: 'dates' | 'exdates'): string[] {
@@ -175,7 +144,7 @@ export class EventScheduleEditor implements OnInit {
     if (kind !== 'recurring') {
       form.patchValue({ recurrenceKind: 'WEEKLY', interval: 1, byweekday: [], monthlyNth: null,
         monthlyWeekday: null, dayOfMonth: null, ...(kind === 'range' ? {} : { startDate: '', endDate: '' }) }, { emitEvent: false });
-      form.controls.exdates.clear({ emitEvent: false });
+      form.controls.exdates.setValue([], { emitEvent: false });
       form.controls.exclusionRules.clear({ emitEvent: false });
     }
     if (kind !== 'single') form.controls.date.setValue('', { emitEvent: false });

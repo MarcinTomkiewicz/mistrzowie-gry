@@ -9,7 +9,7 @@ import {
 export type EventScheduleFormGroup = FormGroup<{
   kind: FormControl<EventScheduleMode>;
   date: FormControl<string>;
-  dates: FormArray<FormControl<string>>;
+  dates: FormControl<string[]>;
   recurrenceKind: FormControl<EventRecurrenceKind>;
   interval: FormControl<number>;
   byweekday: FormControl<number[]>;
@@ -18,7 +18,7 @@ export type EventScheduleFormGroup = FormGroup<{
   dayOfMonth: FormControl<number | null>;
   startDate: FormControl<string>;
   endDate: FormControl<string>;
-  exdates: FormArray<FormControl<string>>;
+  exdates: FormControl<string[]>;
   exclusionRules: FormArray<EventScheduleExclusionRuleFormGroup>;
 }>;
 

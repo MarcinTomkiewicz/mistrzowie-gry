@@ -1,7 +1,7 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormGroup } from '@angular/forms';
-import { defer, EMPTY, finalize, map, Observable, of, Subscription, switchMap, tap } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ValueChangeEvent } from '@angular/forms';
+import { defer, EMPTY, filter, finalize, map, Observable, of, Subscription, switchMap, tap } from 'rxjs';
 
 import { ParticipantSignupKind } from '../../../../core/enums/event';
 import { createEventGlobalCityControls, createEventGlobalDraftForm, mapEventGlobalCity, mapEventGlobalDraftToPayload } from '../../../../core/factories/event-global-draft-form.factory';
@@ -33,7 +33,12 @@ export class EventGlobalDraftController {
   readonly calendar = signal<AdminGlobalCalendarResult | null>(null);
   readonly policy = signal<AdminEffectivePolicyResult | null>(null);
   readonly mainEdition = signal<IAdminEventDetail | null>(null);
-  readonly selectedEditionId = signal<string | null>(null);
+  private readonly editionSelection = new FormGroup({ editionId: new FormControl<string | null>(null) });
+  readonly editionControl = this.editionSelection.controls.editionId;
+  readonly selectedEditionId = toSignal(this.editionSelection.events.pipe(
+    filter(event => event instanceof ValueChangeEvent && event.source === this.editionSelection),
+    map(() => this.editionControl.value),
+  ), { initialValue: this.editionControl.value });
   readonly selectedEdition = signal<IAdminEventDetail | null>(null);
   readonly isReadingEdition = signal(false);
   readonly editionReadError = signal<unknown | null>(null);
@@ -48,6 +53,22 @@ export class EventGlobalDraftController {
   private cityResult: AddAdminGlobalEventCityResult | null = null;
 
   constructor() {
+    this.editionSelection.events.pipe(
+      filter(event => event instanceof ValueChangeEvent && event.source === this.editionControl),
+      takeUntilDestroyed(),
+    ).subscribe(() => {
+      const editionId = this.editionControl.value;
+      if (this.editionControl.disabled || !editionId || !this.selectEdition(editionId)) {
+        const accepted = this.selectedEditionId();
+        this.editionControl.setValue(accepted, { emitEvent: false });
+        // The select writes its view value after invoking the form callback.
+        queueMicrotask(() => {
+          if (!this.destroyRef.destroyed && this.editionControl.value === accepted) {
+            this.editionControl.setValue(accepted, { emitEvent: false, onlySelf: true });
+          }
+        });
+      }
+    });
     this.form.controls.priceAmount.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.syncPolicyControls());
     this.form.controls.participantSignupKind.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.syncPolicyControls());
   }
@@ -132,12 +153,12 @@ export class EventGlobalDraftController {
     }));
   }
 
-  selectEdition(editionId: string): void {
+  selectEdition(editionId: string): boolean {
     const calendar = this.calendar();
     const city = calendar?.cities.find(row => row.editionId === editionId);
-    if (!calendar || calendar.calendarLifecycle !== 'global' || calendar.coreId !== this.selectionCoreId || !city) return;
+    if (!calendar || calendar.calendarLifecycle !== 'global' || calendar.coreId !== this.selectionCoreId || !city) return false;
     this.editionReadSubscription?.unsubscribe();
-    this.selectedEditionId.set(editionId);
+    this.editionSelection.setValue({ editionId });
     this.selectedEdition.set(null);
     this.editionReadError.set(null);
     this.isReadingEdition.set(true);
@@ -154,12 +175,13 @@ export class EventGlobalDraftController {
       next: edition => this.selectedEdition.set(edition),
       error: (error: unknown) => this.editionReadError.set(error),
     });
+    return true;
   }
 
   private resetEditionSelection(): void {
     this.editionReadSubscription?.unsubscribe();
     this.editionReadSubscription = null;
-    this.selectedEditionId.set(null);
+    this.editionSelection.reset();
     this.selectedEdition.set(null);
     this.isReadingEdition.set(false);
     this.editionReadError.set(null);
@@ -174,7 +196,7 @@ export class EventGlobalDraftController {
       return;
     }
     this.resetEditionSelection();
-    this.selectedEditionId.set(mainEdition.id);
+    this.editionSelection.setValue({ editionId: mainEdition.id });
     this.selectedEdition.set(mainEdition);
   }
 
