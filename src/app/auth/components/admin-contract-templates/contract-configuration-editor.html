@@ -6,17 +6,15 @@
 @let draft = facade.draft();
 @let writeIssue = facade.writeIssue();
 
-<p-dialog [header]="copy.configuration" [visible]="true" [modal]="true" [draggable]="false"
+<p-dialog [header]="copy.configuration + ' - ' + template().original_filename" [visible]="true" [modal]="true" [draggable]="false"
+  [pt]="{ title: { class: 'min-w-0 text-wrap-anywhere' } }"
   [closable]="!facade.pending() && !facade.dirty()" [closeOnEscape]="!facade.pending() && !facade.dirty()" appendTo="body"
   styleClass="mg-dialog mg-dialog--xl" (visibleChange)="$event ? null : close()">
   <div class="mg-form position-relative flex-col-start-stretch gap-md w-100 min-w-0">
     <app-loading-overlay [visible]="facade.pending()" [label]="i18n.status().loading" />
-    <div class="flex-col-start-stretch gap-xs text-wrap-anywhere">
-      <strong>{{ template().original_filename }}</strong>
-      @if (familyLabel(); as label) {
-        <span>{{ i18n.copy().family }}: {{ label }}</span>
-      }
-    </div>
+    @if (familyLabel(); as label) {
+      <p class="m-0 text-wrap-anywhere">{{ i18n.copy().family }}: {{ label }}</p>
+    }
     @if (facade.readFailed()) {
       <app-read-error [message]="copy.readFailed" [label]="actions.retry" icon="" size="small" (retry)="reload()" />
     }
@@ -96,7 +94,12 @@
                     (click)="toggleProperties(row.id)"
                     (keydown.enter)="toggleProperties(row.id, $event)"
                     (keydown.space)="toggleProperties(row.id, $event)">
-                    <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ fieldsById().get(row.id)?.label }}</th>
+                    <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">
+                      {{ fieldsById().get(row.id)?.label }}
+                      @if (row.formOnly) {
+                        <small class="tag-badge tag-badge--muted max-w-full">{{ copy.formOnly }}</small>
+                      }
+                    </th>
                     <td appResponsiveTableCell [label]="copy.kind" valueClass="text-wrap-anywhere">{{ i18n.fieldKindLabel(row.kind) }}</td>
                     <td appResponsiveTableCell [label]="copy.required" valueClass="text-wrap-anywhere">{{ row.required ? i18n.values().yes : i18n.values().no }}</td>
                     <td appResponsiveTableCell [label]="copy.conditions" valueClass="text-wrap-anywhere">{{ dependencies()[row.id] ?? '-' }}</td>

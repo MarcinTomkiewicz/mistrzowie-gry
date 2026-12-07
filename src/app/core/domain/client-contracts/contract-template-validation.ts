@@ -76,7 +76,7 @@ export function getConfigurationIssues(config: ContractTemplateConfiguration): C
   if (!config.pages.length || !config.fields.length || !config.placements.length) issues.push({ code: 'empty' });
   config.fields.forEach((field) => {
     const placements = config.placements.filter(({ fieldId }) => fieldId === field.id);
-    if (!placements.length) issues.push({ code: 'unmapped-field', fieldId: field.id });
+    if (!field.formOnly && !placements.length) issues.push({ code: 'unmapped-field', fieldId: field.id });
     if (field.kind !== 'select') return;
     if (!field.options.length) issues.push({ code: 'empty-options', fieldId: field.id });
     const checks = placements.filter((item) => item.kind === 'checkbox');
@@ -127,7 +127,11 @@ export function isContractCalculation(value: unknown, canReference: (fieldId: st
 }
 
 function isField(value: unknown, earlier: ReadonlyMap<string, ContractField>): value is ContractField {
-  if (!isRecord(value) || !exactKeys(value, ['id', 'label', 'kind', 'required', 'options', 'visibleWhen', 'rules'])) return false;
+  if (!isRecord(value)) return false;
+  const keys = ['id', 'label', 'kind', 'required', 'options', 'visibleWhen', 'rules'];
+  const hasFormOnly = Object.hasOwn(value, 'formOnly');
+  if (!exactKeys(value, hasFormOnly ? [...keys, 'formOnly'] : keys) ||
+      (hasFormOnly && typeof value['formOnly'] !== 'boolean')) return false;
   const { id, label, kind, required, options, visibleWhen, rules } = value;
   return typeof id === 'string' && CONTRACT_FIELD_ID.test(id) && isContractLabel(label) && isKind(kind) &&
     typeof required === 'boolean' && isOptions(options, kind) && isVisibility(visibleWhen, earlier) && isRules(rules, kind, earlier);
@@ -165,6 +169,7 @@ export function findContractOption(field: ContractField | undefined, value: unkn
 }
 
 export function matchesPlacementField(field: ContractField, kind: unknown, option: unknown): boolean {
+  if (field.formOnly) return false;
   return kind === 'text' ? field.kind !== 'checkbox' :
     kind === 'checkbox' && (field.kind === 'checkbox' ? option === null : findContractOption(field, option) !== undefined);
 }

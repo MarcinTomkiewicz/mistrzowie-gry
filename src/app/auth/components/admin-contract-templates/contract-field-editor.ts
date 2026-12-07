@@ -54,6 +54,12 @@ export class ContractFieldEditor {
     if (this.editable()) this.changed.emit({ ...this.field(), ...patch });
   }
 
+  protected toggleFormOnly(event: Event): void {
+    // Keep the checkbox at its accepted value until the parent applies the change.
+    event.preventDefault();
+    this.patch({ formOnly: !this.field().formOnly });
+  }
+
   protected setKind(kind: ContractFieldKind): void {
     if (this.numericKindLocked() && !isNumericFieldKind(kind)) return;
     const { calculation } = this.field().rules;

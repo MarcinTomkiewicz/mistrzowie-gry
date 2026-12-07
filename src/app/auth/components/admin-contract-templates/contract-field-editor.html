@@ -18,6 +18,13 @@
     <p class="m-0 text-sm muted-text">{{ i18n.calculation().numericRequired }}</p>
   }
 
+  <div class="flex-row-start-center gap-sm">
+    <p-checkbox size="small" inputId="contract-field-form-only"
+      [ngModel]="field().formOnly ?? false" [binary]="true" [disabled]="!editable()"
+      (click)="toggleFormOnly($event)" />
+    <label for="contract-field-form-only">{{ copy.formOnly }}</label>
+  </div>
+
   <section class="flex-col-start-stretch gap-sm border-top pt-md">
     <h4 class="text-sm font-bold m-0">{{ copy.validation }}</h4>
     <div class="flex-row-start-center gap-sm">

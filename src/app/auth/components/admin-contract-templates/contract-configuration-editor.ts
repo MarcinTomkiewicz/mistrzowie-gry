@@ -20,7 +20,7 @@ import {
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractTemplate } from '../../../core/types/contract-template';
-import { findContractOption } from '../../../core/domain/client-contracts/contract-template-validation';
+import { findContractOption, matchesPlacementField } from '../../../core/domain/client-contracts/contract-template-validation';
 import type { IPdfPreview } from '../../../core/interfaces/i-pdf';
 import type { GeometryChange } from '../../../core/types/contract-pdf';
 import type { ContractField, ContractPlacement } from '../../../core/types/contract-template-configuration';
@@ -71,7 +71,10 @@ export class ContractConfigurationEditor {
   protected readonly fieldsById = computed(() => new Map(this.fields().map((field, position) => [
     field.id, { field, position, label: this.i18n.fieldLabel(field.label) },
   ])));
-  protected readonly fieldOptions = computed(() => Array.from(this.fieldsById(), ([id, { label }]) => ({ id, label })));
+  private readonly mappableFields = computed(() => new Map(
+    [...this.fieldsById()].filter(([, { field }]) => !field.formOnly),
+  ));
+  protected readonly fieldOptions = computed(() => Array.from(this.mappableFields(), ([id, { label }]) => ({ id, label })));
   protected readonly dependencies = computed(() => contractDependencyLabels(this.fieldsById(), this.i18n.values()));
   protected readonly calculationSources = computed(() => contractCalculationSourceIds(this.fields()));
   protected readonly fieldId = computed(() => {
@@ -84,7 +87,7 @@ export class ContractConfigurationEditor {
   });
   private readonly fieldIndex = computed(() => this.fieldsById().get(this.fieldId() ?? '')?.position ?? -1);
   protected readonly field = computed<ContractField | undefined>(() => this.fields()[this.fieldIndex()]);
-  protected readonly drawField = computed(() => this.fieldsById().get(this.drawFieldId() ?? '')?.field);
+  protected readonly drawField = computed(() => this.mappableFields().get(this.drawFieldId() ?? '')?.field);
   protected readonly earlier = computed(() => this.fields().slice(0, this.fieldIndex()));
   protected readonly placementRows = computed(() => contractPlacementRows(
     this.facade.draft()?.placements ?? [], this.fieldsById(), this.i18n.values().notProvided,
@@ -140,6 +143,7 @@ export class ContractConfigurationEditor {
   }
 
   protected selectDrawField(id: string | null): void {
+    if (id !== null && !this.mappableFields().has(id)) return;
     if (this.drawFieldId() === id) return;
     this.drawFieldId.set(id);
     this.drawOption.set(null);
@@ -164,7 +168,26 @@ export class ContractConfigurationEditor {
   }
 
   protected applyField(field: ContractField): void {
-    this.updateFields(this.fields().map((item) => item.id === field.id ? field : item));
+    const draft = this.facade.draft();
+    const previous = this.fieldsById().get(field.id)?.field;
+    if (!draft || !previous || !this.facade.editable() || this.facade.pending()) return;
+
+    const fields = draft.fields.map((item) => item.id === field.id ? field : item);
+    if (field.formOnly && !previous.formOnly && draft.placements.some(({ fieldId }) => fieldId === field.id)) {
+      const template = this.template();
+      const copy = this.i18n.editor();
+      this.confirmAction(copy.formOnlyWarning, this.i18n.actions().confirm, () => {
+        if (this.template() !== template || this.facade.draft() !== draft ||
+            !this.facade.editable() || this.facade.pending()) {
+          this.toast.danger({ summary: copy.formOnlyChangeNotApplied });
+          return;
+        }
+        this.updateFields(fields);
+      }, { header: copy.formOnly, acceptSeverity: 'danger' });
+      return;
+    }
+
+    this.updateFields(fields);
   }
 
   protected removeField(fieldId: string): void {
@@ -274,8 +297,8 @@ export class ContractConfigurationEditor {
     const { configuration, retainedIndices } = updateContractFields(draft, fields);
     if (this.fieldId() !== null && !fields.some(({ id }) => id === this.fieldId())) this.properties.set(null);
     const target = fields.find(({ id }) => id === this.drawFieldId());
-    if (!target) this.selectDrawField(null);
-    if (!findContractOption(target, this.drawOption())) this.drawOption.set(null);
+    if (!target || target.formOnly) this.selectDrawField(null);
+    else if (!findContractOption(target, this.drawOption())) this.drawOption.set(null);
     this.remapPlacementSelection(retainedIndices);
     this.facade.update(configuration);
   }
@@ -301,7 +324,9 @@ export class ContractConfigurationEditor {
 
   protected replacePlacement(index: number | null, position: ContractPlacement): void {
     const draft = this.facade.draft();
-    if (draft && index !== null) {
+    const field = this.fieldsById().get(position.fieldId)?.field;
+    if (draft && index !== null && draft.placements[index]?.fieldId === position.fieldId && field &&
+        matchesPlacementField(field, position.kind, position.kind === 'checkbox' ? position.optionValue : null)) {
       this.facade.update({ ...draft, placements: draft.placements.map((placement, i) => i === index ? position : placement) });
     }
   }

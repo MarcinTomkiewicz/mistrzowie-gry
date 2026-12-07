@@ -25,6 +25,7 @@ export type ContractField = {
   label: string;
   kind: ContractFieldKind;
   required: boolean;
+  formOnly?: boolean;
   options: ContractFieldOption[];
   visibleWhen: ContractVisibility | null;
   rules: ContractFieldRules;
