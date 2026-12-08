@@ -92,6 +92,7 @@
     "generating": "Przygotowywanie dokumentu PDF",
     "missingData": "Uzupełnij brakujące dane umowy.",
     "groupErrors": {
+      "incomplete-row": "Uzupełnij dane w tym wierszu albo usuń pusty wiersz.",
       "invalid-group": "Nie udało się odczytać pozycji w tej grupie. Spróbuj ponownie otworzyć formularz.",
       "invalid-row": "Nie można prawidłowo odczytać jednej z pozycji w tej grupie. Spróbuj ponownie.",
       "duplicate-row": "Nie można odróżnić dwóch pozycji w tej grupie. Spróbuj ponownie.",
@@ -110,8 +111,7 @@
       "calculation-precision-loss": "Nie można podać wyniku z wymaganą dokładnością. Sprawdź wartości w obliczeniu."
     },
     "generate": "Przygotuj PDF",
-    "invalidConfiguration": "Nie można przygotować umowy z tego wzoru. Sprawdź pola formularza i ich rozmieszczenie na stronach dokumentu.",
-    "unsupportedConfiguration": "Z obecnymi ustawieniami nie można jeszcze wyświetlić podglądu, przygotować umowy ani aktywować tego wzoru."
+    "invalidConfiguration": "Nie można przygotować umowy z tego wzoru. Sprawdź pola formularza i ich rozmieszczenie na stronach dokumentu."
   },
   "agreement": {
     "save": "Zapisz w aplikacji",
@@ -154,6 +154,36 @@
     "loadFailed": "Nie udało się wczytać archiwum umów. Spróbuj ponownie.",
     "downloadFailed": "Nie udało się pobrać zapisanej umowy. Spróbuj ponownie.",
     "staffingLabelsUnavailable": "Nie udało się wczytać nazw zleceń. W razie potrzeby wyszukaj zlecenie po jego kodzie."
+  },
+  "layout": {
+    "title": "[PH] Paginacja PDF",
+    "enabled": "[PH] Włącz powtarzanie stron lub numerację",
+    "maxOutputPages": "[PH] Limit stron wyniku",
+    "repeat": "[PH] Powtarzaj całą stronę dla wybranej grupy",
+    "capacity": "[PH] Liczba miejsc na stronie",
+    "slot": "[PH] Miejsce na stronie",
+    "rowOrSlot": "[PH] Wiersz lub miejsce",
+    "x": "[PH] Pozycja X",
+    "y": "[PH] Pozycja Y",
+    "width": "[PH] Szerokość",
+    "height": "[PH] Wysokość",
+    "pageNumber": "[PH] Dodaj numer strony",
+    "geometryHint": "[PH] Wskaż puste miejsce we wzorze. Współrzędne w punktach PDF podaj od lewego dolnego rogu.",
+    "color": "[PH] Kolor (#RRGGBB)",
+    "align": "[PH] Wyrównanie",
+    "left": "[PH] Do lewej",
+    "center": "[PH] Do środka",
+    "right": "[PH] Do prawej",
+    "invalid": "[PH] Sprawdź limit stron, przypisanie grup, liczbę miejsc i położenie numerów stron względem pól.",
+    "invalidPlacement": "[PH] Sprawdź położenie pola. Pola różnych miejsc w załączniku oraz obszar numeru strony nie mogą się nakładać.",
+    "invalidSlot": "[PH] Podaj numer miejsca mieszczący się w liczbie miejsc na tej stronie.",
+    "contextChanged": "[PH] Ustawienia wzoru uległy zmianie. Zamknij okno i otwórz paginację ponownie.",
+    "groupInUse": "[PH] Zmień przypisanie powtarzanej strony, zanim usuniesz tę grupę.",
+    "errors": {
+      "output-pages": "[PH] Dokument przekracza limit stron skonfigurowany dla wzoru.",
+      "output-size": "[PH] Wygenerowany PDF przekracza limit 25 MiB.",
+      "page-number": "[PH] Nie udało się narysować numeru strony."
+    }
   },
   "editor": {
     "defaultValue": "[PH] Wartość domyślna",
@@ -246,6 +276,7 @@
       "decimalPlaces": "Miejsca po przecinku"
     },
     "issues": {
+      "empty-repeat-page": "[PH] Przypisz co najmniej jedno pole do miejsc na stronie powtarzanej.",
       "empty": "Dodaj pola formularza i wskaż ich miejsca na dokumencie, aby wyświetlić podgląd.",
       "unmapped-field": "Nie wskazano miejsca na dokumencie dla tego pola.",
       "unmapped-option": "Nie wskazano miejsc na dokumencie dla wszystkich opcji tego pola.",

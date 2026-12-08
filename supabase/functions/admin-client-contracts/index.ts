@@ -1,11 +1,8 @@
 import { withSupabase } from "npm:@supabase/server@^1";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@^2";
-import { supportsContractGeneration } from "../../../src/app/core/domain/client-contracts/contract-runtime-support.ts";
-import { isContractConfiguration } from "../../../src/app/core/domain/client-contracts/contract-template-validation.ts";
 
 import {
   DocumentConflictError,
-  DocumentContractError,
   documentErrorResponse,
   DocumentNotFoundError,
   DocumentRequestError,
@@ -84,22 +81,10 @@ const authenticatedFetch = withSupabase(
         case "copyTemplateConfiguration":
         case "reassignTemplate":
         case "getAgreementFilename":
+        case "approveTemplate":
           return successResponse(
             await readSingleDocumentRpc<unknown>(RPC[action.action], client.rpc(RPC[action.action], action.args)),
           );
-        case "approveTemplate": {
-          const { p_template_id, p_expected_revision, p_pdf_sha256 } = action.args;
-          const current = await readSingleDocumentRpc(RPC.getTemplateConfiguration, client.rpc(
-            RPC.getTemplateConfiguration, { p_template_id, p_mode: "catalog" },
-          ));
-          if (current.configuration_revision !== p_expected_revision || current.pdf_sha256 !== p_pdf_sha256) {
-            throw new DocumentConflictError();
-          }
-          const config = current.configuration;
-          if (config !== null && !isContractConfiguration(config)) throw new DocumentContractError();
-          if (config !== null && !supportsContractGeneration(config)) throw new DocumentRequestError();
-          return successResponse(await readSingleDocumentRpc(RPC.approveTemplate, client.rpc(RPC.approveTemplate, action.args)));
-        }
         case "deleteTemplate":
           return successResponse(
             await deleteContractTemplate(

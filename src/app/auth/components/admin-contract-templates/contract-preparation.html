@@ -24,9 +24,6 @@
     @case ('invalid-configuration') {
       <p class="m-0 error-text" role="alert">{{ copy.invalidConfiguration }}</p>
     }
-    @case ('unsupported-configuration') {
-      <p class="m-0 error-text" role="alert">{{ copy.unsupportedConfiguration }}</p>
-    }
     @case ('load-failed') {
       <app-read-error [message]="template.accessError ? i18n.errors()[template.accessError] : copy.loadFailed"
         [label]="actions.retry" size="small" (retry)="catalog.refresh()" />

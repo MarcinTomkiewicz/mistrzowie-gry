@@ -29,6 +29,7 @@ export function createAdminContractTemplatesI18n() {
       agreement: 'agreement',
       archive: 'archive',
       editor: 'editor',
+      layout: 'layout',
     }),
     ...createCommonPdfUploadI18n(),
     actions: createCommonActionsI18n(),

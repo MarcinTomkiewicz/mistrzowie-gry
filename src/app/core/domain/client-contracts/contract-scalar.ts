@@ -1,4 +1,4 @@
-import { CONTRACT_NUMERIC_LIMIT } from '../../configs/client-contracts.config.ts';
+import { CONTRACT_NUMERIC_LIMIT, CONTRACT_TEXT_LIMIT } from '../../configs/client-contracts.config.ts';
 import type { ContractField, ContractFieldKind, ContractFieldOption, ContractScalarError, ContractValue } from '../../types/contract-template-configuration.ts';
 import { isValidIsoDate } from '../../utils/date.ts';
 import { normalizeText } from '../../utils/normalize-text.ts';
@@ -44,8 +44,12 @@ export function contractScalarError(
 export function isContractDefaultValue(field: ContractField, value: unknown): boolean {
   if (value === null || (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean')) return false;
   if (isTextFieldKind(field.kind)) {
-    return typeof value === 'string' && fitsTextBounds(field, value) &&
-      (field.kind !== 'email' || /^[^\s@]+@[^\s@]+$/u.test(value));
+    if (typeof value !== 'string' || !value || value !== value.replace(/^ +| +$/gu, '') ||
+        [...value].length > CONTRACT_TEXT_LIMIT || !fitsTextBounds(field, value) ||
+        /\p{Cc}/u.test(field.kind === 'multiline' ? value.replaceAll('\n', '') : value)) return false;
+    if (field.kind !== 'email') return true;
+    const at = value.indexOf('@');
+    return [...value].length <= 254 && at >= 1 && [...value.slice(0, at)].length <= 64 && /^[^\s@]+@[^\s@]+$/u.test(value);
   }
   if (typeof value === 'number' && Math.abs(value) > CONTRACT_NUMERIC_LIMIT) return false;
   return contractScalarError({ ...field, required: false }, value) === null;

@@ -17,7 +17,6 @@ export type VerifiedContractTemplate = Extract<CatalogContractTemplate, { readon
 export type ContractTemplateLoadResult =
   | { readonly status: 'no-active-template' }
   | { readonly status: 'invalid-configuration' }
-  | { readonly status: 'unsupported-configuration' }
   | { readonly status: 'ready'; readonly snapshot: VerifiedContractTemplate };
 
 export type ContractPdfFillErrorCode =
@@ -32,10 +31,13 @@ export type ContractPdfFieldError = {
   readonly placementIndex: number;
 };
 
+export type ContractLayoutErrorCode = 'output-pages' | 'output-size' | 'page-number';
+
 export type ContractPdfFillResult =
   | { readonly status: 'filled'; readonly pdf: Blob }
   | { readonly status: 'missing-data' }
   | { readonly status: 'invalid-values'; readonly issues: readonly ContractValueIssue[] }
+  | { readonly status: 'invalid-layout'; readonly code: ContractLayoutErrorCode; readonly page?: number }
   | { readonly status: 'invalid-fields'; readonly errors: readonly ContractPdfFieldError[] };
 
 export type GeometryChange = { index: number | null; area: ContractArea; page: number };

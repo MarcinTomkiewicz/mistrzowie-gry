@@ -1,0 +1,98 @@
+@let copy = i18n.layout();
+@let actions = i18n.actions();
+
+<p-dialog styleClass="mg-dialog mg-dialog--lg" [header]="copy.title" [visible]="true" [modal]="true"
+  [draggable]="false" appendTo="body" (onHide)="closed.emit()">
+  <form id="contract-pagination-form" class="mg-form flex-col-start-stretch gap-md min-w-0"
+    [formGroup]="form()" (ngSubmit)="save()" novalidate>
+    <div class="flex-row-start-center gap-sm">
+      <p-checkbox inputId="contract-pagination-enabled" [binary]="true" [formControl]="form().controls.enabled" />
+      <label for="contract-pagination-enabled">{{ copy.enabled }}</label>
+    </div>
+    @if (form().controls.enabled.value) {
+      @let controls = frame().controls;
+      <div class="flex-row-start-end flex-wrap gap-sm">
+        <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
+          <label for="contract-pagination-page">{{ i18n.labels().page }}</label>
+          <p-select inputId="contract-pagination-page" size="small" [formControl]="pageIndex"
+            [options]="pages()" optionLabel="label" optionValue="index" appendTo="body" />
+        </div>
+        <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
+          <label for="contract-pagination-output">{{ copy.maxOutputPages }}</label>
+          <p-inputnumber size="small" inputId="contract-pagination-output" inputStyleClass="w-100"
+            [formControl]="form().controls.maxOutputPages" [min]="pages().length" [max]="limits.outputPages" [useGrouping]="false" />
+        </div>
+      </div>
+      <section class="mg-card flex-col-start-stretch gap-sm min-w-0">
+        <div class="flex-row-start-center gap-sm">
+          <p-checkbox inputId="contract-pagination-repeat" [binary]="true" [formControl]="controls.repeated" />
+          <label for="contract-pagination-repeat">{{ copy.repeat }}</label>
+        </div>
+        @if (controls.repeated.value) {
+          <div class="flex-row-start-end flex-wrap gap-sm">
+            <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full">
+              <label for="contract-pagination-group">{{ i18n.editor().group }}</label>
+              <p-select inputId="contract-pagination-group" size="small" [formControl]="controls.groupId"
+                [options]="groups()" optionLabel="label" optionValue="id" appendTo="body" />
+            </div>
+            <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
+              <label for="contract-pagination-capacity">{{ copy.capacity }}</label>
+              <p-inputnumber size="small" inputId="contract-pagination-capacity" inputStyleClass="w-100"
+                [formControl]="controls.capacity" [min]="1" [max]="limits.rows" [useGrouping]="false" />
+            </div>
+          </div>
+        }
+      </section>
+      @let number = controls.pageNumber.controls;
+      <section class="mg-card flex-col-start-stretch gap-sm min-w-0">
+        <div class="flex-row-start-center gap-sm">
+          <p-checkbox inputId="contract-pagination-number" [binary]="true" [formControl]="number.enabled" />
+          <label for="contract-pagination-number">{{ copy.pageNumber }}</label>
+        </div>
+        @if (number.enabled.value) {
+          <p class="m-0 muted-text">{{ copy.geometryHint }}</p>
+          <div class="flex-row-start-end flex-wrap gap-sm">
+            <ng-container [ngTemplateOutlet]="numberFields" [ngTemplateOutletContext]="{ items: [
+              { id: 'number-x', label: copy.x, control: number.x },
+              { id: 'number-y', label: copy.y, control: number.y },
+              { id: 'number-width', label: copy.width, control: number.width },
+              { id: 'number-height', label: copy.height, control: number.height },
+              { id: 'number-size', label: i18n.editor().fontSize, control: number.sizePt },
+              { id: 'number-min', label: i18n.editor().minFontSize, control: number.minSizePt }
+            ] }" />
+            <label class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
+              {{ copy.color }}
+              <input pInputText pSize="small" [formControl]="number.color" maxlength="7" />
+            </label>
+            <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
+              <label for="contract-pagination-align">{{ copy.align }}</label>
+              <p-select inputId="contract-pagination-align" size="small" [formControl]="number.align"
+                [options]="alignments()" optionLabel="label" optionValue="value" appendTo="body" />
+            </div>
+          </div>
+        }
+      </section>
+    }
+    @if (form().invalid && (form().dirty || form().touched)) {
+      <p class="m-0 error-text" role="alert">{{ copy.invalid }}</p>
+    }
+  </form>
+  <ng-template #footer>
+    <div class="flex-row-end-center flex-wrap gap-sm w-100">
+      <p-button type="button" size="small" severity="secondary" [label]="actions.cancel" (onClick)="closed.emit()" />
+      <button pButton type="submit" form="contract-pagination-form" size="small" [disabled]="form().invalid">
+        <span pButtonLabel>{{ actions.save }}</span>
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<ng-template #numberFields let-items="items">
+  @for (item of items; track item.id) {
+    <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
+      <label [for]="'contract-pagination-' + item.id">{{ item.label }}</label>
+      <p-inputnumber size="small" [inputId]="'contract-pagination-' + item.id" inputStyleClass="w-100 min-w-0"
+        [formControl]="item.control" [maxFractionDigits]="4" [useGrouping]="false" />
+    </div>
+  }
+</ng-template>

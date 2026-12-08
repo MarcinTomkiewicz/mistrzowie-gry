@@ -19,21 +19,18 @@
           [ariaLabel]="copy.nodeKind" appendTo="body" />
       </div>
       @if (node.kind === 'constant' || node.kind === 'literal') {
-        @let booleanLiteral = node.kind === 'literal' && typeof controls.value.value === 'boolean';
         <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full min-w-0">
           <label [for]="id + '-value'">{{ node.kind === 'constant' ? copy.kinds.constant : copy.kinds.literal }}</label>
-          @if (booleanLiteral) {
+          @if (node.kind === 'literal' && expected === 'boolean') {
             <p-select size="small" [inputId]="id + '-value'" [formControl]="controls.value" [options]="booleanOptions()"
               optionLabel="label" optionValue="value" appendTo="body" />
+          } @else if (node.kind === 'literal' && (expected === 'multiline' || expected === 'printable')) {
+            <textarea pTextarea [id]="id + '-value'" [formControl]="controls.value" rows="2"></textarea>
           } @else {
-            <input pInputText pSize="small" [id]="id + '-value'" [formControl]="controls.value" [type]="expected === 'date' ? 'date' : 'text'"
+            <input pInputText pSize="small" [id]="id + '-value'" [formControl]="controls.value"
               [aria-describedby]="node.kind === 'constant' ? id + '-hint' : null" />
           }
         </div>
-        @if (node.kind === 'literal' && expected === undefined && editable()) {
-          <p-button type="button" size="small" severity="secondary"
-            [label]="i18n.fieldKindLabel(booleanLiteral ? 'text' : 'checkbox')" (onClick)="toggleLiteralType(controls.value)" />
-        }
       } @else if (node.kind === 'concat') {
         <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
           <label [for]="id + '-parts'">{{ copy.partCount }}</label>

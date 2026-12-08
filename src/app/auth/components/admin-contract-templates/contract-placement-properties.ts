@@ -20,6 +20,7 @@ export class ContractPlacementProperties {
   readonly placement = input.required<ContractPlacement>();
   readonly field = input<ContractField>();
   readonly group = input<ContractGroup>();
+  readonly capacity = input<number>();
   readonly conditionFields = input.required<readonly ContractField[]>();
   readonly fieldLabel = input.required<string>();
   readonly editable = input(false);

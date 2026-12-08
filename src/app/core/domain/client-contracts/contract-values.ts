@@ -40,7 +40,7 @@ export function resolveContractValues(configuration: ContractTemplateConfigurati
     }
 
     const readField = (id: string, row?: ResolvedContractRow) => {
-      const source = row ?? currentScope(id);
+      const source = fields.get(id)?.groupId === undefined ? global : row ?? scope;
       const error = source.errors.get(id);
       return { field: fields.get(id), value: error ? null : source.values.get(id) ?? null,
         options: source.options.get(id), invalid: isInvalidSource(error) };
@@ -96,7 +96,12 @@ export function resolveContractValues(configuration: ContractTemplateConfigurati
   const issues = fieldIssues(global);
   for (const [groupId, group] of groups) {
     if (group.error !== null) issues.push({ kind: 'group', groupId, code: group.error });
-    else for (const row of group.rows) issues.push(...fieldIssues(row, row.ordinal));
+    else for (const row of group.rows) {
+      issues.push(...fieldIssues(row, row.ordinal));
+      if (!row.complete && !row.errors.size) {
+        issues.push({ kind: 'group', groupId, code: 'incomplete-row', ordinal: row.ordinal });
+      }
+    }
   }
   return { ...global, groups, issues };
 }

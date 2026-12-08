@@ -1,5 +1,5 @@
 import type { ContractField, ContractGroup, ContractScope, ContractVisibility } from '../../types/contract-template-configuration.ts';
-import { contractExpressionKind, type ContractExpressionKind } from './contract-expression.ts';
+import { contractExpressionKind, matchesContractExpressionKind, type ContractExpressionKind } from './contract-expression.ts';
 import { isNumericFieldKind } from './contract-scalar.ts';
 
 export function contractFieldScope(fields: readonly ContractField[], index: number): ContractScope {
@@ -35,12 +35,12 @@ export function selectableContractGroups(groups: readonly ContractGroup[], scope
   });
 }
 
-export function contractLookups(scope: ContractScope, kind?: ContractExpressionKind) {
+export function contractLookups(scope: ContractScope, kind: ContractExpressionKind) {
   return Array.from(scope.fields.values()).flatMap((role) => {
     if (!role.optionsFrom) return [];
     return Array.from(scope.groups.get(role.optionsFrom.groupId)?.values() ?? []).flatMap((field) => {
       const node = { kind: 'lookup', selectId: role.id, fieldId: field.id } as const;
-      return (kind === undefined || contractExpressionKind(field.kind) === kind) ? [{ node, role, field }] : [];
+      return matchesContractExpressionKind(contractExpressionKind(field.kind), kind) ? [{ node, role, field }] : [];
     });
   });
 }

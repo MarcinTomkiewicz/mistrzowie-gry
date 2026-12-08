@@ -85,7 +85,6 @@ export function mapContractPlacementForm(form: ContractPlacementForm): ContractP
     ...value.area, fieldId: value.fieldId, page: value.page,
     ...(value.groupId !== undefined && value.rowIndex !== null ?
       { row: { groupId: value.groupId, index: value.rowIndex } } : {}),
-    ...(value.regionId !== undefined ? { regionId: value.regionId } : {}),
     ...(value.conditionField !== null && value.conditionValue !== null
       ? { visibleWhen: { fieldId: value.conditionField, equals: value.conditionValue } } : {}),
   };
@@ -117,7 +116,6 @@ function createPlacementForm(placement: ContractPlacement) {
     kind: control(value.kind),
     groupId: control(value.groupId),
     rowIndex: control(value.rowIndex),
-    regionId: control(value.regionId),
     conditionField: control(value.conditionField),
     conditionValue: control(value.conditionValue),
     multiline: control(value.multiline),
@@ -136,11 +134,11 @@ function patchPlacementForm(form: ContractPlacementForm, placement: ContractPlac
   }
 }
 
-function placementFormValue({ fieldId, page, x, y, width, height, row, regionId, visibleWhen, ...presentation }: ContractPlacement) {
+function placementFormValue({ fieldId, page, x, y, width, height, row, visibleWhen, ...presentation }: ContractPlacement) {
   const font = presentation.kind === 'text' ? presentation.font : defaultFont;
   return {
     fieldId, page, area: { x, y, width, height }, kind: presentation.kind,
-    groupId: row?.groupId, rowIndex: row?.index ?? null, regionId,
+    groupId: row?.groupId, rowIndex: row?.index ?? null,
     conditionField: visibleWhen?.fieldId ?? null, conditionValue: visibleWhen?.equals ?? null,
     multiline: presentation.kind === 'text' && presentation.multiline,
     fontSize: font.sizePt, minFontSize: font.minSizePt,

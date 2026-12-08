@@ -1,94 +1,64 @@
-import { CONFIGURATION_LIMITS, CONTRACT_FIELD_ID, CONTRACT_PDF_LIMITS } from '../../configs/client-contracts.config.ts';
+import { CONFIGURATION_LIMITS } from '../../configs/client-contracts.config.ts';
 import type {
-  ContractArea, ContractGroup, ContractLayout, ContractPage, ContractPlacement,
+  ContractArea, ContractGroup, ContractLayout, ContractPage, ContractPageNumber, ContractPlacement,
 } from '../../types/contract-template-configuration.ts';
 import { exactKeys, isRecord } from '../../utils/is-record.ts';
-import { fitsContractPage, integerBetween, isContractArea, isContractFont, numberBetween } from './contract-shape.ts';
+import { fitsContractPage, integerBetween, isContractArea, isContractFont } from './contract-shape.ts';
 
-export function contractRepeatGroups(layout: ContractLayout | undefined): ReadonlyMap<string, string> {
-  return new Map(layout?.pages.flatMap(({ blocks }) => blocks.flatMap((block) =>
-    block.kind === 'repeat' ? [[block.id, block.groupId] as const] : [])));
+export function contractPageRepeat(layout: ContractLayout | undefined, sourcePage: number) {
+  return layout?.pages[sourcePage - 1]?.repeat ?? null;
 }
 
 export function isContractLayout(
   value: unknown, pages: ContractPage[], groups: ReadonlyMap<string, ContractGroup>, placements: ContractPlacement[],
 ): value is ContractLayout {
   if (!isRecord(value) || !exactKeys(value, ['maxOutputPages', 'pages']) ||
-      !integerBetween(value['maxOutputPages'], Math.max(1, pages.length), CONFIGURATION_LIMITS.outputPages) ||
-      !Array.isArray(value['pages']) || value['pages'].length !== pages.length) return false;
-  const ids = new Set<string>();
-  return value['pages'].every((frame: unknown, index: number) =>
-    isFrame(frame, pages[index], groups, placements.filter(({ page }) => page === index + 1), ids)) &&
-    placements.every((placement) => fitsContractPage(placement, pages[placement.page - 1]));
-}
+      !integerBetween(value['maxOutputPages'], pages.length, CONFIGURATION_LIMITS.outputPages) ||
+      !Array.isArray(value['pages']) || value['pages'].length !== pages.length ||
+      placements.some((placement) => !fitsContractPage(placement, pages[placement.page - 1]))) return false;
 
-function isFrame(
-  frame: unknown, page: ContractPage, groups: ReadonlyMap<string, ContractGroup>,
-  placements: ContractPlacement[], ids: Set<string>,
-): boolean {
-  if (!isRecord(frame) || !exactKeys(frame, ['bodyBottom', 'bodyTop', 'pageNumber', 'blocks'])) return false;
-  const { bodyBottom, bodyTop, pageNumber, blocks } = frame;
-  if (!numberBetween(bodyBottom, 0, page.height) || !numberBetween(bodyTop, bodyBottom, page.height) ||
-      bodyTop === bodyBottom || !isPageNumber(pageNumber, page, bodyBottom, bodyTop) ||
-      !Array.isArray(blocks) || !blocks.length) return false;
-
-  const covered = new Set<ContractPlacement>();
-  let top = bodyTop;
-  for (const block of blocks) {
-    if (!isRecord(block)) return false;
-    const { id, kind, bottom, breakBefore } = block;
-    if (typeof id !== 'string' || !CONTRACT_FIELD_ID.test(id) || ids.has(id) || ids.size >= CONFIGURATION_LIMITS.blocks ||
-        typeof breakBefore !== 'boolean' || !numberBetween(bottom, bodyBottom, top) || bottom === top) return false;
-    ids.add(id);
-    const base = ['id', 'kind', 'bottom', 'breakBefore'];
-    if (kind === 'static') {
-      if (!exactKeys(block, base)) return false;
-      for (const placement of placements) {
-        if (placement.regionId === undefined && insideBand(placement, bottom, top)) covered.add(placement);
-      }
-    } else {
-      if (kind !== 'repeat' || !exactKeys(block, [
-        ...base, 'groupId', 'x', 'columns', 'headerHeight', 'rowHeight', 'minPrintedRows',
-      ])) return false;
-      if (!validateRepeat(block, page, groups, top, bottom, placements.filter(({ regionId }) => regionId === id))) return false;
-      for (const placement of placements) if (placement.regionId === id) covered.add(placement);
+  const repeatedGroups = new Set<string>();
+  let ordinaryPages = 0;
+  let maxCopies = 0;
+  for (const [index, frame] of value['pages'].entries()) {
+    if (!isRecord(frame) || !exactKeys(frame, ['repeat', 'pageNumber'])) return false;
+    const { repeat, pageNumber } = frame;
+    const sourcePlacements = placements.filter(({ page }) => page === index + 1);
+    if (pageNumber !== null && (!isPageNumber(pageNumber, pages[index]) ||
+        sourcePlacements.some((placement) => overlaps(placement, pageNumber)))) return false;
+    if (repeat === null) {
+      ordinaryPages++;
+      continue;
     }
-    top = bottom;
+    if (!isRecord(repeat) || !exactKeys(repeat, ['groupId', 'capacity']) ||
+        typeof repeat['groupId'] !== 'string' || repeatedGroups.has(repeat['groupId']) ||
+        !integerBetween(repeat['capacity'], 1, CONFIGURATION_LIMITS.rows)) return false;
+    const group = groups.get(repeat['groupId']);
+    if (!group || hasOverlappingSlots(sourcePlacements)) return false;
+    repeatedGroups.add(group.id);
+    maxCopies += Math.ceil(group.maxRows / repeat['capacity']);
   }
-  return top === bodyBottom && covered.size === placements.length;
+  return ordinaryPages > 0 && ordinaryPages + maxCopies <= value['maxOutputPages'];
 }
 
-function validateRepeat(
-  block: Record<string, unknown>, page: ContractPage, groups: ReadonlyMap<string, ContractGroup>,
-  top: number, bottom: number, placements: ContractPlacement[],
-): boolean {
-  const { groupId, x, columns, headerHeight, rowHeight, minPrintedRows } = block;
-  const group = typeof groupId === 'string' ? groups.get(groupId) : undefined;
-  const min = CONTRACT_PDF_LIMITS.minDimension;
-  if (!group || !numberBetween(x, 0, page.width) || !Array.isArray(columns) || !columns.length ||
-      columns.length > CONFIGURATION_LIMITS.columns || !numberBetween(headerHeight, 0, top - bottom) ||
-      !numberBetween(rowHeight, min, top - bottom - headerHeight) ||
-      !integerBetween(minPrintedRows, 0, group.maxRows)) return false;
+function isPageNumber(value: unknown, page: ContractPage): value is ContractPageNumber {
+  return isRecord(value) && exactKeys(value, ['x', 'y', 'width', 'height', 'font', 'color', 'align']) &&
+    isContractArea(value) && fitsContractPage(value, page) && isContractFont(value['font']) &&
+    typeof value['color'] === 'string' && /^#[\da-f]{6}$/iu.test(value['color']) &&
+    ['left', 'center', 'right'].some((align) => align === value['align']);
+}
 
-  let left = x;
-  const cells: ContractArea[] = [];
-  for (const width of columns) {
-    if (!numberBetween(width, min, page.width - left)) return false;
-    cells.push({ x: left, y: top - headerHeight - rowHeight, width, height: rowHeight });
-    left += width;
+function hasOverlappingSlots(placements: readonly ContractPlacement[]): boolean {
+  for (const [index, placement] of placements.entries()) {
+    for (let otherIndex = index + 1; otherIndex < placements.length; otherIndex++) {
+      const other = placements[otherIndex];
+      if (placement.row?.index !== other.row?.index && overlaps(placement, other)) return true;
+    }
   }
-  return placements.every((placement) => cells.some((cell) =>
-    placement.x >= cell.x && placement.x + placement.width <= cell.x + cell.width &&
-    insideBand(placement, cell.y, cell.y + cell.height)));
+  return false;
 }
 
-function isPageNumber(value: unknown, page: ContractPage, bottom: number, top: number): boolean {
-  return value === null || (isRecord(value) && exactKeys(value, ['x', 'y', 'width', 'height', 'font', 'color', 'align']) &&
-    isContractArea(value) && fitsContractPage(value, page) && (value.y >= top || value.y + value.height <= bottom) &&
-    isContractFont(value['font']) && typeof value['color'] === 'string' && /^#[\da-f]{6}$/iu.test(value['color']) &&
-    ['left', 'center', 'right'].some((align) => align === value['align']));
-}
-
-function insideBand(area: ContractArea, bottom: number, top: number): boolean {
-  return area.y >= bottom && area.y + area.height <= top;
+function overlaps(a: ContractArea, b: ContractArea): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width &&
+    a.y < b.y + b.height && b.y < a.y + a.height;
 }

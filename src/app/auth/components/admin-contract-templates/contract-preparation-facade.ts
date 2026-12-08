@@ -6,6 +6,7 @@ import { GENERATED_CONTRACT_PDF_FILENAME } from '../../../core/configs/admin-con
 import type { IPdfPreview, IPdfPreviewResult } from '../../../core/interfaces/i-pdf';
 import { AdminStaffingRealizationRead } from '../../../core/reads/staffing/admin-staffing-realization-read';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
+import { ContractPdfGenerator } from '../../../core/services/admin-contract-templates/contract-pdf-generator';
 import { Platform } from '../../../core/services/platform/platform';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractPdfFillResult, VerifiedContractTemplate } from '../../../core/types/contract-pdf';
@@ -16,12 +17,12 @@ import type { ContractValues } from '../../../core/types/contract-template-confi
 import type { ContractTemplate } from '../../../core/types/contract-template';
 import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
 import { hasCompleteConfiguration } from '../../../core/domain/client-contracts/contract-template-validation';
-import { supportsContractGeneration } from '../../../core/domain/client-contracts/contract-runtime-support';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 
 @Injectable()
 export class ContractPreparationFacade {
   private readonly templates = inject(AdminContractTemplates);
+  private readonly generator = inject(ContractPdfGenerator);
   private readonly staffing = inject(AdminStaffingRealizationRead);
   private readonly platform = inject(Platform);
   private readonly toast = inject(UiToast);
@@ -69,8 +70,7 @@ export class ContractPreparationFacade {
     this.loadRequest = this.templates.loadTemplate(template, 'generator').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (snapshot) => {
         const config = snapshot.revision.configuration;
-        if (config && !supportsContractGeneration(config)) this.loadState.set({ status: 'unsupported-configuration' });
-        else if (snapshot.pages && hasCompleteConfiguration(config, snapshot.pages)) this.loadState.set({ status: 'ready', snapshot });
+        if (snapshot.pages && hasCompleteConfiguration(config, snapshot.pages)) this.loadState.set({ status: 'ready', snapshot });
         else this.loadState.set({ status: 'invalid-configuration' });
       },
       error: (error: unknown) => this.loadState.set({ status: 'load-failed', accessError: edgeAccessErrorKey(error) }),
@@ -86,14 +86,14 @@ export class ContractPreparationFacade {
     }
     this.invalidate();
     this.generationState.set({ status: 'generating' });
-    this.generationRequest = this.templates.generatePdf(snapshot, values).subscribe({
+    this.generationRequest = this.generator.generate(snapshot, values).subscribe({
       next: (result) => this.acceptGeneration(result, snapshot),
       error: () => this.generationState.set({ status: 'failed' }),
     });
   }
 
   private acceptGeneration(result: ContractPdfFillResult, snapshot: VerifiedContractTemplate): void {
-    if (result.status === 'missing-data') {
+    if (result.status === 'missing-data' || result.status === 'invalid-layout') {
       this.generationState.set(result);
       return;
     }

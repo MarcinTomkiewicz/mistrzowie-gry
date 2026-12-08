@@ -16,6 +16,9 @@
             @for (row of result.rows; track row.id) {
               <fieldset class="mg-form flex-col-start-stretch gap-xs w-100 min-w-0">
                 <legend>{{ i18n.editor().rowNumber }} {{ row.ordinal }}</legend>
+                @if (incompleteRows().has(group.id + '/' + row.ordinal)) {
+                  <p class="m-0 error-text" role="alert">{{ i18n.preparation().groupErrors['incomplete-row'] }}</p>
+                }
                 <app-item-editor-actions [index]="$index" [itemCount]="rows.length" [compact]="true"
                   [removable]="rows.length > group.minRows" (moveUp)="moveRow(group, $index, -1)"
                   (moveDown)="moveRow(group, $index, 1)" (remove)="removeRow(group, $index)" />

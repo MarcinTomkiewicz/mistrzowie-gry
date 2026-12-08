@@ -1,14 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, input } from '@angular/core';
-import { type FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
+import { ReactiveFormsModule } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
 
 import { CONTRACT_CALCULATION_LIMITS } from '../../../core/configs/client-contracts.config';
 import {
-  calculationChildren, calculationChildKind, contractExpressionKind, isContractCalculation, type ContractExpressionKind,
+  calculationChildren, calculationChildKind, contractExpressionKind, contractSumFilterFields, isContractCalculation, matchesContractExpressionKind, type ContractExpressionKind,
 } from '../../../core/domain/client-contracts/contract-expression';
 import { contractConditionFields, contractLookups, contractSums } from '../../../core/domain/client-contracts/contract-field-scope';
 import {
@@ -17,7 +17,7 @@ import {
 import {
   CONTRACT_CALCULATION_OPERATORS, type ContractCalculation, type ContractField, type ContractGroup, type ContractScope,
 } from '../../../core/types/contract-template-configuration';
-import { setControlEnabled, setControlValue } from '../../../core/utils/form-controls';
+import { setControlEnabled } from '../../../core/utils/form-controls';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { contractConditionOptions } from './contract-configuration-fields';
 
@@ -27,7 +27,7 @@ const kinds: readonly ContractCalculation['kind'][] = [
 
 @Component({
   selector: 'app-contract-calculation-editor',
-  imports: [ReactiveFormsModule, NgTemplateOutlet, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, InputNumberModule, InputTextModule, SelectModule, TextareaModule],
   templateUrl: './contract-calculation-editor.html',
 })
 export class ContractCalculationEditor {
@@ -79,7 +79,7 @@ export class ContractCalculationEditor {
       [path, this.nodeKindOptions(node, path.split('/').length, expected)] as const),
   ));
 
-  private nodeKindOptions(node: ContractCalculation, depth: number, expected?: ContractExpressionKind) {
+  private nodeKindOptions(node: ContractCalculation, depth: number, expected: ContractExpressionKind) {
     return kinds.map(value => {
       const proposed = value === node.kind ? node : initialCalculationNode(value, this.scope(), expected, node);
       const disabled = !proposed || depth + height(proposed) - 1 > CONTRACT_CALCULATION_LIMITS.depth ||
@@ -88,10 +88,10 @@ export class ContractCalculationEditor {
     });
   }
 
-  protected valueOptions(node: ContractCalculation, expected?: ContractExpressionKind) {
+  protected valueOptions(node: ContractCalculation, expected: ContractExpressionKind) {
     switch (node.kind) {
       case 'field': return [...this.scope().fields.values()]
-        .filter(field => expected === undefined || contractExpressionKind(field.kind) === expected)
+        .filter(field => matchesContractExpressionKind(contractExpressionKind(field.kind), expected))
         .map(({ id, label }) => ({ value: id, label: this.i18n.fieldLabel(label) }));
       case 'lookup': return contractLookups(this.scope(), expected).map(({ node, role, field }) => ({
         value: contractCalculationSourceKey(node), label: this.i18n.fieldLabel(role.label) + ' - ' + this.i18n.fieldLabel(field.label),
@@ -102,11 +102,6 @@ export class ContractCalculationEditor {
       case 'binary': return this.operators;
       default: return [];
     }
-  }
-
-  protected toggleLiteralType(control: FormControl<string | boolean>): void {
-    if (control.disabled) return;
-    setControlValue(control, typeof control.value === 'boolean' ? '' : false);
   }
 
   protected conditionSources(node: ContractCalculation) {
@@ -124,7 +119,7 @@ export class ContractCalculationEditor {
   }
 
   private conditionScope(node: ContractCalculation) {
-    return node.kind === 'sum' ? this.scope().groups.get(node.groupId) : this.scope().fields;
+    return node.kind === 'sum' ? contractSumFilterFields(this.scope(), node.groupId) : this.scope().fields;
   }
 }
 

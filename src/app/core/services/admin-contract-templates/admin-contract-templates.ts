@@ -1,12 +1,8 @@
 import { DocumentFiles } from '../document-files/document-files';
-import { DOCUMENT } from '@angular/common';
-import type { PDFDocument } from 'pdf-lib';
 import { inject, Injectable } from '@angular/core';
-import { catchError, defer, finalize, forkJoin, from, map, type Observable, of, switchMap } from 'rxjs';
+import { catchError, defer, forkJoin, map, type Observable, of, switchMap } from 'rxjs';
 
-import { CONTRACT_TEMPLATE_FONT_PATH, CONTRACT_TEMPLATE_PDF_PATH_PREFIX, GENERATED_CONTRACT_PDF_FILENAME } from '../../configs/admin-contract-templates.config';
-import { PDF_MIME_TYPE } from '../../configs/pdf-upload.config';
-import { drawContractPdf, prepareContractPdf } from '../../domain/client-contracts/contract-pdf-fill';
+import { CONTRACT_TEMPLATE_PDF_PATH_PREFIX, GENERATED_CONTRACT_PDF_FILENAME } from '../../configs/admin-contract-templates.config';
 import { equalJson } from '../../domain/client-contracts/contract-template-validation';
 import {
   readActiveTemplate,
@@ -25,8 +21,8 @@ import type { ContractAgreementMetadata, ContractArtifact } from '../../types/co
 import type {
   ContractConfiguration, ContractFamily, ContractTemplate, ContractFamilyExpectation, ContractFamilyWrite, ContractTemplateUpload,
 } from '../../types/contract-template';
-import type { ConfigurationMode, ContractPage, ContractTemplateConfiguration, ContractValues } from '../../types/contract-template-configuration';
-import type { CatalogContractTemplate, ContractPdfFillResult, EmbeddedFont, VerifiedContractTemplate } from '../../types/contract-pdf';
+import type { ConfigurationMode, ContractPage, ContractTemplateConfiguration } from '../../types/contract-template-configuration';
+import type { CatalogContractTemplate } from '../../types/contract-pdf';
 import { assertEdgeContract } from '../../utils/edge-contract';
 import { Backend } from '../backend/backend';
 import { Platform } from '../platform/platform';
@@ -36,7 +32,6 @@ const ENDPOINT = 'admin-client-contracts';
 @Injectable({ providedIn: 'root' })
 export class AdminContractTemplates {
   private readonly files = inject(DocumentFiles);
-  private readonly document = inject(DOCUMENT);
   private readonly backend = inject(Backend);
   private readonly platform = inject(Platform);
 
@@ -52,62 +47,6 @@ export class AdminContractTemplates {
           switchMap(({ blob }) => readVerifiedContractPdf(template, revision, blob)),
         );
       }));
-    });
-  }
-
-  generatePdf(snapshot: VerifiedContractTemplate, values: ContractValues): Observable<ContractPdfFillResult> {
-    return defer(() => {
-      const prepared = prepareContractPdf(snapshot, values);
-      if (prepared.status === 'invalid-values') return of(prepared);
-      const { placements } = prepared;
-      if (!placements.length) return of({ status: 'missing-data' } as const);
-
-      const text = placements.find(({ placement }) => placement.kind === 'text');
-      const fontError = text ? { status: 'invalid-fields', errors: [{
-        fieldId: text.placement.fieldId, placementIndex: text.placementIndex, code: 'invalid-font',
-      }] } as const : null;
-      return from(import('pdf-lib')).pipe(
-        switchMap(({ PDFDocument }) => PDFDocument.load(snapshot.pdfBytes, { updateMetadata: false, throwOnInvalidObject: true })),
-        switchMap((pdf) => (text ? this.embedFont(pdf) : of(null)).pipe(map((font) => ({ pdf, font })))),
-        switchMap(({ pdf, font }) => {
-          if (fontError && !font) return of(fontError);
-          const errors = drawContractPdf(pdf, placements, font);
-          if (errors.length) return of({ status: 'invalid-fields', errors } as const);
-
-          const embedded = font
-            ? defer(() => font.pdfFont.embed()).pipe(map(() => null), catchError(() => of(fontError)))
-            : of(null);
-          return embedded.pipe(
-            switchMap((error) => error ? of(error) :
-              from(pdf.save({ addDefaultPage: false, updateFieldAppearances: false })).pipe(map((bytes) => ({
-                status: 'filled',
-                pdf: new Blob([Uint8Array.from(bytes)], { type: PDF_MIME_TYPE }),
-              } as const)))),
-          );
-        }),
-      );
-    });
-  }
-
-  private embedFont(pdf: PDFDocument): Observable<EmbeddedFont | null> {
-    return defer(() => {
-      const controller = new AbortController();
-      return forkJoin({
-        bytes: from(fetch(new URL(CONTRACT_TEMPLATE_FONT_PATH, this.document.baseURI), {
-          credentials: 'omit', signal: controller.signal,
-        })).pipe(switchMap((response) => response.ok ? response.arrayBuffer() : of(null))),
-        fontkit: from(import('@pdf-lib/fontkit')).pipe(map((module) => module.default)),
-      }).pipe(
-        switchMap(({ bytes, fontkit }) => {
-          if (bytes === null) return of(null);
-          const data = new Uint8Array(bytes);
-          const font = fontkit.create(data);
-          pdf.registerFontkit({ create: () => font });
-          return from(pdf.embedFont(data, { subset: true })).pipe(map((pdfFont) => ({ font, pdfFont })));
-        }),
-        catchError(() => of(null)),
-        finalize(() => controller.abort()),
-      );
     });
   }
 

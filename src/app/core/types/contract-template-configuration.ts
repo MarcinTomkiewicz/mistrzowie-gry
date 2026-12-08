@@ -51,31 +51,17 @@ type PlacementBase = ContractArea & {
   fieldId: string;
   page: number;
   row?: { groupId: string; index: number };
-  regionId?: string;
   visibleWhen?: ContractVisibility;
 };
 export type ContractPlacement = PlacementBase & (
   | { kind: 'text'; multiline: boolean; font: ContractFont }
   | { kind: 'checkbox'; optionValue: string | null }
 );
-type ContractLayoutBlockBase = { id: string; bottom: number; breakBefore: boolean };
-export type ContractRepeatBlock = ContractLayoutBlockBase & {
-  kind: 'repeat';
-  groupId: string;
-  x: number;
-  columns: number[];
-  headerHeight: number;
-  rowHeight: number;
-  minPrintedRows: number;
-};
+export type ContractPageRepeat = { groupId: string; capacity: number };
+export type ContractPageNumber = ContractArea & { font: ContractFont; color: string; align: 'left' | 'center' | 'right' };
 export type ContractLayout = {
   maxOutputPages: number;
-  pages: {
-    bodyBottom: number;
-    bodyTop: number;
-    pageNumber: (ContractArea & { font: ContractFont; color: string; align: 'left' | 'center' | 'right' }) | null;
-    blocks: (ContractRepeatBlock | (ContractLayoutBlockBase & { kind: 'static' }))[];
-  }[];
+  pages: { repeat: ContractPageRepeat | null; pageNumber: ContractPageNumber | null }[];
 };
 export type ContractTemplateConfiguration = {
   pages: ContractPage[];
@@ -86,6 +72,7 @@ export type ContractTemplateConfiguration = {
 };
 export type ConfigurationIssue =
   | { code: 'empty' }
+  | { code: 'empty-repeat-page'; page: number }
   | { code: 'unmapped-field' | 'unmapped-option' | 'empty-options'; fieldId: string }
   | { code: 'outside-page'; fieldId: string; placementIndex: number };
 
@@ -101,7 +88,7 @@ export type ContractFieldValueError = ContractScalarError | ContractCalculationE
 export type ContractGroupValueError = 'invalid-group' | 'invalid-row' | 'duplicate-row' | 'row-count';
 export type ContractValueIssue =
   | { kind: 'field'; fieldId: string; code: ContractFieldValueError; ordinal?: number }
-  | { kind: 'group'; groupId: string; code: ContractGroupValueError };
+  | { kind: 'group'; groupId: string; code: ContractGroupValueError | 'incomplete-row'; ordinal?: number };
 export type ResolvedContractScope = {
   visible: ContractField[];
   values: Map<string, ContractValue>;

@@ -44,6 +44,9 @@ export class ContractValuesForm {
   protected readonly form = signal(createContractValuesForm(emptyConfiguration, () => []));
   protected readonly resolved = signal(resolveContractValues(emptyConfiguration, {}));
 
+  protected readonly incompleteRows = computed(() => new Set(this.resolved().issues.flatMap((issue) =>
+    issue.kind === 'group' && issue.code === 'incomplete-row' ? [issue.groupId + '/' + issue.ordinal] : [])));
+
   constructor() {
     effect((cleanup) => {
       const configuration = this.configuration();

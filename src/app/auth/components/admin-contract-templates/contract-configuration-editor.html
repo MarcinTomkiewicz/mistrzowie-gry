@@ -143,16 +143,17 @@
 
       <app-contract-configuration-layout [fieldsById]="fieldsById()" [groupsById]="groupsById()" />
 
-      @if (facade.unsupported()) {
-        <p class="m-0 error-text" role="alert">{{ i18n.preparation().unsupportedConfiguration }}</p>
-      }
       @if (!facade.structural()) {
         <p class="m-0 error-text" role="alert">{{ copy.invalidDraft }}</p>
       }
       @if (facade.issues().length) {
         <ul class="m-0 error-text">
           @for (issue of facade.issues(); track $index) {
-            <li>{{ copy.issues[issue.code] }} @if ('fieldId' in issue) { {{ fieldsById().get(issue.fieldId)?.label }} }</li>
+            <li>
+              {{ copy.issues[issue.code] }}
+              @if ('fieldId' in issue) { {{ fieldsById().get(issue.fieldId)?.label }} }
+              @if ('page' in issue) { {{ i18n.labels().page }} {{ issue.page }} }
+            </li>
           }
         </ul>
       }

@@ -8,9 +8,9 @@
   </h3>
   @if (group(); as source) {
     <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
-      <label for="contract-placement-row">{{ source.label }} - {{ copy.rowNumber }}</label>
+      <label for="contract-placement-row">{{ source.label }} - {{ capacity() !== undefined ? i18n.layout().slot : copy.rowNumber }}</label>
       <p-inputnumber size="small" inputStyleClass="w-100 min-w-0" inputId="contract-placement-row"
-        [formControl]="controls.rowIndex" />
+        [formControl]="controls.rowIndex" [min]="1" [max]="capacity() ?? source.maxRows" />
     </div>
   }
   @if (selected.kind === 'text') {

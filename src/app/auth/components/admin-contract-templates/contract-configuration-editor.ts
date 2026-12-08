@@ -21,6 +21,7 @@ import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractTemplate } from '../../../core/types/contract-template';
 import { contractFieldScope } from '../../../core/domain/client-contracts/contract-field-scope';
+import { contractPageRepeat, isContractLayout } from '../../../core/domain/client-contracts/contract-layout-validation';
 import { integerBetween } from '../../../core/domain/client-contracts/contract-shape';
 import type { ContractField, ContractGroup, ContractTemplateConfiguration } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
@@ -155,11 +156,15 @@ export class ContractConfigurationEditor {
     if (!integerBetween(group.maxRows, 1, this.limits.rows) || !integerBetween(group.minRows, 0, group.maxRows)) {
       return this.rejectEdit(this.i18n.editor().invalidRowLimits);
     }
-    const invalidRows = draft.placements.some(({ row }) => row?.groupId === group.id && row.index > group.maxRows);
-    const invalidRegion = draft.layout?.pages.some(({ blocks }) => blocks.some((block) =>
-      block.kind === 'repeat' && block.groupId === group.id && block.minPrintedRows > group.maxRows));
-    if (invalidRows || invalidRegion) return this.rejectEdit(this.i18n.editor().rowLimitInUse);
-    const updated = this.facade.applyFormConfiguration({ ...draft, groups: this.groups().map((item) => item.id === group.id ? group : item) });
+    if (draft.placements.some(({ page, row }) =>
+      row?.groupId === group.id && !contractPageRepeat(draft.layout, page) && row.index > group.maxRows)) {
+      return this.rejectEdit(this.i18n.editor().rowLimitInUse);
+    }
+    const groups = this.groups().map((item) => item.id === group.id ? group : item);
+    if (draft.layout && !isContractLayout(draft.layout, draft.pages, new Map(groups.map((item) => [item.id, item])), draft.placements)) {
+      return this.rejectEdit(this.i18n.layout().invalid);
+    }
+    const updated = this.facade.applyFormConfiguration({ ...draft, groups });
     if (updated) this.layout()?.reconcileDrawing(this.fieldsById(), this.groupsById());
     return updated;
   }
@@ -167,6 +172,10 @@ export class ContractConfigurationEditor {
   protected removeGroup(group: ContractGroup): void {
     const draft = this.facade.draft();
     if (!draft || !this.facade.canWrite()) return;
+    if (draft.layout?.pages.some(({ repeat }) => repeat?.groupId === group.id)) {
+      this.rejectEdit(this.i18n.layout().groupInUse);
+      return;
+    }
     const copy = this.i18n.editor();
     this.confirmDraftChange(draft, copy.removeGroupConfirm, copy.removeGroup, copy.groupRemovalNotApplied, () =>
       this.updateFields(draft.fields.filter(({ groupId }) => groupId !== group.id), draft.groups?.filter(({ id }) => id !== group.id)));

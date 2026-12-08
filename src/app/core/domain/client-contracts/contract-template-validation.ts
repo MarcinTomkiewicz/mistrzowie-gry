@@ -10,7 +10,7 @@ import { exactKeys, isRecord } from '../../utils/is-record.ts';
 import { toScaledBigInt } from './contract-decimal.ts';
 import { hasContractPlacementCondition, isContractCalculation, isContractCondition } from './contract-expression.ts';
 import { contractFieldScope, isDynamicSource } from './contract-field-scope.ts';
-import { contractRepeatGroups, isContractLayout } from './contract-layout-validation.ts';
+import { contractPageRepeat, isContractLayout } from './contract-layout-validation.ts';
 import { findContractOption, isContractDefaultValue, isNumericFieldKind, isTextFieldKind } from './contract-scalar.ts';
 import { fitsContractPage, integerBetween, isContractArea, isContractFont, numberBetween } from './contract-shape.ts';
 
@@ -55,20 +55,20 @@ export function isContractConfiguration(value: unknown): value is ContractTempla
   if (!placements.every((placement: unknown) => isPlacement(placement, fieldsById, groupsById))) return false;
   if (Object.hasOwn(value, 'layout') && layout === undefined) return false;
   if (layout !== undefined && !isContractLayout(layout, pages, groupsById, placements)) return false;
-  const regions = contractRepeatGroups(layout);
 
   const seen = new Set<string>();
   for (const placement of placements) {
     const field = fieldsById.get(placement.fieldId);
-    const groupId = placement.regionId === undefined ? placement.row?.groupId : regions.get(placement.regionId);
-    if (!field || (field.groupId !== undefined && field.groupId !== groupId) ||
-        (placement.regionId !== undefined && groupId === undefined)) return false;
-    if (!hasContractPlacementCondition(placement, fieldsById, regions)) return false;
-    const { fieldId, page, x, y, width, height, row, regionId, visibleWhen } = placement;
+    const { fieldId, page, x, y, width, height, row, visibleWhen } = placement;
+    const repeat = contractPageRepeat(layout, page);
+    if (!field || (field.groupId !== undefined && field.groupId !== row?.groupId)) return false;
+    if (row && (repeat ? row.groupId !== repeat.groupId || row.index > repeat.capacity :
+      row.index > (groupsById.get(row.groupId)?.maxRows ?? 0))) return false;
+    if (!hasContractPlacementCondition(placement, fieldsById)) return false;
     const appearance = placement.kind === 'text'
       ? ['text', placement.multiline, placement.font.sizePt, placement.font.minSizePt]
       : ['checkbox', placement.optionValue];
-    const key = JSON.stringify([fieldId, page, x, y, width, height, row?.groupId, row?.index, regionId,
+    const key = JSON.stringify([fieldId, page, x, y, width, height, row?.groupId, row?.index,
       visibleWhen?.fieldId, visibleWhen?.equals, appearance]);
     if (seen.has(key)) return false;
     seen.add(key);
@@ -173,19 +173,17 @@ function isPlacement(
   value: unknown, fields: ReadonlyMap<string, ContractField>, groups: ReadonlyMap<string, ContractGroup>,
 ): value is ContractPlacement {
   if (!isRecord(value)) return false;
-  const { fieldId, page, kind, multiline, font, optionValue, row, regionId } = value;
+  const { fieldId, page, kind, multiline, font, optionValue, row } = value;
   const field = typeof fieldId === 'string' ? fields.get(fieldId) : undefined;
   if (!field || !matchesPlacementField(field, kind, optionValue) ||
       !integerBetween(page, 1, limits.pages) || !isContractArea(value)) return false;
   if (Object.hasOwn(value, 'row')) {
-    if (Object.hasOwn(value, 'regionId') || !isRecord(row) || !exactKeys(row, ['groupId', 'index']) || !isId(row['groupId'])) return false;
-    const group = groups.get(row['groupId']);
-    if (!group || !integerBetween(row['index'], 1, group.maxRows)) return false;
+    if (!isRecord(row) || !exactKeys(row, ['groupId', 'index']) || !isId(row['groupId']) ||
+        !groups.has(row['groupId']) || !integerBetween(row['index'], 1, limits.rows)) return false;
   }
-  if ((Object.hasOwn(value, 'regionId') && !isId(regionId)) ||
-      (Object.hasOwn(value, 'visibleWhen') && !isRecord(value['visibleWhen']))) return false;
+  if (Object.hasOwn(value, 'visibleWhen') && !isRecord(value['visibleWhen'])) return false;
   const base = ['fieldId', 'kind', 'page', 'x', 'y', 'width', 'height'];
-  const scope = ['row', 'regionId', 'visibleWhen'];
+  const scope = ['row', 'visibleWhen'];
   return kind === 'checkbox' ? exactKeys(value, [...base, 'optionValue'], scope) :
     exactKeys(value, [...base, 'multiline', 'font'], scope) && typeof multiline === 'boolean' &&
     (field.kind !== 'multiline' || multiline) && isContractFont(font);
@@ -195,22 +193,44 @@ function orderedBounds(min: unknown, max: unknown): boolean {
   return typeof min !== 'number' || typeof max !== 'number' || min <= max;
 }
 
+function coversContractRows(placements: readonly ContractPlacement[], limit: number): boolean {
+  const indices = new Set(placements.map(({ row }) => row?.index));
+  return Array.from({ length: limit }, (_, index) => index + 1).every((index) => indices.has(index));
+}
+
 export function getConfigurationIssues(config: ContractTemplateConfiguration): ConfigurationIssue[] {
   const issues: ConfigurationIssue[] = [];
   if (!config.pages.length || !config.fields.length || !config.placements.length) issues.push({ code: 'empty' });
+  const repeatPages = new Map((config.layout?.pages ?? []).flatMap(({ repeat }, index) =>
+    repeat ? [[index + 1, repeat.capacity] as const] : []));
+  for (const page of repeatPages.keys()) {
+    if (!config.placements.some((placement) => placement.page === page && placement.row)) {
+      issues.push({ code: 'empty-repeat-page', page });
+    }
+  }
+
   for (const field of config.fields) {
     const placements = config.placements.filter(({ fieldId }) => fieldId === field.id);
     const group = config.groups?.find(({ id }) => id === field.groupId);
-    if (!field.formOnly && (!placements.length || (group && !placements.some(({ regionId }) => regionId !== undefined) &&
-        Array.from({ length: group.maxRows }, (_, i) => i + 1).some((i) => !placements.some(({ row }) => row?.index === i))))) {
+    const repeated = new Map<number, ContractPlacement[]>();
+    for (const placement of placements) {
+      if (!placement.row || !repeatPages.has(placement.page)) continue;
+      const slots = repeated.get(placement.page) ?? [];
+      slots.push(placement);
+      repeated.set(placement.page, slots);
+    }
+    const incompleteFixed = group && !repeated.size && !coversContractRows(placements, group.maxRows);
+    const incompleteSlots = [...repeated].some(([page, slots]) => !coversContractRows(slots, repeatPages.get(page) ?? 0));
+    if (!field.formOnly && (!placements.length || incompleteFixed || incompleteSlots)) {
       issues.push({ code: 'unmapped-field', fieldId: field.id });
     }
     if (field.kind !== 'select' || field.optionsFrom) continue;
     if (!field.options.length) issues.push({ code: 'empty-options', fieldId: field.id });
     const checks = placements.filter((item) => item.kind === 'checkbox');
+    const pageScope = (page: number) => repeatPages.has(page) ? page : null;
     if (checks.some((check) => field.options.some(({ value }) => !checks.some((item) =>
       item.optionValue === value && item.row?.groupId === check.row?.groupId &&
-      item.row?.index === check.row?.index && item.regionId === check.regionId)))) {
+      item.row?.index === check.row?.index && pageScope(item.page) === pageScope(check.page))))) {
       issues.push({ code: 'unmapped-option', fieldId: field.id });
     }
   }
@@ -225,7 +245,7 @@ export function getConfigurationIssues(config: ContractTemplateConfiguration): C
 export function hasCompleteConfiguration(
   config: ContractTemplateConfiguration | null, pages: readonly ContractPage[],
 ): config is ContractTemplateConfiguration {
-  return config !== null && getConfigurationIssues(config).length === 0 &&
+  return isContractConfiguration(config) && getConfigurationIssues(config).length === 0 &&
     config.pages.length === pages.length && config.pages.every((page, index) =>
       page.width === pages[index].width && page.height === pages[index].height);
 }

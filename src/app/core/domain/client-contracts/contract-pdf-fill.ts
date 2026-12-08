@@ -6,28 +6,45 @@ import type {
 } from '../../types/contract-template-configuration';
 import { contractPdfPageArea } from './contract-pdf-geometry';
 import { fitContractPdfText } from './contract-pdf-text';
-import { supportsContractGeneration } from './contract-runtime-support';
+import { planContractLayout } from './contract-layout-plan';
 import { hasCompleteConfiguration } from './contract-template-validation';
 import { formatContractValue } from './contract-value-format';
 import { resolveContractValues } from './contract-values';
 
+export type RenderableContractPlacement = { placement: ContractPlacement; placementIndex: number; text: string | null };
+
 export function prepareContractPdf(snapshot: VerifiedContractTemplate, values: ContractValues) {
   const config = snapshot.revision.configuration;
-  if (!hasCompleteConfiguration(config, snapshot.pages) || !supportsContractGeneration(config)) {
-    throw new Error('The PDF configuration cannot be rendered.');
-  }
+  if (!hasCompleteConfiguration(config, snapshot.pages)) throw new Error('The PDF configuration cannot be rendered.');
   const resolved = resolveContractValues(config, values);
-  return resolved.issues.length ? { status: 'invalid-values', issues: resolved.issues } as const :
-    { status: 'ready', placements: getRenderablePlacements(config, resolved) } as const;
+  if (resolved.issues.length) return { status: 'invalid-values', issues: resolved.issues } as const;
+
+  const resolve = contractPlacementResolver(config, resolved);
+  const sourcePlacements = config.placements.map((placement, index) => ({ placement, index }));
+  if (!config.layout) {
+    const placements = sourcePlacements.flatMap(({ placement, index }) => resolve(placement, index));
+    return { status: 'ready', kind: 'static', placements } as const;
+  }
+  const pages = planContractLayout(config.layout, resolved.groups);
+  const byPage = new Map<number, typeof sourcePlacements>();
+  for (const entry of sourcePlacements) {
+    const placements = byPage.get(entry.placement.page) ?? [];
+    placements.push(entry);
+    byPage.set(entry.placement.page, placements);
+  }
+  const placements = pages.flatMap(({ sourceIndex, firstRowIndex }, outputIndex) =>
+    (byPage.get(sourceIndex + 1) ?? []).flatMap(({ placement, index }) =>
+      resolve({ ...placement, page: outputIndex + 1 }, index, firstRowIndex)));
+  return { status: 'ready', kind: 'layout', pages, placements } as const;
 }
 
-function getRenderablePlacements(config: ContractTemplateConfiguration, resolved: ResolvedContractValues) {
+function contractPlacementResolver(config: ContractTemplateConfiguration, resolved: ResolvedContractValues) {
   const fields = new Map(config.fields.map((field) => [field.id, field]));
-  return config.placements.flatMap((placement, placementIndex) => {
+  return (placement: ContractPlacement, placementIndex: number, firstRowIndex = 0): RenderableContractPlacement[] => {
     const field = fields.get(placement.fieldId);
     if (!field) return [];
     const group = placement.row ? resolved.groups.get(placement.row.groupId) : undefined;
-    const scope = placement.row ? (group?.error === null ? group.rows[placement.row.index - 1] : undefined) : resolved;
+    const scope = placement.row ? (group?.error === null ? group.rows[firstRowIndex + placement.row.index - 1] : undefined) : resolved;
     if (!scope) return [];
     const condition = placement.visibleWhen;
     if (condition) {
@@ -41,23 +58,25 @@ function getRenderablePlacements(config: ContractTemplateConfiguration, resolved
     if (placement.kind === 'checkbox' && value !== (placement.optionValue ?? true)) return [];
     const text = placement.kind === 'text' ? formatContractValue(field, value, fieldScope.options.get(field.id)) : null;
     return [{ placement, placementIndex, text }];
-  });
+  };
 }
 
 export function drawContractPdf(
-  pdf: PDFDocument,
-  placements: ReturnType<typeof getRenderablePlacements>,
-  font: EmbeddedFont | null,
+  pdf: PDFDocument, placements: readonly RenderableContractPlacement[], font: EmbeddedFont | null,
 ): ContractPdfFieldError[] {
   const pages = pdf.getPages();
   const areas = pages.map(contractPdfPageArea);
-  const errors: ContractPdfFieldError[] = [];
-  for (const { placementIndex, placement, text } of placements) {
-    const index = placement.page - 1;
-    const code = drawPlacement(pages[index], areas[index], placement, text, font);
-    if (code !== undefined) errors.push({ fieldId: placement.fieldId, placementIndex, code });
-  }
-  return errors;
+  return placements.flatMap((item) => {
+    const index = item.placement.page - 1;
+    return drawRenderablePlacement(pages[index], areas[index], item, font);
+  });
+}
+
+function drawRenderablePlacement(
+  page: PDFPage, area: ContractArea, { placementIndex, placement, text }: RenderableContractPlacement, font: EmbeddedFont | null,
+): ContractPdfFieldError[] {
+  const code = drawPlacement(page, area, placement, text, font);
+  return code === undefined ? [] : [{ fieldId: placement.fieldId, placementIndex, code }];
 }
 
 function drawPlacement(

@@ -3,7 +3,6 @@ import type {
 } from '../../types/contract-template-configuration';
 import { calculationChildren, hasContractPlacementCondition } from './contract-expression';
 import { contractFieldScope } from './contract-field-scope';
-import { contractRepeatGroups } from './contract-layout-validation';
 import { hasContiguousContractGroups, hasValidFieldReferences, matchesPlacementField } from './contract-template-validation';
 
 export function contractCalculationSourceIds(fields: readonly ContractField[]): ReadonlySet<string> {
@@ -24,10 +23,9 @@ export function calculationReferences(calculation: ContractCalculation | undefin
 
 export function updateContractFields(draft: ContractTemplateConfiguration, fields: ContractField[], groups = draft.groups) {
   const retainedGroups = new Set(groups?.map(({ id }) => id));
-  const regions = contractRepeatGroups(draft.layout);
   if (!hasContiguousContractGroups(fields, groups ?? []) ||
       fields.some((field, index) => !hasValidFieldReferences(field, contractFieldScope(fields, index), true)) ||
-      [...regions.values()].some((groupId) => !retainedGroups.has(groupId))) return null;
+      draft.layout?.pages.some(({ repeat }) => repeat && !retainedGroups.has(repeat.groupId))) return null;
 
   const byId = new Map(fields.map((field) => [field.id, field]));
   const retainedIndices: number[] = [];
@@ -38,7 +36,7 @@ export function updateContractFields(draft: ContractTemplateConfiguration, field
     retainedIndices.push(index);
     return [placement.kind === 'text' && field.kind === 'multiline' ? { ...placement, multiline: true } : placement];
   });
-  if (placements.some((placement) => !hasContractPlacementCondition(placement, byId, regions))) return null;
+  if (placements.some((placement) => !hasContractPlacementCondition(placement, byId))) return null;
   return { configuration: { ...draft, fields, placements, ...(groups ? { groups } : {}) }, retainedIndices };
 }
 

@@ -3,7 +3,7 @@ import type { Font } from '@pdf-lib/fontkit';
 import type { ContractPdfTextLayout } from '../../types/contract-pdf';
 import type { ContractPlacement } from '../../types/contract-template-configuration';
 
-type TextField = Extract<ContractPlacement, { kind: 'text' }>;
+type TextField = Pick<Extract<ContractPlacement, { kind: 'text' }>, 'width' | 'height' | 'font' | 'multiline'>;
 type MeasuredLine = {
   readonly left: number;
   readonly width: number;

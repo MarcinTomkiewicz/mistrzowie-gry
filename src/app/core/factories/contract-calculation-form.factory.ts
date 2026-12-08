@@ -3,16 +3,18 @@ import { type AbstractControl, FormControl, FormGroup, FormRecord } from '@angul
 import { CONTRACT_CALCULATION_LIMITS } from '../configs/client-contracts.config';
 import { integerBetween } from '../domain/client-contracts/contract-shape';
 import {
-  calculationChildKind, calculationChildren, contractExpressionKind, isContractCalculation, type ContractExpressionKind,
+  calculationChildKind, calculationChildren, contractExpressionKind, contractSumFilterFields, isContractExpression, matchesContractExpressionKind, type ContractExpressionKind,
 } from '../domain/client-contracts/contract-expression';
 import { contractConditionFields, contractLookups, contractSums, initialContractCondition } from '../domain/client-contracts/contract-field-scope';
 import { CONTRACT_CALCULATION_OPERATORS, type ContractCalculation, type ContractField, type ContractScope,
   type ContractVisibility } from '../types/contract-template-configuration';
 
 type CalculationNodeForm = ReturnType<typeof createNodeForm>;
-type CalculationEntry = { node: ContractCalculation; path: string; expected?: ContractExpressionKind };
+type CalculationEntry = { node: ContractCalculation; path: string; expected: ContractExpressionKind };
 export type ContractCalculationForm = FormRecord<CalculationNodeForm>;
 
+const emptyText = { kind: 'literal', value: '' } as const;
+const zero = { kind: 'constant', value: '0' } as const;
 const { minConcatParts, maxConcatParts } = CONTRACT_CALCULATION_LIMITS;
 const patchOptions = { emitEvent: false, onlySelf: true } as const;
 
@@ -94,13 +96,13 @@ export function prepareContractCalculationEdit(
   } else if (node.kind === 'concat' && source === controls.partCount) {
     const count = controls.partCount.value;
     if (integerBetween(count, minConcatParts, maxConcatParts)) {
-      next = { ...node, parts: Array.from({ length: count }, (_, index) => node.parts[index] ?? initialContractCalculation()) };
+      next = { ...node, parts: Array.from({ length: count }, (_, index) => node.parts[index] ?? emptyText) };
     }
   } else if ((node.kind === 'if' || node.kind === 'sum') && source === controls.conditionField) {
     const fieldId = controls.conditionField.value;
     if (node.kind === 'sum' && fieldId === null) next = { kind: 'sum', groupId: node.groupId, fieldId: node.fieldId };
     else if (fieldId !== null) {
-      const sourceField = (node.kind === 'if' ? scope.fields : scope.groups.get(node.groupId))?.get(fieldId);
+      const sourceField = (node.kind === 'if' ? scope.fields : contractSumFilterFields(scope, node.groupId)).get(fieldId);
       const condition = sourceField && initialContractCondition(sourceField);
       if (condition) next = node.kind === 'if' ? { ...node, condition } : { ...node, where: condition };
     }
@@ -114,32 +116,36 @@ export function prepareContractCalculationEdit(
   return next ? replaceCalculationNode(previous, path, next) : undefined;
 }
 
-export function initialContractCalculation(expected?: ContractExpressionKind): ContractCalculation {
-  return expected === 'number' ? { kind: 'constant', value: '0' } : { kind: 'literal', value: expected === 'boolean' ? false : '' };
+export function initialContractCalculation(expected: ContractExpressionKind, scope: ContractScope): ContractCalculation | undefined {
+  if (expected === 'number') return zero;
+  if (expected === 'boolean') return { kind: 'literal', value: false };
+  if (matchesContractExpressionKind('text', expected)) return emptyText;
+  return initialCalculationNode('field', scope, expected) ?? initialCalculationNode('lookup', scope, expected);
 }
 
 export function initialCalculationNode(
-  kind: ContractCalculation['kind'], scope: ContractScope, expected?: ContractExpressionKind, current?: ContractCalculation,
+  kind: ContractCalculation['kind'], scope: ContractScope, expected: ContractExpressionKind, current?: ContractCalculation,
 ): ContractCalculation | undefined {
-  const numeric = expected === undefined || expected === 'number';
+  const numeric = matchesContractExpressionKind('number', expected);
   switch (kind) {
     case 'field': {
-      const source = [...scope.fields.values()].find(field => expected === undefined || contractExpressionKind(field.kind) === expected);
+      const source = [...scope.fields.values()].find(field => matchesContractExpressionKind(contractExpressionKind(field.kind), expected));
       return source && { kind, fieldId: source.id };
     }
-    case 'constant': return numeric ? { kind, value: '0' } : undefined;
-    case 'literal': return expected === 'number' ? undefined : initialContractCalculation(expected);
+    case 'constant': return numeric ? zero : undefined;
+    case 'literal':
+      return expected === 'boolean' ? { kind, value: false } : matchesContractExpressionKind('text', expected) ? emptyText : undefined;
     case 'binary': {
       if (!numeric) return undefined;
-      const zero = initialContractCalculation('number');
-      const left = current && isContractCalculation(current, scope, 'integer', true) ? current : zero;
+      const left = isContractExpression(current, scope, 'number') ? current : zero;
       return { kind, operator: '+', left, right: zero };
     }
     case 'if': {
       const source = contractConditionFields(scope.fields)[0];
       const condition = source && initialContractCondition(source);
-      const fallback = initialContractCalculation(expected);
-      return condition && { kind, condition, then: current ?? fallback, else: fallback };
+      const then = isContractExpression(current, scope, expected) ? current : initialContractCalculation(expected, scope);
+      const otherwise = initialContractCalculation(expected, scope) ?? then;
+      return condition && then && otherwise ? { kind, condition, then, else: otherwise } : undefined;
     }
     case 'count': {
       const groupId = scope.groups.keys().next().value;
@@ -153,8 +159,11 @@ export function initialCalculationNode(
       const role = [...scope.fields.values()].find(({ optionsFrom }) => !!optionsFrom);
       return role && { kind, selectId: role.id };
     }
-    case 'concat': return expected === undefined || expected === 'text' ?
-      { kind, parts: [current ?? initialContractCalculation(), initialContractCalculation()] } : undefined;
+    case 'concat': {
+      if (!matchesContractExpressionKind('text', expected)) return undefined;
+      const first = isContractExpression(current, scope, 'printable') ? current : emptyText;
+      return { kind, parts: [first, emptyText] };
+    }
   }
 }
 
@@ -163,7 +172,7 @@ export function calculationChildPath(path: string, index: number): string {
 }
 
 export function calculationEntries(
-  node: ContractCalculation, expected?: ContractExpressionKind, path = '',
+  node: ContractCalculation, expected: ContractExpressionKind = 'printable', path = '',
 ): CalculationEntry[] {
   return [{ node, path, expected }, ...calculationChildren(node).flatMap((child, index) =>
     calculationEntries(child, calculationChildKind(node, expected), calculationChildPath(path, index)))];

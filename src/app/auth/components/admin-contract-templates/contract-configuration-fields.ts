@@ -119,7 +119,9 @@ export function prepareContractFieldEdit(
       (field.optionsFrom || field.rules.calculation)) return null;
   if (source === controls.calculated && controls.calculated.value) {
     if (field.kind === 'select' || field.defaultValue !== undefined) return null;
-    field.rules.calculation = previous.rules.calculation ?? initialContractCalculation(contractExpressionKind(field.kind));
+    const calculation = previous.rules.calculation ?? initialContractCalculation(contractExpressionKind(field.kind), scope);
+    if (!calculation) return null;
+    field.rules.calculation = calculation;
   } else if (controls.calculated.value && previous.rules.calculation) {
     const next = prepareContractCalculationEdit(controls.calculation, source, previous.rules.calculation, scope, field);
     if (!next) return null;

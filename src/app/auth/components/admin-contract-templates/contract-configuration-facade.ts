@@ -3,7 +3,6 @@ import { type AbstractControl, FormControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, defer, EMPTY, finalize, ignoreElements, type Observable, of, switchMap, tap } from 'rxjs';
 
-import { supportsContractGeneration } from '../../../core/domain/client-contracts/contract-runtime-support';
 import {
   equalJson, getConfigurationIssues, hasCompleteConfiguration,
 } from '../../../core/domain/client-contracts/contract-template-validation';
@@ -60,15 +59,11 @@ export class ContractConfigurationFacade {
     return !equalJson(draft, this.toDraft(state));
   });
   readonly structural = computed(() => this.draft() !== null && this.form.valid);
-  readonly unsupported = computed(() => {
-    const config = this.draft();
-    return config !== null && !supportsContractGeneration(config);
-  });
   readonly issues = computed(() => getConfigurationIssues(this.draft() ?? { pages: [], fields: [], placements: [] }));
   readonly canWrite = computed(() => this.editable() && this.ready());
   readonly canPreview = computed(() => {
     const snapshot = this.loaded();
-    return this.ready() && !this.dirty() && !this.unsupported() && !!snapshot?.pages &&
+    return this.ready() && !this.dirty() && !!snapshot?.pages &&
       hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages);
   });
   readonly activationPreview = computed(() => {

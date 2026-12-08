@@ -8,10 +8,16 @@
   <section class="mg-card flex-col-start-stretch gap-md min-w-0">
     <div class="flex-row-between-center flex-wrap gap-sm">
       <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.placements }}</h3>
-      @if (state?.pdfBytes && !facade.familyChanged()) {
-        <p-button type="button" size="small" severity="secondary" icon="pi pi-report-spy" [label]="actions.openPdf"
-          (onClick)="openLayout()" />
-      }
+      <div class="flex-row-end-center flex-wrap gap-sm">
+        @if (editable() && draft && draft.pages.length) {
+          <p-button type="button" size="small" severity="secondary" [label]="i18n.layout().title"
+            (onClick)="editingPagination.set(draft)" />
+        }
+        @if (state?.pdfBytes && !facade.familyChanged()) {
+          <p-button type="button" size="small" severity="secondary" icon="pi pi-report-spy" [label]="actions.openPdf"
+            (onClick)="openLayout()" />
+        }
+      </div>
     </div>
     @if (placementRows().length) {
       <div class="w-100 overflow-x-auto">
@@ -20,7 +26,7 @@
             <tr class="hide-down-sm">
               <th scope="col" class="small-caps">{{ commonLabels.field }}</th>
               <th scope="col" class="small-caps w-px-100">{{ commonLabels.page }}</th>
-              @if (hasPlacementRows()) { <th scope="col" class="small-caps">{{ copy.rowNumber }}</th> }
+              @if (hasPlacementRows()) { <th scope="col" class="small-caps">{{ i18n.layout().rowOrSlot }}</th> }
               @if (hasPlacementOptions()) { <th scope="col" class="small-caps">{{ copy.option }}</th> }
             </tr>
           </ng-template>
@@ -34,7 +40,7 @@
               <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ row.fieldLabel }}</th>
               <td appResponsiveTableCell [label]="commonLabels.page" valueClass="text-wrap-anywhere">{{ row.page }}</td>
               @if (hasPlacementRows()) {
-                <td appResponsiveTableCell [label]="copy.rowNumber" [class.hide-down-sm]="!row.rowIndex">{{ row.rowIndex }}</td>
+                <td appResponsiveTableCell [label]="pageRepeat(row.page) ? i18n.layout().slot : copy.rowNumber" [class.hide-down-sm]="!row.rowIndex">{{ row.rowIndex }}</td>
               }
               @if (hasPlacementOptions()) {
                 <td appResponsiveTableCell [label]="copy.option" valueClass="text-wrap-anywhere" [class.hide-down-sm]="!row.optionLabel">{{ row.optionLabel }}</td>
@@ -53,11 +59,17 @@
       <div class="animate-grid-content flex-col-start-stretch min-w-0">
         <app-contract-placement-properties class="flex-none mt-md" [placement]="selected" [field]="placementField()"
           [fieldLabel]="fieldsById().get(selected.fieldId)?.label ?? ''" [group]="placementGroup()" [editable]="editable()"
+          [capacity]="placementRepeat()?.capacity"
           [form]="properties" [conditionFields]="placementConditionFields()" (removed)="removePlacement()" />
       </div>
     </div>
   }
 </div>
+
+@if (editingPagination(); as configuration) {
+  <app-contract-pagination-editor [configuration]="configuration"
+    (saved)="savePagination($event)" (closed)="editingPagination.set(null)" />
+}
 
 @if (layoutInitialPage(); as page) {
   @if (layoutPreview(); as preview) {
@@ -78,13 +90,13 @@
         @if (drawMode()) {
           <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="drawingForm.controls.fieldId" [options]="fieldOptions()" optionLabel="label" optionValue="id"
             [ariaLabel]="commonLabels.field" [placeholder]="commonLabels.field" appendTo="body" />
-          @if (drawField() && !drawField()?.groupId && groups().length) {
-          <p-select size="small" class="w-px-200 w-100-sm min-w-0" [formControl]="drawingForm.controls.groupId" [options]="groups()" optionLabel="label" optionValue="id"
+          @if (drawField() && !drawField()?.groupId && drawGroups().length) {
+          <p-select size="small" class="w-px-200 w-100-sm min-w-0" [formControl]="drawingForm.controls.groupId" [options]="drawGroups()" optionLabel="label" optionValue="id"
             [showClear]="true" [ariaLabel]="copy.group" [placeholder]="copy.group" appendTo="body" />
         }
-        @if (drawGroup(); as group) {
+        @if (drawGroup()) {
           <p-inputnumber size="small" class="w-px-150 max-w-full" inputStyleClass="w-100"
-            [ariaLabel]="copy.rowNumber" [formControl]="drawingForm.controls.row" [min]="1" [max]="group.maxRows" />
+            [ariaLabel]="drawRepeat() ? i18n.layout().slot : copy.rowNumber" [formControl]="drawingForm.controls.row" [min]="1" [max]="drawRowLimit()" />
         }
         @if (drawField()?.kind === 'select' && !drawField()?.optionsFrom) {
             <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="drawingForm.controls.option" [options]="drawField()?.options ?? []"
