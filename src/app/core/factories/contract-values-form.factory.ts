@@ -1,10 +1,10 @@
 import { FormArray, FormControl, FormGroup, FormRecord } from '@angular/forms';
 
-import { emptyContractFieldValue, resolveContractValues } from '../domain/client-contracts/contract-values';
+import { initialContractFieldValue, resolveContractValues } from '../domain/client-contracts/contract-values';
 import type {
   ContractField, ContractGroup, ContractTemplateConfiguration, ContractValue, ResolvedContractScope, ResolvedContractValues,
 } from '../types/contract-template-configuration';
-import { isValidDate, toIsoDate } from '../utils/date';
+import { isValidDate, parseIsoDate, toIsoDate } from '../utils/date';
 
 type ContractFormValue = ContractValue | Date;
 export type ContractValueControls = Record<string, FormControl<ContractFormValue>>;
@@ -29,9 +29,11 @@ export function createContractRowForm(id: string, fields: ContractField[]) {
 }
 
 function createScalarForm(fields: ContractField[]): FormRecord<FormControl<ContractFormValue>> {
-  return new FormRecord(Object.fromEntries(fields.filter(({ rules }) => !rules.calculation).map((field) => [
-    field.id, new FormControl<ContractFormValue>(emptyContractFieldValue(field), { nonNullable: true }),
-  ])));
+  return new FormRecord(Object.fromEntries(fields.filter(({ rules }) => !rules.calculation).map((field) => {
+    const value = initialContractFieldValue(field);
+    return [field.id, new FormControl<ContractFormValue>(field.kind === 'date' && typeof value === 'string'
+      ? parseIsoDate(value) : value, { nonNullable: true })];
+  })));
 }
 
 function readContractValues(

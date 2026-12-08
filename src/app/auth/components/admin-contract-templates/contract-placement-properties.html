@@ -34,6 +34,22 @@
     <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="controls.option" [options]="options()" [placeholder]="copy.checkboxOption"
       optionLabel="label" optionValue="value" [ariaLabel]="copy.checkboxOption" appendTo="body" />
   }
+  @if (conditionSources().length) {
+    <div class="flex-row-start-end flex-wrap gap-md min-w-0">
+      <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full">
+        <label for="contract-placement-condition">{{ copy.visibleWhen }}</label>
+        <p-select size="small" inputId="contract-placement-condition" [formControl]="controls.conditionField"
+          [options]="conditionSources()" optionLabel="label" optionValue="value" [showClear]="editable()" appendTo="body" />
+      </div>
+      @if (conditionValues().length) {
+        <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full">
+          <label for="contract-placement-equals">{{ copy.equals }}</label>
+          <p-select size="small" inputId="contract-placement-equals" [formControl]="controls.conditionValue"
+            [options]="conditionValues()" optionLabel="label" optionValue="value" appendTo="body" />
+        </div>
+      }
+    </div>
+  }
   @if (editable()) {
     <div class="flex-row-end-center">
       <p-button type="button" size="small" severity="danger" [label]="i18n.actions().delete" (onClick)="removed.emit()" />

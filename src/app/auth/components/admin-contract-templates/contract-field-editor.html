@@ -44,6 +44,40 @@
     }
   </section>
 
+  @if (!field().rules.calculation && !field().optionsFrom) {
+    <div class="flex-row-start-end flex-wrap gap-sm min-w-0">
+      <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full">
+        <label for="contract-field-default">{{ copy.defaultValue }}</label>
+        @switch (field().kind) {
+          @case ('select')
+          @case ('checkbox') {
+            <p-select size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
+              [options]="defaultOptions()" optionLabel="label" optionValue="value" [showClear]="editable()" [invalid]="defaultInvalid()" appendTo="body" />
+          }
+          @case ('date') {
+            <p-datepicker ngSkipHydration size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
+              [readonlyInput]="true" [showIcon]="true" [showClear]="editable()" [invalid]="defaultInvalid()" appendTo="body" />
+          }
+          @case ('integer')
+          @case ('decimal') {
+            <p-inputnumber size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
+              locale="pl-PL" [maxFractionDigits]="field().rules.decimalPlaces ?? 0" [invalid]="defaultInvalid()" />
+          }
+          @case ('multiline') {
+            <textarea pTextarea id="contract-field-default" [formControl]="controls.defaultValue" rows="2" [invalid]="defaultInvalid()"></textarea>
+          }
+          @default {
+            <input pInputText pSize="small" id="contract-field-default" [formControl]="controls.defaultValue" [invalid]="defaultInvalid()" />
+          }
+        }
+      </div>
+      @if (editable() && field().defaultValue !== undefined && field().kind !== 'select' && field().kind !== 'checkbox' && field().kind !== 'date') {
+        <p-button type="button" size="small" severity="secondary" [label]="actions.clear"
+          (onClick)="controls.defaultValue.setValue(null)" />
+      }
+    </div>
+  }
+
   @if (canCalculate()) {
     <section class="flex-col-start-stretch gap-sm border-top pt-md">
       <div class="flex-row-start-center gap-sm">
@@ -51,10 +85,8 @@
         <label [for]="'contract-calculated-' + field().id">{{ i18n.calculation().enabled }}</label>
       </div>
       @if (field().rules.calculation; as calculation) {
-        @if (calculationSupported()) {
-          <app-contract-calculation-editor class="flex-col-start-stretch gap-sm min-w-0" [calculation]="calculation"
-            [field]="field()" [scope]="scope()" [editable]="editable()" [form]="controls.calculation" />
-        }
+        <app-contract-calculation-editor class="flex-col-start-stretch gap-sm min-w-0" [calculation]="calculation"
+          [field]="field()" [scope]="scope()" [groups]="groups()" [editable]="editable()" [form]="controls.calculation" />
       }
     </section>
   }

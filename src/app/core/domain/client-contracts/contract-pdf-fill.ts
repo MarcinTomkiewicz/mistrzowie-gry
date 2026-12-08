@@ -29,6 +29,12 @@ function getRenderablePlacements(config: ContractTemplateConfiguration, resolved
     const group = placement.row ? resolved.groups.get(placement.row.groupId) : undefined;
     const scope = placement.row ? (group?.error === null ? group.rows[placement.row.index - 1] : undefined) : resolved;
     if (!scope) return [];
+    const condition = placement.visibleWhen;
+    if (condition) {
+      const conditionScope = fields.get(condition.fieldId)?.groupId === undefined ? resolved : scope;
+      if (conditionScope.errors.has(condition.fieldId) ||
+          conditionScope.values.get(condition.fieldId) !== condition.equals) return [];
+    }
     const fieldScope = field.groupId === undefined ? resolved : scope;
     const value = fieldScope.values.get(field.id);
     if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return [];

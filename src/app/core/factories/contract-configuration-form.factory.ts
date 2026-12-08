@@ -86,7 +86,8 @@ export function mapContractPlacementForm(form: ContractPlacementForm): ContractP
     ...(value.groupId !== undefined && value.rowIndex !== null ?
       { row: { groupId: value.groupId, index: value.rowIndex } } : {}),
     ...(value.regionId !== undefined ? { regionId: value.regionId } : {}),
-    ...(value.visibleWhen !== undefined ? { visibleWhen: value.visibleWhen } : {}),
+    ...(value.conditionField !== null && value.conditionValue !== null
+      ? { visibleWhen: { fieldId: value.conditionField, equals: value.conditionValue } } : {}),
   };
   return value.kind === 'text' ? { ...base, kind: 'text', multiline: value.multiline, font: {
     family: 'regular', sizePt: value.fontSize ?? 0, minSizePt: value.minFontSize ?? 0,
@@ -117,7 +118,8 @@ function createPlacementForm(placement: ContractPlacement) {
     groupId: control(value.groupId),
     rowIndex: control(value.rowIndex),
     regionId: control(value.regionId),
-    visibleWhen: control(value.visibleWhen),
+    conditionField: control(value.conditionField),
+    conditionValue: control(value.conditionValue),
     multiline: control(value.multiline),
     fontSize: control<number | null>(value.fontSize),
     minFontSize: control<number | null>(value.minFontSize),
@@ -138,7 +140,8 @@ function placementFormValue({ fieldId, page, x, y, width, height, row, regionId,
   const font = presentation.kind === 'text' ? presentation.font : defaultFont;
   return {
     fieldId, page, area: { x, y, width, height }, kind: presentation.kind,
-    groupId: row?.groupId, rowIndex: row?.index ?? null, regionId, visibleWhen,
+    groupId: row?.groupId, rowIndex: row?.index ?? null, regionId,
+    conditionField: visibleWhen?.fieldId ?? null, conditionValue: visibleWhen?.equals ?? null,
     multiline: presentation.kind === 'text' && presentation.multiline,
     fontSize: font.sizePt, minFontSize: font.minSizePt,
     option: presentation.kind === 'checkbox' ? presentation.optionValue : null,

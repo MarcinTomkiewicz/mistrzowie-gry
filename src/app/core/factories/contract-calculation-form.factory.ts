@@ -1,9 +1,20 @@
-import { FormControl, FormGroup, FormRecord } from '@angular/forms';
+import { type AbstractControl, FormControl, FormGroup, FormRecord } from '@angular/forms';
 
-import { CONTRACT_CALCULATION_OPERATORS, type ContractCalculation } from '../types/contract-template-configuration';
+import { CONTRACT_CALCULATION_LIMITS } from '../configs/client-contracts.config';
+import { integerBetween } from '../domain/client-contracts/contract-shape';
+import {
+  calculationChildKind, calculationChildren, contractExpressionKind, isContractCalculation, type ContractExpressionKind,
+} from '../domain/client-contracts/contract-expression';
+import { contractConditionFields, contractLookups, contractSums, initialContractCondition } from '../domain/client-contracts/contract-field-scope';
+import { CONTRACT_CALCULATION_OPERATORS, type ContractCalculation, type ContractField, type ContractScope,
+  type ContractVisibility } from '../types/contract-template-configuration';
 
 type CalculationNodeForm = ReturnType<typeof createNodeForm>;
+type CalculationEntry = { node: ContractCalculation; path: string; expected?: ContractExpressionKind };
 export type ContractCalculationForm = FormRecord<CalculationNodeForm>;
+
+const { minConcatParts, maxConcatParts } = CONTRACT_CALCULATION_LIMITS;
+const patchOptions = { emitEvent: false, onlySelf: true } as const;
 
 export function createContractCalculationForm(calculation?: ContractCalculation): ContractCalculationForm {
   const form = new FormRecord<CalculationNodeForm>({});
@@ -12,7 +23,7 @@ export function createContractCalculationForm(calculation?: ContractCalculation)
 }
 
 export function patchContractCalculationForm(form: ContractCalculationForm, calculation?: ContractCalculation): void {
-  const nodes = new Map(calculation ? calculationNodes(calculation) : []);
+  const nodes = new Map(calculation ? calculationEntries(calculation).map(({ path, node }) => [path, node] as const) : []);
   for (const key of Object.keys(form.controls)) {
     if (!nodes.has(key)) form.removeControl(key, { emitEvent: false });
   }
@@ -21,73 +32,187 @@ export function patchContractCalculationForm(form: ContractCalculationForm, calc
     if (!control) form.addControl(key, createNodeForm(node), { emitEvent: false });
     else {
       const current = control.getRawValue();
-      const value = nodeValue(node);
-      if (current.kind !== node.kind || current.value !== value || current.opaque !== opaqueNode(node)) {
-        control.setValue({ kind: node.kind, value, opaque: opaqueNode(node) }, { emitEvent: false, onlySelf: true });
+      const value = nodeFormValue(node);
+      for (const name of Object.keys(value) as (keyof typeof value)[]) {
+        if (current[name] !== value[name]) control.patchValue({ [name]: value[name] }, patchOptions);
       }
     }
   }
-  form.updateValueAndValidity({ emitEvent: false, onlySelf: true });
+  form.updateValueAndValidity(patchOptions);
 }
 
 export function mapContractCalculationForm(form: ContractCalculationForm, path = ''): ContractCalculation | undefined {
-  const node = form.controls[path];
-  if (!node) return undefined;
-  const { kind, value, opaque } = node.getRawValue();
+  const control = form.controls[path];
+  if (!control) return undefined;
+  const { kind, value, conditionField, conditionValue, partCount } = control.getRawValue();
+  const condition = conditionField && conditionValue !== null ? { fieldId: conditionField, equals: conditionValue } : undefined;
+  const child = (index: number) => mapContractCalculationForm(form, calculationChildPath(path, index));
   switch (kind) {
-    case 'field': return { kind, fieldId: value };
-    case 'constant': return { kind, value };
-    case 'rowNumber': return value ? { kind, selectId: value } : { kind };
-    case 'lookup': {
-      const [selectId, fieldId] = (value ?? '').split('/');
-      return selectId && fieldId ? { kind, selectId, fieldId } : undefined;
+    case 'literal': return { kind, value };
+    case 'field': return typeof value === 'string' ? { kind, fieldId: value } : undefined;
+    case 'constant': return typeof value === 'string' ? { kind, value } : undefined;
+    case 'rowNumber': return typeof value === 'string' ? value ? { kind, selectId: value } : { kind } : undefined;
+    case 'count': return typeof value === 'string' ? { kind, groupId: value } : undefined;
+    case 'lookup':
+    case 'sum': {
+      if (typeof value !== 'string') return undefined;
+      const [sourceId, fieldId] = value.split('/');
+      if (!sourceId || !fieldId) return undefined;
+      return kind === 'lookup' ? { kind, selectId: sourceId, fieldId } :
+        { kind, groupId: sourceId, fieldId, ...(condition ? { where: condition } : {}) };
     }
     case 'binary': {
-      const left = mapContractCalculationForm(form, path + 'l');
-      const right = mapContractCalculationForm(form, path + 'r');
+      const left = child(0);
+      const right = child(1);
       const operator = CONTRACT_CALCULATION_OPERATORS.find((item) => item === value);
       return left && right && operator ? { kind, operator, left, right } : undefined;
     }
-    default: return opaque ?? undefined;
+    case 'if': {
+      const then = child(0);
+      const otherwise = child(1);
+      return condition && then && otherwise ? { kind, condition, then, else: otherwise } : undefined;
+    }
+    case 'concat': {
+      if (!integerBetween(partCount, minConcatParts, maxConcatParts)) return undefined;
+      const parts = Array.from({ length: partCount }, (_, index) => child(index));
+      return parts.every((part) => part !== undefined) ? { kind, parts } : undefined;
+    }
   }
+}
+
+export function prepareContractCalculationEdit(
+  form: ContractCalculationForm, source: AbstractControl, previous: ContractCalculation, scope: ContractScope, field: ContractField,
+): ContractCalculation | undefined {
+  const entry = calculationEntries(previous, contractExpressionKind(field.kind)).find(({ path }) =>
+    Object.values(form.controls[path].controls).some(control => control === source));
+  if (!entry) return mapContractCalculationForm(form);
+  const { node, path, expected } = entry;
+  const controls = form.controls[path].controls;
+  let next: ContractCalculation | undefined;
+  if (source === controls.kind && controls.kind.value !== node.kind) {
+    next = initialCalculationNode(controls.kind.value, scope, expected, node);
+  } else if (node.kind === 'concat' && source === controls.partCount) {
+    const count = controls.partCount.value;
+    if (integerBetween(count, minConcatParts, maxConcatParts)) {
+      next = { ...node, parts: Array.from({ length: count }, (_, index) => node.parts[index] ?? initialContractCalculation()) };
+    }
+  } else if ((node.kind === 'if' || node.kind === 'sum') && source === controls.conditionField) {
+    const fieldId = controls.conditionField.value;
+    if (node.kind === 'sum' && fieldId === null) next = { kind: 'sum', groupId: node.groupId, fieldId: node.fieldId };
+    else if (fieldId !== null) {
+      const sourceField = (node.kind === 'if' ? scope.fields : scope.groups.get(node.groupId))?.get(fieldId);
+      const condition = sourceField && initialContractCondition(sourceField);
+      if (condition) next = node.kind === 'if' ? { ...node, condition } : { ...node, where: condition };
+    }
+  } else if (node.kind === 'sum' && source === controls.value) {
+    const sum = contractSums(scope).find(({ node }) => contractCalculationSourceKey(node) === controls.value.value)?.node;
+    if (sum) next = sum.groupId === node.groupId ? { ...node, fieldId: sum.fieldId } : sum;
+  } else {
+    if (source === controls.conditionValue && controls.conditionValue.value === null) return undefined;
+    return mapContractCalculationForm(form);
+  }
+  return next ? replaceCalculationNode(previous, path, next) : undefined;
+}
+
+export function initialContractCalculation(expected?: ContractExpressionKind): ContractCalculation {
+  return expected === 'number' ? { kind: 'constant', value: '0' } : { kind: 'literal', value: expected === 'boolean' ? false : '' };
+}
+
+export function initialCalculationNode(
+  kind: ContractCalculation['kind'], scope: ContractScope, expected?: ContractExpressionKind, current?: ContractCalculation,
+): ContractCalculation | undefined {
+  const numeric = expected === undefined || expected === 'number';
+  switch (kind) {
+    case 'field': {
+      const source = [...scope.fields.values()].find(field => expected === undefined || contractExpressionKind(field.kind) === expected);
+      return source && { kind, fieldId: source.id };
+    }
+    case 'constant': return numeric ? { kind, value: '0' } : undefined;
+    case 'literal': return expected === 'number' ? undefined : initialContractCalculation(expected);
+    case 'binary': {
+      if (!numeric) return undefined;
+      const zero = initialContractCalculation('number');
+      const left = current && isContractCalculation(current, scope, 'integer', true) ? current : zero;
+      return { kind, operator: '+', left, right: zero };
+    }
+    case 'if': {
+      const source = contractConditionFields(scope.fields)[0];
+      const condition = source && initialContractCondition(source);
+      const fallback = initialContractCalculation(expected);
+      return condition && { kind, condition, then: current ?? fallback, else: fallback };
+    }
+    case 'count': {
+      const groupId = scope.groups.keys().next().value;
+      return numeric && groupId !== undefined ? { kind, groupId } : undefined;
+    }
+    case 'sum': return numeric ? contractSums(scope)[0]?.node : undefined;
+    case 'lookup': return contractLookups(scope, expected)[0]?.node;
+    case 'rowNumber': {
+      if (!numeric) return undefined;
+      if (scope.groupId) return { kind };
+      const role = [...scope.fields.values()].find(({ optionsFrom }) => !!optionsFrom);
+      return role && { kind, selectId: role.id };
+    }
+    case 'concat': return expected === undefined || expected === 'text' ?
+      { kind, parts: [current ?? initialContractCalculation(), initialContractCalculation()] } : undefined;
+  }
+}
+
+export function calculationChildPath(path: string, index: number): string {
+  return path + '/' + index;
+}
+
+export function calculationEntries(
+  node: ContractCalculation, expected?: ContractExpressionKind, path = '',
+): CalculationEntry[] {
+  return [{ node, path, expected }, ...calculationChildren(node).flatMap((child, index) =>
+    calculationEntries(child, calculationChildKind(node, expected), calculationChildPath(path, index)))];
+}
+
+function replaceCalculationNode(root: ContractCalculation, path: string, next: ContractCalculation): ContractCalculation {
+  if (!path) return next;
+  const [, index, ...remaining] = path.split('/');
+  const childPath = remaining.length ? '/' + remaining.join('/') : '';
+  const replace = (child: ContractCalculation) => replaceCalculationNode(child, childPath, next);
+  if (root.kind === 'binary') return index === '0' ? { ...root, left: replace(root.left) } : { ...root, right: replace(root.right) };
+  if (root.kind === 'if') return index === '0' ? { ...root, then: replace(root.then) } : { ...root, else: replace(root.else) };
+  if (root.kind === 'concat') return { ...root, parts: root.parts.map((part, i) => String(i) === index ? replace(part) : part) };
+  return root;
 }
 
 function createNodeForm(node: ContractCalculation) {
+  const value = nodeFormValue(node);
   return new FormGroup({
-    kind: new FormControl(node.kind, { nonNullable: true }),
-    value: new FormControl(nodeValue(node), { nonNullable: true }),
-    opaque: new FormControl(opaqueNode(node), { nonNullable: true }),
+    kind: new FormControl(value.kind, { nonNullable: true }),
+    value: new FormControl(value.value, { nonNullable: true }),
+    conditionField: new FormControl(value.conditionField),
+    conditionValue: new FormControl<ContractVisibility['equals'] | null>(value.conditionValue),
+    partCount: new FormControl<number | null>(value.partCount),
   });
 }
 
-function calculationNodes(node: ContractCalculation, path = ''): [string, ContractCalculation][] {
-  return node.kind === 'binary'
-    ? [[path, node], ...calculationNodes(node.left, path + 'l'), ...calculationNodes(node.right, path + 'r')]
-    : [[path, node]];
+function nodeFormValue(node: ContractCalculation) {
+  const condition = node.kind === 'if' ? node.condition : node.kind === 'sum' ? node.where : undefined;
+  return {
+    kind: node.kind, value: nodeValue(node), conditionField: condition?.fieldId ?? null,
+    conditionValue: condition?.equals ?? null, partCount: node.kind === 'concat' ? node.parts.length : null,
+  };
 }
 
-export function contractCalculationLookupKey(node: Extract<ContractCalculation, { kind: 'lookup' }>): string {
-  return node.selectId + '/' + node.fieldId;
+export function contractCalculationSourceKey(node: Extract<ContractCalculation, { kind: 'lookup' | 'sum' }>): string {
+  return (node.kind === 'lookup' ? node.selectId : node.groupId) + '/' + node.fieldId;
 }
 
-function nodeValue(node: ContractCalculation): string {
+function nodeValue(node: ContractCalculation): string | boolean {
   switch (node.kind) {
-    case 'field': return node.fieldId;
+    case 'literal':
     case 'constant': return node.value;
+    case 'field': return node.fieldId;
     case 'binary': return node.operator;
-    case 'lookup': return contractCalculationLookupKey(node);
+    case 'lookup':
+    case 'sum': return contractCalculationSourceKey(node);
+    case 'count': return node.groupId;
     case 'rowNumber': return node.selectId ?? '';
     default: return '';
-  }
-}
-
-function opaqueNode(node: ContractCalculation): ContractCalculation | null {
-  switch (node.kind) {
-    case 'field':
-    case 'constant':
-    case 'binary':
-    case 'lookup':
-    case 'rowNumber': return null;
-    default: return node;
   }
 }

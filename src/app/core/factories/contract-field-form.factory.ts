@@ -1,6 +1,7 @@
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 
-import type { ContractField, ContractFieldOption, ContractFieldRules } from '../types/contract-template-configuration';
+import type { ContractField, ContractFieldOption, ContractFieldRules, ContractValue } from '../types/contract-template-configuration';
+import { isValidDate, parseIsoDate, toIsoDate } from '../utils/date';
 import {
   createContractCalculationForm, mapContractCalculationForm, patchContractCalculationForm,
 } from './contract-calculation-form.factory';
@@ -37,7 +38,10 @@ export function createContractFieldForm(field: ContractField) {
 }
 
 export function patchContractFieldForm(form: ContractFieldForm, field: ContractField): void {
-  const { rules, ...value } = fieldFormValue(field);
+  const { rules, defaultValue, ...value } = fieldFormValue(field);
+  if (!Object.is(readDefaultValue(form.controls.defaultValue.value), field.defaultValue)) {
+    form.controls.defaultValue.setValue(defaultValue, patchOptions);
+  }
   for (const key of Object.keys(value) as (keyof typeof value)[]) {
     if (!Object.is(form.controls[key].value, value[key])) {
       form.patchValue({ [key]: value[key] }, patchOptions);
@@ -68,6 +72,7 @@ export function patchContractFieldForm(form: ContractFieldForm, field: ContractF
 export function mapContractFieldForm(form: ContractFieldForm): ContractField {
   const value = form.getRawValue();
   const rules: ContractFieldRules = {};
+  const defaultValue = readDefaultValue(value.defaultValue);
   for (const key of Object.keys(value.rules) as (keyof typeof value.rules)[]) {
     const entry = value.rules[key];
     if (entry !== null) rules[key] = entry;
@@ -84,7 +89,7 @@ export function mapContractFieldForm(form: ContractFieldForm): ContractField {
       { fieldId: value.conditionField, equals: value.conditionValue } : null,
     rules,
     ...(value.groupId !== undefined ? { groupId: value.groupId } : {}),
-    ...(value.defaultValue !== undefined ? { defaultValue: value.defaultValue } : {}),
+    ...(defaultValue !== undefined ? { defaultValue } : {}),
     ...(value.formOnly !== undefined ? { formOnly: value.formOnly } : {}),
     ...(value.optionGroup !== null && value.optionLabel !== null ?
       { optionsFrom: { groupId: value.optionGroup, labelFieldId: value.optionLabel } } : {}),
@@ -99,13 +104,18 @@ function control<T>(value: T): FormControl<T> {
   return new FormControl({ value, disabled: false }, { nonNullable: true });
 }
 
+function readDefaultValue(value: ContractValue | Date): ContractField['defaultValue'] {
+  return value instanceof Date ? (isValidDate(value) ? toIsoDate(value) : undefined) : value ?? undefined;
+}
+
 function fieldFormValue(field: ContractField) {
   return {
     id: field.id,
     label: field.label,
     kind: field.kind,
     groupId: field.groupId,
-    defaultValue: field.defaultValue,
+    defaultValue: field.kind === 'date' && typeof field.defaultValue === 'string'
+      ? parseIsoDate(field.defaultValue) : field.defaultValue ?? null,
     formOnly: field.formOnly,
     required: field.required,
     conditionField: field.visibleWhen?.fieldId ?? null,

@@ -1,13 +1,14 @@
 import type { AnimationCallbackEvent } from '@angular/core';
 import type { AbstractControl } from '@angular/forms';
 
-import { contractLookups, selectableContractGroups } from '../../../core/domain/client-contracts/contract-field-scope';
+import { initialContractCondition, selectableContractGroups } from '../../../core/domain/client-contracts/contract-field-scope';
 import { calculationReferences } from '../../../core/domain/client-contracts/contract-template-fields';
-import { supportsContractCalculation } from '../../../core/domain/client-contracts/contract-runtime-support';
+import { contractExpressionKind } from '../../../core/domain/client-contracts/contract-expression';
 import { findContractOption, isNumericFieldKind, isTextFieldKind } from '../../../core/domain/client-contracts/contract-scalar';
+import { initialContractCalculation, prepareContractCalculationEdit } from '../../../core/factories/contract-calculation-form.factory';
 import { mapContractFieldForm, type ContractFieldForm } from '../../../core/factories/contract-field-form.factory';
 import type {
-  ContractCalculation, ContractField, ContractFieldKind, ContractGroup, ContractNumericRule, ContractPlacement, ContractScope,
+  ContractField, ContractFieldKind, ContractGroup, ContractNumericRule, ContractPlacement, ContractScope,
 } from '../../../core/types/contract-template-configuration';
 import type { CommonValuesTranslations } from '../../../core/types/i18n/common';
 
@@ -106,57 +107,25 @@ export function prepareContractFieldEdit(
     if (id === null) field.visibleWhen = null;
     else {
       const condition = scope.fields.get(id);
-      const equals = condition?.kind === 'checkbox' ? true : condition?.options[0]?.value;
-      if (equals === undefined || optionLabelSource) return null;
-      field.visibleWhen = { fieldId: id, equals };
+      const visibleWhen = condition && initialContractCondition(condition);
+      if (!visibleWhen || optionLabelSource) return null;
+      field.visibleWhen = visibleWhen;
     }
   } else if (source === controls.conditionValue && !field.visibleWhen) return null;
 
   const changedRule = Object.entries(controls.rules.controls).find(([, rule]) => rule === source)?.[0];
   if (changedRule && !contractRulesForKind(field.kind).some((rule) => rule === changedRule)) return null;
-  if (source === controls.calculated && (field.kind === 'select' || field.defaultValue !== undefined ||
-      !supportsContractCalculation(previous.rules.calculation))) return null;
-  if (source === controls.calculated && controls.calculated.value && !previous.rules.calculation) {
-    const calculation = isNumericFieldKind(field.kind) ? { kind: 'constant', value: '0' } as const :
-      contractLookups(scope, field.kind)[0]?.node;
-    if (!calculation || field.defaultValue !== undefined) return null;
-    field.rules.calculation = calculation;
-  }
-  const changedKind = Object.entries(controls.calculation.controls).find(([, node]) => node.controls.kind === source);
-  if (changedKind && previous.rules.calculation) {
-    const [path, node] = changedKind;
-    const calculation = changeCalculationKind(previous.rules.calculation, path, node.controls.kind.value, scope, field);
-    if (!calculation) return null;
-    field.rules.calculation = calculation;
+  if (source === controls.defaultValue && field.defaultValue !== undefined &&
+      (field.optionsFrom || field.rules.calculation)) return null;
+  if (source === controls.calculated && controls.calculated.value) {
+    if (field.kind === 'select' || field.defaultValue !== undefined) return null;
+    field.rules.calculation = previous.rules.calculation ?? initialContractCalculation(contractExpressionKind(field.kind));
+  } else if (controls.calculated.value && previous.rules.calculation) {
+    const next = prepareContractCalculationEdit(controls.calculation, source, previous.rules.calculation, scope, field);
+    if (!next) return null;
+    field.rules.calculation = next;
   }
   return !controls.calculated.value || field.rules.calculation ? field : null;
-}
-
-function changeCalculationKind(
-  current: ContractCalculation, path: string, kind: ContractCalculation['kind'], scope: ContractScope, field: ContractField,
-): ContractCalculation | undefined {
-  if (path.length) {
-    if (current.kind !== 'binary') return undefined;
-    const side = path[0] === 'l' ? 'left' : 'right';
-    const branch = changeCalculationKind(current[side], path.slice(1), kind, scope, field);
-    return branch && { ...current, [side]: branch };
-  }
-  if (current.kind === kind) return current;
-  switch (kind) {
-    case 'field': {
-      const source = Array.from(scope.fields.values()).find(({ kind }) => isNumericFieldKind(kind));
-      return source && { kind, fieldId: source.id };
-    }
-    case 'constant': return { kind, value: '0' };
-    case 'binary': return { kind, operator: '+', left: current, right: { kind: 'constant', value: '0' } };
-    case 'lookup': return contractLookups(scope, field.kind)[0]?.node;
-    case 'rowNumber': {
-      if (scope.groupId) return { kind };
-      const role = Array.from(scope.fields.values()).find(({ optionsFrom }) => !!optionsFrom);
-      return role && { kind, selectId: role.id };
-    }
-    default: return undefined;
-  }
 }
 
 export function collapseContractProperties({ target, animationComplete }: AnimationCallbackEvent): void {

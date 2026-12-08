@@ -61,6 +61,12 @@
     "reference": "Pobierz wartość z",
     "currentRow": "Ta pozycja",
     "constantHint": "Wpisz liczbę z kropką zamiast przecinka. Możesz użyć maksymalnie czterech miejsc po kropce.",
+    "group": "[PH] Grupa pozycji",
+    "then": "[PH] Gdy warunek jest spełniony",
+    "otherwise": "[PH] Gdy warunek nie jest spełniony",
+    "partCount": "[PH] Liczba części tekstu",
+    "part": "[PH] Część tekstu",
+    "filter": "[PH] Sumuj tylko pozycje spełniające warunek",
     "left": "Pierwsza wartość",
     "right": "Druga wartość",
     "invalid": "Nie można wykonać tego obliczenia. Sprawdź wybrane pola, wpisane liczby i ewentualne dzielenie przez zero.",
@@ -69,6 +75,11 @@
     "kinds": {
       "field": "Wartość z pola",
       "constant": "Wpisana liczba",
+      "literal": "[PH] Stała wartość",
+      "if": "[PH] Wartość warunkowa",
+      "count": "[PH] Liczba kompletnych pozycji",
+      "sum": "[PH] Suma wartości z grupy",
+      "concat": "[PH] Połącz tekst i wartości",
       "binary": "Działanie",
       "lookup": "Wartość z wybranej pozycji",
       "rowNumber": "Numer pozycji"
@@ -145,6 +156,7 @@
     "staffingLabelsUnavailable": "Nie udało się wczytać nazw zleceń. W razie potrzeby wyszukaj zlecenie po jego kodzie."
   },
   "editor": {
+    "defaultValue": "[PH] Wartość domyślna",
     "addFamily": "Dodaj rodzaj umowy",
     "renameFamily": "Zmień nazwę rodzaju umowy",
     "currentFamilyName": "Obecna nazwa",

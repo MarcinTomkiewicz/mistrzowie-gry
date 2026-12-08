@@ -11,6 +11,8 @@ import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsi
 import { PdfViewerDialog } from '../../../common/pdf-viewer-dialog/pdf-viewer-dialog';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
 import { PDF_MIME_TYPE } from '../../../core/configs/pdf-upload.config';
+import { contractConditionFields, initialContractCondition } from '../../../core/domain/client-contracts/contract-field-scope';
+import { isContractCondition } from '../../../core/domain/client-contracts/contract-expression';
 import { findContractOption } from '../../../core/domain/client-contracts/contract-scalar';
 import { integerBetween } from '../../../core/domain/client-contracts/contract-shape';
 import { matchesPlacementField } from '../../../core/domain/client-contracts/contract-template-validation';
@@ -70,6 +72,11 @@ export class ContractConfigurationLayout {
   protected readonly placement = computed(() => this.facade.draft()?.placements[this.placementIndex() ?? -1]);
   protected readonly placementField = computed(() => this.fieldsById().get(this.placement()?.fieldId ?? '')?.field);
   protected readonly placementGroup = computed(() => this.groupsById().get(this.placement()?.row?.groupId ?? ''));
+  private readonly placementScope = computed(() => new Map(
+    [...this.fieldsById()].flatMap(([id, { field }]) =>
+      field.groupId === undefined || field.groupId === this.placement()?.row?.groupId ? [[id, field] as const] : []),
+  ));
+  protected readonly placementConditionFields = computed(() => contractConditionFields(this.placementScope()));
   protected readonly placementForm = computed(() => this.placement()
     ? this.facade.form.controls.placements.controls[this.placementIndex() ?? -1] : undefined);
   protected readonly canDraw = computed(() => {
@@ -191,12 +198,25 @@ export class ContractConfigurationLayout {
 
   applyPlacementEdit(index: number, form: ContractPlacementForm, source: AbstractControl): boolean {
     if (form !== this.placementForm() || !this.editable()) return false;
-    const { rowIndex, fontSize, minFontSize, option, kind } = form.controls;
+    const { rowIndex, fontSize, minFontSize, option, kind, conditionField, conditionValue } = form.controls;
+    const placement = mapContractPlacementForm(form);
+    if (source === conditionField && conditionField.value !== null) {
+      const field = this.placementScope().get(conditionField.value);
+      const condition = field && initialContractCondition(field);
+      if (!condition) return this.rejectPlacementEdit(false);
+      placement.visibleWhen = condition;
+    }
     const invalid = (source === rowIndex && rowIndex.value === null) ||
       (kind.value === 'text' && (fontSize.value === null || minFontSize.value === null)) ||
-      (source === option && option.value === null);
-    if (!invalid && this.replacePlacement(index, mapContractPlacementForm(form))) return true;
-    const summary = source === rowIndex ? this.i18n.editor().invalidRowIndex : this.i18n.form().invalid;
+      (source === option && option.value === null) ||
+      (source === conditionValue && !placement.visibleWhen) ||
+      (placement.visibleWhen !== undefined && !isContractCondition(placement.visibleWhen, this.placementScope()));
+    if (!invalid && this.replacePlacement(index, placement)) return true;
+    return this.rejectPlacementEdit(source === rowIndex);
+  }
+
+  private rejectPlacementEdit(row: boolean): false {
+    const summary = row ? this.i18n.editor().invalidRowIndex : this.i18n.form().invalid;
     this.toast.danger({ summary });
     return false;
   }

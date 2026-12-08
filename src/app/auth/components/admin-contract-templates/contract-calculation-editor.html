@@ -1,12 +1,13 @@
 @let copy = i18n.calculation();
 @let actions = i18n.actions();
 
-<ng-container [ngTemplateOutlet]="expression" [ngTemplateOutletContext]="{ $implicit: calculation(), path: '' }" />
+<ng-container [ngTemplateOutlet]="expression"
+  [ngTemplateOutletContext]="{ $implicit: calculation(), path: '', expected: resultKind() }" />
 @if (!valid()) {
   <p class="m-0 error-text" role="alert">{{ copy.invalid }}</p>
 }
 
-<ng-template #expression let-node let-path="path">
+<ng-template #expression let-node let-path="path" let-expected="expected">
   @let controls = form().controls[path].controls;
   @let id = 'contract-calculation-' + field().id + '-' + path;
   <div class="flex-col-start-stretch gap-sm min-w-0">
@@ -14,48 +15,76 @@
       <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
         <label [for]="id + '-kind'">{{ copy.nodeKind }}</label>
         <p-select size="small" [inputId]="id + '-kind'" [formControl]="controls.kind"
-          [options]="kindsByDepth()[path.length]" optionLabel="label" optionValue="value" optionDisabled="disabled"
+          [options]="kindOptions().get(path) ?? []" optionLabel="label" optionValue="value" optionDisabled="disabled"
           [ariaLabel]="copy.nodeKind" appendTo="body" />
       </div>
-      @if (node.kind === 'constant') {
-        <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
-          <label [for]="id + '-constant'">{{ copy.kinds.constant }}</label>
-          <input pInputText pSize="small" [id]="id + '-constant'" [formControl]="controls.value"
-            [aria-describedby]="id + '-hint'" />
+      @if (node.kind === 'constant' || node.kind === 'literal') {
+        @let booleanLiteral = node.kind === 'literal' && typeof controls.value.value === 'boolean';
+        <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full min-w-0">
+          <label [for]="id + '-value'">{{ node.kind === 'constant' ? copy.kinds.constant : copy.kinds.literal }}</label>
+          @if (booleanLiteral) {
+            <p-select size="small" [inputId]="id + '-value'" [formControl]="controls.value" [options]="booleanOptions()"
+              optionLabel="label" optionValue="value" appendTo="body" />
+          } @else {
+            <input pInputText pSize="small" [id]="id + '-value'" [formControl]="controls.value" [type]="expected === 'date' ? 'date' : 'text'"
+              [aria-describedby]="node.kind === 'constant' ? id + '-hint' : null" />
+          }
         </div>
-      } @else if (node.kind === 'lookup' || node.kind === 'rowNumber') {
-        @let lookup = node.kind === 'lookup';
-        <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-          <label [for]="id + '-reference'">{{ copy.reference }}</label>
-          <p-select size="small" [inputId]="id + '-reference'" [formControl]="controls.value"
-            [options]="lookup ? lookups() : rowSources()" optionLabel="label" optionValue="value"
-            [placeholder]="actions.select" appendTo="body" />
+        @if (node.kind === 'literal' && expected === undefined && editable()) {
+          <p-button type="button" size="small" severity="secondary"
+            [label]="i18n.fieldKindLabel(booleanLiteral ? 'text' : 'checkbox')" (onClick)="toggleLiteralType(controls.value)" />
+        }
+      } @else if (node.kind === 'concat') {
+        <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
+          <label [for]="id + '-parts'">{{ copy.partCount }}</label>
+          <p-inputnumber size="small" [inputId]="id + '-parts'" [formControl]="controls.partCount"
+            [min]="limits.minConcatParts" [max]="maxParts(node)" [maxFractionDigits]="0" [showButtons]="true" />
         </div>
-      } @else if (node.kind === 'field' || node.kind === 'binary') {
-        @let reference = node.kind === 'field';
-        @let label = reference ? i18n.labels().field : copy.operator;
-        @let controlId = id + (reference ? '-source' : '-operator');
-        <div class="flex-col-start-stretch gap-xs max-w-full min-w-0" [class.w-px-250]="reference" [class.w-px-150]="!reference">
-          <label [for]="controlId">{{ label }}</label>
-          <p-select size="small" [inputId]="controlId" [formControl]="controls.value" [options]="reference ? sources() : operators"
-            optionLabel="label" optionValue="value" [placeholder]="reference ? actions.select : undefined"
-            [ariaLabel]="label" appendTo="body" />
+      } @else if (node.kind !== 'if') {
+        @let label = node.kind === 'binary' ? copy.operator : node.kind === 'count' ? copy.group : copy.reference;
+        <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full min-w-0">
+          <label [for]="id + '-reference'">{{ label }}</label>
+          <p-select size="small" [inputId]="id + '-reference'" [formControl]="controls.value" [options]="valueOptions(node, expected)"
+            optionLabel="label" optionValue="value" [placeholder]="actions.select" appendTo="body" />
         </div>
       }
     </div>
     @if (node.kind === 'constant') {
       <small class="muted-text" [id]="id + '-hint'">{{ copy.constantHint }}</small>
     }
-    @if (node.kind === 'binary') {
-      <div class="flex-col-start-stretch gap-sm pl-sm min-w-0">
-        @for (side of sides; track side) {
-          <fieldset class="flex-col-start-stretch gap-xs border-top pt-sm min-w-0">
-            <legend class="text-sm font-bold">{{ copy[side] }}</legend>
-            <ng-container [ngTemplateOutlet]="expression"
-              [ngTemplateOutletContext]="{ $implicit: node[side], path: path + (side === 'left' ? 'l' : 'r') }" />
-          </fieldset>
-        }
-      </div>
+    @if (node.kind === 'if' || node.kind === 'sum') {
+      @let sources = conditionSources(node);
+      @let values = conditionValues(node);
+      @if (sources.length) {
+        <div class="flex-row-start-end flex-wrap gap-sm min-w-0">
+          <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full min-w-0">
+            <label [for]="id + '-condition'">{{ node.kind === 'sum' ? copy.filter : i18n.editor().visibleWhen }}</label>
+            <p-select size="small" [inputId]="id + '-condition'" [formControl]="controls.conditionField"
+              [options]="sources" optionLabel="label" optionValue="value" [showClear]="node.kind === 'sum' && editable()"
+              [placeholder]="actions.select" appendTo="body" />
+          </div>
+          @if (values.length) {
+            <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
+              <label [for]="id + '-equals'">{{ i18n.editor().equals }}</label>
+              <p-select size="small" [inputId]="id + '-equals'" [formControl]="controls.conditionValue"
+                [options]="values" optionLabel="label" optionValue="value" appendTo="body" />
+            </div>
+          }
+        </div>
+      }
+    }
+    @for (child of children(node); track $index; let index = $index) {
+      <fieldset class="flex-col-start-stretch gap-xs border-top pt-sm pl-sm min-w-0">
+        <legend class="text-sm font-bold">
+          @switch (node.kind) {
+            @case ('binary') { {{ index === 0 ? copy.left : copy.right }} }
+            @case ('if') { {{ index === 0 ? copy.then : copy.otherwise }} }
+            @default { {{ copy.part }} {{ index + 1 }} }
+          }
+        </legend>
+        <ng-container [ngTemplateOutlet]="expression"
+          [ngTemplateOutletContext]="{ $implicit: child, path: childPath(path, index), expected: childKind(node, expected) }" />
+      </fieldset>
     }
   </div>
 </ng-template>

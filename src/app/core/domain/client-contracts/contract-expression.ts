@@ -7,7 +7,7 @@ import { isValidIsoDate } from '../../utils/date.ts';
 import { exactKeys, isRecord } from '../../utils/is-record.ts';
 import { toScaledConstant } from './contract-decimal.ts';
 import { findContractOption, isNumericFieldKind, isTextFieldKind } from './contract-scalar.ts';
-type ResultKind = 'number' | 'text' | 'date' | 'boolean' | 'select';
+export type ContractExpressionKind = 'number' | 'text' | 'date' | 'boolean' | 'select';
 
 const constantLimit = BigInt(CONTRACT_NUMERIC_LIMIT) * CONTRACT_CONSTANT_SCALE;
 
@@ -30,7 +30,7 @@ export function hasContractPlacementCondition(
   return !!source && (source.groupId === undefined || source.groupId === groupId) && isContractCondition(condition, fields);
 }
 
-function resultKind(kind: ContractFieldKind): ResultKind {
+export function contractExpressionKind(kind: ContractFieldKind): ContractExpressionKind {
   if (isNumericFieldKind(kind)) return 'number';
   if (isTextFieldKind(kind)) return 'text';
   return kind === 'checkbox' ? 'boolean' : kind === 'date' ? 'date' : 'select';
@@ -40,11 +40,11 @@ export function isContractCalculation(
   value: unknown, scope: ContractScope, target: ContractFieldKind, referencesOnly = false,
 ): value is ContractCalculation {
   let nodes = 0;
-  function visit(node: unknown, depth: number, expected?: ResultKind): boolean {
+  function visit(node: unknown, depth: number, expected?: ContractExpressionKind): boolean {
     if (depth > CONTRACT_CALCULATION_LIMITS.depth || ++nodes > CONTRACT_CALCULATION_LIMITS.nodes || !isRecord(node)) return false;
-    const matches = (kind: ResultKind) => expected === undefined || kind === expected;
-    const fieldMatches = (field: ContractField | undefined) => field !== undefined && matches(resultKind(field.kind));
-    const child = (expression: unknown, kind?: ResultKind) => visit(expression, depth + 1, kind);
+    const matches = (kind: ContractExpressionKind) => expected === undefined || kind === expected;
+    const fieldMatches = (field: ContractField | undefined) => field !== undefined && matches(contractExpressionKind(field.kind));
+    const child = (expression: unknown, kind?: ContractExpressionKind) => visit(expression, depth + 1, kind);
     const { fieldId, groupId, selectId } = node;
     const group = typeof groupId === 'string' ? scope.groups.get(groupId) : undefined;
     const select = typeof selectId === 'string' ? scope.fields.get(selectId)?.optionsFrom : undefined;
@@ -64,7 +64,7 @@ export function isContractCalculation(
       }
       case 'literal':
         return exactKeys(node, ['kind', 'value']) && (typeof node['value'] === 'boolean' ? matches('boolean') :
-          typeof node['value'] === 'string' && (matches('text') || (matches('date') && isValidIsoDate(node['value']))));
+          typeof node['value'] === 'string' && (matches('text') || (matches('date') && (referencesOnly || isValidIsoDate(node['value'])))));
       case 'if':
         return exactKeys(node, ['kind', 'condition', 'then', 'else']) && isContractCondition(node['condition'], scope.fields) &&
           child(node['then'], expected) && child(node['else'], expected);
@@ -82,11 +82,16 @@ export function isContractCalculation(
           (Object.hasOwn(node, 'selectId') ? !!select : scope.groupId !== undefined);
       case 'concat':
         return exactKeys(node, ['kind', 'parts']) && matches('text') && Array.isArray(node['parts']) &&
-          node['parts'].length >= 2 && node['parts'].length <= 16 && node['parts'].every((part: unknown) => child(part));
+          node['parts'].length >= CONTRACT_CALCULATION_LIMITS.minConcatParts &&
+          node['parts'].length <= CONTRACT_CALCULATION_LIMITS.maxConcatParts && node['parts'].every((part: unknown) => child(part));
       default: return false;
     }
   }
-  return target !== 'select' && visit(value, 1, resultKind(target));
+  return target !== 'select' && visit(value, 1, contractExpressionKind(target));
+}
+
+export function calculationChildKind(node: ContractCalculation, expected: ContractExpressionKind | undefined): ContractExpressionKind | undefined {
+  return node.kind === 'binary' ? 'number' : node.kind === 'if' ? expected : undefined;
 }
 
 export function calculationChildren(calculation: ContractCalculation): readonly ContractCalculation[] {

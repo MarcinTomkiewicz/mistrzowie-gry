@@ -1,5 +1,6 @@
-import type { ContractField, ContractFieldKind, ContractGroup, ContractScope } from '../../types/contract-template-configuration.ts';
-import { isContractCalculation } from './contract-expression.ts';
+import type { ContractField, ContractGroup, ContractScope, ContractVisibility } from '../../types/contract-template-configuration.ts';
+import { contractExpressionKind, type ContractExpressionKind } from './contract-expression.ts';
+import { isNumericFieldKind } from './contract-scalar.ts';
 
 export function contractFieldScope(fields: readonly ContractField[], index: number): ContractScope {
   const groupId = fields[index]?.groupId;
@@ -34,13 +35,27 @@ export function selectableContractGroups(groups: readonly ContractGroup[], scope
   });
 }
 
-export function contractLookups(scope: ContractScope, kind: ContractFieldKind) {
+export function contractLookups(scope: ContractScope, kind?: ContractExpressionKind) {
   return Array.from(scope.fields.values()).flatMap((role) => {
     if (!role.optionsFrom) return [];
     return Array.from(scope.groups.get(role.optionsFrom.groupId)?.values() ?? []).flatMap((field) => {
       const node = { kind: 'lookup', selectId: role.id, fieldId: field.id } as const;
-      return isContractCalculation(node, scope, kind) ? [{ node, role, field }] : [];
+      return (kind === undefined || contractExpressionKind(field.kind) === kind) ? [{ node, role, field }] : [];
     });
   });
 }
 
+export function contractConditionFields(fields: ContractScope['fields']): ContractField[] {
+  return [...fields.values()].filter(({ kind, options }) => kind === 'checkbox' || (kind === 'select' && options.length > 0));
+}
+
+export function initialContractCondition(field: ContractField): ContractVisibility | undefined {
+  const equals = field.kind === 'checkbox' ? true : field.kind === 'select' ? field.options[0]?.value : undefined;
+  return equals === undefined ? undefined : { fieldId: field.id, equals };
+}
+
+export function contractSums(scope: ContractScope) {
+  return Array.from(scope.groups, ([groupId, fields]) => [...fields.values()].flatMap((field) =>
+    isNumericFieldKind(field.kind) ? [{ node: { kind: 'sum', groupId, fieldId: field.id } as const, field }] : [],
+  )).flat();
+}

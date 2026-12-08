@@ -108,7 +108,7 @@ export type ResolvedContractScope = {
   errors: Map<string, ContractFieldValueError>;
   options: Map<string, ContractFieldOption[]>;
 };
-export type ResolvedContractRow = ResolvedContractScope & { id: string; ordinal: number };
+export type ResolvedContractRow = ResolvedContractScope & { id: string; ordinal: number; readonly complete: boolean };
 export type ResolvedContractGroup =
   | { rows: ResolvedContractRow[]; error: null }
   | { error: ContractGroupValueError };

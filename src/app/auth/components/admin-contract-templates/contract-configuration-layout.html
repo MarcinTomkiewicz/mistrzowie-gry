@@ -53,7 +53,7 @@
       <div class="animate-grid-content flex-col-start-stretch min-w-0">
         <app-contract-placement-properties class="flex-none mt-md" [placement]="selected" [field]="placementField()"
           [fieldLabel]="fieldsById().get(selected.fieldId)?.label ?? ''" [group]="placementGroup()" [editable]="editable()"
-          [form]="properties" (removed)="removePlacement()" />
+          [form]="properties" [conditionFields]="placementConditionFields()" (removed)="removePlacement()" />
       </div>
     </div>
   }

@@ -13,8 +13,8 @@ type RawValues = Readonly<Record<string, unknown>>;
 type RawRow = { id: string; values: RawValues };
 const rowUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
 
-export function emptyContractFieldValue(field: ContractField): ContractValue {
-  return field.kind === 'checkbox' ? false : null;
+export function initialContractFieldValue(field: ContractField): ContractValue {
+  return field.defaultValue ?? (field.kind === 'checkbox' ? false : null);
 }
 
 export function resolveContractValues(configuration: ContractTemplateConfiguration, input: RawValues): ResolvedContractValues {
@@ -39,11 +39,14 @@ export function resolveContractValues(configuration: ContractTemplateConfigurati
       return;
     }
 
+    const readField = (id: string, row?: ResolvedContractRow) => {
+      const source = row ?? currentScope(id);
+      const error = source.errors.get(id);
+      return { field: fields.get(id), value: error ? null : source.values.get(id) ?? null,
+        options: source.options.get(id), invalid: isInvalidSource(error) };
+    };
     const read = (node: Reference) => {
-      if (node.kind === 'field') {
-        return { field: fields.get(node.fieldId), value: currentScope(node.fieldId).values.get(node.fieldId) ?? null,
-          invalid: isInvalidSource(currentScope(node.fieldId).errors.get(node.fieldId)) };
-      }
+      if (node.kind === 'field') return readField(node.fieldId);
       const selectId = node.selectId;
       if (selectId === undefined) return { value: ordinal ?? null };
       const source = fields.get(selectId)?.optionsFrom;
@@ -52,12 +55,10 @@ export function resolveContractValues(configuration: ContractTemplateConfigurati
       const row = group?.error === null ? group.rows.find(({ id }) => id === selectedId) : undefined;
       const invalid = global.errors.get(selectId) === 'invalid';
       if (node.kind === 'rowNumber') return { value: row?.ordinal ?? null, invalid };
-      return {
-        value: row?.values.get(node.fieldId) ?? null, field: fields.get(node.fieldId),
-        invalid: invalid || isInvalidSource(row?.errors.get(node.fieldId)),
-      };
+      if (!row) return { value: null, invalid };
+      return readField(node.fieldId, row);
     };
-    const result = evaluateContractCalculation(field, field.rules.calculation, read);
+    const result = evaluateContractCalculation(field, field.rules.calculation, { read, field: readField, groups });
     const error = result.error ?? contractScalarError(field, result.value);
     scope.values.set(field.id, error ? null : result.value);
     if (error) scope.errors.set(field.id, error === 'required' ? 'calculation-unavailable' : error);
@@ -76,11 +77,18 @@ export function resolveContractValues(configuration: ContractTemplateConfigurati
       groups.set(group.id, { error: validated });
       continue;
     }
+    const members = groupFields.get(group.id) ?? [];
+    const hasManualFields = members.some(({ rules }) => !rules.calculation);
     const rows = validated.map(({ id, values }, index): ResolvedContractRow => {
       const row = emptyScope();
       const ordinal = index + 1;
-      for (const member of groupFields.get(group.id) ?? []) resolveField(member, values, row, ordinal);
-      return { ...row, id, ordinal };
+      for (const member of members) resolveField(member, values, row, ordinal);
+      const complete = row.errors.size === 0 && row.visible.some(({ id, rules, defaultValue }) => {
+        if (hasManualFields && rules.calculation) return false;
+        const value = row.values.get(id);
+        return value !== undefined && value !== null && value !== '' && (value !== false || defaultValue === false);
+      });
+      return { ...row, id, ordinal, complete };
     });
     groups.set(group.id, { rows, error: null });
   }
@@ -104,7 +112,7 @@ function resolveManualValue(
   const options = from ? dynamicOptions(groups.get(from.groupId), from.labelFieldId) : field.options;
   if (from) scope.options.set(field.id, options);
 
-  const entry = Object.hasOwn(raw, field.id) ? raw[field.id] : emptyContractFieldValue(field);
+  const entry = Object.hasOwn(raw, field.id) ? raw[field.id] : initialContractFieldValue(field);
   if (!isScalar(entry) || (from && entry !== null && (typeof entry !== 'string' || !rowUuid.test(entry)))) {
     scope.errors.set(field.id, 'invalid');
     return;
@@ -117,9 +125,9 @@ function resolveManualValue(
 }
 
 function dynamicOptions(group: ResolvedContractGroup | undefined, labelFieldId: string): ContractFieldOption[] {
-  return group?.error === null ? group.rows.flatMap(({ id, ordinal, values, errors }) => {
+  return group?.error === null ? group.rows.flatMap(({ id, ordinal, values, complete }) => {
     const label = values.get(labelFieldId);
-    return !errors.size && typeof label === 'string' && label ? [{ value: id, label: `${ordinal} - ${label}` }] : [];
+    return complete && typeof label === 'string' && label ? [{ value: id, label: `${ordinal} - ${label}` }] : [];
   }) : [];
 }
 

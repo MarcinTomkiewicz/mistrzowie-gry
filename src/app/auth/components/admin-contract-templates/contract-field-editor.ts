@@ -2,15 +2,16 @@ import { Component, computed, effect, input, output } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
+import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
 
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
-import { contractLookups, selectableContractGroups } from '../../../core/domain/client-contracts/contract-field-scope';
-import { supportsContractCalculation } from '../../../core/domain/client-contracts/contract-runtime-support';
-import { findContractOption, isNumericFieldKind } from '../../../core/domain/client-contracts/contract-scalar';
+import { contractConditionFields, selectableContractGroups } from '../../../core/domain/client-contracts/contract-field-scope';
+import { findContractOption, isContractDefaultValue, isNumericFieldKind } from '../../../core/domain/client-contracts/contract-scalar';
 import { createContractFieldOptionForm, type ContractFieldForm } from '../../../core/factories/contract-field-form.factory';
 import {
   CONTRACT_FIELD_KINDS, type ContractField,
@@ -23,7 +24,7 @@ import { contractConditionOptions, contractFieldKindDisabled, contractRulesForKi
 
 @Component({
   selector: 'app-contract-field-editor',
-  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, SelectModule, ItemEditorActions,
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, InputNumberModule, InputTextModule, SelectModule, TextareaModule, ItemEditorActions,
     ContractCalculationEditor],
   templateUrl: './contract-field-editor.html',
 })
@@ -44,8 +45,7 @@ export class ContractFieldEditor {
     value, label: this.i18n.fieldKindLabel(value),
     disabled: contractFieldKindDisabled(this.field(), value, this.calculationSource(), this.optionLabelSource()),
   })));
-  protected readonly sources = computed(() => Array.from(this.scope().fields.values()).filter((field) =>
-    field.kind === 'checkbox' || (field.kind === 'select' && field.options.length > 0)));
+  protected readonly sources = computed(() => contractConditionFields(this.scope().fields));
   protected readonly sourceOptions = computed(() => this.sources().map(({ id, label }) => ({ id, label: this.i18n.fieldLabel(label) })));
   protected readonly conditionOptions = computed(() => contractConditionOptions(
     this.sources().find(({ id }) => id === this.field().visibleWhen?.fieldId), this.i18n.values(),
@@ -53,16 +53,18 @@ export class ContractFieldEditor {
   protected readonly optionGroups = computed(() => selectableContractGroups(this.groups(), this.scope()));
   protected readonly optionLabels = computed(() =>
     this.optionGroups().find(({ id }) => id === this.field().optionsFrom?.groupId)?.labels ?? []);
-  protected readonly calculationSupported = computed(() => supportsContractCalculation(this.field().rules.calculation));
-  protected readonly initialLookup = computed(() => contractLookups(this.scope(), this.field().kind)[0]?.node);
-  protected readonly canCalculate = computed(() => this.field().kind !== 'select' &&
-    (this.numericField() || !!this.initialLookup() || !!this.field().rules.calculation));
+  protected readonly canCalculate = computed(() => this.field().kind !== 'select');
+  protected readonly defaultOptions = computed(() => contractConditionOptions(this.field(), this.i18n.values()));
+  protected readonly defaultInvalid = computed(() => {
+    const field = this.field();
+    return field.defaultValue !== undefined && !isContractDefaultValue(field, field.defaultValue);
+  });
   protected readonly rules = computed(() => contractRulesForKind(this.field().kind));
 
   constructor() {
     effect(() => {
       const field = this.field();
-      const { label, kind, formOnly, required, calculated, conditionField, conditionValue,
+      const { label, kind, formOnly, required, calculated, defaultValue, conditionField, conditionValue,
         optionGroup, optionLabel, options, rules } = this.form().controls;
       const editable = this.editable();
       for (const control of [label, kind, formOnly, conditionValue, optionLabel,
@@ -70,7 +72,8 @@ export class ContractFieldEditor {
         setControlEnabled(control, editable);
       }
       setControlEnabled(required, editable && !this.optionLabelSource());
-      setControlEnabled(calculated, editable && this.calculationSupported() && field.defaultValue === undefined);
+      setControlEnabled(calculated, editable && field.defaultValue === undefined);
+      setControlEnabled(defaultValue, editable && !field.rules.calculation && !field.optionsFrom);
       setControlEnabled(conditionField, editable && this.sources().length > 0 && !this.optionLabelSource());
       setControlEnabled(optionGroup, editable && !field.options.length && field.defaultValue === undefined);
     });

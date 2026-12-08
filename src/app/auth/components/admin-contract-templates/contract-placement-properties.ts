@@ -8,6 +8,7 @@ import { SelectModule } from 'primeng/select';
 import type { ContractPlacementForm } from '../../../core/factories/contract-configuration-form.factory';
 import type { ContractField, ContractGroup, ContractPlacement } from '../../../core/types/contract-template-configuration';
 import { setControlEnabled } from '../../../core/utils/form-controls';
+import { contractConditionOptions } from './contract-configuration-fields';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 
 @Component({
@@ -19,6 +20,7 @@ export class ContractPlacementProperties {
   readonly placement = input.required<ContractPlacement>();
   readonly field = input<ContractField>();
   readonly group = input<ContractGroup>();
+  readonly conditionFields = input.required<readonly ContractField[]>();
   readonly fieldLabel = input.required<string>();
   readonly editable = input(false);
   readonly form = input.required<ContractPlacementForm>();
@@ -26,11 +28,18 @@ export class ContractPlacementProperties {
 
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly options = computed(() => this.field()?.options ?? []);
+  protected readonly conditionSources = computed(() => this.conditionFields().map(({ id, label }) => ({
+    value: id, label: this.i18n.fieldLabel(label),
+  })));
+  protected readonly conditionValues = computed(() => contractConditionOptions(
+    this.conditionFields().find(({ id }) => id === this.placement().visibleWhen?.fieldId), this.i18n.values(),
+  ));
+
   constructor() {
     effect(() => {
-      const { rowIndex, fontSize, minFontSize, multiline, option } = this.form().controls;
+      const { rowIndex, fontSize, minFontSize, multiline, option, conditionField, conditionValue } = this.form().controls;
       const editable = this.editable();
-      for (const control of [rowIndex, fontSize, minFontSize, option]) setControlEnabled(control, editable);
+      for (const control of [rowIndex, fontSize, minFontSize, option, conditionField, conditionValue]) setControlEnabled(control, editable);
       setControlEnabled(multiline, editable && this.field()?.kind !== 'multiline');
     });
   }
