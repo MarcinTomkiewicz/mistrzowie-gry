@@ -10,8 +10,8 @@ import { MenuModule } from 'primeng/menu';
     <p-menu #menu appendTo="body" styleClass="mg-operation-menu" [popup]="true"
       [model]="items()" [ariaLabel]="label()" />
     <button pButton type="button" size="small" severity="secondary" [outlined]="true"
-      aria-haspopup="menu" [attr.aria-expanded]="menu.visible"
-      [attr.aria-label]="label()" [disabled]="disabled()" (click)="menu.toggle($event)">
+      aria-haspopup="menu" [aria-expanded]="menu.visible"
+      [aria-label]="label()" [disabled]="disabled()" (click)="menu.toggle($event)">
       <i pButtonIcon class="pi pi-ellipsis-v" aria-hidden="true"></i>
     </button>
   `,

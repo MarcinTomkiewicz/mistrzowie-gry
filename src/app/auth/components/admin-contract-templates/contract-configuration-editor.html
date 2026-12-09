@@ -7,9 +7,10 @@
 @let writeIssue = facade.writeIssue();
 
 <p-dialog [header]="copy.configuration + ' - ' + template().original_filename" [visible]="true" [modal]="true" [draggable]="false"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
   [pt]="{ title: { class: 'min-w-0 text-wrap-anywhere' } }"
   [closable]="!facade.pending() && !facade.dirty()" [closeOnEscape]="!facade.pending() && !facade.dirty()" appendTo="body"
-  styleClass="mg-dialog mg-dialog--xl" (visibleChange)="$event ? null : close()">
+  styleClass="mg-dialog mg-dialog--work mg-dialog--xl" (visibleChange)="$event ? null : close()">
   <div class="mg-form position-relative flex-col-start-stretch gap-md w-100 min-w-0">
     <app-loading-overlay [visible]="facade.pending()" [label]="i18n.status().loading" />
     @if (familyLabel(); as label) {

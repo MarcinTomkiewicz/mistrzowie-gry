@@ -1,7 +1,8 @@
 @if (isAdmin()) {
   <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-eye"
     [label]="i18n.commonActions().preview" [disabled]="disabled()" (onClick)="open()" />
-  <p-dialog styleClass="mg-dialog mg-dialog--xl" [modal]="true" [visible]="visible()" [header]="copy().title"
+  <p-dialog styleClass="mg-dialog mg-dialog--work mg-dialog--xl" [modal]="true" [visible]="visible()" [header]="copy().title"
+    position="top" [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
     [draggable]="false" [resizable]="false" [dismissableMask]="false" (visibleChange)="!$event && close()">
     <div class="flex-col-start-stretch gap-md w-100 min-w-0" [attr.aria-busy]="loading()">
       <p-message severity="info">{{ copy().hint }}</p-message>
@@ -125,7 +126,7 @@
     </div>
     <ng-template #footer>
       <div class="flex-row-end-center flex-wrap gap-sm w-100">
-        <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
+        <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
           [label]="error() !== null ? i18n.commonActions().retry : i18n.commonActions().refresh" [disabled]="disabled() || loading()" (onClick)="refresh()" />
         <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-times"
           [label]="i18n.commonActions().close" (onClick)="close()" />

@@ -1,0 +1,84 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
+import { RouterOutlet } from '@angular/router';
+import { provideTranslocoScope } from '@jsverse/transloco';
+import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
+import { TooltipModule } from 'primeng/tooltip';
+
+import { buildSiteUrl } from '../../../core/config/site';
+import { ADMIN_COMMERCIAL_CATALOG_PATH } from '../../../core/configs/commercial-catalog.config';
+import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
+import { createCommonNavI18n } from '../../../core/translations/common.i18n';
+import type { RouteTabDefinition } from '../../../core/types/route-tab';
+import { RouteTabShell } from '../../common/route-tab-shell/route-tab-shell';
+import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalog.i18n';
+
+@Component({
+  selector: 'app-commercial-catalog-shell',
+  imports: [ReactiveFormsModule, RouterOutlet, RouteTabShell, ButtonModule, SelectModule, TooltipModule],
+  providers: [provideTranslocoScope('adminCommercialCatalog', 'common'), CommercialCatalogFacade],
+  template: `
+    <app-route-tab-shell [heading]="nav().commercialCatalog"
+      [seoTitle]="nav().commercialCatalog" [canonicalUrl]="pageUrl" [tabs]="tabs()">
+      @let copy = i18n.copy();
+      <div class="flex-col-start-stretch gap-md min-w-0 w-100">
+        @if (copy.snapshot && state().status !== 'error') {
+          <div class="mg-form--compact flex-wrap gap-xs w-100"
+            [class]="showVersions() ? 'flex-row-between-center' : 'flex-row-end-center'">
+            @if (showVersions()) {
+              <p-select size="small" class="w-px-250 max-w-full w-100-sm" [formControl]="versionControl"
+                [ariaLabel]="copy.snapshot" [options]="versionOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+            }
+            <div class="flex-row-end-center flex-wrap gap-xs">
+              <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
+                [label]="i18n.actions().refresh" [disabled]="saving() || state().status === 'loading'" (onClick)="load()" />
+              @if (showVersions() && state().status === 'ready' && version() === 'draft') {
+                <span role="group" tabindex="0" [aria-label]="copy.publishCatalog"
+                  [pTooltip]="copy.publicationUnavailable" tooltipEvent="both" tooltipPosition="top">
+                  <p-button type="button" size="small" severity="success" [label]="copy.publishCatalog" [disabled]="true" />
+                </span>
+              }
+            </div>
+          </div>
+        }
+        <router-outlet #outlet="outlet" (activate)="activateTab(outlet.activatedRouteData['kind'])" />
+      </div>
+    </app-route-tab-shell>
+  `,
+})
+export class CommercialCatalogShell {
+  private readonly facade = inject(CommercialCatalogFacade);
+  protected readonly i18n = createCommercialCatalogI18n();
+  protected readonly nav = createCommonNavI18n();
+  protected readonly pageUrl = buildSiteUrl(ADMIN_COMMERCIAL_CATALOG_PATH);
+  protected readonly state = this.facade.state;
+  protected readonly saving = this.facade.saving;
+  protected readonly version = this.facade.version;
+  protected readonly versionControl = this.facade.versionControl;
+  protected readonly showVersions = signal(false);
+  protected readonly versionOptions = computed(() => catalogOptions(this.i18n.copy().versions));
+  protected readonly tabs = computed<readonly RouteTabDefinition[]>(() => {
+    const { categories, addons } = this.i18n.copy();
+    const { products } = this.i18n.labels();
+    if (!categories || !products) return [];
+    return [
+      { id: 'categories', label: categories, icon: 'pi pi-lockers', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/categories` },
+      { id: 'products', label: products, icon: 'pi pi-shop-bag', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/products` },
+      { id: 'addons', label: addons, icon: 'pi pi-chest', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/addons` },
+    ];
+  });
+
+  constructor() {
+    this.load();
+  }
+
+  protected activateTab(kind: unknown): void {
+    if (kind === 'category' && this.versionControl.value !== 'draft') this.versionControl.setValue('draft');
+    this.showVersions.set(kind === 'product' || kind === 'addon');
+  }
+
+  protected load(): void {
+    this.facade.load();
+  }
+}

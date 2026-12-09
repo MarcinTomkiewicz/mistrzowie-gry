@@ -1,7 +1,8 @@
 @let rejecting = kind() === 'reject';
 
 <p-dialog
-  styleClass="mg-dialog mg-dialog--sm"
+  styleClass="mg-dialog mg-dialog--work mg-dialog--sm"
+  [maximizable]="!rejecting" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
   [header]="rejecting ? i18n.dialogs().rejectionTitle : i18n.categories().change"
   [visible]="true"
   [modal]="true"

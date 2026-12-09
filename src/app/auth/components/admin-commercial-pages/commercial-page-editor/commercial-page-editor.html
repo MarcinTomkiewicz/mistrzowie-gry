@@ -46,7 +46,7 @@
         <p-button
           severity="secondary"
           [label]="i18n.commonActions().retry"
-          icon="pi pi-refresh"
+          icon="pi pi-cycle"
           (onClick)="loadPage()"
         />
       </section>
@@ -245,7 +245,7 @@
                         severity="secondary"
                         [outlined]="true"
                         [label]="i18n.commonActions().refresh"
-                        icon="pi pi-refresh"
+                        icon="pi pi-cycle"
                         [loading]="isPreviewing()"
                         [disabled]="isSaving() || isPreviewing()"
                         (onClick)="refreshWorkingPreview()"
@@ -297,7 +297,8 @@
 
 @if (isQuickPreviewOpen()) {
   <p-dialog
-    styleClass="mg-dialog mg-dialog--xl"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--xl"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
     [modal]="true"
     [visible]="true"
     [header]="i18n.previewPage().badge"
@@ -326,7 +327,8 @@
 
 @if (publicationDetail(); as pageDetail) {
   <p-dialog
-    styleClass="mg-dialog mg-dialog--md"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--md"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
     [modal]="true"
     [visible]="true"
     [header]="i18n.publication().dialogTitle"

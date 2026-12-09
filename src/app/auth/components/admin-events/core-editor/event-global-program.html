@@ -2,7 +2,7 @@
 <section id="global-event-program" tabindex="-1" class="mg-card position-relative flex-col-start-stretch gap-md p-md w-100 min-w-0" [aria-busy]="loading()">
   <header class="flex-row-between-center flex-wrap gap-sm w-100">
     <h2 class="mg-section__title mg-section__title--md m-0">{{ copy.title }}</h2>
-    <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
+    <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
       [label]="i18n.actions().refresh" [disabled]="selectionLocked() || loading()" (onClick)="refresh()" />
   </header>
   <p class="m-0 muted-text">{{ copy.localHint }}</p>
@@ -23,7 +23,7 @@
         <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.loadFailed }}</h3>
         <p class="m-0">{{ message }}</p>
         <div class="flex-row-start-center">
-          <p-button type="button" size="small" severity="secondary" icon="pi pi-trail" [label]="i18n.actions().retry"
+          <p-button type="button" size="small" severity="secondary" icon="pi pi-cycle" [label]="i18n.actions().retry"
             [disabled]="selectionLocked()" (onClick)="refresh()" />
         </div>
       </div>

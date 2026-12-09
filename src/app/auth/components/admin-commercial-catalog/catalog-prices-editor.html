@@ -1,0 +1,218 @@
+@let copy = i18n.copy();
+@let labels = i18n.labels();
+@let actions = i18n.actions();
+@let table = i18n.table();
+
+<section class="flex-col-start-stretch gap-sm w-100">
+  <div class="flex-row-between-center gap-sm w-100">
+    <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.prices }}</h4>
+    <p-button type="button" severity="secondary" size="small" icon="pi pi-creation"
+      [label]="copy.addPrice" [disabled]="prices().disabled || prices().length >= maxPrices" (onClick)="add()" />
+  </div>
+
+  @if (prices().touched && prices().hasError('catalogTierSequence')) {
+    <small class="error-text">{{ copy.validation.tierSequence }}</small>
+  }
+
+  <div class="w-100 overflow-x-auto">
+    <p-table size="small" class="w-100" [value]="rows()" dataKey="id" tableStyleClass="mg-responsive-table"
+      [rowTrackBy]="trackRow" rowExpandMode="single" [expandedRowKeys]="expandedRowKeys()"
+      (onRowExpand)="expand($event.data.id)" (onRowCollapse)="collapse($event.data.id)"
+      [paginator]="true" [rows]="pageSize()" [rowsPerPageOptions]="[5, 10, 25]"
+      [alwaysShowPaginator]="false" [first]="first()" (firstChange)="first.set($event)" (rowsChange)="pageSize.set($event)">
+      <ng-template #header>
+        <tr class="hide-down-sm">
+          <th scope="col" class="small-caps">{{ copy.priceLabel }}</th>
+          <th scope="col" class="small-caps">{{ labels.price }}</th>
+          <th scope="col" class="small-caps">{{ copy.period }}</th>
+          <th scope="col" class="small-caps">{{ copy.chargeMode }}</th>
+          <th scope="col" class="small-caps">{{ labels.status }}</th>
+          <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row let-expanded="expanded">
+        <tr class="mg-responsive-table__row">
+          <th scope="row" class="mg-responsive-table__row-heading">
+            <div class="flex-row-start-center gap-xs">
+              <button pButton type="button" severity="secondary" size="small" [text]="true" [rounded]="true"
+                [pRowToggler]="row" [aria-expanded]="expanded"
+                [aria-label]="(expanded ? actions.close : actions.edit) + ' - ' + row.name">
+                <span pButtonIcon [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></span>
+              </button>
+              <div class="flex-col-start-stretch text-wrap-anywhere">
+                <strong>{{ row.name }}</strong>
+                @if (row.entry.touched && row.entry.invalid) {
+                  <small class="error-text">{{ copy.validation.invalidPrice }}</small>
+                }
+              </div>
+            </div>
+          </th>
+          <td appResponsiveTableCell [label]="labels.price">
+            @if (row.price; as price) {
+              <app-price-value [price]="price" [locale]="locale" [precisePercentage]="true" />
+            } @else { {{ i18n.values().notProvided }} }
+          </td>
+          <td appResponsiveTableCell [label]="copy.period">{{ row.period ?? i18n.values().notProvided }}</td>
+          <td appResponsiveTableCell [label]="copy.chargeMode" valueClass="flex-col-start-stretch gap-xs">
+            <span>{{ row.modeLabel }}</span>
+            @if (row.range; as range) {
+              <small>{{ range.source }}: {{ range.min }} - {{ range.max ?? copy.openTier }}</small>
+            }
+          </td>
+          <td appResponsiveTableCell [label]="labels.status" valueClass="flex-col-start-stretch gap-xs">
+            <span>{{ row.status }}</span>
+            @if (row.primary) { <small>{{ copy.primary }}</small> }
+          </td>
+          <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions"
+            valueClass="flex-row-end-center gap-xs">
+            <app-item-editor-actions [itemId]="row.id" [itemLabel]="row.name"
+              [index]="row.index" [itemCount]="prices().length" [compact]="true" [removable]="false" [disabled]="prices().disabled"
+              (moveUp)="move(row.id, -1)" (moveDown)="move(row.id, 1)" />
+            <app-document-operations [items]="row.menu" [disabled]="prices().disabled"
+              [label]="table.actions + ' - ' + row.name" />
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #expandedrow let-row>
+        @let entry = row.entry;
+        @let id = row.id;
+        @let key = 'catalog-price-' + id;
+        @let mode = row.mode;
+        @let tier = isTier(mode);
+        <tr class="mg-responsive-table__group-row">
+          <td colspan="6" class="w-100">
+            <div [formGroup]="entry" class="mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100">
+              <section class="flex-col-start-stretch gap-md w-100">
+                <h5 class="mg-section__title mg-section__title--xs m-0">{{ copy.billingRules }}</h5>
+                <div class="mg-grid-2 gap-md w-100">
+                  <div class="flex-col-start-stretch gap-xs w-100">
+                    <label [for]="key + '-label'">{{ copy.priceLabel }}</label>
+                    <input pInputText pSize="small" class="w-100" [id]="key + '-label'" formControlName="label" autocomplete="off" />
+                  </div>
+                  <div class="flex-col-start-stretch gap-xs w-100">
+                    <label [for]="key + '-charge'">{{ copy.chargeMode }}</label>
+                    <p-select size="small" class="w-100" [inputId]="key + '-charge'" formControlName="chargeMode"
+                      [options]="options().charge" optionLabel="label" optionValue="value" appendTo="body"
+                      (onChange)="syncFields(entry)" />
+                    <small class="muted-text">{{ row.modeHelp }}</small>
+                  </div>
+                  <div class="flex-col-start-stretch gap-xs w-100">
+                    <label [for]="key + '-period'">{{ copy.period }}</label>
+                    <p-select size="small" class="w-100" [inputId]="key + '-period'" formControlName="billingPeriod"
+                      [showClear]="!tier" [options]="options().periods" optionLabel="label" optionValue="value" appendTo="body" />
+                    <small class="muted-text">{{ copy.periodHelp }}</small>
+                  </div>
+
+                  @if (tier) {
+                    <div class="flex-col-start-stretch gap-xs w-100">
+                      <label [for]="key + '-source'">{{ copy.tierSource }}</label>
+                      <p-select size="small" class="w-100" [inputId]="key + '-source'" formControlName="tierSource"
+                        [options]="options().sources" optionLabel="label" optionValue="value" appendTo="body"
+                        (onChange)="syncFields(entry)" />
+                    </div>
+                  } @else {
+                    <div class="flex-col-start-stretch gap-xs w-100">
+                      <label [for]="key + '-status'">{{ copy.priceStatus }}</label>
+                      <p-select size="small" class="w-100" [inputId]="key + '-status'" formControlName="status"
+                        [options]="options().statuses" optionLabel="label" optionValue="value" appendTo="body"
+                        (onChange)="syncFields(entry)" />
+                    </div>
+                  }
+                </div>
+
+                @if (tier) {
+                  <fieldset class="flex-col-start-stretch gap-xs min-w-0 p-0 m-0 border-0">
+                    <legend class="font-bold">{{ copy.quantityRange }}</legend>
+                    <div class="mg-grid-2 gap-md w-100">
+                      <ng-container *ngTemplateOutlet="number; context: {
+                        id: key + '-tier-min', label: copy.tierMin, control: entry.controls.tierMin, min: 1
+                      }" />
+                      <ng-container *ngTemplateOutlet="number; context: {
+                        id: key + '-tier-max', label: copy.tierMax, control: entry.controls.tierMax, min: 1
+                      }" />
+                    </div>
+                    <small class="muted-text">{{ copy.tierHelp }}</small>
+                  </fieldset>
+                }
+
+                @if (mode !== 'reference' && entry.controls.status.value === 'active') {
+                  <div class="flex-col-start-stretch gap-xs">
+                    <div class="flex-row-start-center gap-xs">
+                      <p-checkbox [inputId]="key + '-primary'" formControlName="primary" [binary]="true" />
+                      <label [for]="key + '-primary'">{{ copy.primary }}</label>
+                    </div>
+                    <small class="muted-text">{{ copy.primaryHelp }}</small>
+                  </div>
+                }
+
+                @if (entry.touched && entry.hasError('catalogTier')) {
+                  <small class="error-text">{{ copy.validation.tier }}</small>
+                }
+              </section>
+
+              <app-price-editor class="border-top pt-md" [form]="entry.controls.price" [controlId]="key"
+                [priceTypes]="priceTypes(entry)" [billingUnits]="billingUnits(entry)" [precisePercentage]="true" [compact]="true" />
+
+              @if (!tier) {
+                <p-accordion [value]="expandedParameters() === id ? 'parameters' : null" (valueChange)="selectParameters(id, $event)">
+                  <p-accordion-panel value="parameters">
+                    <p-accordion-header>
+                      <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+                        <strong>{{ copy.priceParameters }}</strong>
+                        <div class="flex-row-start-center flex-wrap gap-sm muted-text">
+                          @for (field of optionalFields; track field.key) {
+                            @let value = entry.controls[field.key].value;
+                            @if (value !== null) { <small>{{ copy[field.key] }}: {{ value }}</small> }
+                          }
+                          @if (entry.controls.hasMaxTravelMinutes.value) {
+                            <small>{{ copy.maxTravelMinutes }}: {{ entry.controls.maxTravelMinutes.value ?? copy.noTravelLimit }}</small>
+                          }
+                        </div>
+                        @if (entry.touched && entry.hasError('catalogParameters')) {
+                          <small class="error-text">{{ copy.validation.parameters }}</small>
+                        }
+                      </div>
+                    </p-accordion-header>
+                    <p-accordion-content>
+                      <div class="flex-col-start-stretch gap-md w-100">
+                        <div class="mg-grid-2 gap-md w-100">
+                          @for (field of optionalFields; track field.key) {
+                            <ng-container *ngTemplateOutlet="number; context: {
+                              id: key + '-' + field.key, label: copy[field.key], control: entry.controls[field.key], min: field.min
+                            }" />
+                          }
+                        </div>
+                        <div class="flex-row-start-center gap-xs">
+                          <p-checkbox [inputId]="key + '-has-max-travel'" formControlName="hasMaxTravelMinutes" [binary]="true"
+                            (onChange)="syncFields(entry)" />
+                          <label [for]="key + '-has-max-travel'">{{ copy.hasMaxTravelMinutes }}</label>
+                        </div>
+                        @if (entry.controls.hasMaxTravelMinutes.value) {
+                          <ng-container *ngTemplateOutlet="number; context: {
+                            id: key + '-max-travel', label: copy.maxTravelMinutesInput, control: entry.controls.maxTravelMinutes, min: 1
+                          }" />
+                        }
+                      </div>
+                    </p-accordion-content>
+                  </p-accordion-panel>
+                </p-accordion>
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="6"><p class="m-0 muted-text">{{ copy.noPrices }}</p></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>
+
+<ng-template #number let-id="id" let-label="label" let-control="control" let-min="min">
+  <div class="flex-col-start-stretch gap-xs w-100">
+    <label [for]="id">{{ label }}</label>
+    <p-inputnumber size="small" class="w-100" [inputId]="id" [formControl]="control"
+      [maxFractionDigits]="0" [min]="min" [max]="maxInteger" />
+  </div>
+</ng-template>

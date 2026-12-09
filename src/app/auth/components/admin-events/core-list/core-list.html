@@ -25,7 +25,7 @@
       <label for="event-cores-show-archived">{{ copy.showArchived }}</label>
     </div>
     <div class="flex-row-end-center flex-wrap gap-sm">
-      <p-button type="button" severity="secondary" [outlined]="true" icon="pi pi-refresh"
+      <p-button type="button" severity="secondary" [outlined]="true" icon="pi pi-cycle"
         [ariaLabel]="i18n.commonActions().refresh" [pTooltip]="i18n.commonActions().refresh"
         tooltipEvent="both" [disabled]="!isAdmin() || isBusy() || disposition.locked()" (onClick)="loadCores()" />
       <p-button [label]="i18n.actions().createCore" icon="pi pi-plus"
@@ -74,7 +74,7 @@
     <p-message severity="warn" role="alert">{{ error }}</p-message>
   }
   @if (disposition.needsReadback()) {
-    <p-button type="button" severity="secondary" icon="pi pi-refresh" [disabled]="isBusy()"
+    <p-button type="button" severity="secondary" icon="pi pi-cycle" [disabled]="isBusy()"
       [label]="disposition.result() ? copy.retryRead : copy.retry" (onClick)="retryDisposition()" />
   }
   @if (cleanupFailures().length && !disposition.cleanupBusy()) {
@@ -82,7 +82,7 @@
       <p-message severity="warn" role="alert">{{ copy.cleanupPartial }}</p-message>
     }
     <div class="flex-row-start-center flex-wrap gap-sm">
-      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-refresh"
+      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
         [label]="cleanup.retry" [disabled]="locked()" (onClick)="resumeCleanup('retry')" />
     </div>
   }
@@ -101,7 +101,7 @@
       <p-button
         severity="secondary"
         [label]="i18n.commonActions().retry"
-        icon="pi pi-refresh"
+        icon="pi pi-cycle"
         [disabled]="!isAdmin() || isBusy() || disposition.locked()"
         (onClick)="loadCores()"
       />

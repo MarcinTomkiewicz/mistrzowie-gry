@@ -1,0 +1,108 @@
+@let copy = i18n.copy();
+@let labels = i18n.labels();
+@let model = editor();
+@let form = model.form;
+
+<p-dialog [styleClass]="model.kind === 'product' ? 'mg-dialog mg-dialog--work mg-dialog--xl' : 'mg-dialog mg-dialog--work mg-dialog--md'"
+  [position]="model.kind === 'product' ? 'top' : 'center'" [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
+  [modal]="true" [visible]="true" [header]="title()"
+  [closable]="!saving()" [closeOnEscape]="!saving()" [draggable]="false" (visibleChange)="close()">
+  <form id="commercial-catalog-entry-form" class="mg-form mg-form--compact flex-col-start-stretch gap-md min-w-0"
+    [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div [inert]="form.disabled" class="flex-col-start-stretch gap-md w-100 min-w-0">
+      @if (model.kind === 'category') {
+        <ng-container *ngTemplateOutlet="nameField" />
+        <div class="flex-col-start-stretch gap-xs w-100">
+          <label for="catalog-editor-tax">{{ copy.taxDisplay }}</label>
+          <p-select size="small" class="w-100" inputId="catalog-editor-tax" [formControl]="model.form.controls.taxDisplayMode"
+            [options]="taxOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+          <small class="muted-text">{{ copy.taxDisplayHelp }}</small>
+        </div>
+        @if (categorySummary(); as summary) {
+          <p class="m-0 muted-text">{{ labels.products }}: {{ summary.products }} / {{ copy.categoryRules }}: {{ summary.rules }}</p>
+        }
+        @if (form.touched && form.invalid && !form.hasError('catalogMapping')) {
+          <p class="error-text m-0" role="alert">{{ copy.validation.invalid }}</p>
+        }
+      } @else {
+        <p-tabs [value]="activeTab()" (valueChange)="selectTab($event)" [scrollable]="true" class="w-100 min-w-0">
+          <p-tablist>
+            <p-tab value="data" [class.error-text]="form.touched && tabInvalid(model.form, 'data')">{{ copy.productDataTab }}</p-tab>
+            <p-tab value="service" [class.error-text]="form.touched && tabInvalid(model.form, 'service')">{{ copy.serviceTab }}</p-tab>
+            <p-tab value="prices" [class.error-text]="form.touched && tabInvalid(model.form, 'prices')">{{ copy.pricesTab }}</p-tab>
+          </p-tablist>
+          <p-tabpanels>
+            <p-tabpanel value="data">
+              <div class="flex-col-start-stretch gap-md w-100">
+                <div class="mg-grid-2 gap-md w-100">
+                  <ng-container *ngTemplateOutlet="nameField" />
+                  <div class="flex-col-start-stretch gap-xs w-100">
+                    <label for="catalog-editor-category">{{ labels.category }}</label>
+                    <p-select size="small" class="w-100" inputId="catalog-editor-category" [formControl]="model.form.controls.categoryId"
+                      [options]="categoryOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+                  </div>
+                </div>
+                <app-rich-content-editor [control]="model.form.controls.description"
+                  controlId="catalog-editor-description" [label]="labels.description" [helpLabel]="copy.descriptionHelp" />
+                <ng-container *ngTemplateOutlet="tabError; context: { visible: form.touched && tabInvalid(model.form, 'data') }" />
+              </div>
+            </p-tabpanel>
+            <p-tabpanel value="service">
+              <div class="flex-col-start-stretch gap-md w-100">
+                <app-catalog-product-parameters [form]="model.form" />
+                <ng-container *ngTemplateOutlet="tabError; context: {
+                  visible: form.touched && !form.hasError('catalogStructure') && tabInvalid(model.form, 'service')
+                }" />
+              </div>
+            </p-tabpanel>
+            <p-tabpanel value="prices">
+              <div class="flex-col-start-stretch gap-md w-100">
+                <app-catalog-prices-editor [prices]="model.form.controls.prices" />
+                <section class="mg-card flex-col-start-stretch gap-xs p-md w-100">
+                  <label for="catalog-editor-settlement">{{ copy.settlement }}</label>
+                  <textarea pTextarea pSize="small" rows="2" class="w-100" id="catalog-editor-settlement"
+                    aria-describedby="catalog-editor-settlement-help" [formControl]="model.form.controls.settlement"
+                    [placeholder]="copy.settlementPlaceholder"></textarea>
+                  <small id="catalog-editor-settlement-help" class="muted-text">{{ copy.settlementHelp }}</small>
+                  <ng-container *ngTemplateOutlet="tabError; context: { visible: form.touched && model.form.controls.settlement.invalid }" />
+                </section>
+              </div>
+            </p-tabpanel>
+          </p-tabpanels>
+        </p-tabs>
+      }
+    </div>
+
+    @if (form.hasError('catalogMapping')) {
+      <p class="error-text m-0" role="alert">{{ copy.validation.invalid }}</p>
+    }
+    @if (issue(); as currentIssue) {
+      <div class="error-text" role="alert">
+        <p class="m-0">{{ copy.errors[currentIssue.kind] }}</p>
+        @if (currentIssue.detail) { <small>{{ currentIssue.detail }}</small> }
+      </div>
+    }
+  </form>
+
+  <ng-template #footer>
+    <div class="flex-row-end-center flex-wrap gap-sm w-100">
+      <p-button type="button" severity="secondary" [outlined]="true"
+        [label]="i18n.actions().cancel" [disabled]="saving()" (onClick)="close()" />
+      <button pButton type="submit" form="commercial-catalog-entry-form" severity="success"
+        [disabled]="form.pristine || saving() || issue()?.kind === 'conflict'">
+        <span pButtonLabel>{{ saving() ? i18n.status().saving : model.kind === 'category' ? i18n.actions().save : i18n.actions().saveDraft }}</span>
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<ng-template #nameField>
+  <div class="flex-col-start-stretch gap-xs w-100">
+    <label for="catalog-editor-name">{{ labels.name }}</label>
+    <input pInputText pSize="small" class="w-100" id="catalog-editor-name" [formControl]="form.controls.name" autocomplete="off" />
+  </div>
+</ng-template>
+
+<ng-template #tabError let-visible="visible">
+  @if (visible) { <p class="error-text m-0" role="alert">{{ copy.validation.invalid }}</p> }
+</ng-template>

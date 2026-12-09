@@ -21,7 +21,7 @@
     <div class="flex-col-start-stretch gap-xs" role="alert">
       <p class="m-0">{{ copy.loadFailed }}. {{ i18n.commonErrors().generic }}</p>
       <div>
-        <p-button type="button" size="small" severity="secondary" icon="pi pi-refresh"
+        <p-button type="button" size="small" severity="secondary" icon="pi pi-cycle"
           [label]="i18n.commonActions().retry" [disabled]="facade.isLoading() || isSubmitting()" (onClick)="facade.load()" />
       </div>
     </div>
@@ -53,7 +53,7 @@
         <div class="flex-col-start-stretch gap-sm" role="alert">
           <p class="m-0">{{ copy.formLoadFailed }}</p>
           <div>
-            <p-button type="button" severity="secondary" icon="pi pi-refresh"
+            <p-button type="button" severity="secondary" icon="pi pi-cycle"
               [label]="i18n.commonActions().retry" [disabled]="isFormLoading()" (onClick)="loadFormOptions()" />
           </div>
         </div>

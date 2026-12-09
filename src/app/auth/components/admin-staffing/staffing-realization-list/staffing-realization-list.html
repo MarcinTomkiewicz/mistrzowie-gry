@@ -24,7 +24,7 @@
           <section class="mg-card flex-col-start-stretch gap-sm p-md w-100" role="alert">
             <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.page.loadErrorTitle }}</h3>
             <p class="m-0">{{ i18n.commonErrors().generic }}</p>
-            <p-button type="button" severity="secondary" icon="pi pi-refresh" [label]="actions.retry"
+            <p-button type="button" severity="secondary" icon="pi pi-cycle" [label]="actions.retry"
               (onClick)="loadRealizations()" />
           </section>
         } @else if (rows().length) {

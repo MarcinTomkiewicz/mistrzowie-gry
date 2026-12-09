@@ -1,0 +1,136 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, DestroyRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ReactiveFormsModule } from '@angular/forms';
+
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { TabsModule } from 'primeng/tabs';
+import { TextareaModule } from 'primeng/textarea';
+
+import { RichContentEditor } from '../../../common/rich-content-editor/rich-content-editor';
+import {
+  createCatalogCategoryForm, createCatalogProductForm, mapCatalogCategoryForm, mapCatalogProductForm,
+  type CatalogProductForm,
+} from '../../../core/factories/commercial-catalog/catalog-entry-form';
+import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
+import {
+  type CatalogCategory, type CatalogChange, type CatalogIssue, type CatalogProduct,
+} from '../../../core/types/commercial-catalog';
+import { CatalogPricesEditor } from './catalog-prices-editor';
+import { CatalogProductParameters } from './catalog-product-parameters';
+import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalog.i18n';
+
+export type CatalogSelection = (
+  | { kind: 'category'; entry: CatalogCategory | null }
+  | { kind: 'product'; entry: CatalogProduct | null; initialCategoryId?: string | null }
+) & { revision: number };
+
+type ProductTab = 'data' | 'service' | 'prices';
+
+@Component({
+  selector: 'app-commercial-catalog-editor',
+  imports: [
+    NgTemplateOutlet, ReactiveFormsModule, ButtonModule, DialogModule,
+    InputTextModule, SelectModule, TabsModule, TextareaModule, RichContentEditor, CatalogPricesEditor, CatalogProductParameters,
+  ],
+  templateUrl: './commercial-catalog-editor.html',
+})
+export class CommercialCatalogEditor {
+  private readonly facade = inject(CommercialCatalogFacade);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly pricesEditor = viewChild(CatalogPricesEditor);
+
+  readonly selection = input.required<CatalogSelection>();
+  readonly categories = input.required<readonly CatalogCategory[]>();
+  readonly closed = output<void>();
+  readonly saved = output<void>();
+
+  protected readonly i18n = createCommercialCatalogI18n();
+  protected readonly saving = this.facade.saving;
+  protected readonly issue = signal<CatalogIssue | null>(null);
+  protected readonly activeTab = signal<ProductTab>('data');
+  protected readonly taxOptions = computed(() => catalogOptions(this.i18n.copy().tax));
+  protected readonly categoryOptions = computed(() => this.categories().filter(({ data }) => !data.archived)
+    .map(({ id, data }) => ({ value: id, label: data.name })));
+  protected readonly editor = computed(() => {
+    const selection = this.selection();
+    return selection.kind === 'category'
+      ? { ...selection, form: createCatalogCategoryForm(selection.entry) }
+      : { ...selection, form: createCatalogProductForm(selection.entry, selection.initialCategoryId) };
+  });
+  protected readonly categorySummary = computed(() => {
+    const selection = this.selection();
+    const snapshot = this.facade.snapshot();
+    if (selection.kind !== 'category' || !selection.entry || !snapshot) return null;
+
+    const { id } = selection.entry;
+    return {
+      products: snapshot.items.filter((item) => item.kind === 'product' && item.categoryId === id && !item.data.archived).length,
+      rules: snapshot.rules.filter((rule) => rule.categoryId === id && !rule.data.archived).length,
+    };
+  });
+  protected readonly title = computed(() => {
+    const copy = this.i18n.copy();
+    const { entry, kind } = this.selection();
+    if (kind === 'category') return entry ? copy.editCategory : copy.createCategory;
+    return entry ? `${copy.editProduct} - ${entry.data.name}` : copy.createProduct;
+  });
+
+  protected submit(): void {
+    if (this.saving() || this.issue()?.kind === 'conflict') return;
+    const editor = this.editor();
+    const { form } = editor;
+    form.markAllAsTouched();
+    if (form.invalid) {
+      if (editor.kind === 'product') this.revealInvalidTab(editor.form);
+      return;
+    }
+    if (form.pristine) return;
+
+    this.issue.set(null);
+    let change: CatalogChange;
+    try {
+      change = editor.kind === 'category'
+        ? { kind: editor.kind, entry: mapCatalogCategoryForm(editor.form, editor.entry) }
+        : { kind: editor.kind, entry: mapCatalogProductForm(editor.form, editor.entry) };
+    } catch {
+      form.setErrors({ catalogMapping: true });
+      return;
+    }
+    form.disable();
+    this.facade.save(editor.revision, change).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((issue) => {
+      if (issue) {
+        this.issue.set(issue);
+        form.enable();
+      } else {
+        this.saved.emit();
+      }
+    });
+  }
+
+  protected close(): void {
+    if (!this.saving()) this.closed.emit();
+  }
+
+  protected selectTab(tab: string | number | undefined): void {
+    if (tab === 'data' || tab === 'service' || tab === 'prices') this.activeTab.set(tab);
+  }
+
+  protected tabInvalid(form: CatalogProductForm, tab: ProductTab): boolean {
+    const { name, categoryId, description, prices, settlement, ...service } = form.controls;
+    if (tab === 'data') return name.invalid || categoryId.invalid || description.invalid;
+    if (tab === 'prices') return settlement.invalid || prices.invalid;
+    return form.hasError('catalogStructure') || Object.values(service).some((control) => control.invalid);
+  }
+
+  private revealInvalidTab(form: CatalogProductForm): void {
+    const tabs: ProductTab[] = ['data', 'service', 'prices'];
+    const invalid = tabs.find((tab) => this.tabInvalid(form, tab));
+    if (!invalid) return;
+    this.activeTab.set(invalid);
+    if (invalid === 'prices') this.pricesEditor()?.revealInvalidPrice();
+  }
+}

@@ -102,7 +102,7 @@
       <ng-container [ngTemplateOutlet]="diagnostics()?.actions() ?? null" />
       <ng-container [ngTemplateOutlet]="saveSummary()?.secondaryActions() ?? null" />
       @if (!readOnly()) { <app-event-global-page-preview [coreId]="coreId()" [disabled]="selectionDisabled() || publication.isBusy()" /> }
-      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
+      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
         [label]="i18n.commonActions().refresh"
         [disabled]="selectionDisabled() || publication.isBusy()" (onClick)="refresh()" />
       @if (isAdmin() && !readOnly()) {
@@ -118,7 +118,7 @@
           }
         }
         @if (publication.needsReadback() && !occurrenceProgress().length) {
-          <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
+          <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
             [label]="i18n.commonActions().retry"
             [disabled]="publication.isBusy() || scopeDecisionPending()" (onClick)="retryPublicationReadback()" />
         }
@@ -168,7 +168,7 @@
                 }
               </ul>
               @if (row.remaining && publication.publicationConfirmed() && publication.needsReadback() && !readOnly()) {
-                <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
+                <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
                   [label]="publishCopy.signupRelease.retry" [disabled]="publication.isBusy() || scopeDecisionPending()"
                   (onClick)="retryPublicationReadback(row.occurrenceId)" />
               }
@@ -176,7 +176,7 @@
           }
         </ul>
         @if (publication.needsReadback() && !readOnly()) {
-          <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
+          <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
             [label]="publishCopy.signupRelease.retryAll" [disabled]="publication.isBusy() || scopeDecisionPending()"
             (onClick)="retryPublicationReadback()" />
         }

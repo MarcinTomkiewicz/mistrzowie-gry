@@ -1,0 +1,90 @@
+@let copy = i18n.copy();
+@let read = context();
+@let current = selection();
+
+<p-dialog styleClass="mg-dialog mg-dialog--work mg-dialog--lg" [header]="title()"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
+  [visible]="true" [modal]="true" [draggable]="false" (visibleChange)="closed.emit()">
+  <div class="position-relative flex-col-start-stretch gap-md min-w-0 w-100" [aria-busy]="read?.status === 'loading'">
+    @if (current.kind === 'addon') {
+      @let data = current.entry.data;
+      <div class="flex-row-start-center flex-wrap gap-sm">
+        <span>{{ copy.addonClassifications[data.classification] }}</span>
+        <span class="tag-badge">
+          {{ i18n.entityStatuses()[data.archived ? 'archived' : 'active'].masculine }}
+        </span>
+      </div>
+      <app-catalog-context-addon [addon]="current.entry" />
+    } @else if (read?.status === 'loading') {
+      <p class="m-0" role="status">{{ i18n.status().loading }}</p>
+      <app-loading-overlay [visible]="true" [label]="i18n.status().loading" />
+    } @else if (read && read.status === 'error') {
+      <section class="mg-card flex-col-start-stretch gap-sm p-md w-100" role="alert">
+        <p class="m-0">{{ copy.errors[read.issue.kind] }}</p>
+        <p-button type="button" severity="secondary" icon="pi pi-cycle" [label]="i18n.actions().retry" (onClick)="load()" />
+      </section>
+    } @else if (read && read.status === 'ready') {
+      @let result = read.value;
+      <div class="flex-row-start-center flex-wrap gap-sm">
+        @if (result.product) {
+          <span>{{ i18n.labels().category }} {{ result.category.data.name }}</span>
+        }
+        <span class="tag-badge">{{ copy.tax[result.category.data.taxDisplayMode] }}</span>
+      </div>
+
+      @if (result.product; as product) {
+        <section class="mg-card flex-col-start-stretch gap-sm w-100">
+          <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.productPrices }}</h4>
+          @if (product.data.prices.length) {
+            <app-catalog-context-prices [entries]="product.data.prices" />
+          } @else {
+            <p class="m-0 muted-text">{{ copy.noPrices }}</p>
+          }
+          @if (product.data.settlement !== null) {
+            <div class="flex-col-start-stretch gap-xs">
+              <strong>{{ copy.settlement }}</strong>
+              <p class="m-0 text-pre-line text-wrap-anywhere">{{ product.data.settlement }}</p>
+            </div>
+          }
+          @if (product.data.description; as description) {
+            <p-accordion>
+              <p-accordion-panel value="description">
+                <p-accordion-header>{{ i18n.labels().description }}</p-accordion-header>
+                <p-accordion-content><app-rich-content [content]="description" /></p-accordion-content>
+              </p-accordion-panel>
+            </p-accordion>
+          }
+        </section>
+      }
+
+      @let entries = addons();
+      <section class="flex-col-start-stretch gap-sm w-100">
+        <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.availableAddons }} ({{ entries.available.length }})</h4>
+        @for (addon of entries.available; track addon.id) {
+          <app-catalog-context-addon [addon]="addon" />
+        } @empty {
+          <p class="m-0 muted-text">{{ copy.noAvailableAddons }}</p>
+        }
+      </section>
+
+      @if (entries.unavailable.length) {
+        <p-accordion>
+          <p-accordion-panel value="unavailable">
+            <p-accordion-header>{{ copy.unavailableAddons }} ({{ entries.unavailable.length }})</p-accordion-header>
+            <p-accordion-content>
+              <div class="flex-col-start-stretch gap-sm w-100">
+                @for (addon of entries.unavailable; track addon.id) {
+                  <app-catalog-context-addon [addon]="addon" />
+                }
+              </div>
+            </p-accordion-content>
+          </p-accordion-panel>
+        </p-accordion>
+      }
+    }
+  </div>
+
+  <ng-template #footer>
+    <p-button type="button" severity="secondary" [label]="i18n.actions().close" (onClick)="closed.emit()" />
+  </ng-template>
+</p-dialog>

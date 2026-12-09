@@ -238,6 +238,7 @@ export type CommonNavTranslations = {
   gmSessions: string;
   gmStaffing: string;
   contentAdministration: string;
+  commercialCatalog: string;
   staffingManagement: string;
   usersAdministration: string;
   contentManagement: string;

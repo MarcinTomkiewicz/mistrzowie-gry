@@ -5,13 +5,13 @@
   @if (!editor.catalogBusy() && (editor.catalogError() || !editor.activityKinds().length)) {
     <div class="flex-col-start-start gap-sm" [attr.role]="editor.catalogError() ? 'alert' : 'status'">
       <p class="m-0" [class.error-text]="editor.catalogError()">{{ editor.catalogError() ? copy.catalogFailed : copy.emptyKinds }}</p>
-      <p-button type="button" size="small" severity="secondary" icon="pi pi-trail" [label]="i18n.actions().retry"
+      <p-button type="button" size="small" severity="secondary" icon="pi pi-cycle" [label]="i18n.actions().retry"
         [disabled]="editor.isBusy() || editor.readbackPending()" (onClick)="editor.loadActivityKinds()" />
     </div>
   }
   @if (!editor.catalogBusy() && !editor.catalogError() && editor.activityKinds().length) {
     <div class="flex-row-start-center">
-      <p-button type="button" size="small" severity="secondary" [text]="true" icon="pi pi-trail" [label]="copy.refreshKinds"
+      <p-button type="button" size="small" severity="secondary" [text]="true" icon="pi pi-cycle" [label]="copy.refreshKinds"
         [disabled]="editor.isBusy() || editor.readbackPending()" (onClick)="editor.loadActivityKinds()" />
     </div>
   }

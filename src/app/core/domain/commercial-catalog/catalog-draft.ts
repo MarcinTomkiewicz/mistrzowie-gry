@@ -1,0 +1,86 @@
+import {
+  CATALOG_MAX_INTEGER, type CatalogAddon, type CatalogCategory, type CatalogChange, type CatalogDocument,
+  type CatalogEntryChange, type CatalogOrderScope, type CatalogProduct,
+} from '../../types/commercial-catalog';
+
+type OrderedEntry = CatalogCategory | CatalogProduct;
+type PositionedEntry = OrderedEntry | CatalogAddon;
+const POSITION_STEP = 10;
+
+export function compareCatalogEntries(a: PositionedEntry, b: PositionedEntry): number {
+  return a.data.position - b.data.position || a.data.name.localeCompare(b.data.name, 'pl') || a.id.localeCompare(b.id);
+}
+
+export function getCatalogOrderEntries(draft: CatalogDocument, scope: CatalogOrderScope): OrderedEntry[] {
+  const entries = scope.kind === 'category' ? draft.categories
+    : draft.items.filter((item): item is CatalogProduct => item.kind === 'product' && item.categoryId === scope.categoryId);
+  return entries.filter(({ data }) => !data.archived).sort(compareCatalogEntries);
+}
+
+export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange): CatalogDocument | null {
+  if (change.kind === 'order') {
+    const entries = getCatalogOrderEntries(draft, change.scope);
+    const ids = new Set(change.ids);
+    if (ids.size < 2 || ids.size !== change.ids.length || entries.length !== ids.size ||
+      entries.some(({ id }) => !ids.has(id))) return null;
+
+    return applyOrder(draft, change.scope, change.ids);
+  }
+
+  if (change.kind === 'category') {
+    const updated = { ...draft, categories: replaceEntry(draft.categories, change.entry) };
+    return draft.categories.some(({ id }) => id === change.entry.id)
+      ? updated : appendToOrder(draft, updated, { kind: 'category' }, change.entry.id);
+  }
+
+  const { entry } = change;
+  const previous = draft.items.find(({ id }) => id === entry.id);
+  const updated = { ...draft, items: replaceEntry(draft.items, entry) };
+  return previous?.categoryId === entry.categoryId ? updated
+    : appendToOrder(draft, updated, { kind: 'product', categoryId: entry.categoryId }, entry.id);
+}
+
+export function hasActiveCatalogRelations(draft: CatalogDocument, change: CatalogEntryChange): boolean {
+  const { entry, kind } = change;
+  if (kind === 'category' && draft.items.some(
+    (item) => item.categoryId === entry.id && !item.data.archived,
+  )) return true;
+
+  return draft.rules.some((rule) => !rule.data.archived &&
+    (kind === 'category' ? rule.categoryId === entry.id : rule.productId === entry.id));
+}
+
+function appendToOrder(before: CatalogDocument, after: CatalogDocument, scope: CatalogOrderScope, id: string): CatalogDocument | null {
+  const entries = getCatalogOrderEntries(before, scope);
+  const last = entries.at(-1)?.data.position ?? 0;
+  if (last + POSITION_STEP <= CATALOG_MAX_INTEGER) {
+    return applyPositions(after, scope, new Map([[id, last + POSITION_STEP]]));
+  }
+
+  return applyOrder(after, scope, [...entries.map((entry) => entry.id), id]);
+}
+
+function applyOrder(draft: CatalogDocument, scope: CatalogOrderScope, ids: readonly string[]): CatalogDocument | null {
+  if (ids.length > Math.floor(CATALOG_MAX_INTEGER / POSITION_STEP)) return null;
+  return applyPositions(draft, scope, new Map(ids.map((id, index) => [id, (index + 1) * POSITION_STEP])));
+}
+
+function applyPositions(draft: CatalogDocument, scope: CatalogOrderScope, positions: ReadonlyMap<string, number>): CatalogDocument {
+  function withPosition<T extends OrderedEntry>(entry: T): T {
+    const position = positions.get(entry.id);
+    return position === undefined || entry.data.archived || entry.data.position === position
+      ? entry : { ...entry, data: { ...entry.data, position } };
+  }
+
+  return scope.kind === 'category'
+    ? { ...draft, categories: draft.categories.map(withPosition) }
+    : { ...draft, items: draft.items.map((item) =>
+        item.kind === 'product' && item.categoryId === scope.categoryId ? withPosition(item) : item,
+      ) };
+}
+
+function replaceEntry<T extends { id: string }>(entries: T[], entry: T): T[] {
+  return entries.some(({ id }) => id === entry.id)
+    ? entries.map((current) => current.id === entry.id ? entry : current)
+    : [...entries, entry];
+}

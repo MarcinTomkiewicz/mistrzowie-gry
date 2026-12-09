@@ -82,7 +82,8 @@
       </section>
     }
     @if (selected(); as entry) {
-      <p-dialog styleClass="mg-dialog mg-dialog--lg" [modal]="true" [visible]="true" [header]="entry.title"
+      <p-dialog styleClass="mg-dialog mg-dialog--work mg-dialog--lg" [modal]="true" [visible]="true" [header]="entry.title"
+        [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
         [closable]="!detailsBusy()" [closeOnEscape]="!detailsBusy()" [dismissableMask]="false" [draggable]="false"
         (visibleChange)="!$event && closeDetails()">
         <div class="flex-col-start-stretch gap-md w-100 min-w-0">

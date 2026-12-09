@@ -1,0 +1,65 @@
+import { Component, computed, inject, input, output, type OnDestroy, type OnInit } from '@angular/core';
+
+import { AccordionModule } from 'primeng/accordion';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+
+import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
+import { RichContent } from '../../../common/rich-content/rich-content';
+import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
+import type { CatalogAddon, CatalogContextRequest, CatalogVersion } from '../../../core/types/commercial-catalog';
+import { CatalogContextAddon } from './catalog-context-addon';
+import { CatalogContextPrices } from './catalog-context-prices';
+import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
+
+export type CatalogPreviewSelection =
+  | { kind: 'context'; request: CatalogContextRequest; name: string }
+  | { kind: 'addon'; entry: CatalogAddon; version: CatalogVersion };
+
+@Component({
+  selector: 'app-commercial-catalog-context',
+  imports: [AccordionModule, ButtonModule, DialogModule, LoadingOverlay, CatalogContextAddon, CatalogContextPrices, RichContent],
+  templateUrl: './commercial-catalog-context.html',
+})
+export class CommercialCatalogContext implements OnInit, OnDestroy {
+  private readonly facade = inject(CommercialCatalogFacade);
+  readonly selection = input.required<CatalogPreviewSelection>();
+  readonly closed = output<void>();
+
+  protected readonly i18n = createCommercialCatalogI18n();
+  protected readonly context = this.facade.context;
+  protected readonly title = computed(() => {
+    const selection = this.selection();
+    const copy = this.i18n.copy();
+    if (selection.kind === 'addon') {
+      return `${copy.addonPreview} - ${copy.versions[selection.version]}`;
+    }
+
+    const context = this.context();
+    const name = context?.status === 'ready'
+      ? context.value.product?.data.name ?? context.value.category.data.name : selection.name;
+    const preview = selection.request.productId ? copy.productPreview : copy.categoryPreview;
+    return `${preview} - ${name} - ${copy.versions[selection.request.state]}`;
+  });
+  protected readonly addons = computed(() => {
+    const context = this.context();
+    const addons = context?.status === 'ready' ? context.value.addons : [];
+    return {
+      available: addons.filter(({ data }) => data.addonPolicy.availability !== 'unavailable'),
+      unavailable: addons.filter(({ data }) => data.addonPolicy.availability === 'unavailable'),
+    };
+  });
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  ngOnDestroy(): void {
+    if (this.selection().kind === 'context') this.facade.clearContext();
+  }
+
+  protected load(): void {
+    const selection = this.selection();
+    if (selection.kind === 'context') this.facade.resolve(selection.request);
+  }
+}

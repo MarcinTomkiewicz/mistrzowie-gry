@@ -30,6 +30,7 @@ export class SessionDetails {
   readonly eventCapacity = input<IEventSlotCardVm['eventCapacity']>();
   readonly gmDisplayName = input<string | null>(null);
   readonly enablePdfPreviews = input(true);
+  readonly maximizablePdfPreview = input(false);
   readonly showCharacterSheets = input(true);
 
   readonly i18n = createSessionDetailsI18n();

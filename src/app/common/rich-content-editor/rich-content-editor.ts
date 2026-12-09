@@ -1,26 +1,26 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, viewChildren } from '@angular/core';
+import { ReactiveFormsModule, type AbstractControl, type FormArray } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
 import { escapeInlineMarkupText } from '../../core/domain/rich-content/rich-content-inline-markup';
+import {
+  createRichContentBlockForm, createRichContentListItemForm, createRichContentSectionForm,
+} from '../../core/factories/rich-content-editor-form.factory';
 import type {
-  RichContentEditorControl,
+  RichContentBlockForm, RichContentEditorControl, RichContentListItemForm,
   RichContentEditorIssue,
 } from '../../core/types/rich-content-editor';
-import type {
-  RichContentEditorBlock,
-  RichContentEditorListItem,
-  RichContentEditorParagraph,
-  RichContentEditorSection,
-} from '../../core/types/rich-content-editor-value';
+import type { RichContentEditorBlock } from '../../core/types/rich-content-editor-value';
 import {
   createCommonActionsI18n,
   createCommonLabelsI18n,
   createCommonRichContentEditorI18n,
 } from '../../core/translations/common.i18n';
+import { moveFormArrayControl } from '../../core/utils/form-controls';
 import { ItemEditorActions } from '../item-editor-actions/item-editor-actions';
 import { RichContentInlineEditor } from './rich-content-inline-editor';
 
@@ -28,6 +28,7 @@ import { RichContentInlineEditor } from './rich-content-inline-editor';
   selector: 'app-rich-content-editor',
   imports: [
     NgTemplateOutlet,
+    ReactiveFormsModule,
     TranslocoPipe,
     ButtonModule,
     InputTextModule,
@@ -40,6 +41,7 @@ export class RichContentEditor {
   readonly control = input.required<RichContentEditorControl>();
   readonly controlId = input.required<string>();
   readonly label = input.required<string>();
+  readonly helpLabel = input<string | null>(null);
   readonly tokens = input<readonly string[]>([]);
   readonly issues = input<readonly RichContentEditorIssue[]>([]);
 
@@ -51,8 +53,8 @@ export class RichContentEditor {
   );
   private activeInlineEditor: RichContentInlineEditor | null = null;
 
-  protected sections(): RichContentEditorSection[] {
-    return this.control().getRawValue().sections;
+  protected sections() {
+    return this.control().controls.sections;
   }
 
   protected blockLabel(type: RichContentEditorBlock['type']): string {
@@ -80,43 +82,24 @@ export class RichContentEditor {
   }
 
   protected addSection(): void {
-    this.sections().push({
-      blocks: [this.createBlock('paragraph')],
-    });
-    this.commit();
+    if (this.control().disabled) return;
+    const sections = this.sections();
+    sections.push(createRichContentSectionForm({ blocks: [{ type: 'paragraph', content: '' }] }));
+    sections.markAsDirty();
   }
 
-  protected updateSectionTitle(
-    section: RichContentEditorSection,
-    value: string,
-  ): void {
-    section.title = value;
-    this.commit();
+  protected addBlock(blocks: FormArray<RichContentBlockForm>, type: RichContentEditorBlock['type']): void {
+    if (this.control().disabled || blocks.disabled) return;
+    blocks.push(createRichContentBlockForm(type === 'paragraph'
+      ? { type, content: '' }
+      : { type, items: [{ content: '' }] }));
+    blocks.markAsDirty();
   }
 
-  protected addBlock(
-    blocks: RichContentEditorBlock[],
-    type: RichContentEditorBlock['type'],
-    listItem?: RichContentEditorListItem,
-  ): void {
-    const target = listItem
-      ? (listItem.blocks ??= [])
-      : blocks;
-    target.push(this.createBlock(type));
-    this.commit();
-  }
-
-  protected addListItem(items: RichContentEditorListItem[]): void {
-    items.push({ content: '' });
-    this.commit();
-  }
-
-  protected updateInlineContent(
-    inline: RichContentEditorParagraph | RichContentEditorListItem,
-    source: string,
-  ): void {
-    inline.content = source;
-    this.commit();
+  protected addListItem(items: FormArray<RichContentListItemForm>): void {
+    if (this.control().disabled || items.disabled) return;
+    items.push(createRichContentListItemForm({ content: '' }));
+    items.markAsDirty();
   }
 
   protected activateInlineEditor(
@@ -126,6 +109,7 @@ export class RichContentEditor {
   }
 
   protected insertToken(syntax: string): void {
+    if (this.control().disabled) return;
     const editors = this.inlineEditors();
     const activeEditor = this.activeInlineEditor &&
       editors.includes(this.activeInlineEditor)
@@ -137,58 +121,30 @@ export class RichContentEditor {
       return;
     }
 
-    this.ensureInlineParagraph().content += escapeInlineMarkupText(syntax);
-    this.commit();
+    const sections = this.sections();
+    if (sections.length === 0) this.addSection();
+    const blocks = sections.at(0).controls.blocks;
+    const paragraph = blocks.controls.find((block) => 'content' in block.controls);
+    if (paragraph && 'content' in paragraph.controls) {
+      const { content } = paragraph.controls;
+      content.setValue(content.value + escapeInlineMarkupText(syntax));
+      content.markAsDirty();
+      return;
+    }
+
+    blocks.push(createRichContentBlockForm({ type: 'paragraph', content: escapeInlineMarkupText(syntax) }));
+    blocks.markAsDirty();
   }
 
-  protected removeItem<TValue>(items: TValue[], index: number): void {
-    items.splice(index, 1);
+  protected removeItem<TControl extends AbstractControl>(items: FormArray<TControl>, index: number): void {
+    if (this.control().disabled || items.disabled) return;
+    items.removeAt(index);
+    items.markAsDirty();
     this.activeInlineEditor = null;
-    this.commit();
   }
 
-  protected moveItem<TValue>(
-    items: TValue[],
-    index: number,
-    offset: -1 | 1,
-  ): void {
-    const [item] = items.splice(index, 1);
-    if (item === undefined) return;
-
-    items.splice(index + offset, 0, item);
-    this.commit();
-  }
-
-  private createBlock(type: RichContentEditorBlock['type']): RichContentEditorBlock {
-    return type === 'paragraph'
-      ? { type, content: '' }
-      : {
-          type,
-          items: [{ content: '' }],
-        };
-  }
-
-  private ensureInlineParagraph(): RichContentEditorParagraph {
-    let section = this.sections()[0];
-    if (!section) {
-      section = { blocks: [] };
-      this.sections().push(section);
-    }
-
-    let block = section.blocks.find((candidate) =>
-      candidate.type === 'paragraph'
-    );
-    if (!block || block.type !== 'paragraph') {
-      block = { type: 'paragraph', content: '' };
-      section.blocks.push(block);
-    }
-
-    return block;
-  }
-
-  protected commit(): void {
-    const control = this.control();
-    control.setValue({ sections: [...this.sections()] });
-    control.markAsDirty();
+  protected moveItem<TControl extends AbstractControl>(items: FormArray<TControl>, index: number, offset: -1 | 1): void {
+    if (this.control().disabled || items.disabled) return;
+    moveFormArrayControl(items, index, index + offset);
   }
 }

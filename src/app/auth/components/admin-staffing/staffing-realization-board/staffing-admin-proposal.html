@@ -1,7 +1,8 @@
 @let copy = i18n.copy();
 @let controls = form.controls;
 
-<p-dialog styleClass="mg-dialog" [modal]="true" [visible]="true" [header]="copy.proposal.title"
+<p-dialog styleClass="mg-dialog mg-dialog--work" [modal]="true" [visible]="true" [header]="copy.proposal.title"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
   [closable]="!isSaving()" [closeOnEscape]="!isSaving()" [dismissableMask]="!isSaving()" [draggable]="false"
   (visibleChange)="close()">
   <form class="mg-form flex-col-start-stretch gap-md w-100" [formGroup]="form" (ngSubmit)="submit()" novalidate>

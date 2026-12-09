@@ -46,7 +46,7 @@
         <p class="m-0">{{ deletion.outcome === 'cleanupFailed' ? copy.deletion.cleanupFailed : copy.deletion.unknown }}</p>
       </div>
       <div class="flex-row-end-center">
-        <p-button type="button" size="small" severity="secondary" icon="pi pi-refresh" [label]="actions.retry"
+        <p-button type="button" size="small" severity="secondary" icon="pi pi-cycle" [label]="actions.retry"
           [disabled]="catalog.busy()" (onClick)="catalog.retryDeletion(deletion)" />
       </div>
     </section>
@@ -59,7 +59,7 @@
       <div class="flex-row-end-center flex-wrap gap-sm">
         <p-button type="button" size="small" severity="secondary" [label]="copy.familiesTitle"
           [disabled]="!catalog.canAct()" (onClick)="openFamilyDialog()" />
-        <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-refresh" [label]="actions.refresh"
+        <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle" [label]="actions.refresh"
           [disabled]="!catalog.canAct()" (onClick)="catalog.refresh()" />
       </div>
       @if (rows().length) {
@@ -109,7 +109,7 @@
 </div>
 
 @defer (when catalog.preview()) {
-  <app-pdf-viewer-dialog [preview]="catalog.preview()" (closed)="catalog.closePreview()" />
+  <app-pdf-viewer-dialog [preview]="catalog.preview()" [maximizable]="true" (closed)="catalog.closePreview()" />
 }
 
 @if (editing(); as template) {
@@ -122,7 +122,8 @@
   @let targets = reassignmentTargets();
   @let selected = reassignmentTarget.value;
   <p-dialog [visible]="true" [modal]="true" [header]="assignment.title" appendTo="body"
-    styleClass="mg-dialog mg-dialog--sm" [draggable]="false" [resizable]="false" [closable]="!catalog.saving()"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--sm" [draggable]="false" [resizable]="false" [closable]="!catalog.saving()"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
     [closeOnEscape]="!catalog.saving()" [closeAriaLabel]="actions.close" (visibleChange)="$event ? null : catalog.closeReassignment()">
     <form class="mg-form flex-col-start-stretch gap-sm" [formGroup]="reassignmentForm" [attr.aria-busy]="pending"
       (ngSubmit)="catalog.reassignTemplate(selected)" novalidate>
@@ -177,7 +178,8 @@
   @let renaming = dialog.mode === 'rename';
   <p-dialog [visible]="true" [modal]="true" appendTo="body"
     [header]="dialog.mode === 'list' ? copy.familiesTitle : (renaming ? editor.renameFamily : editor.addFamily)"
-    styleClass="mg-dialog mg-dialog--sm" [draggable]="false" [closable]="!catalog.saving()"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--sm" [draggable]="false" [closable]="!catalog.saving()"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
     [closeOnEscape]="!catalog.saving()" (visibleChange)="$event ? null : closeFamilyDialog()">
     <div class="flex-col-start-stretch gap-sm min-w-0" [attr.aria-busy]="catalog.busy()">
       @if (catalog.loading()) {

@@ -7,7 +7,7 @@
     @if (loadFailed()) {
       <div class="flex-col-start-start gap-xs" role="alert">
         <p class="m-0">{{ copy.loadFailed }}</p>
-        <p-button type="button" severity="secondary" size="small" icon="pi pi-refresh"
+        <p-button type="button" severity="secondary" size="small" icon="pi pi-cycle"
           [label]="i18n.commonActions().retry" (onClick)="retry()" />
       </div>
     } @else {
@@ -35,7 +35,7 @@
               </div>
               @if (previewedProposalId() === proposal.id) {
                 @if (proposal.session; as session) {
-                  <app-session-details [session]="session" [gmDisplayName]="gmDisplayName()" />
+                  <app-session-details [session]="session" [gmDisplayName]="gmDisplayName()" [maximizablePdfPreview]="true" />
                 }
               }
             </div>

@@ -10,6 +10,7 @@ export type RichContentEditorTranslations = {
   tokensHint: string;
   empty: string;
   sectionTitle: string;
+  untitledSection: string;
   paragraph: string;
   'ordered-list': string;
   'unordered-list': string;

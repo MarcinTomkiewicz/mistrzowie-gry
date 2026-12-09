@@ -11,13 +11,11 @@
       <div class="flex-col-start-stretch gap-xs w-100">
         <label class="small-caps" [for]="controlId() + '-' + index + '-question-text'">{{ i18n.faq().question }}</label>
         <app-rich-content-inline-editor
-          [source]="item.controls.question.value"
+          [control]="item.controls.question"
           [controlId]="controlId() + '-' + index + '-question'"
           [tokens]="tokens()"
           [issues]="diagnostics().richContentIssues({ itemId, field: 'question' })"
-          [invalid]="item.controls.question.touched && item.controls.question.invalid"
-          (changed)="updateQuestion(item.controls.question, $event)"
-          (blurred)="item.controls.question.markAsTouched()"
+          [touchOnEdit]="true"
         />
         @if (item.controls.question.touched && item.controls.question.hasError('richContent')) {
           <small class="error-text">{{ i18n.commonForm().required }}</small>

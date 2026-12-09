@@ -16,6 +16,7 @@ export class PriceValue {
   readonly price = input.required<Price>();
   readonly locale = input.required<string>();
   readonly accent = input(false);
+  readonly precisePercentage = input(false);
 
   private readonly i18n = createCommonPriceI18n();
   private readonly labels = createCommonLabelsI18n();
@@ -26,6 +27,7 @@ export class PriceValue {
       this.i18n().presentation,
       this.labels().fromLowercase,
       this.locale(),
+      this.precisePercentage(),
     ),
   );
 }

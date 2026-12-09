@@ -41,29 +41,30 @@
 }
 
 .p-dialog.mg-dialog {
-  width: min(95vw, 40rem);
-
   border-radius: v.$radius-lg;
   border: 1px solid v.$color-border;
   box-shadow: v.$shadow-soft;
   background: v.$color-bg-surface;
   color: v.$color-text;
-  
 
-  &.mg-dialog--sm {
-    width: min(95vw, 32rem);
-  }
-
-  &.mg-dialog--md {
+  &:not(:where(.mg-dialog--work.p-dialog-maximized)) {
     width: min(95vw, 40rem);
-  }
 
-  &.mg-dialog--lg {
-    width: min(95vw, 56rem);
-  }
+    &.mg-dialog--sm {
+      width: min(95vw, 32rem);
+    }
 
-  &.mg-dialog--xl {
-    width: min(95vw, 72rem);
+    &.mg-dialog--md {
+      width: min(95vw, 40rem);
+    }
+
+    &.mg-dialog--lg {
+      width: min(95vw, 56rem);
+    }
+
+    &.mg-dialog--xl {
+      width: min(95vw, 72rem);
+    }
   }
 
   .p-dialog-header {
@@ -142,6 +143,30 @@
   &.mg-dialog--arcane {
     @include dialog-semantic-variant(v.$color-arcane);
   }
+
+  &.mg-dialog--work.p-dialog-maximized {
+    margin: 0;
+    border-radius: 0;
+
+    :is(.p-dialog-header, .p-dialog-footer) {
+      border-radius: 0;
+    }
+
+    &.mg-dialog--pdf > .p-dialog-content {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      --pdf-viewer-body-display: flex;
+      --pdf-viewer-content-flex: 1 1 0;
+      --pdf-viewer-viewport-height: 100%;
+    }
+  }
+}
+
+.p-dialog-top > .p-dialog.mg-dialog--work:not(.p-dialog-maximized) {
+  $gap: map.get(v.$spacings, "md");
+  margin-block: $gap;
+  max-height: calc(100% - 2 * #{$gap});
 }
 
 .p-dialog-mask {

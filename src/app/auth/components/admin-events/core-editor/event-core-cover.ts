@@ -36,7 +36,8 @@ import { EventCoreMetadataController } from './event-core-metadata-controller';
         <p-message [severity]="cover.needsReconciliation() || cover.conflict() ? 'warn' : 'error'" role="alert">{{ message }}</p-message>
       }
       <div class="flex-row-start-center flex-wrap gap-sm border-top pt-md w-100">
-        <p-button type="button" severity="success" size="small" icon="pi pi-done-it" loadingIcon="pi pi-d20"
+        <p-button type="button" severity="success" size="small"
+          [icon]="cover.needsReconciliation() ? 'pi pi-cycle' : 'pi pi-done-it'" loadingIcon="pi pi-d20"
           [label]="cover.needsReconciliation() ? i18n.commonActions().refresh : cover.state() === 'cleanup' ? i18n.commonActions().retry
             : cover.locked() ? i18n.creation().retryRead : copy().save"
           [loading]="cover.isBusy() || metadata.isBusy()" [disabled]="!canSave()" (onClick)="save()" />

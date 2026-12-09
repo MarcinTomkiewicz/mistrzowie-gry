@@ -46,7 +46,8 @@
   </div>
 </section>
 
-<p-dialog styleClass="mg-dialog mg-dialog--lg" [modal]="true" [visible]="selectedGm() !== null"
+<p-dialog styleClass="mg-dialog mg-dialog--work mg-dialog--lg" [modal]="true" [visible]="selectedGm() !== null"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
   [header]="availabilityCopy.showSlots" (visibleChange)="selectedGm.set(null)">
   @if (selectedGm(); as gm) {
     <div class="flex-col-start-stretch gap-md w-100 min-w-0">

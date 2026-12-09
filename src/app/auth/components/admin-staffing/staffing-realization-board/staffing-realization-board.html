@@ -9,7 +9,7 @@
       <section class="mg-card flex-col-start-stretch gap-sm p-md w-100" role="alert">
         <h2 class="mg-section__title mg-section__title--sm m-0">{{ copy.loadFailed }}</h2>
         <p class="m-0">{{ i18n.commonErrors().generic }}</p>
-        <p-button type="button" severity="secondary" icon="pi pi-refresh"
+        <p-button type="button" severity="secondary" icon="pi pi-cycle"
           [label]="i18n.commonActions().retry" (onClick)="loadBoard()" />
       </section>
     } @else if (board(); as data) {
@@ -31,7 +31,7 @@
             @if (data.realization.city) { <span>{{ data.realization.city }}</span> }
           </div>
         </div>
-        <p-button type="button" severity="secondary" size="small" [outlined]="true" icon="pi pi-refresh"
+        <p-button type="button" severity="secondary" size="small" [outlined]="true" icon="pi pi-cycle"
           [label]="i18n.commonActions().refresh" (onClick)="loadBoard()" />
       </header>
 
@@ -163,7 +163,8 @@
         <app-staffing-admin-proposal [board]="data" (closed)="showProposal.set(false)" (created)="loadBoard()" />
       }
 
-      <p-dialog styleClass="mg-dialog mg-dialog--lg" [modal]="true" [visible]="candidateDetail() !== null"
+      <p-dialog styleClass="mg-dialog mg-dialog--work mg-dialog--lg" [modal]="true" [visible]="candidateDetail() !== null"
+        [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
         [header]="copy.candidateDetail.title" [closable]="!isDeciding()" [closeOnEscape]="!isDeciding()"
         (visibleChange)="selectedCandidateId.set(null)">
         @if (candidateDetail(); as detail) {

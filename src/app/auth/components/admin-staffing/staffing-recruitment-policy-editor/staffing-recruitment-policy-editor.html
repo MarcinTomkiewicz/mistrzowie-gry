@@ -9,7 +9,7 @@
     <section class="mg-card flex-col-start-stretch gap-sm p-md w-100" role="alert">
       <h2 class="mg-section__title mg-section__title--sm m-0">{{ copy.toast.loadFailedSummary }}</h2>
       <p class="m-0">{{ i18n.commonErrors().generic }}</p>
-      <p-button severity="secondary" icon="pi pi-refresh" [label]="i18n.commonActions().retry" (onClick)="loadPolicy()" />
+      <p-button severity="secondary" icon="pi pi-cycle" [label]="i18n.commonActions().retry" (onClick)="loadPolicy()" />
     </section>
   } @else if (!isLoading()) {
     <form class="mg-form flex-col-start-stretch gap-md w-100 min-w-0" [formGroup]="form" (ngSubmit)="save()" novalidate>

@@ -5,7 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import type { CommercialPagePublicationIssueIndex } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
 import { createCommercialFaqEntryEditorForm } from '../../../../core/factories/commercial-block-item-editor-form.factory';
 import type { CommercialFaqBlockEditorForm } from '../../../../core/types/commercial-builder-block-editor-form';
-import { moveFormArrayControl, setControlValue } from '../../../../core/utils/form-controls';
+import { moveFormArrayControl } from '../../../../core/utils/form-controls';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 import { ItemEditorActions } from '../../../../common/item-editor-actions/item-editor-actions';
 import { RichContentEditor } from '../../../../common/rich-content-editor/rich-content-editor';
@@ -29,7 +29,6 @@ export class CommercialFaqBlockEditor {
   readonly controlId = input.required<string>();
   readonly tokens = input<readonly string[]>([]);
   protected readonly i18n = createAdminCommercialPagesI18n();
-  protected readonly updateQuestion = setControlValue;
 
   protected addItem(): void {
     const items = this.form().controls.items;

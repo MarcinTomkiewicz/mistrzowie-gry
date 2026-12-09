@@ -1,5 +1,11 @@
+:host {
+  display: block;
+  min-height: 0;
+  flex: var(--pdf-viewer-content-flex, 0 1 auto);
+}
+
 .pdf-viewer-dialog__viewport {
-  height: min(80vh, 50rem);
+  height: var(--pdf-viewer-viewport-height, min(80vh, 50rem));
 }
 
 .pdf-viewer-dialog__page {

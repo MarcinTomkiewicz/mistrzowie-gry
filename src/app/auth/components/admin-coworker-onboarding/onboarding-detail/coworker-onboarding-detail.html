@@ -20,7 +20,7 @@
       <p class="m-0 error-text">{{ i18n.loadErrors().onboardingDetail }}</p>
       <p-button
         severity="secondary"
-        icon="pi pi-refresh"
+        icon="pi pi-cycle"
         [label]="i18n.commonActions().retry"
         (onClick)="load()"
       />
@@ -130,6 +130,7 @@
 
 @defer (when preview()) {
   <app-pdf-viewer-dialog
+    [maximizable]="true"
     [preview]="preview()"
     (closed)="preview.set(null)"
   />

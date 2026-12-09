@@ -1,96 +1,99 @@
-<div class="flex-col-start-stretch gap-xs w-100">
-  <div class="flex-row-start-center flex-wrap gap-xs">
-    <p-button
-      type="button"
-      size="small"
-      severity="secondary"
-      [outlined]="!strongActive()"
-      [label]="i18n().strongNode"
-      [disabled]="strongDisabled()"
-      (onClick)="toggleStrong()"
-    />
-    <p-button
-      type="button"
-      size="small"
-      severity="secondary"
-      icon="pi pi-link"
-      [outlined]="true"
-      [label]="i18n().linkNode"
-      [disabled]="targetDisabled('link')"
-      (onClick)="openTargetEditor('link')"
-    />
-    <p-button
-      type="button"
-      size="small"
-      severity="secondary"
-      icon="pi pi-window-maximize"
-      [outlined]="true"
-      [label]="i18n().dialogNode"
-      [disabled]="targetDisabled('dialog')"
-      (onClick)="openTargetEditor('dialog')"
-    />
-    <small class="text-muted">
-      {{ i18n().selectionHint }}
-    </small>
+<div class="flex-col-start-stretch gap-md w-100">
+  <div class="flex-col-start-stretch gap-xs">
+    <div class="flex-row-start-center flex-wrap gap-xs">
+      <p-button
+        type="button"
+        size="small"
+        severity="secondary"
+        [outlined]="!strongActive()"
+        [label]="i18n().strongNode"
+        [disabled]="strongDisabled()"
+        (onClick)="toggleStrong()"
+      />
+      <p-button
+        type="button"
+        size="small"
+        severity="secondary"
+        icon="pi pi-link"
+        [outlined]="true"
+        [label]="i18n().linkNode"
+        [disabled]="targetDisabled('link')"
+        (onClick)="openTargetEditor('link')"
+      />
+      <p-button
+        type="button"
+        size="small"
+        severity="secondary"
+        icon="pi pi-window-maximize"
+        [outlined]="true"
+        [label]="i18n().dialogNode"
+        [disabled]="targetDisabled('dialog')"
+        (onClick)="openTargetEditor('dialog')"
+      />
+      @if (!hideHelp()) {
+        <small class="text-muted">{{ i18n().selectionHint }}</small>
+      }
+    </div>
+
+    @if (!disabled() && tokens().length) {
+      <div class="flex-col-start-stretch gap-xs w-100">
+        <span class="small-caps">{{ i18n().tokens }}</span>
+        <small class="text-muted">{{ i18n().tokensHint }}</small>
+        <div class="flex-row-start-center flex-wrap gap-xs">
+          @for (token of tokens(); track token) {
+            <p-button
+              type="button" size="small" severity="secondary" [outlined]="true"
+              [label]="token" (onClick)="insertText(token)"
+            />
+          }
+        </div>
+      </div>
+    }
+
+    <textarea
+      #textSurface
+      pTextarea
+      class="w-100"
+      [class.p-invalid]="(control().touched && control().invalid) || sourceInvalid() || issues().length"
+      rows="4"
+      [id]="controlId() + '-text'"
+      [formControl]="control()"
+      [aria-label]="i18n().editingSurface"
+      (focus)="setSelection(textSurface.selectionStart, textSurface.selectionEnd)"
+      (click)="setSelection(textSurface.selectionStart, textSurface.selectionEnd)"
+      (keyup)="setSelection(textSurface.selectionStart, textSurface.selectionEnd)"
+      (select)="setSelection(textSurface.selectionStart, textSurface.selectionEnd)"
+      (beforeinput)="prepareTextInput($event, textSurface)"
+      (input)="updateText(textSurface)"
+      (keydown)="handleHistoryKey($event, textSurface)"
+    ></textarea>
+    @if (!hideHelp()) {
+      <small class="text-muted">{{ i18n().sourceHint }}</small>
+    }
+    @if (!disabled() && dialogTarget()) {
+      <div class="flex-col-start-stretch gap-xs">
+        <span class="small-caps">{{ i18n().dialogDocument }}</span>
+        <div class="flex-row-start-center flex-wrap gap-xs">
+          @for (document of dialogOptions; track document.dialog) {
+            <p-button
+              type="button" size="small" severity="secondary" [text]="true"
+              [label]="(('common.' + document.labelKey) | transloco) + ' - ' + document.dialog"
+              (onClick)="completeDialogTarget(document.dialog)"
+            />
+          }
+        </div>
+      </div>
+    }
+    @for (issue of markup().issues; track $index) {
+      <small class="error-text">{{ i18n()[issue.messageKey] }}</small>
+    }
+    @for (issue of issues(); track $index) {
+      <small class="error-text">{{ ('common.' + issue.messageKey) | transloco }}</small>
+    }
   </div>
 
-  @if (tokens().length) {
-    <div class="flex-col-start-stretch gap-xs w-100">
-      <span class="small-caps">{{ i18n().tokens }}</span>
-      <small class="text-muted">{{ i18n().tokensHint }}</small>
-      <div class="flex-row-start-center flex-wrap gap-xs">
-        @for (token of tokens(); track token) {
-          <p-button
-            type="button" size="small" severity="secondary" [outlined]="true"
-            [label]="token" (onClick)="insertText(token)"
-          />
-        }
-      </div>
-    </div>
-  }
-
-  <textarea
-    #textSurface
-    pTextarea
-    class="w-100"
-    [class.p-invalid]="invalid() || sourceInvalid() || issues().length"
-    rows="4"
-    [id]="controlId() + '-text'"
-    [value]="source()"
-    [attr.aria-label]="i18n().editingSurface"
-    (focus)="setSelection(textSurface.selectionStart, textSurface.selectionEnd)"
-    (click)="setSelection(textSurface.selectionStart, textSurface.selectionEnd)"
-    (keyup)="setSelection(textSurface.selectionStart, textSurface.selectionEnd)"
-    (select)="setSelection(textSurface.selectionStart, textSurface.selectionEnd)"
-    (beforeinput)="prepareTextInput($event, textSurface)"
-    (input)="updateText(textSurface)"
-    (keydown)="handleHistoryKey($event, textSurface)"
-    (blur)="blurred.emit()"
-  ></textarea>
-  <small class="text-muted">{{ i18n().sourceHint }}</small>
-  @if (dialogTarget()) {
-    <div class="flex-col-start-stretch gap-xs">
-      <span class="small-caps">{{ i18n().dialogDocument }}</span>
-      <div class="flex-row-start-center flex-wrap gap-xs">
-        @for (document of dialogOptions; track document.dialog) {
-          <p-button
-            type="button" size="small" severity="secondary" [text]="true"
-            [label]="(('common.' + document.labelKey) | transloco) + ' - ' + document.dialog"
-            (onClick)="completeDialogTarget(document.dialog)"
-          />
-        }
-      </div>
-    </div>
-  }
-  @for (issue of markup().issues; track $index) {
-    <small class="error-text">{{ i18n()[issue.messageKey] }}</small>
-  }
-  @for (issue of issues(); track $index) {
-    <small class="error-text">{{ ('common.' + issue.messageKey) | transloco }}</small>
-  }
-
   @if (source()) {
-    <div class="flex-col-start-stretch gap-xs w-100">
+    <div class="flex-col-start-stretch gap-sm border-top pt-sm w-100">
       <span class="small-caps">
         {{ i18n().formattingPreview }}
       </span>
@@ -102,10 +105,10 @@
 
   <app-rich-content-inline-target-editor
     [nodes]="markup().nodes"
-    [disabled]="sourceInvalid()"
+    [disabled]="disabled() || sourceInvalid()"
     [controlId]="controlId()"
     (selected)="selectTarget($event)"
     (applied)="applyTarget($event)"
-    (blurred)="blurred.emit()"
+    (blurred)="control().markAsTouched()"
   />
 </div>

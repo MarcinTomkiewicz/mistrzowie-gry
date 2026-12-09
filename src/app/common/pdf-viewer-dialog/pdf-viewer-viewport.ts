@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, computed, input, output, signal, type TemplateRef, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, computed, input, output, signal, type TemplateRef, untracked, viewChild } from '@angular/core';
 
 import type {
   IPdfPinchGesture,
@@ -14,6 +14,7 @@ import {
 } from './pdf-viewer.config';
 
 type PointerPan = { id: number; start: IPdfPointerPosition; scrollLeft: number; scrollTop: number };
+type ViewportAnchor = IPdfViewportAnchor & { centerAfterResize?: boolean };
 
 @Component({
   selector: 'app-pdf-viewer-viewport',
@@ -31,41 +32,59 @@ export class PdfViewerViewport {
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly viewportRef = viewChild<ElementRef<HTMLDivElement>>('viewport');
   private readonly touchPointers = new Map<number, IPdfPointerPosition>();
-  private pendingAnchor: IPdfViewportAnchor | 'top' | null = null;
+  private pendingAnchor: ViewportAnchor | 'top' | null = null;
   private pinchGesture: IPdfPinchGesture | null = null;
   private pan: PointerPan | null = null;
+  private readonly dimensions = signal<{ width: number; height: number } | null>(null);
 
+  readonly fitSize = this.dimensions.asReadonly();
   protected readonly isPanning = signal(false);
   protected readonly canPan = computed(() => {
     const viewport = this.viewportElement();
-    const canvas = this.canvasElement();
-
-    if (!this.panEnabled() || !this.surface() || !viewport || !canvas) return false;
+    if (!this.panEnabled() || !this.surface() || !viewport) return false;
 
     return this.zoom() > 1 ||
-      canvas.width > viewport.clientWidth - 32 ||
-      canvas.height > viewport.clientHeight - 32;
+      viewport.scrollWidth > viewport.clientWidth ||
+      viewport.scrollHeight > viewport.clientHeight;
   });
+
+  constructor() {
+    afterRenderEffect({
+      read: (onCleanup) => {
+        const viewport = this.viewportElement();
+        if (!viewport) return;
+
+        untracked(() => this.measureViewport(viewport));
+        if (typeof ResizeObserver === 'undefined') return;
+
+        const observer = new ResizeObserver(() => this.measureViewport(viewport));
+        observer.observe(viewport, { box: 'border-box' });
+        onCleanup(() => observer.disconnect());
+      },
+    });
+  }
 
   canvasElement(): HTMLCanvasElement | null {
     return this.canvasRef()?.nativeElement ?? null;
   }
 
-  viewportElement(): HTMLDivElement | null {
+  private viewportElement(): HTMLDivElement | null {
     return this.viewportRef()?.nativeElement ?? null;
   }
 
-  rememberCenter(): void {
+  rememberCenter(reason: 'zoom' | 'resize' = 'zoom'): void {
+    if (reason === 'resize' && (this.pendingAnchor || !this.surface())) return;
     const viewport = this.viewportElement();
     const canvas = this.canvasElement();
-    if (!viewport || !canvas) return;
+    if (!viewport || !canvas?.offsetWidth || !canvas.offsetHeight) return;
 
-    this.pendingAnchor = this.createAnchor(
+    const anchor = this.createAnchor(
       viewport,
       canvas,
       viewport.clientWidth / 2,
       viewport.clientHeight / 2,
     );
+    this.pendingAnchor = { ...anchor, centerAfterResize: reason === 'resize' };
   }
 
   resetToTop(): void {
@@ -86,11 +105,13 @@ export class PdfViewerViewport {
     if (!canvas) return;
     const canvasBounds = canvas.getBoundingClientRect();
     const viewportBounds = viewport.getBoundingClientRect();
+    const left = anchor.centerAfterResize ? viewport.clientWidth / 2 : anchor.viewportLeft;
+    const top = anchor.centerAfterResize ? viewport.clientHeight / 2 : anchor.viewportTop;
     viewport.scrollTo({
       left: canvasBounds.left - viewportBounds.left + viewport.scrollLeft +
-        anchor.contentLeft * canvasBounds.width - anchor.viewportLeft,
+        anchor.contentLeft * canvasBounds.width - left,
       top: canvasBounds.top - viewportBounds.top + viewport.scrollTop +
-        anchor.contentTop * canvasBounds.height - anchor.viewportTop,
+        anchor.contentTop * canvasBounds.height - top,
     });
     this.pendingAnchor = null;
   }
@@ -194,6 +215,18 @@ export class PdfViewerViewport {
 
   private releasePointer(viewport: HTMLDivElement, id: number): void {
     if (viewport.hasPointerCapture(id)) viewport.releasePointerCapture(id);
+  }
+
+  private measureViewport(viewport: HTMLDivElement): void {
+    // Measure the viewport independently of the current canvas and its scrollbars.
+    const style = getComputedStyle(viewport);
+    const width = Math.floor(viewport.offsetWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    const height = Math.floor(viewport.offsetHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
+    const previous = this.dimensions();
+    if (width <= 0 || height <= 0 || (previous?.width === width && previous.height === height)) return;
+
+    if (previous) this.rememberCenter('resize');
+    this.dimensions.set({ width, height });
   }
 
   private startPan(pointerId: number, position: IPdfPointerPosition): void {

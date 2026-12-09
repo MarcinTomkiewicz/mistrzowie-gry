@@ -43,6 +43,7 @@ export class UserMenuPanel {
       eventSignupLabel: this.i18n.commonNav().eventSignup,
       myWorkLogLabel: this.i18n.userMenu().myWorkLogLabel,
       adminContentLabel: this.i18n.commonNav().contentAdministration,
+      adminCommercialCatalogLabel: this.i18n.commonNav().commercialCatalog,
       adminStaffingLabel: this.i18n.commonNav().staffingManagement,
       adminCoworkerRecordsLabel:
         this.i18n.commonNav().adminCoworkerRecords,

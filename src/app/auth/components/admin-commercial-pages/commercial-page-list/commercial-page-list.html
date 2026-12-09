@@ -31,7 +31,7 @@
       <p-button
         severity="secondary"
         [label]="i18n.commonActions().retry"
-        icon="pi pi-refresh"
+        icon="pi pi-cycle"
         (onClick)="loadPages()"
       />
     </section>
@@ -152,7 +152,8 @@
 
 @if (publicationPage(); as page) {
   <p-dialog
-    styleClass="mg-dialog mg-dialog--md"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--md"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
     [modal]="true"
     [visible]="true"
     [header]="i18n.publication().dialogTitle"

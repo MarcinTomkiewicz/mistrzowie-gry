@@ -35,7 +35,8 @@
   @let controls = form.controls;
   @let staleStaffing = mode === 'save' && options.status === 'ready' && staffingSelectionUnavailable();
   <p-dialog [visible]="true" [modal]="true" appendTo="body" [header]="mode === 'save' ? copy.save : actions.download"
-    styleClass="mg-dialog mg-dialog--sm" [draggable]="false" [closable]="!pending"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--sm" [draggable]="false" [closable]="!pending"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
     [closeOnEscape]="!pending" [closeAriaLabel]="actions.close" (visibleChange)="$event || pending ? null : dialog.set(null)">
     <form class="mg-form flex-col-start-stretch gap-sm" [formGroup]="form"
       [attr.aria-busy]="pending || (mode === 'save' && options.status === 'loading')"

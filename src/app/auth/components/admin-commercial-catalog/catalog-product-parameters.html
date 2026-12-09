@@ -1,0 +1,112 @@
+@let copy = i18n.copy();
+@let fields = form().controls;
+
+<div class="flex-col-start-stretch gap-md min-w-0 w-100">
+  <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
+    <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.durationAndParticipants }}</h4>
+    <div class="mg-grid-2 gap-md w-100">
+      <ng-container *ngTemplateOutlet="mode; context: {
+        id: 'catalog-duration', label: i18n.labels().duration, control: fields.durationMode, items: options().duration
+      }" />
+      @if (fields.durationMode.value === 'custom') {
+        <ng-container *ngTemplateOutlet="number; context: {
+          id: 'catalog-duration-minutes', label: copy.durationMinutes, control: fields.durationMinutes
+        }" />
+      }
+    </div>
+    <div class="mg-grid-2 gap-md w-100">
+      <ng-container *ngTemplateOutlet="mode; context: {
+        id: 'catalog-participants', label: copy.participantLimits, control: fields.participantsMode, items: options().duration
+      }" />
+      @if (fields.participantsMode.value === 'custom') {
+        <div class="flex-col-start-stretch gap-md min-w-0">
+          <div class="mg-grid-2 gap-md w-100">
+            <ng-container *ngTemplateOutlet="number; context: {
+              id: 'catalog-participants-min', label: copy.participantsMin, control: fields.participantsMin
+            }" />
+            <ng-container *ngTemplateOutlet="number; context: {
+              id: 'catalog-participants-max', label: copy.participantsMax, control: fields.participantsMax
+            }" />
+          </div>
+          <ng-container *ngTemplateOutlet="number; context: {
+            id: 'catalog-participants-per-facilitator', label: copy.participantsPerFacilitatorMax, control: fields.participantsPerFacilitatorMax
+          }" />
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
+    <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.meetingsAndCooperation }}</h4>
+    <div class="mg-grid-2 gap-md w-100">
+      <ng-container *ngTemplateOutlet="mode; context: {
+        id: 'catalog-sessions', label: copy.sessions, control: fields.sessionsMode, items: options().sessions
+      }" />
+      @if (fields.sessionsMode.value !== 'not_applicable') {
+        <ng-container *ngTemplateOutlet="number; context: {
+          id: 'catalog-sessions-count', label: copy.sessionsCount, control: fields.sessionsCount
+        }" />
+      }
+    </div>
+    <div class="mg-grid-2 gap-md w-100">
+      <ng-container *ngTemplateOutlet="mode; context: {
+        id: 'catalog-frequency', label: copy.frequency, control: fields.frequencyMode, items: options().frequency
+      }" />
+      @if (fields.frequencyMode.value === 'weekly' || fields.frequencyMode.value === 'monthly') {
+        <ng-container *ngTemplateOutlet="number; context: {
+          id: 'catalog-frequency-count', label: copy.frequencyCount, control: fields.frequencyCount
+        }" />
+      }
+    </div>
+    <div class="mg-grid-2 gap-md w-100">
+      <ng-container *ngTemplateOutlet="mode; context: {
+        id: 'catalog-cooperation', label: copy.cooperation, control: fields.cooperationLengthMode, items: options().cooperation
+      }" />
+      @if (fields.cooperationLengthMode.value === 'exact' || fields.cooperationLengthMode.value === 'minimum') {
+        <ng-container *ngTemplateOutlet="number; context: {
+          id: 'catalog-cooperation-semesters', label: copy.semesters, control: fields.cooperationLengthSemesters
+        }" />
+      }
+    </div>
+    <div class="mg-grid-2 gap-md w-100">
+      <ng-container *ngTemplateOutlet="number; context: {
+        id: 'catalog-meeting-count-min', label: copy.meetingCountMin, control: fields.meetingCountMin
+      }" />
+      <ng-container *ngTemplateOutlet="number; context: {
+        id: 'catalog-meeting-count-max', label: copy.meetingCountMax, control: fields.meetingCountMax
+      }" />
+    </div>
+  </section>
+
+  <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
+    <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.organization }}</h4>
+    <div class="mg-grid-2 gap-md w-100">
+      <ng-container *ngTemplateOutlet="number; context: {
+        id: 'catalog-facilitator-count', label: i18n.labels().facilitatorCount, control: fields.facilitatorCount
+      }" />
+      <ng-container *ngTemplateOutlet="number; context: {
+        id: 'catalog-table-count', label: i18n.labels().tableCount, control: fields.tableCount
+      }" />
+    </div>
+  </section>
+
+  @if (form().touched && form().hasError('catalogStructure')) {
+    <p class="error-text m-0" role="alert">{{ copy.validation.structure }}</p>
+  }
+</div>
+
+<ng-template #mode let-id="id" let-label="label" let-control="control" let-items="items">
+  <div class="flex-col-start-stretch gap-xs w-100">
+    <label [for]="id">{{ label }}</label>
+    <p-select size="small" class="w-100" [inputId]="id" [formControl]="control" [options]="items"
+      optionLabel="label" optionValue="value" appendTo="body" (onChange)="clearInactiveValues()" />
+  </div>
+</ng-template>
+
+<ng-template #number let-id="id" let-label="label" let-control="control">
+  <div class="flex-col-start-stretch gap-xs w-100">
+    <label [for]="id">{{ label }}</label>
+    <p-inputnumber size="small" class="w-100" [inputId]="id" [formControl]="control"
+      [maxFractionDigits]="0" [min]="1" [max]="maxInteger" />
+  </div>
+</ng-template>

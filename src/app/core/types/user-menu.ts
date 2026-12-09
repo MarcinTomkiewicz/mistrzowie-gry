@@ -7,6 +7,7 @@ export type UserMenuItemId =
   | 'event-signup'
   | 'my-work-log'
   | 'admin-content'
+  | 'admin-commercial-catalog'
   | 'admin-staffing'
   | 'admin-coworker-records'
   | 'admin-contracts'
@@ -31,6 +32,7 @@ export type BuildUserMenuArgs = {
   eventSignupLabel: string;
   myWorkLogLabel: string;
   adminContentLabel: string;
+  adminCommercialCatalogLabel: string;
   adminStaffingLabel: string;
   adminCoworkerRecordsLabel: string;
   adminContractsLabel: string;

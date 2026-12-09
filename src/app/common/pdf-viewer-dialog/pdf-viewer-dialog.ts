@@ -39,11 +39,12 @@ import { PdfViewerViewport } from './pdf-viewer-viewport';
 export class PdfViewerDialog {
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly viewport = viewChild(PdfViewerViewport);
+  protected readonly viewport = viewChild(PdfViewerViewport);
   private documentLoad?: AbortController;
   private readonly loadedDocument = signal<{ url: string; document: PDFDocumentProxy } | null>(null);
 
   readonly preview = input<IPdfPreview | null>(null);
+  readonly maximizable = input(false);
   readonly initialPage = input(1);
   readonly panEnabled = input(true);
   readonly overlay = input<TemplateRef<{ $implicit: IPdfPageSurface }> | null>(null);
@@ -71,12 +72,12 @@ export class PdfViewerDialog {
     const loaded = this.loadedDocument();
     const viewport = this.viewport();
     const canvasElement = viewport?.canvasElement();
-    const viewportElement = viewport?.viewportElement();
+    const size = viewport?.fitSize();
 
     if (
       !loaded || loaded.url !== this.previewUrl() ||
       !canvasElement ||
-      !viewportElement
+      !size
     ) {
       return null;
     }
@@ -84,7 +85,7 @@ export class PdfViewerDialog {
     return {
       ...loaded,
       canvas: canvasElement,
-      viewport: viewportElement,
+      size,
       pageNumber: this.pageNumber(),
       zoom: this.zoom(),
     };
@@ -157,15 +158,12 @@ export class PdfViewerDialog {
           this.surface.set(null);
           this.previewResult.emit({ url: request.url, status: 'rendering' });
 
-          const targetWidth = request.viewport.clientWidth - 32 || 1080;
-          const targetHeight = request.viewport.clientHeight - 32 || undefined;
-
           return renderPdfPageToCanvas(
             request.document,
             request.pageNumber,
             request.canvas,
-            targetWidth,
-            targetHeight,
+            request.size.width,
+            request.size.height,
             request.zoom,
           ).pipe(
             filter(() => this.renderRequest() === request),

@@ -6,7 +6,7 @@
       <p class="m-0 error-text">
         {{ sharedView ? i18n.loadErrors().sharedDocuments : i18n.loadErrors().coworkerPrivateDocuments }}
       </p>
-      <p-button severity="secondary" icon="pi pi-refresh"
+      <p-button severity="secondary" icon="pi pi-cycle"
         [label]="i18n.commonActions().retry" (onClick)="load()" />
     </section>
   } @else if (portal(); as data) {

@@ -7,8 +7,12 @@
   [closable]="true"
   [closeOnEscape]="true"
   [closeAriaLabel]="commonActions().close"
+  [maximizable]="maximizable()"
+  maximizeIcon="pi pi-expand"
+  minimizeIcon="pi pi-contract"
   appendTo="body"
-  [styleClass]="'mg-dialog mg-dialog--xl'"
+  [styleClass]="maximizable() ? 'mg-dialog mg-dialog--work mg-dialog--pdf mg-dialog--xl' : 'mg-dialog mg-dialog--xl'"
+  (onMaximize)="viewport()?.rememberCenter('resize')"
   (visibleChange)="$event ? null : close()"
 >
   <ng-template #header let-titleId="ariaLabelledBy">
@@ -86,7 +90,7 @@
   </ng-template>
 
   @if (preview(); as activePreview) {
-    <div class="position-relative w-100">
+    <div class="pdf-viewer-dialog__body position-relative w-100">
       @if (toolbar(); as tools) {
         <ng-container *ngTemplateOutlet="tools" />
       }

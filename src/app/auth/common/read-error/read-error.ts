@@ -14,7 +14,7 @@ import { ButtonModule } from 'primeng/button';
 export class ReadError {
   readonly message = input.required<string>();
   readonly label = input.required<string>();
-  readonly icon = input('pi pi-refresh');
+  readonly icon = input('pi pi-cycle');
   readonly size = input<'small'>();
   readonly retry = output<void>();
 }

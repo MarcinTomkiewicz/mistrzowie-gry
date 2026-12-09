@@ -1,31 +1,33 @@
 <div class="flex-row-end-center gap-xs" [class.flex-wrap]="!compact()" [class.flex-nowrap]="compact()">
-  <p-button
-    type="button"
-    severity="secondary"
-    size="small"
-    [text]="!compact()"
-    [outlined]="compact()"
-    [label]="compact() ? undefined : actions().moveItemUp"
-    [ariaLabel]="compact() ? actions().moveItemUp : undefined"
-    [styleClass]="compact() ? 'square-7 p-0' : undefined"
-    icon="pi pi-arrow-up"
-    [disabled]="disabled() || index() === 0"
-    (onClick)="moveUp.emit()"
-  />
+  @if (!hideSingleItemMoves() || itemCount() > 1) {
+    <p-button #upButton
+      type="button"
+      severity="secondary"
+      size="small"
+      [text]="!compact()"
+      [outlined]="compact()"
+      [label]="compact() ? undefined : actions().moveItemUp"
+      [ariaLabel]="actionLabel(actions().moveItemUp)"
+      [styleClass]="compact() ? 'square-7 p-0' : undefined"
+      icon="pi pi-arrow-up"
+      [disabled]="disabled() || index() === 0"
+      (onClick)="moveUp.emit()"
+    />
 
-  <p-button
-    type="button"
-    severity="secondary"
-    size="small"
-    [text]="!compact()"
-    [outlined]="compact()"
-    [label]="compact() ? undefined : actions().moveItemDown"
-    [ariaLabel]="compact() ? actions().moveItemDown : undefined"
-    [styleClass]="compact() ? 'square-7 p-0' : undefined"
-    icon="pi pi-arrow-down"
-    [disabled]="disabled() || index() === itemCount() - 1"
-    (onClick)="moveDown.emit()"
-  />
+    <p-button #downButton
+      type="button"
+      severity="secondary"
+      size="small"
+      [text]="!compact()"
+      [outlined]="compact()"
+      [label]="compact() ? undefined : actions().moveItemDown"
+      [ariaLabel]="actionLabel(actions().moveItemDown)"
+      [styleClass]="compact() ? 'square-7 p-0' : undefined"
+      icon="pi pi-arrow-down"
+      [disabled]="disabled() || index() === itemCount() - 1"
+      (onClick)="moveDown.emit()"
+    />
+  }
 
   @if (copyable()) {
     <p-button
@@ -35,7 +37,7 @@
       [text]="!compact()"
       [outlined]="compact()"
       [label]="compact() ? undefined : actions().copy"
-      [ariaLabel]="compact() ? actions().copy : undefined"
+      [ariaLabel]="actionLabel(actions().copy)"
       [styleClass]="compact() ? 'square-7 p-0' : undefined"
       icon="pi pi-copy"
       [disabled]="disabled()"
@@ -51,7 +53,7 @@
       [text]="!compact()"
       [outlined]="compact()"
       [label]="compact() ? undefined : actions().removeItem"
-      [ariaLabel]="compact() ? actions().removeItem : undefined"
+      [ariaLabel]="actionLabel(actions().removeItem)"
       [styleClass]="compact() ? 'square-7 p-0' : undefined"
       [icon]="removeIcon()"
       [disabled]="disabled()"

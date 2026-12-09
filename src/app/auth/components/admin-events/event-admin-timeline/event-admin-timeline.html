@@ -7,7 +7,7 @@
         <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.loadFailed }}</h3>
         <p class="m-0">{{ message }}</p>
         <div class="flex-row-start-center">
-          <p-button type="button" size="small" severity="secondary" icon="pi pi-refresh"
+          <p-button type="button" size="small" severity="secondary" icon="pi pi-cycle"
             [label]="i18n.actions().retry" [disabled]="disabled()" (onClick)="refresh()" />
         </div>
       </div>
@@ -35,7 +35,7 @@
       } @else if (state?.kind === 'error') {
         <div class="flex-col-start-start gap-sm" role="alert">
           <p class="m-0">{{ i18n.errors().generic }}</p>
-          <p-button type="button" size="small" severity="secondary" icon="pi pi-refresh"
+          <p-button type="button" size="small" severity="secondary" icon="pi pi-cycle"
             [label]="i18n.actions().retry" [disabled]="disabled()" (onClick)="reloadParticipants(programItemId)" />
         </div>
       } @else if (state && state.kind === 'ready') {

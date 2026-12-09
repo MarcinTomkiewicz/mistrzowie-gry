@@ -19,7 +19,7 @@
         </h2>
         @if (!isNotFound()) {
           <p class="m-0">{{ i18n.commonErrors().generic }}</p>
-          <p-button severity="secondary" icon="pi pi-refresh" [label]="i18n.commonActions().retry" (onClick)="retry()" />
+          <p-button severity="secondary" icon="pi pi-cycle" [label]="i18n.commonActions().retry" (onClick)="retry()" />
         }
       </section>
     } @else if (facade.detail()) {

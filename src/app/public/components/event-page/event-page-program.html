@@ -10,7 +10,7 @@
           [label]="i18n.actions().retry" [disabled]="offline.locked()" (onClick)="availability.refresh()" />
       }
       @if (offline.isAdmin()) {
-        <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-refresh"
+        <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
           [label]="i18n.actions().refresh" [loading]="offline.isBusy()"
           [disabled]="program.kind !== 'ready' || offline.isBusy() || offline.locked() || signup.isSubmitting()" (onClick)="offline.refresh()" />
       }
@@ -97,7 +97,7 @@
                           <p-message severity="warn" role="alert">{{ operation.result ? copy.readbackPending : copy.uncertain }}</p-message>
                         }
                         <div class="flex-row-start-center flex-wrap gap-sm">
-                          <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-refresh"
+                          <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
                             [label]="i18n.actions().retry" [disabled]="offline.isBusy() || offlineDecisionPending()" (onClick)="offline.retryReadback()" />
                           <p-button type="button" size="small" severity="warn" [outlined]="true" icon="pi pi-interdiction"
                             [label]="copy.endReadback" [disabled]="!offline.canEndReadback() || offlineDecisionPending()" (onClick)="endOfflineReadback()" />

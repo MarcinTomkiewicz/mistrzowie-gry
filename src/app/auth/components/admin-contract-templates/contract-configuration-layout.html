@@ -74,6 +74,7 @@
 @if (layoutInitialPage(); as page) {
   @if (layoutPreview(); as preview) {
     <app-pdf-viewer-dialog [preview]="preview" [overlay]="layoutOverlay" [toolbar]="layoutToolbar"
+      [maximizable]="true"
       [initialPage]="page" [panEnabled]="!editable() || !drawMode()"
       (closed)="layoutInitialPage.set(null)" />
   }

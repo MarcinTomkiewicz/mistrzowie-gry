@@ -18,6 +18,7 @@ import {
   createCommonPriceI18n,
 } from '../../core/translations/common.i18n';
 import type { PriceEditorForm } from '../../core/types/price-editor-form';
+import type { BillingUnit, PriceType } from '../../core/types/price';
 
 @Component({
   selector: 'app-price-editor',
@@ -34,13 +35,17 @@ import type { PriceEditorForm } from '../../core/types/price-editor-form';
 export class PriceEditor {
   readonly form = input.required<PriceEditorForm>();
   readonly controlId = input.required<string>();
+  readonly priceTypes = input<readonly PriceType[]>(PRICE_TYPES);
+  readonly billingUnits = input<readonly BillingUnit[]>(BILLING_UNITS);
+  readonly precisePercentage = input(false);
+  readonly compact = input(false);
 
   protected readonly i18n = createCommonPriceI18n();
   protected readonly labels = createCommonLabelsI18n();
   protected readonly priceTypeOptions = computed(() => {
     const labels = this.i18n().editor.types;
 
-    return PRICE_TYPES.map((value) => ({
+    return this.priceTypes().map((value) => ({
       value,
       label: labels[value],
     }));
@@ -48,7 +53,7 @@ export class PriceEditor {
   protected readonly billingUnitOptions = computed(() => {
     const labels = this.i18n().editor.billingUnits;
 
-    return BILLING_UNITS.map((value) => ({
+    return this.billingUnits().map((value) => ({
       value,
       label: value === 'event' || value === 'session' || value === 'day' || value === 'facilitator'
         ? this.labels()[value]

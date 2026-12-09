@@ -1,5 +1,6 @@
 <p-dialog
-  styleClass="mg-dialog mg-dialog--md"
+  styleClass="mg-dialog mg-dialog--work mg-dialog--md"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
   [modal]="true"
   [visible]="visible()"
   [header]="isEditing() ? i18n.editor().editTitle : i18n.editor().createTitle"

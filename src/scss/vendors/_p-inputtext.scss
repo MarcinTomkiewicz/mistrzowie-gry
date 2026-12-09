@@ -1,3 +1,15 @@
+@use "../abstracts/variables" as v;
+
+.mg-form--compact {
+  .p-inputtext.p-inputtext-sm,
+  .p-select.p-select-sm > .p-select-label {
+    font-size: var(--p-form-field-sm-font-size);
+    line-height: v.$line-height-base;
+    padding-block: var(--p-form-field-sm-padding-y);
+    padding-inline: var(--p-form-field-sm-padding-x);
+  }
+}
+
 :where(.mg-form, form, .mg-card form) {
   .p-inputtext {
     background: var(--mg-form-bg);

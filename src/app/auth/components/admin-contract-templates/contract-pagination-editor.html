@@ -1,7 +1,8 @@
 @let copy = i18n.layout();
 @let actions = i18n.actions();
 
-<p-dialog styleClass="mg-dialog mg-dialog--lg" [header]="copy.title" [visible]="true" [modal]="true"
+<p-dialog styleClass="mg-dialog mg-dialog--work mg-dialog--lg" [header]="copy.title" [visible]="true" [modal]="true"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
   [draggable]="false" appendTo="body" (onHide)="closed.emit()">
   <form id="contract-pagination-form" class="mg-form flex-col-start-stretch gap-md min-w-0"
     [formGroup]="form()" (ngSubmit)="save()" novalidate>

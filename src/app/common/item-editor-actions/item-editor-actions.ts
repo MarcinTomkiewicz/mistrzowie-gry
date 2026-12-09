@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 
 import { ButtonModule } from 'primeng/button';
 
@@ -14,6 +14,9 @@ export class ItemEditorActions {
   readonly itemCount = input.required<number>();
   readonly disabled = input(false);
   readonly compact = input(false);
+  readonly hideSingleItemMoves = input(false);
+  readonly itemLabel = input<string>();
+  readonly itemId = input<string>();
   readonly copyable = input(false);
   readonly removable = input(true);
   readonly removeIcon = input('pi pi-trash');
@@ -23,4 +26,17 @@ export class ItemEditorActions {
   readonly remove = output<void>();
 
   protected readonly actions = createCommonActionsI18n();
+  private readonly upButton = viewChild<unknown, ElementRef<HTMLElement>>('upButton', { read: ElementRef });
+  private readonly downButton = viewChild<unknown, ElementRef<HTMLElement>>('downButton', { read: ElementRef });
+
+  focusMoveAction(offset: -1 | 1): void {
+    const up = this.upButton()?.nativeElement.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    const down = this.downButton()?.nativeElement.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    (offset === -1 ? up ?? down : down ?? up)?.focus();
+  }
+
+  protected actionLabel(action: string): string | undefined {
+    const item = this.itemLabel();
+    return item ? `${action} - ${item}` : this.compact() ? action : undefined;
+  }
 }

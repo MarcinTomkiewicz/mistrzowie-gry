@@ -242,6 +242,7 @@
 @defer (when characterSheetPreview()) {
   <app-pdf-viewer-dialog
     [preview]="characterSheetPreview()"
+    [maximizable]="maximizablePdfPreview()"
     (closed)="characterSheetPreview.set(null)"
   />
 }

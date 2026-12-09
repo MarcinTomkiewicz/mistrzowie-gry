@@ -41,5 +41,5 @@
       <small class="muted-text">{{ copy.capacityHint }}</small>
     </div>
   </div>
-  @if (selectedSession(); as session) { <app-session-details [session]="session" /> }
+  @if (selectedSession(); as session) { <app-session-details [session]="session" [maximizablePdfPreview]="true" /> }
 </div>

@@ -45,7 +45,7 @@
 }
 @defer (when facade.preview()) {
   @if (facade.preview(); as preview) {
-    <app-pdf-viewer-dialog [preview]="preview" (closed)="facade.closePreview()"
+    <app-pdf-viewer-dialog [preview]="preview" [maximizable]="true" (closed)="facade.closePreview()"
       (previewResult)="facade.recordPreviewResult($event)" />
   }
 }

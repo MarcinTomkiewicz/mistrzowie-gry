@@ -8,7 +8,7 @@
     @if (editor.needsRefresh()) {
       <p-message severity="warn" role="alert">{{ copy.refreshRequired }}</p-message>
       @if (editor.error() !== null) { <p class="m-0 error-text" role="alert">{{ copy.failed }}</p> }
-      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
+      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
         [label]="i18n.actions().refresh" [loading]="editor.isBusy()" [disabled]="editor.isBusy() || editor.blocked()" (onClick)="refresh()" />
     } @else if (!editor.canOpen()) { <p class="m-0 muted-text">{{ copy.unavailable }}</p> }
   </div>
@@ -50,7 +50,7 @@
     @if (message(); as message) { <p-message severity="warn" role="alert">{{ message }}</p-message> }
     <div class="flex-row-start-center flex-wrap gap-sm border-top pt-md w-100">
       <p-button type="submit" size="small" severity="success" icon="pi pi-done-it" [label]="actionCopy().action" [disabled]="!editor.canSave()" [loading]="editor.isBusy()" />
-      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-trail"
+      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
         [label]="editor.readbackPending() ? coreI18n.creation().retryRead : i18n.actions().refresh" [disabled]="editor.isBusy()" (onClick)="refresh()" />
       <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-interdiction"
         [label]="editor.canAbandon() ? copy.abandon : i18n.actions().cancel"

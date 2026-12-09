@@ -1,15 +1,18 @@
 import {
   Component,
-  computed,
+  type DoCheck,
   ElementRef,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { COMPOSITION_BUFFER_MODE, ReactiveFormsModule, type FormControl } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { TextareaModule } from 'primeng/textarea';
+import { switchMap } from 'rxjs';
 
 import { LEGAL_DIALOGS } from '../../core/configs/legal-dialogs.config';
 import { RichContentInlineHistory } from '../../core/domain/rich-content/rich-content-inline-history';
@@ -43,35 +46,78 @@ import { RichContentInlineTargetEditor } from './rich-content-inline-target-edit
 @Component({
   selector: 'app-rich-content-inline-editor',
   imports: [
-    TranslocoPipe, ButtonModule, TextareaModule,
+    ReactiveFormsModule, TranslocoPipe, ButtonModule, TextareaModule,
     RichContentInline, RichContentInlineTargetEditor,
   ],
+  providers: [{ provide: COMPOSITION_BUFFER_MODE, useValue: false }],
   templateUrl: './rich-content-inline-editor.html',
 })
-export class RichContentInlineEditor {
-  readonly source = input.required<string>();
+export class RichContentInlineEditor implements DoCheck {
+  readonly control = input.required<FormControl<string>>();
   readonly controlId = input.required<string>();
   readonly issues = input<readonly RichContentEditorIssue[]>([]);
   readonly tokens = input<readonly string[]>([]);
-  readonly invalid = input(false);
-  readonly changed = output<string>();
-  readonly blurred = output<void>();
+  readonly hideHelp = input(false);
+  readonly touchOnEdit = input(false);
   readonly activated = output<RichContentInlineEditor>();
 
+  private readonly controlEvent = toSignal(
+    toObservable(this.control).pipe(switchMap((control) => control.events)),
+  );
+  protected source(): string {
+    this.controlEvent();
+    return this.control().value;
+  }
+  protected disabled(): boolean {
+    return this.control().disabled;
+  }
   protected readonly i18n = createCommonRichContentEditorI18n();
-  protected readonly markup = computed(() => parseInlineMarkup(this.source()));
-  protected readonly sourceInvalid = computed(() => this.markup().issues.length > 0);
   protected readonly selection = signal<NumericInterval>({ start: 0, end: 0 });
   protected readonly dialogOptions = Object.values(LEGAL_DIALOGS);
-  protected readonly dialogTarget = computed(() => {
+
+  protected markup() {
+    const source = this.source();
+    if (this.parsed?.source !== source) this.parsed = { source, value: parseInlineMarkup(source) };
+    return this.parsed.value;
+  }
+
+  protected sourceInvalid(): boolean {
+    return this.markup().issues.length > 0;
+  }
+
+  protected dialogTarget(): NumericInterval | null {
     const selection = this.selection();
     return selection.start === selection.end
       ? richContentDialogTargetAtCaret(this.source(), selection.start) : null;
-  });
-  private readonly targetEditor = viewChild.required(RichContentInlineTargetEditor);
+  }
+
+  private readonly targetEditor = viewChild(RichContentInlineTargetEditor);
   private readonly textSurface = viewChild<ElementRef<HTMLTextAreaElement>>('textSurface');
-  private readonly history = new RichContentInlineHistory();
-  private inputSelection: NumericInterval | null = null;
+  private parsed?: { source: string; value: ReturnType<typeof parseInlineMarkup> };
+  private history = new RichContentInlineHistory();
+  private historyControl?: FormControl<string>;
+  private historySource?: string;
+  private hasEdits = false;
+  private beforeInput: { source: string; selection: NumericInterval } | null = null;
+
+  ngDoCheck(): void {
+    // The parent can reset or replace the control without emitting form events.
+    this.syncHistory();
+  }
+
+  private syncHistory(): void {
+    const control = this.control();
+    if (control === this.historyControl && control.value === this.historySource &&
+      (!this.hasEdits || control.dirty)) return;
+
+    this.historyControl = control;
+    this.historySource = control.value;
+    this.hasEdits = false;
+    this.history = new RichContentInlineHistory();
+    this.beforeInput = null;
+    this.selection.set({ start: 0, end: 0 });
+    this.targetEditor()?.close();
+  }
 
   private textSelection(): NumericInterval {
     return richContentMarkupSelectionToText(this.source(), this.markup(), this.selection());
@@ -84,7 +130,7 @@ export class RichContentInlineEditor {
   }
 
   protected strongDisabled(): boolean {
-    if (this.sourceInvalid()) return true;
+    if (this.disabled() || this.sourceInvalid()) return true;
     const { start, end } = this.textSelection();
     return start === end ||
       richContentSelectionHasFormat(this.markup().nodes, start, end, 'link') ||
@@ -92,30 +138,38 @@ export class RichContentInlineEditor {
   }
 
   protected targetDisabled(type: RichContentInlineTargetType): boolean {
-    if (this.sourceInvalid()) return true;
+    if (this.disabled() || this.sourceInvalid()) return true;
     const { start, end } = this.textSelection();
     return !canApplyRichContentInlineTarget(this.markup().nodes, start, end, type);
   }
 
   protected prepareTextInput(event: InputEvent, textarea: HTMLTextAreaElement): void {
+    if (this.disabled()) return;
+    this.syncHistory();
     if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
       event.preventDefault();
       this.restoreHistory(event.inputType, textarea);
       return;
     }
-    this.inputSelection = { start: textarea.selectionStart, end: textarea.selectionEnd };
+    this.beforeInput = {
+      source: this.control().value,
+      selection: { start: textarea.selectionStart, end: textarea.selectionEnd },
+    };
   }
 
   protected updateText(textarea: HTMLTextAreaElement): void {
-    const value = textarea.value;
-    const selection = { start: textarea.selectionStart, end: textarea.selectionEnd };
-    this.history.record(this.source(), this.inputSelection ?? this.selection());
-    this.inputSelection = null;
-    this.updateSource(value, selection);
+    if (this.disabled()) return;
+    if (this.beforeInput) {
+      this.history.record(this.beforeInput.source, this.beforeInput.selection);
+      this.beforeInput = null;
+    }
+    this.historySource = textarea.value;
+    this.hasEdits = true;
+    this.finishEdit({ start: textarea.selectionStart, end: textarea.selectionEnd });
   }
 
   protected handleHistoryKey(event: KeyboardEvent, textarea: HTMLTextAreaElement): void {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (this.disabled() || !(event.ctrlKey || event.metaKey) || event.altKey) return;
     const key = event.key.toLowerCase();
     if (key !== 'z' && key !== 'y') return;
     event.preventDefault();
@@ -132,7 +186,7 @@ export class RichContentInlineEditor {
   }
 
   protected openTargetEditor(type: RichContentInlineTargetType): void {
-    if (!this.targetDisabled(type)) this.targetEditor().open(type, this.textSelection());
+    if (!this.targetDisabled(type)) this.targetEditor()?.open(type, this.textSelection());
   }
 
   protected selectTarget(selection: NumericInterval): void {
@@ -142,19 +196,21 @@ export class RichContentInlineEditor {
   }
 
   protected applyTarget(state: RichContentInlineUpdate): void {
-    if (this.sourceInvalid()) return;
+    if (this.disabled() || this.sourceInvalid() || this.control().value !== this.historySource) return;
     const source = serializeRichContentInlineMarkup(state.nodes);
     const selection = richContentTextSelectionToMarkup(source, parseInlineMarkup(source), state.selection);
     this.commitSource(source, selection);
   }
 
   insertText(text: string, atEnd = false): void {
+    if (this.disabled()) return;
     const range = atEnd
       ? { start: this.source().length, end: this.source().length } : this.selection();
     this.replaceSource(range, escapeInlineMarkupText(text));
   }
 
   protected completeDialogTarget(dialog: LegalDialogId): void {
+    if (this.disabled()) return;
     const range = this.dialogTarget();
     if (range) this.replaceSource(range, dialog);
   }
@@ -171,31 +227,41 @@ export class RichContentInlineEditor {
   }
 
   private commitSource(source: string, selection: NumericInterval): void {
+    this.syncHistory();
     this.history.record(this.source(), this.selection());
-    this.updateSource(source, selection);
-    this.restoreSelection(selection, source);
+    this.writeSource(source, selection);
   }
 
-  private updateSource(source: string, selection: NumericInterval): void {
+  private writeSource(source: string, selection: NumericInterval): void {
+    const control = this.control();
+    if (control.disabled) return;
+    this.historySource = source;
+    this.hasEdits = true;
+    control.setValue(source);
+    control.markAsDirty();
+    this.finishEdit(selection);
+    this.restoreSelection(selection);
+  }
+
+  private finishEdit(selection: NumericInterval): void {
+    if (this.touchOnEdit()) this.control().markAsTouched();
     this.setSelection(selection.start, selection.end);
-    this.targetEditor().close();
-    this.changed.emit(source);
+    this.targetEditor()?.close();
   }
 
-  private restoreSelection(selection: NumericInterval, source = this.source()): void {
+  private restoreSelection(selection: NumericInterval): void {
     const textarea = this.textSurface()?.nativeElement;
     if (!textarea) return;
-    if (textarea.value !== source) textarea.value = source;
     textarea.setSelectionRange(selection.start, selection.end);
     textarea.focus();
   }
 
   private restoreHistory(inputType: 'historyUndo' | 'historyRedo', textarea: HTMLTextAreaElement): void {
+    this.syncHistory();
     const selection = { start: textarea.selectionStart, end: textarea.selectionEnd };
     const state = this.history.restore(inputType, this.source(), selection);
-    this.inputSelection = null;
+    this.beforeInput = null;
     if (!state) return;
-    this.updateSource(state.source, state.selection);
-    this.restoreSelection(state.selection, state.source);
+    this.writeSource(state.source, state.selection);
   }
 }

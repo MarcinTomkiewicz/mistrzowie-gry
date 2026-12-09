@@ -126,7 +126,8 @@
 </div>
 
 <p-dialog
-  styleClass="mg-dialog mg-dialog--lg"
+  styleClass="mg-dialog mg-dialog--work mg-dialog--lg"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
   appendTo="body"
   [draggable]="false"
   [resizable]="false"
@@ -175,6 +176,7 @@
 
 @defer (when preview()) {
   <app-pdf-viewer-dialog
+    [maximizable]="true"
     [preview]="preview()"
     (closed)="closePreview()"
   />

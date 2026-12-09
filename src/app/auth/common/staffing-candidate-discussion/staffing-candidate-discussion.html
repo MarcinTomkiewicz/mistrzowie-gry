@@ -5,7 +5,7 @@
     [label]="isSending() ? i18n.commonStatus().saving : i18n.commonStatus().loading" />
   <header class="flex-row-between-center flex-wrap gap-sm">
     <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.title }}</h3>
-    <p-button type="button" severity="secondary" size="small" [outlined]="true" icon="pi pi-refresh"
+    <p-button type="button" severity="secondary" size="small" [outlined]="true" icon="pi pi-cycle"
       [label]="i18n.commonActions().refresh" [disabled]="isLoading() || isSending()" (onClick)="refresh()" />
   </header>
 
@@ -13,7 +13,7 @@
     @if (loadFailed()) {
       <div class="flex-col-start-start gap-sm" role="alert">
         <p class="m-0">{{ copy.loadFailed }}</p>
-        <p-button type="button" severity="secondary" icon="pi pi-refresh"
+        <p-button type="button" severity="secondary" icon="pi pi-cycle"
           [label]="i18n.commonActions().retry" (onClick)="refresh()" />
       </div>
     } @else if (thread(); as data) {

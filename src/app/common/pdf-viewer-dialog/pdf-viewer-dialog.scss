@@ -1,3 +1,10 @@
+.pdf-viewer-dialog__body {
+  display: var(--pdf-viewer-body-display, block);
+  flex-direction: column;
+  min-height: 0;
+  flex: var(--pdf-viewer-content-flex, 0 1 auto);
+}
+
 .pdf-viewer-dialog__overlay {
   inset: 0;
   background: rgba(0, 0, 0, 0.08);

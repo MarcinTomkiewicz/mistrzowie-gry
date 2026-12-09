@@ -1,196 +1,109 @@
-<section
-  class="flex-col-start-stretch gap-md w-100"
-  [formGroup]="form()"
->
-  <h4 class="mg-section__title mg-section__title--xs m-0">
-    {{ labels().price }}
-  </h4>
+@let controls = form().controls;
+@let fields = i18n().editor.fields;
+@let validation = i18n().editor.validation;
 
-  <p-iftalabel class="w-100">
-    <p-select
-      class="w-100"
-      [inputId]="controlId() + '-type'"
-      formControlName="type"
-      [options]="priceTypeOptions()"
-      optionLabel="label"
-      optionValue="value"
-      appendTo="body"
-    />
-    <label [for]="controlId() + '-type'">{{ i18n().editor.fields.type }}</label>
-  </p-iftalabel>
+<section class="flex-col-start-stretch w-100" [class.gap-md]="!compact()" [class.gap-sm]="compact()" [formGroup]="form()">
+  <h4 class="mg-section__title mg-section__title--xs m-0">{{ labels().price }}</h4>
 
-  @switch (form().controls.type.value) {
+  <ng-container *ngTemplateOutlet="field; context: {
+    key: 'type', label: fields.type, control: controls.type, options: priceTypeOptions()
+  }" />
+
+  @switch (controls.type.value) {
     @case ('fixed') {
-      <div class="mg-grid-2 gap-md w-100">
-        <ng-container
-          *ngTemplateOutlet="amount; context: { label: labels().amount }"
-        />
-        <ng-container *ngTemplateOutlet="billingUnit" />
-      </div>
+      <ng-container *ngTemplateOutlet="amountAndUnit" />
     }
     @case ('range') {
       <div class="mg-grid-3 gap-md w-100">
-        <p-iftalabel class="w-100">
-          <p-inputnumber
-            class="w-100"
-            [inputId]="controlId() + '-min-amount'"
-            formControlName="minAmount"
-            [min]="0"
-            [maxFractionDigits]="2"
-          />
-          <label [for]="controlId() + '-min-amount'">
-            {{ i18n().editor.fields.minAmount }}
-          </label>
-        </p-iftalabel>
-
-        <p-iftalabel class="w-100">
-          <p-inputnumber
-            class="w-100"
-            [inputId]="controlId() + '-max-amount'"
-            formControlName="maxAmount"
-            [min]="0"
-            [maxFractionDigits]="2"
-          />
-          <label [for]="controlId() + '-max-amount'">
-            {{ i18n().editor.fields.maxAmount }}
-          </label>
-        </p-iftalabel>
-
+        <ng-container *ngTemplateOutlet="field; context: {
+          key: 'min-amount', label: fields.minAmount, control: controls.minAmount, numeric: true
+        }" />
+        <ng-container *ngTemplateOutlet="field; context: {
+          key: 'max-amount', label: fields.maxAmount, control: controls.maxAmount, numeric: true
+        }" />
         <ng-container *ngTemplateOutlet="billingUnit" />
       </div>
     }
     @case ('from') {
-      <div class="mg-grid-2 gap-md w-100">
-        <ng-container
-          *ngTemplateOutlet="amount; context: { label: labels().amount }"
-        />
-        <ng-container *ngTemplateOutlet="billingUnit" />
-      </div>
+      <ng-container *ngTemplateOutlet="amountAndUnit" />
     }
     @case ('percentage') {
       <div class="mg-grid-2 gap-md w-100">
-        <p-iftalabel class="w-100">
-          <p-inputnumber
-            class="w-100"
-            suffix="%"
-            [inputId]="controlId() + '-value'"
-            formControlName="value"
-            [min]="0"
-            [maxFractionDigits]="2"
-          />
-          <label [for]="controlId() + '-value'">
-            {{ i18n().editor.fields.value }}
-          </label>
-        </p-iftalabel>
-
-        <p-iftalabel class="w-100">
-          <p-select
-            class="w-100"
-            [inputId]="controlId() + '-percentage-basis'"
-            formControlName="percentageBasis"
-            [options]="percentageBasisOptions()"
-            optionLabel="label"
-            optionValue="value"
-            appendTo="body"
-          />
-          <label [for]="controlId() + '-percentage-basis'">
-            {{ i18n().editor.fields.basis }}
-          </label>
-        </p-iftalabel>
-
-        <p-iftalabel class="w-100">
-          <p-inputnumber
-            class="w-100"
-            suffix="%"
-            [inputId]="controlId() + '-min-value'"
-            formControlName="minValue"
-            [min]="0"
-            [maxFractionDigits]="2"
-          />
-          <label [for]="controlId() + '-min-value'">
-            {{ i18n().editor.fields.minValue }}
-          </label>
-        </p-iftalabel>
-
-        <p-iftalabel class="w-100">
-          <p-inputnumber
-            class="w-100"
-            suffix="%"
-            [inputId]="controlId() + '-max-value'"
-            formControlName="maxValue"
-            [min]="0"
-            [maxFractionDigits]="2"
-          />
-          <label [for]="controlId() + '-max-value'">
-            {{ i18n().editor.fields.maxValue }}
-          </label>
-        </p-iftalabel>
+        <ng-container *ngTemplateOutlet="percentage; context: { key: 'value', label: fields.value, control: controls.value }" />
+        <ng-container *ngTemplateOutlet="field; context: {
+          key: 'percentage-basis', label: fields.basis, control: controls.percentageBasis, options: percentageBasisOptions()
+        }" />
+        <ng-container *ngTemplateOutlet="percentage; context: { key: 'min-value', label: fields.minValue, control: controls.minValue }" />
+        <ng-container *ngTemplateOutlet="percentage; context: { key: 'max-value', label: fields.maxValue, control: controls.maxValue }" />
       </div>
     }
     @case ('actual_cost') {
-      <p-iftalabel class="w-100">
-        <p-select
-          class="w-100"
-          [inputId]="controlId() + '-actual-cost-basis'"
-          formControlName="actualCostBasis"
-          [options]="actualCostBasisOptions()"
-          optionLabel="label"
-          optionValue="value"
-          appendTo="body"
-        />
-        <label [for]="controlId() + '-actual-cost-basis'">
-          {{ i18n().editor.fields.basis }}
-        </label>
-      </p-iftalabel>
+      <ng-container *ngTemplateOutlet="field; context: {
+        key: 'actual-cost-basis', label: fields.basis, control: controls.actualCostBasis, options: actualCostBasisOptions()
+      }" />
     }
   }
 
-  <p-iftalabel class="w-100">
-    <input
-      pInputText
-      class="w-100"
-      [id]="controlId() + '-note'"
-      formControlName="note"
-      autocomplete="off"
-    />
-    <label [for]="controlId() + '-note'">{{ i18n().editor.fields.note }}</label>
-  </p-iftalabel>
+  <ng-container *ngTemplateOutlet="field; context: { key: 'note', label: fields.note, control: controls.note }" />
 
   @if (form().touched && form().hasError('priceRange')) {
-    <small class="error-text">{{ i18n().editor.validation.invalidRange }}</small>
+    <small class="error-text">{{ validation.invalidRange }}</small>
   } @else if (form().touched && form().hasError('percentage')) {
-    <small class="error-text">{{ i18n().editor.validation.invalidPercentage }}</small>
+    <small class="error-text">{{ validation.invalidPercentage }}</small>
   } @else if (form().touched && form().hasError('priceNote')) {
-    <small class="error-text">{{ i18n().editor.validation.noteRequired }}</small>
+    <small class="error-text">{{ validation.noteRequired }}</small>
   } @else if (form().touched && form().invalid) {
-    <small class="error-text">{{ i18n().editor.validation.invalid }}</small>
+    <small class="error-text">{{ validation.invalid }}</small>
+  }
+</section>
+
+<ng-template #amountAndUnit>
+  <div class="mg-grid-2 gap-md w-100">
+    <ng-container *ngTemplateOutlet="field; context: {
+      key: 'amount', label: labels().amount, control: controls.amount, numeric: true
+    }" />
+    <ng-container *ngTemplateOutlet="billingUnit" />
+  </div>
+</ng-template>
+
+<ng-template #billingUnit>
+  <ng-container *ngTemplateOutlet="field; context: {
+    key: 'unit', label: fields.unit, control: controls.unit, options: billingUnitOptions()
+  }" />
+</ng-template>
+
+<ng-template #percentage let-key="key" let-label="label" let-control="control">
+  <ng-container *ngTemplateOutlet="field; context: {
+    key: key, label: precisePercentage() ? label + ' (%)' : label, control: control, numeric: true, percent: true
+  }" />
+</ng-template>
+
+<ng-template #field let-key="key" let-label="label" let-control="control" let-options="options" let-numeric="numeric" let-percent="percent">
+  @let id = controlId() + '-' + key;
+  @if (compact()) {
+    <div class="flex-col-start-stretch gap-xs w-100">
+      <label [for]="id">{{ label }}</label>
+      <ng-container *ngTemplateOutlet="fieldInput" />
+    </div>
+  } @else {
+    <p-iftalabel class="w-100">
+      <ng-container *ngTemplateOutlet="fieldInput" />
+      <label [for]="id">{{ label }}</label>
+    </p-iftalabel>
   }
 
-  <ng-template #amount let-label="label">
-    <p-iftalabel class="w-100">
-      <p-inputnumber
-        class="w-100"
-        [inputId]="controlId() + '-amount'"
-        formControlName="amount"
-        [min]="0"
-        [maxFractionDigits]="2"
-      />
-      <label [for]="controlId() + '-amount'">{{ label }}</label>
-    </p-iftalabel>
+  <ng-template #fieldInput>
+    @let size = compact() ? 'small' : undefined;
+    @if (options) {
+      <p-select class="w-100" [size]="size" [inputId]="id" [formControl]="control"
+        [options]="options" optionLabel="label" optionValue="value" appendTo="body" />
+    } @else if (numeric && percent && precisePercentage()) {
+      <input pInputText class="w-100" [pSize]="size" [id]="id" type="number" step="any" min="0" max="100" [formControl]="control" />
+    } @else if (numeric) {
+      <p-inputnumber class="w-100" [size]="size" [inputId]="id" [formControl]="control"
+        [suffix]="percent ? '%' : undefined" [min]="0" [maxFractionDigits]="2" />
+    } @else {
+      <input pInputText class="w-100" [pSize]="size" [id]="id" [formControl]="control" autocomplete="off" />
+    }
   </ng-template>
-
-  <ng-template #billingUnit>
-    <p-iftalabel class="w-100">
-      <p-select
-        class="w-100"
-        [inputId]="controlId() + '-unit'"
-        formControlName="unit"
-        [options]="billingUnitOptions()"
-        optionLabel="label"
-        optionValue="value"
-        appendTo="body"
-      />
-      <label [for]="controlId() + '-unit'">{{ i18n().editor.fields.unit }}</label>
-    </p-iftalabel>
-  </ng-template>
-</section>
+</ng-template>

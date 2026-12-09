@@ -37,7 +37,7 @@
   @if (loadFailed()) {
     <div class="flex-col-start-start gap-xs" role="alert">
       <p class="m-0">{{ copy.candidateLoadFailed }}</p>
-      <p-button type="button" severity="secondary" size="small" icon="pi pi-refresh"
+      <p-button type="button" severity="secondary" size="small" icon="pi pi-cycle"
         [label]="i18n.commonActions().retry" (onClick)="retry()" />
     </div>
   }
@@ -71,7 +71,7 @@
           </div>
           @if (previewedProposalId() === proposal.id) {
             @if (proposal.session; as session) {
-              <app-session-details [session]="session" [gmDisplayName]="gmName()" />
+              <app-session-details [session]="session" [gmDisplayName]="gmName()" [maximizablePdfPreview]="true" />
             }
           }
         </div>
@@ -87,7 +87,7 @@
         [label]="copy.preview" [attr.aria-expanded]="showDetails()" (onClick)="showDetails.set(!showDetails())" />
     </div>
     @if (showDetails()) {
-      <app-session-details [session]="session" [gmDisplayName]="gmName()" />
+      <app-session-details [session]="session" [gmDisplayName]="gmName()" [maximizablePdfPreview]="true" />
     }
   }
   @if (editable() && options()) {

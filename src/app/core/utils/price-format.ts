@@ -7,6 +7,7 @@ export function formatPrice(
   translations: PricePresentationTranslations,
   fromLabel: string,
   locale: string,
+  precisePercentage = false,
 ): PricePresentation {
   switch (price.type) {
     case 'fixed':
@@ -35,7 +36,7 @@ export function formatPrice(
       };
     case 'percentage':
       return {
-        value: formatPercentage(price, translations, locale),
+        value: formatPercentage(price, translations, locale, precisePercentage),
         note: price.note,
       };
     case 'actual_cost':
@@ -66,21 +67,17 @@ function formatPercentage(
   price: Extract<Price, { type: 'percentage' }>,
   translations: PricePresentationTranslations,
   locale: string,
+  precise: boolean,
 ): string {
+  const options = precise ? { maximumSignificantDigits: 21 } : undefined;
+  const formatValue = (value: number) => `+${formatNumber(value, locale, options)}%`;
   const percentage = price.value !== null
-    ? formatPercentageValue(price.value, locale)
+    ? formatValue(price.value)
     : price.minValue !== null && price.maxValue !== null
-      ? `${formatPercentageValue(
-          price.minValue,
-          locale,
-        )} - ${formatPercentageValue(price.maxValue, locale)}`
+      ? `${formatValue(price.minValue)} - ${formatValue(price.maxValue)}`
       : '';
 
   return percentage
     ? `${percentage} ${translations.percentageBases[price.basis]}`
     : '';
-}
-
-function formatPercentageValue(value: number, locale: string): string {
-  return `+${formatNumber(value, locale)}%`;
 }

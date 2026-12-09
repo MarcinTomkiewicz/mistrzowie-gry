@@ -1,6 +1,7 @@
 import type { IUserMenuSection } from '../interfaces/i-user-menu';
 import type { BuildUserMenuArgs } from '../types/user-menu';
 import { ADMIN_CONTRACTS_ROUTE } from '../configs/admin-contract-templates.config';
+import { ADMIN_COMMERCIAL_CATALOG_ENTRY_PATH } from '../configs/commercial-catalog.config';
 import { EVENT_SIGNUP_SELECTION_ROUTE } from '../configs/event-signup.config';
 import { GM_STAFFING_HUB_ROUTE } from '../configs/staffing-realization.config';
 
@@ -75,6 +76,11 @@ export function buildUserMenu(args: BuildUserMenuArgs): IUserMenuSection[] {
         id: 'admin-content',
         label: args.adminContentLabel,
         path: '/admin/content',
+      },
+      {
+        id: 'admin-commercial-catalog',
+        label: args.adminCommercialCatalogLabel,
+        path: ADMIN_COMMERCIAL_CATALOG_ENTRY_PATH,
       },
       {
         id: 'admin-staffing',

@@ -3,6 +3,7 @@ import type { EventCoreEditor } from '../components/admin-events/core-editor/eve
 import type { EventCoreList } from '../components/admin-events/core-list/event-core-list';
 
 import { ADMIN_CONTRACTS_ROUTE } from '../../core/configs/admin-contract-templates.config';
+import { ADMIN_COMMERCIAL_CATALOG_ROUTE } from '../../core/configs/commercial-catalog.config';
 import { authGuard } from '../../core/guards/auth.guard';
 import { minimumRoleGuard } from '../../core/guards/minimum-role.guard';
 
@@ -100,6 +101,11 @@ const managementGuards = [
 ];
 
 const adminChildren: Routes = [
+  {
+    path: ADMIN_COMMERCIAL_CATALOG_ROUTE,
+    loadChildren: () =>
+      import('./admin-commercial-catalog-routes').then((m) => m.adminCommercialCatalogRoutes),
+  },
   {
     path: ADMIN_CONTRACTS_ROUTE,
     loadComponent: loaders.adminContracts,
