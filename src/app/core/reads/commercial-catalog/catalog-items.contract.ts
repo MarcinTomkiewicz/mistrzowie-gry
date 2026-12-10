@@ -11,7 +11,7 @@ import {
 } from '../../utils/edge-contract';
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
 import {
-  catalogOptionalObject, readCatalogDescription, readCatalogId, readCatalogNull, readCatalogNullableId,
+  catalogOptionalObject, readCatalogDescriptions, readCatalogId, readCatalogNull, readCatalogNullableId,
   readCatalogNullableCount, readCatalogPosition, readCatalogSettlementPartyIds, readCatalogSettlementPartyName, readCatalogText,
 } from './catalog-fields';
 import { readCatalogPrices } from './catalog-prices.contract';
@@ -95,7 +95,7 @@ const policyFields = {
 };
 const editableFields = {
   name: readCatalogText,
-  description: readCatalogDescription,
+  descriptions: readCatalogDescriptions,
   prices: readCatalogPrices,
   duration: readDuration,
   participants: readParticipants,

@@ -4,7 +4,9 @@ import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
 
+import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
 import { hasActiveSettlementPartyReferences } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import {
   createCatalogSettlementPartyForm, type CatalogSettlementPartyForm,
@@ -12,11 +14,12 @@ import {
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import { CATALOG_MAX_INTEGER, type CatalogDocument } from '../../../core/types/commercial-catalog';
+import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
   selector: 'app-catalog-settlement-parties',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TableModule, ResponsiveTableCell],
   templateUrl: './catalog-settlement-parties.html',
 })
 export class CatalogSettlementParties {
@@ -29,6 +32,7 @@ export class CatalogSettlementParties {
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   protected readonly i18n = createCommercialCatalogI18n();
+  protected readonly badgeClass = STATUS_BADGE_CLASS;
   protected readonly persisted = computed(() => new Set(this.draft().settlementParties.map(({ id }) => id)));
 
   protected add(): void {

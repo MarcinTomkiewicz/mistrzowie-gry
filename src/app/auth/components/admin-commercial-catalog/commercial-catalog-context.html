@@ -50,14 +50,7 @@
               </div>
             </div>
           }
-          @if (product.data.description; as description) {
-            <p-accordion>
-              <p-accordion-panel value="description">
-                <p-accordion-header>{{ i18n.labels().description }}</p-accordion-header>
-                <p-accordion-content><app-rich-content [content]="description" /></p-accordion-content>
-              </p-accordion-panel>
-            </p-accordion>
-          }
+          <app-catalog-context-descriptions [descriptions]="product.data.descriptions" />
         </section>
       }
 

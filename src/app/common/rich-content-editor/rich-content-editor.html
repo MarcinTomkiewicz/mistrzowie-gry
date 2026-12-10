@@ -2,14 +2,16 @@
   <div class="flex-row-between-center flex-col-start-stretch-sm gap-sm">
     <strong class="small-caps">{{ label() }}</strong>
 
-    <p-button
-      type="button"
-      size="small"
-      severity="secondary"
-      icon="pi pi-add-plus"
-      [label]="actions().addSection"
-      (onClick)="addSection()"
-    />
+    @if (!singleSection()) {
+      <p-button
+        type="button"
+        size="small"
+        severity="secondary"
+        icon="pi pi-add-plus"
+        [label]="actions().addSection"
+        (onClick)="addSection()"
+      />
+    }
   </div>
 
   @if (helpLabel(); as help) {
@@ -52,24 +54,27 @@
 
   @for (section of sections().controls; track section; let sectionIndex = $index) {
     @let sectionIssuePath = ['sections', '' + sectionIndex];
-    @let sectionName = section.controls.title.value.trim() ||
-      (sections().length === 1 ? i18n().untitledSection : labels().section + ' ' + (sectionIndex + 1));
-    @let titleId = controlId() + '-section-' + sectionIndex + '-title';
-    <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100"
+    <section class="flex-col-start-stretch gap-md min-w-0 w-100"
+      [class.mg-card]="!singleSection()" [class.p-md]="!singleSection()"
       [class.border-danger]="issuesWithin(sectionIssuePath).length">
-      <header class="flex-row-between-center flex-wrap gap-sm">
-        <h4 class="mg-section__title mg-section__title--xs text-wrap-anywhere m-0">{{ sectionName }}</h4>
-        <ng-container *ngTemplateOutlet="structureActions; context: {
-          items: sections(), index: sectionIndex, name: sectionName, compact: false
-        }" />
-      </header>
+      @if (!singleSection()) {
+        @let sectionName = section.controls.title.value.trim() ||
+          (sections().length === 1 ? i18n().untitledSection : labels().section + ' ' + (sectionIndex + 1));
+        @let titleId = controlId() + '-section-' + sectionIndex + '-title';
+        <header class="flex-row-between-center flex-wrap gap-sm">
+          <h4 class="mg-section__title mg-section__title--xs text-wrap-anywhere m-0">{{ sectionName }}</h4>
+          <ng-container *ngTemplateOutlet="structureActions; context: {
+            items: sections(), index: sectionIndex, name: sectionName, compact: false
+          }" />
+        </header>
 
-      <div class="flex-col-start-stretch gap-xs w-100">
-        <label class="small-caps" [for]="titleId">{{ i18n().sectionTitle }}</label>
-        <input pInputText class="w-100" [id]="titleId" [formControl]="section.controls.title"
-          [class.p-invalid]="issuesAt(sectionIssuePath.concat('title')).length" autocomplete="off" />
-        <ng-container [ngTemplateOutlet]="issueMessages" [ngTemplateOutletContext]="{ $implicit: issuesAt(sectionIssuePath.concat('title')) }" />
-      </div>
+        <div class="flex-col-start-stretch gap-xs w-100">
+          <label class="small-caps" [for]="titleId">{{ i18n().sectionTitle }}</label>
+          <input pInputText class="w-100" [id]="titleId" [formControl]="section.controls.title"
+            [class.p-invalid]="issuesAt(sectionIssuePath.concat('title')).length" autocomplete="off" />
+          <ng-container [ngTemplateOutlet]="issueMessages" [ngTemplateOutletContext]="{ $implicit: issuesAt(sectionIssuePath.concat('title')) }" />
+        </div>
+      }
 
       <ng-container
         [ngTemplateOutlet]="blocksTemplate"

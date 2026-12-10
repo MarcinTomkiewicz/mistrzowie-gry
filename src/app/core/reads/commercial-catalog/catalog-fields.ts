@@ -1,16 +1,21 @@
+import { isCatalogDescriptionContent } from '../../domain/commercial-catalog/catalog-descriptions';
+import { hasDuplicateActiveCatalogNames, isCatalogName } from '../../domain/commercial-catalog/catalog-names';
 import { isCatalogSettlementPartyName } from '../../domain/commercial-catalog/catalog-settlement-parties';
-import { isRichContent } from '../../domain/rich-content/rich-content.guard';
 import type { EdgeObjectReaderResult, EdgeReader, EdgeReaderMap } from '../../types/edge-contract';
-import { CATALOG_MAX_INTEGER, CATALOG_MAX_TEXT } from '../../types/commercial-catalog';
+import {
+  CATALOG_MAX_DESCRIPTION_NAME, CATALOG_MAX_INTEGER, CATALOG_MAX_TEXT, type CatalogDescription,
+} from '../../types/commercial-catalog';
 import {
   assertEdgeContract,
   createEdgeArrayReader,
   createEdgeNullableReader,
+  readEdgeBoolean,
   readEdgeNonNegativeInteger,
   readEdgeObject,
   readEdgeString,
 } from '../../utils/edge-contract';
 import { exactKeys } from '../../utils/is-record';
+import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
 
 export function catalogOptionalObject<const T extends EdgeReaderMap>(
   fields: T,
@@ -80,7 +85,24 @@ export function readCatalogNull(value: unknown, path: string): null {
   return value;
 }
 
-export const readCatalogDescription = createEdgeNullableReader((value, path) => {
-  assertEdgeContract(isRichContent(value), path, 'RichContent');
-  return value;
-});
+const readDescriptions = createEdgeArrayReader(createStrictEdgeObjectReader({
+  id: readCatalogId,
+  name: (value: unknown, path: string) => {
+    const name = readEdgeString(value, path);
+    assertEdgeContract(isCatalogName(name, CATALOG_MAX_DESCRIPTION_NAME), path, 'a catalog description name');
+    return name;
+  },
+  content: (value: unknown, path: string) => {
+    assertEdgeContract(isCatalogDescriptionContent(value), path, 'RichContent with exactly one untitled section');
+    return value;
+  },
+  archived: readEdgeBoolean,
+}));
+
+export function readCatalogDescriptions(value: unknown, path: string): CatalogDescription[] {
+  const descriptions = readDescriptions(value, path);
+  assertEdgeContract(new Set(descriptions.map(({ id }) => id)).size === descriptions.length,
+    path, 'descriptions with unique UUIDs');
+  assertEdgeContract(!hasDuplicateActiveCatalogNames(descriptions), path, 'unique active description names');
+  return descriptions;
+}

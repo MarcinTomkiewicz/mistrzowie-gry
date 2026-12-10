@@ -7,7 +7,7 @@ import type {
   CommercialSessionCount,
 } from './commercial-product';
 import type { Price } from './price';
-import type { RichContent } from './rich-content';
+import type { RichContentSection } from './rich-content';
 
 export const CATALOG_STATES = ['draft', 'published'] as const;
 export const CATALOG_TAX_MODES = ['gross', 'net'] as const satisfies readonly CommercialTaxDisplayMode[];
@@ -31,6 +31,7 @@ export const CATALOG_ADDON_CLASSIFICATIONS = ['addon', 'variant', 'logistics', '
 export const CATALOG_MAX_INTEGER = 2_147_483_647;
 export const CATALOG_MAX_TEXT = 10_000;
 export const CATALOG_MAX_SETTLEMENT_PARTY_NAME = 200;
+export const CATALOG_MAX_DESCRIPTION_NAME = 200;
 export const CATALOG_MAX_PRICES = 200;
 export const CATALOG_MAX_AMOUNT = 1_000_000_000_000;
 
@@ -61,6 +62,13 @@ export type CatalogSettlementParty = {
 };
 
 export type CatalogSettlementPartyReference = { id: string; name: string };
+
+export type CatalogDescription = {
+  id: string;
+  name: string;
+  content: { sections: [RichContentSection & { title?: never }] };
+  archived: boolean;
+};
 
 export type CatalogPriceParameters = {
   durationMinutes?: number;
@@ -93,7 +101,7 @@ export type CatalogPolicy = {
 
 type CatalogItemFields = {
   name: string;
-  description: RichContent | null;
+  descriptions: CatalogDescription[];
   prices: CatalogPriceEntry[];
   position: number;
   archived: boolean;
@@ -139,7 +147,10 @@ export type CatalogRule = {
   addonId: string;
   data:
     | { archived: false; overrides: CatalogOverrides }
-    | { archived: true; overrides: Readonly<Record<string, unknown>> & Pick<CatalogOverrides, 'settlementPartyIds'> };
+    | {
+      archived: true;
+      overrides: Readonly<Record<string, unknown>> & Pick<CatalogOverrides, 'settlementPartyIds' | 'descriptions'>;
+    };
 };
 
 export type CatalogDocument = {

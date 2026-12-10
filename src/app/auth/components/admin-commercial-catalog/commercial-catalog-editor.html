@@ -29,7 +29,7 @@
           <p-tablist>
             <p-tab value="data" [class.error-text]="form.touched && tabInvalid(model.form, 'data')">{{ copy.productDataTab }}</p-tab>
             <p-tab value="service" [class.error-text]="form.touched && tabInvalid(model.form, 'service')">{{ copy.serviceTab }}</p-tab>
-            <p-tab value="prices" [class.error-text]="form.touched && tabInvalid(model.form, 'prices')">{{ copy.pricesTab }}</p-tab>
+            <p-tab value="prices" [class.error-text]="form.touched && tabInvalid(model.form, 'prices')">{{ copy.pricesAndSettlements }}</p-tab>
           </p-tablist>
           <p-tabpanels>
             <p-tabpanel value="data">
@@ -42,8 +42,8 @@
                       [options]="categoryOptions()" optionLabel="label" optionValue="value" appendTo="body" />
                   </div>
                 </div>
-                <app-rich-content-editor [control]="model.form.controls.description"
-                  controlId="catalog-editor-description" [label]="labels.description" [helpLabel]="copy.descriptionHelp" />
+                <app-catalog-descriptions-editor [descriptions]="model.form.controls.descriptions"
+                  [savedDescriptions]="model.entry ? model.entry.data.descriptions : []" />
                 <ng-container *ngTemplateOutlet="tabError; context: { visible: form.touched && tabInvalid(model.form, 'data') }" />
               </div>
             </p-tabpanel>

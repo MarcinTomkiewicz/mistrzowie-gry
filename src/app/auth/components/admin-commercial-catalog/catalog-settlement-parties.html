@@ -1,44 +1,74 @@
-@let copy = i18n.copy().settlementParties;
+@let copy = i18n.copy();
+@let section = copy.settlementParties;
 @let actions = i18n.actions();
 @let names = i18n.labels();
+@let statuses = i18n.entityStatuses();
+@let table = i18n.table();
 @let dictionary = parties();
 @let savedIds = persisted();
 
-<section class="mg-card flex-col-start-stretch gap-sm p-md w-100">
-  <h2 class="mg-section__title mg-section__title--xs m-0">{{ copy.label }}</h2>
-  @for (party of dictionary.controls; track party) {
-    @let id = party.controls.id.value;
-    @let data = party.controls.data.controls;
-    @if (data.archived.value) {
-      <div class="flex-row-between-center flex-wrap gap-xs">
-        <span class="text-wrap-anywhere">{{ data.name.value }}</span>
-        <span class="muted-text">{{ i18n.entityStatuses().archived.masculine }}</span>
-      </div>
-    } @else {
-      @let saved = savedIds.has(id);
-      @let action = saved ? actions.archive : actions.removeItem;
-      <div class="flex-col-start-stretch gap-xs">
-        <label [for]="'catalog-settlement-party-' + id">{{ names.name }}</label>
-        <div class="flex-row-start-center gap-xs">
-          <input pInputText pSize="small" class="w-100 min-w-0" [id]="'catalog-settlement-party-' + id"
-            [formControl]="data.name" autocomplete="off" />
-          <p-button type="button" size="small" severity="secondary" [outlined]="true"
-            [ariaLabel]="data.name.value ? action + ' - ' + data.name.value : action"
-            [icon]="saved ? 'pi pi-warehouse' : 'pi pi-trash'"
-            [disabled]="dictionary.disabled || (saved && data.name.invalid)" (onClick)="withdraw(party)" />
-        </div>
-        @if (data.name.touched && data.name.invalid) {
-          <small class="error-text">{{ copy.invalidName }}</small>
-        }
-      </div>
-    }
-  }
-
-  <div class="flex-row-start-center">
+<section class="mg-card flex-col-start-stretch gap-sm p-md w-100 min-w-0">
+  <div class="flex-row-between-center flex-wrap gap-xs">
+    <h2 class="mg-section__title mg-section__title--xs m-0">{{ section.label }}</h2>
     <p-button type="button" size="small" severity="secondary" icon="pi pi-creation"
-      [label]="copy.add" [disabled]="dictionary.disabled" (onClick)="add()" />
+      [label]="section.add" [disabled]="dictionary.disabled" (onClick)="add()" />
   </div>
+
+  <div class="w-100 overflow-x-auto">
+    <p-table size="small" class="w-100" [value]="dictionary.controls" tableStyleClass="mg-responsive-table">
+      <ng-template #header>
+        <tr class="hide-down-sm">
+          <th scope="col" class="small-caps w-100">{{ names.name }}</th>
+          <th scope="col" class="small-caps">{{ names.status }}</th>
+          <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-rowIndex="rowIndex">
+        @let party = dictionary.at(rowIndex);
+        @let id = party.controls.id.value;
+        @let data = party.controls.data.controls;
+        @let archived = data.archived.value;
+        @let status = archived ? 'archived' : 'active';
+        <tr class="mg-responsive-table__row">
+          <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">
+            @if (archived) {
+              {{ data.name.value }}
+            } @else {
+              @let invalid = data.name.touched && data.name.invalid;
+              @let errorId = 'catalog-settlement-party-' + id + '-error';
+              <div class="flex-col-start-stretch gap-xs">
+                <input pInputText pSize="small" class="w-100 min-w-0" [formControl]="data.name" autocomplete="off"
+                  [attr.aria-label]="names.name" [attr.aria-invalid]="invalid ? true : null"
+                  [attr.aria-describedby]="invalid ? errorId : null" />
+                @if (invalid) {
+                  <small class="error-text" [id]="errorId">{{ copy.validation.invalidName }}</small>
+                }
+              </div>
+            }
+          </th>
+          <td appResponsiveTableCell [label]="names.status">
+            <span [class]="'tag-badge ' + badgeClass[status]">{{ statuses[status].masculine }}</span>
+          </td>
+          <td appResponsiveTableCell [label]="table.actions" valueClass="flex-row-end-center"
+            class="mg-responsive-table__cell--actions" [class.hide-down-sm]="archived">
+            @if (!archived) {
+              @let saved = savedIds.has(id);
+              @let action = saved ? actions.archive : actions.removeItem;
+              <p-button type="button" size="small" severity="secondary" [outlined]="true"
+                [ariaLabel]="data.name.value ? action + ' - ' + data.name.value : action"
+                [icon]="saved ? 'pi pi-warehouse' : 'pi pi-trash'"
+                [disabled]="dictionary.disabled || (saved && data.name.invalid)" (onClick)="withdraw(party)" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="3"><p class="m-0 muted-text" role="status">{{ copy.empty }}</p></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
   @if (dictionary.hasError('duplicateSettlementPartyNames')) {
-    <small class="error-text" role="alert">{{ copy.duplicateName }}</small>
+    <small class="error-text" role="alert">{{ section.duplicateName }}</small>
   }
 </section>

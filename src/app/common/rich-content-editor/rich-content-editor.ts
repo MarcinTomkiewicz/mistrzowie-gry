@@ -42,6 +42,7 @@ export class RichContentEditor {
   readonly controlId = input.required<string>();
   readonly label = input.required<string>();
   readonly helpLabel = input<string | null>(null);
+  readonly singleSection = input(false);
   readonly tokens = input<readonly string[]>([]);
   readonly issues = input<readonly RichContentEditorIssue[]>([]);
 

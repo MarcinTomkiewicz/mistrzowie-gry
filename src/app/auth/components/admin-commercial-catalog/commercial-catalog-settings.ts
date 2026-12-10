@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map, type Observable, of } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
@@ -24,7 +25,7 @@ type CatalogSettingsEdit = {
 
 @Component({
   selector: 'app-commercial-catalog-settings',
-  imports: [ReactiveFormsModule, ButtonModule, LoadingOverlay, CatalogSettlementParties],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, LoadingOverlay, CatalogSettlementParties],
   templateUrl: './commercial-catalog-settings.html',
 })
 export class CommercialCatalogSettings {
@@ -34,6 +35,7 @@ export class CommercialCatalogSettings {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly i18n = createCommercialCatalogI18n();
+  protected readonly area: unknown = inject(ActivatedRoute).snapshot.data['area'];
   protected readonly state = this.facade.state;
   protected readonly saving = this.facade.saving;
   protected readonly issue = signal<CatalogIssue | null>(null);
@@ -47,6 +49,8 @@ export class CommercialCatalogSettings {
   });
 
   constructor() {
+    if (this.area !== 'settlement-parties') return;
+
     this.destroyRef.onDestroy(inject(Platform).onWindow('beforeunload', (event) => {
       if (!this.saving() && !this.editor()?.form.dirty) return;
       event.preventDefault();
@@ -113,7 +117,7 @@ export class CommercialCatalogSettings {
   }
 
   private createEditor(snapshot: CatalogState | null): CatalogSettingsEdit | null {
-    if (!snapshot) return null;
+    if (!snapshot || this.area !== 'settlement-parties') return null;
 
     return {
       snapshot,

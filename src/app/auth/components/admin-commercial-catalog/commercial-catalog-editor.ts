@@ -10,7 +10,6 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { TabsModule } from 'primeng/tabs';
 
-import { RichContentEditor } from '../../../common/rich-content-editor/rich-content-editor';
 import { compareCatalogSettlementParties } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import {
   createCatalogCategoryForm, createCatalogProductForm, mapCatalogCategoryForm, mapCatalogProductForm,
@@ -21,6 +20,7 @@ import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import {
   type CatalogCategory, type CatalogEntryChange, type CatalogIssue, type CatalogProduct,
 } from '../../../core/types/commercial-catalog';
+import { CatalogDescriptionsEditor } from './catalog-descriptions-editor';
 import { CatalogPricesEditor } from './catalog-prices-editor';
 import { CatalogProductParameters } from './catalog-product-parameters';
 import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalog.i18n';
@@ -36,7 +36,7 @@ type ProductTab = 'data' | 'service' | 'prices';
   selector: 'app-commercial-catalog-editor',
   imports: [
     NgTemplateOutlet, ReactiveFormsModule, ButtonModule, DialogModule,
-    InputTextModule, SelectModule, TabsModule, RichContentEditor, CatalogPricesEditor, CatalogProductParameters,
+    InputTextModule, SelectModule, TabsModule, CatalogDescriptionsEditor, CatalogPricesEditor, CatalogProductParameters,
     MultiSelectModule,
   ],
   templateUrl: './commercial-catalog-editor.html',
@@ -133,8 +133,8 @@ export class CommercialCatalogEditor {
   }
 
   protected tabInvalid(form: CatalogProductForm, tab: ProductTab): boolean {
-    const { name, categoryId, description, prices, ...service } = form.controls;
-    if (tab === 'data') return name.invalid || categoryId.invalid || description.invalid;
+    const { name, categoryId, descriptions, prices, ...service } = form.controls;
+    if (tab === 'data') return name.invalid || categoryId.invalid || descriptions.invalid;
     if (tab === 'prices') return prices.invalid;
     return form.hasError('catalogStructure') || Object.values(service).some((control) => control.invalid);
   }

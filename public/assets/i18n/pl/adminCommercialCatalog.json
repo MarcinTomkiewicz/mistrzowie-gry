@@ -9,6 +9,7 @@
     "snapshot": "[PH] Stan katalogu",
     "settings": "[PH] Ustawienia katalogu",
     "settingsEditor": {
+      "backToOverview": "[PH] Wróć do ustawień",
       "conflict": "[PH] Wersja robocza zmieniła się od początku edycji. Aby wczytać aktualne ustawienia, odśwież katalog i potwierdź odrzucenie zmian.",
       "discardTitle": "[PH] Odrzucić zmiany?",
       "discardMessage": "[PH] Niezapisane zmiany w ustawieniach katalogu zostaną utracone.",
@@ -32,14 +33,21 @@
     "categoryRules": "[PH] Reguły dodatków",
     "productDataTab": "[PH] Dane produktu",
     "descriptionHelp": "[PH] Jak formatować opis?",
+    "descriptions": {
+      "label": "[PH] Opisy",
+      "add": "[PH] Dodaj opis",
+      "empty": "[PH] Brak opisów.",
+      "archiveConfirm": "[PH] Czy zarchiwizować opis „{{name}}”?",
+      "duplicateName": "[PH] Aktywne opisy muszą mieć różne nazwy."
+    },
     "serviceTab": "[PH] Parametry usługi",
-    "pricesTab": "[PH] Ceny i rozliczenia",
+    "pricesAndSettlements": "[PH] Ceny i rozliczenia",
     "settlementParties": {
       "label": "[PH] Podmioty rozliczenia",
+      "description": "[PH] Określ, z jakimi podmiotami można rozliczać usługi.",
       "add": "[PH] Dodaj podmiot",
       "archiveConfirm": "[PH] Czy zarchiwizować podmiot „{{name}}”?",
       "inUse": "[PH] Najpierw usuń przypisania tego podmiotu w aktywnych pozycjach i regułach.",
-      "invalidName": "[PH] Wpisz nazwę do 200 znaków bez znaków sterujących.",
       "duplicateName": "[PH] Aktywne podmioty muszą mieć różne nazwy."
     },
     "durationAndParticipants": "[PH] Czas trwania i uczestnicy",
@@ -102,7 +110,7 @@
     "availableAddons": "[PH] Dostępne dodatki",
     "noAvailableAddons": "[PH] Brak dostępnych dodatków.",
     "unavailableAddons": "[PH] Niedostępne dodatki",
-    "contextDetails": "[PH] Opis i szczegóły dodatku",
+    "contextDetails": "[PH] Szczegóły dodatku",
     "informationalRate": "[PH] Stawka informacyjna",
     "billingRate": "[PH] Stawka do rozliczenia",
     "includedLimit": "[PH] Limit w cenie",
@@ -121,6 +129,7 @@
     },
     "validation": {
       "invalid": "[PH] Uzupełnij wymagane pola i sprawdź wpisane wartości.",
+      "invalidName": "[PH] Wpisz nazwę do 200 znaków bez znaków sterujących.",
       "invalidPrice": "[PH] Sprawdź dane wariantu.",
       "structure": "[PH] W wybranych trybach podaj wymagane liczby. Dolne limity nie mogą przekraczać górnych.",
       "tier": "[PH] Próg wymaga okresu rozliczenia, poprawnego zakresu i ceny stałej z odpowiednią jednostką.",

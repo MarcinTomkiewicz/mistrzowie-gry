@@ -2,16 +2,14 @@ import {
   CATALOG_MAX_SETTLEMENT_PARTY_NAME,
   type CatalogDocument, type CatalogSettlementParty, type CatalogSettlementPartyReference,
 } from '../../types/commercial-catalog';
+import { hasDuplicateActiveCatalogNames, isCatalogName } from './catalog-names';
 
 export function isCatalogSettlementPartyName(name: string): boolean {
-  return name.length > 0 && name === name.trim() && [...name].length <= CATALOG_MAX_SETTLEMENT_PARTY_NAME &&
-    !/\p{Cc}/u.test(name);
+  return isCatalogName(name, CATALOG_MAX_SETTLEMENT_PARTY_NAME);
 }
 
 export function hasDuplicateActiveSettlementPartyNames(parties: readonly CatalogSettlementParty[]): boolean {
-  const activeNames = parties.filter(({ data }) => !data.archived)
-    .map(({ data }) => data.name.trim().toLowerCase()).filter(Boolean);
-  return new Set(activeNames).size !== activeNames.length;
+  return hasDuplicateActiveCatalogNames(parties.map(({ data }) => data));
 }
 
 export function compareCatalogSettlementParties(a: CatalogSettlementParty, b: CatalogSettlementParty): number {

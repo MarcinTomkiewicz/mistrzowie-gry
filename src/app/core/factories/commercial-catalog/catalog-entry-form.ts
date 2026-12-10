@@ -6,7 +6,7 @@ import type {
   CommercialFrequency, CommercialSessionCount,
 } from '../../types/commercial-product';
 import { createUuidFormControl } from '../form-control.factory';
-import { createRichContentEditorControl, mapRichContentEditorControl } from '../rich-content-editor-form.factory';
+import { createCatalogDescriptionsForm, mapCatalogDescriptionsForm } from './catalog-description-form';
 import {
   catalogControl, catalogNumberControl, catalogRangeIsValid, catalogTextControl, requireCatalogValue,
 } from './catalog-form-fields';
@@ -41,7 +41,7 @@ export function createCatalogProductForm(product: CatalogProduct | null, initial
     id: createUuidFormControl(product?.id),
     categoryId: new FormControl(product?.categoryId ?? initialCategoryId, { validators: [Validators.required] }),
     ...commonFields(data),
-    description: createRichContentEditorControl(data?.description ?? null, false),
+    descriptions: createCatalogDescriptionsForm(data ? data.descriptions : []),
     prices: createCatalogPricesForm(data?.prices ?? []),
     durationMode: catalogControl<CommercialEditorDuration['mode']>(data?.duration.mode ?? 'not_applicable'),
     durationMinutes: catalogNumberControl(data?.duration.minutes ?? null),
@@ -92,8 +92,7 @@ export function mapCatalogProductForm(form: CatalogProductForm, product: Catalog
       name: controls.name.pristine && previous ? previous.name : value.name.trim(),
       position: previous?.position ?? 0,
       archived: previous?.archived ?? false,
-      description: controls.description.pristine && previous
-        ? previous.description : mapRichContentEditorControl(controls.description, false),
+      descriptions: mapCatalogDescriptionsForm(controls.descriptions, previous ? previous.descriptions : []),
       prices: controls.prices.controls.map((entry) => mapCatalogPriceForm(entry, previousPrices.get(entry.controls.id.value))),
       duration: mapDuration(value),
       participants: mapParticipants(value),

@@ -24,6 +24,7 @@ type CatalogCopy = {
   snapshot: string;
   settings: string;
   settingsEditor: {
+    backToOverview: string;
     conflict: string;
     discardTitle: string;
     discardMessage: string;
@@ -47,14 +48,21 @@ type CatalogCopy = {
   categoryRules: string;
   productDataTab: string;
   descriptionHelp: string;
+  descriptions: {
+    label: string;
+    add: string;
+    empty: string;
+    archiveConfirm: string;
+    duplicateName: string;
+  };
   serviceTab: string;
-  pricesTab: string;
+  pricesAndSettlements: string;
   settlementParties: {
     label: string;
+    description: string;
     add: string;
     archiveConfirm: string;
     inUse: string;
-    invalidName: string;
     duplicateName: string;
   };
   durationAndParticipants: string;
@@ -122,6 +130,7 @@ type CatalogCopy = {
   errors: Record<CatalogIssue['kind'], string>;
   validation: {
     invalid: string;
+    invalidName: string;
     invalidPrice: string;
     structure: string;
     tier: string;

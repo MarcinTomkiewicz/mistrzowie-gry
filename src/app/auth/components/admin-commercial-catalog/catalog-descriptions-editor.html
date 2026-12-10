@@ -1,0 +1,51 @@
+@let copy = i18n.copy();
+@let labels = i18n.labels();
+@let actions = i18n.actions();
+@let entries = descriptions();
+@let persisted = savedIds();
+
+<section class="flex-col-start-stretch gap-sm w-100 min-w-0">
+  <div class="flex-row-between-center flex-wrap gap-xs">
+    <h3 class="mg-section__title mg-section__title--xs m-0">{{ copy.descriptions.label }}</h3>
+    <p-button type="button" size="small" severity="secondary" icon="pi pi-creation"
+      [label]="copy.descriptions.add" [disabled]="entries.disabled" (onClick)="add()" />
+  </div>
+
+  @if (entries.hasError('duplicateCatalogDescriptionNames')) {
+    <small class="error-text" role="alert">{{ copy.descriptions.duplicateName }}</small>
+  }
+
+  @for (entry of entries.controls; track entry) {
+    @let fields = entry.controls;
+    @let controlId = 'catalog-description-' + fields.id.value;
+    @if (fields.archived.value) {
+      <div class="mg-card flex-row-between-center flex-wrap gap-xs p-md">
+        <span class="text-wrap-anywhere">{{ fields.name.value }}</span>
+        <span class="muted-text">{{ i18n.entityStatuses().archived.masculine }}</span>
+      </div>
+    } @else {
+      @let saved = persisted.has(fields.id.value);
+      @let action = saved ? actions.archive : actions.removeItem;
+      <div class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
+        <div class="flex-col-start-stretch gap-xs w-100">
+          <label [for]="controlId + '-name'">{{ labels.name }}</label>
+          <div class="flex-row-start-center gap-xs">
+            <input pInputText pSize="small" class="w-100 min-w-0" [id]="controlId + '-name'"
+              [formControl]="fields.name" autocomplete="off" />
+            <p-button type="button" size="small" severity="secondary" [outlined]="true"
+              [ariaLabel]="fields.name.value ? action + ' - ' + fields.name.value : action"
+              [icon]="saved ? 'pi pi-warehouse' : 'pi pi-trash'"
+              [disabled]="entries.disabled || (saved && entry.invalid)" (onClick)="withdraw(entry)" />
+          </div>
+          @if (fields.name.touched && fields.name.invalid) {
+            <small class="error-text">{{ copy.validation.invalidName }}</small>
+          }
+        </div>
+        <app-rich-content-editor [control]="fields.content" [controlId]="controlId"
+          [label]="labels.description" [helpLabel]="copy.descriptionHelp" [singleSection]="true" />
+      </div>
+    }
+  } @empty {
+    <p class="m-0 muted-text">{{ copy.descriptions.empty }}</p>
+  }
+</section>

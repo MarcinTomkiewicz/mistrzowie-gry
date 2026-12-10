@@ -5,6 +5,8 @@ import type { CommercialCatalogSettings } from '../components/admin-commercial-c
 const loadList = () =>
   import('../components/admin-commercial-catalog/commercial-catalog-list').then((m) => m.CommercialCatalogList);
 const canLeaveList = (list: CommercialCatalogList) => list.canDeactivate();
+const loadSettings = () =>
+  import('../components/admin-commercial-catalog/commercial-catalog-settings').then((m) => m.CommercialCatalogSettings);
 
 export const adminCommercialCatalogRoutes: Routes = [{
   path: '',
@@ -18,9 +20,15 @@ export const adminCommercialCatalogRoutes: Routes = [{
     {
       path: 'settings',
       data: { kind: 'settings' },
-      loadComponent: () =>
-        import('../components/admin-commercial-catalog/commercial-catalog-settings').then((m) => m.CommercialCatalogSettings),
-      canDeactivate: [(settings: CommercialCatalogSettings) => settings.canDeactivate()],
+      children: [
+        { path: '', pathMatch: 'full', data: { area: 'overview' }, loadComponent: loadSettings },
+        {
+          path: 'settlement-parties',
+          data: { area: 'settlement-parties' },
+          loadComponent: loadSettings,
+          canDeactivate: [(settings: CommercialCatalogSettings) => settings.canDeactivate()],
+        },
+      ],
     },
   ],
 }];

@@ -5,12 +5,12 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
-import { RichContent } from '../../../common/rich-content/rich-content';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
 import type {
   CatalogAddon, CatalogContextRequest, CatalogSettlementPartyReference, CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import { CatalogContextAddon } from './catalog-context-addon';
+import { CatalogContextDescriptions } from './catalog-context-descriptions';
 import { CatalogContextPrices } from './catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
@@ -20,7 +20,10 @@ export type CatalogPreviewSelection =
 
 @Component({
   selector: 'app-commercial-catalog-context',
-  imports: [AccordionModule, ButtonModule, DialogModule, LoadingOverlay, CatalogContextAddon, CatalogContextPrices, RichContent],
+  imports: [
+    AccordionModule, ButtonModule, DialogModule, LoadingOverlay,
+    CatalogContextAddon, CatalogContextDescriptions, CatalogContextPrices,
+  ],
   templateUrl: './commercial-catalog-context.html',
 })
 export class CommercialCatalogContext implements OnInit, OnDestroy {

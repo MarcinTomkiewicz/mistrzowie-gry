@@ -7,7 +7,7 @@ import {
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
 import { exactKeys } from '../../utils/is-record';
 import {
-  readCatalogId, readCatalogNullableId, readCatalogPosition, readCatalogRevision,
+  readCatalogDescriptions, readCatalogId, readCatalogNullableId, readCatalogPosition, readCatalogRevision,
   readCatalogSettlementPartyIds, readCatalogSettlementPartyName, readCatalogText,
 } from './catalog-fields';
 import {
@@ -42,15 +42,24 @@ const readRule = createStrictEdgeObjectReader({
     const data = readEdgeObject(value, path);
     assertEdgeContract(exactKeys(data, ['archived', 'overrides']), path, 'catalog rule data');
     const archived = readEdgeBoolean(data['archived'], `${path}.archived`);
-    const overrides = readEdgeObject(data['overrides'], `${path}.overrides`);
+    const overridesPath = `${path}.overrides`;
+    const overrides = readEdgeObject(data['overrides'], overridesPath);
     assertEdgeContract(Object.keys(overrides).length > 0 && exactKeys(overrides, [], catalogOverrideKeys),
-      `${path}.overrides`, 'non-empty catalog overrides');
-    if (!archived) return { archived, overrides: readCatalogOverrides(overrides, `${path}.overrides`) };
+      overridesPath, 'non-empty catalog overrides');
+    if (!archived) return { archived, overrides: readCatalogOverrides(overrides, overridesPath) };
 
-    // Keep historical overrides while validating the settlement references.
-    if (!Object.hasOwn(overrides, 'settlementPartyIds')) return { archived, overrides };
-    const settlementPartyIds = readCatalogSettlementPartyIds(overrides['settlementPartyIds'], `${path}.overrides.settlementPartyIds`);
-    return { archived, overrides: { ...overrides, settlementPartyIds } };
+    return {
+      archived,
+      overrides: {
+        ...overrides,
+        ...(Object.hasOwn(overrides, 'settlementPartyIds') ? {
+          settlementPartyIds: readCatalogSettlementPartyIds(overrides['settlementPartyIds'], `${overridesPath}.settlementPartyIds`),
+        } : {}),
+        ...(Object.hasOwn(overrides, 'descriptions') ? {
+          descriptions: readCatalogDescriptions(overrides['descriptions'], `${overridesPath}.descriptions`),
+        } : {}),
+      },
+    };
   },
 });
 

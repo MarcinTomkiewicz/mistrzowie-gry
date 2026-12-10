@@ -2,15 +2,15 @@ import { Component, computed, input } from '@angular/core';
 
 import { AccordionModule } from 'primeng/accordion';
 
-import { RichContent } from '../../../common/rich-content/rich-content';
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
 import type { CatalogAddon, CatalogContext, CatalogSettlementPartyReference } from '../../../core/types/commercial-catalog';
+import { CatalogContextDescriptions } from './catalog-context-descriptions';
 import { CatalogContextPrices } from './catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
   selector: 'app-catalog-context-addon',
-  imports: [AccordionModule, CatalogContextPrices, RichContent],
+  imports: [AccordionModule, CatalogContextDescriptions, CatalogContextPrices],
   template: `
     @let copy = i18n.copy();
     @let item = addon();
@@ -44,14 +44,12 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
           </div>
         </div>
       }
-      @if (item.data.description || policy.defaultSelected || rules?.categoryRuleId || rules?.productRuleId) {
+      <app-catalog-context-descriptions [descriptions]="item.data.descriptions" />
+      @if (policy.defaultSelected || rules?.categoryRuleId || rules?.productRuleId) {
         <p-accordion>
           <p-accordion-panel value="details">
             <p-accordion-header>{{ copy.contextDetails }}</p-accordion-header>
             <p-accordion-content>
-              @if (item.data.description; as description) {
-                <app-rich-content [content]="description" />
-              }
               @if (policy.defaultSelected) { <p class="m-0">{{ copy.defaultSelected }}</p> }
               @if (rules?.categoryRuleId) { <p class="m-0">{{ copy.appliedCategoryRule }}</p> }
               @if (rules?.productRuleId) { <p class="m-0">{{ copy.appliedProductRule }}</p> }
