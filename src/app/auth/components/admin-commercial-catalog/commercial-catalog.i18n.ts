@@ -22,6 +22,13 @@ type CatalogCopy = {
   allCategories: string;
   allStatuses: string;
   snapshot: string;
+  settings: string;
+  settingsEditor: {
+    conflict: string;
+    discardTitle: string;
+    discardMessage: string;
+    discard: string;
+  };
   noPublication: string;
   publishCatalog: string;
   publicationUnavailable: string;
@@ -42,9 +49,14 @@ type CatalogCopy = {
   descriptionHelp: string;
   serviceTab: string;
   pricesTab: string;
-  settlement: string;
-  settlementHelp: string;
-  settlementPlaceholder: string;
+  settlementParties: {
+    label: string;
+    add: string;
+    archiveConfirm: string;
+    inUse: string;
+    invalidName: string;
+    duplicateName: string;
+  };
   durationAndParticipants: string;
   meetingsAndCooperation: string;
   organization: string;

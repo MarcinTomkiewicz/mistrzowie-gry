@@ -7,14 +7,16 @@ import { DialogModule } from 'primeng/dialog';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { RichContent } from '../../../common/rich-content/rich-content';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
-import type { CatalogAddon, CatalogContextRequest, CatalogVersion } from '../../../core/types/commercial-catalog';
+import type {
+  CatalogAddon, CatalogContextRequest, CatalogSettlementPartyReference, CatalogVersion,
+} from '../../../core/types/commercial-catalog';
 import { CatalogContextAddon } from './catalog-context-addon';
 import { CatalogContextPrices } from './catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 export type CatalogPreviewSelection =
   | { kind: 'context'; request: CatalogContextRequest; name: string }
-  | { kind: 'addon'; entry: CatalogAddon; version: CatalogVersion };
+  | { kind: 'addon'; entry: CatalogAddon; version: CatalogVersion; settlementParties: CatalogSettlementPartyReference[] };
 
 @Component({
   selector: 'app-commercial-catalog-context',

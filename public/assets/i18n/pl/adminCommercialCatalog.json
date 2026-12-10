@@ -7,6 +7,13 @@
     "allCategories": "[PH] Wszystkie kategorie",
     "allStatuses": "[PH] Wszystkie statusy",
     "snapshot": "[PH] Stan katalogu",
+    "settings": "[PH] Ustawienia katalogu",
+    "settingsEditor": {
+      "conflict": "[PH] Wersja robocza zmieniła się od początku edycji. Aby wczytać aktualne ustawienia, odśwież katalog i potwierdź odrzucenie zmian.",
+      "discardTitle": "[PH] Odrzucić zmiany?",
+      "discardMessage": "[PH] Niezapisane zmiany w ustawieniach katalogu zostaną utracone.",
+      "discard": "[PH] Odrzuć zmiany"
+    },
     "noPublication": "[PH] Katalog nie został jeszcze opublikowany.",
     "publishCatalog": "[PH] Opublikuj katalog",
     "publicationUnavailable": "[PH] Publikacja będzie dostępna po zakończeniu integracji katalogu z ofertami.",
@@ -27,9 +34,14 @@
     "descriptionHelp": "[PH] Jak formatować opis?",
     "serviceTab": "[PH] Parametry usługi",
     "pricesTab": "[PH] Ceny i rozliczenia",
-    "settlement": "[PH] Informacja o rozliczeniu (opcjonalnie)",
-    "settlementHelp": "[PH] Tekst może być wyświetlany w ofercie. Nie wpływa na obliczanie ceny.",
-    "settlementPlaceholder": "[PH] Rozliczenie po każdym spotkaniu",
+    "settlementParties": {
+      "label": "[PH] Podmioty rozliczenia",
+      "add": "[PH] Dodaj podmiot",
+      "archiveConfirm": "[PH] Czy zarchiwizować podmiot „{{name}}”?",
+      "inUse": "[PH] Najpierw usuń przypisania tego podmiotu w aktywnych pozycjach i regułach.",
+      "invalidName": "[PH] Wpisz nazwę do 200 znaków bez znaków sterujących.",
+      "duplicateName": "[PH] Aktywne podmioty muszą mieć różne nazwy."
+    },
     "durationAndParticipants": "[PH] Czas trwania i uczestnicy",
     "meetingsAndCooperation": "[PH] Spotkania i współpraca",
     "organization": "[PH] Organizacja",

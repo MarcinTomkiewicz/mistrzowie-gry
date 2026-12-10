@@ -1,0 +1,42 @@
+@let copy = i18n.copy();
+@let actions = i18n.actions();
+@let copyReady = !!(copy.settingsEditor && i18n.labels().name);
+@let read = state();
+@let current = editor();
+
+<div class="position-relative flex-col-start-stretch gap-md w-100 min-w-0"
+  [aria-busy]="read.status === 'loading' || !copyReady || saving()">
+  <app-loading-overlay [visible]="read.status === 'loading' || !copyReady" [label]="i18n.status().loading" />
+
+  @if (copyReady && read.status === 'error') {
+    <section class="mg-card flex-col-start-stretch gap-sm p-md w-100" role="alert">
+      <p class="m-0">{{ copy.errors[read.issue.kind] }}</p>
+      <p-button type="button" severity="secondary" icon="pi pi-cycle" [label]="actions.retry" (onClick)="load()" />
+    </section>
+  } @else if (copyReady && read.status === 'ready' && current) {
+    <div class="flex-row-end-center">
+      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
+        [label]="actions.refresh" [disabled]="saving()" (onClick)="load()" />
+    </div>
+
+    <form class="mg-form mg-form--compact flex-col-start-stretch gap-md min-w-0"
+      [formGroup]="current.form" (ngSubmit)="save()" novalidate>
+      <app-catalog-settlement-parties
+        [parties]="current.form.controls.settlementParties" [draft]="current.snapshot.draft" />
+
+      @if (issue(); as currentIssue) {
+        <div class="error-text" role="alert">
+          <p class="m-0">{{ errorMessage(currentIssue) }}</p>
+          @if (currentIssue.detail) { <small>{{ currentIssue.detail }}</small> }
+        </div>
+      }
+
+      <div class="flex-row-end-center flex-wrap gap-sm w-100">
+        <button pButton type="submit" severity="success"
+          [disabled]="current.form.pristine || saving() || issue()?.kind === 'conflict'">
+          <span pButtonLabel>{{ saving() ? i18n.status().saving : actions.saveDraft }}</span>
+        </button>
+      </div>
+    </form>
+  }
+</div>

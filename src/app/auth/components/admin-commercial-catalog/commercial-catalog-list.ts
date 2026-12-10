@@ -14,6 +14,7 @@ import { ItemEditorActions } from '../../../common/item-editor-actions/item-edit
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
 import { compareCatalogEntries, getCatalogOrderEntries } from '../../../core/domain/commercial-catalog/catalog-draft';
+import { getCatalogSettlementPartyReferences } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
@@ -213,7 +214,11 @@ export class CommercialCatalogList {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((issue) => {
       this.orderIssue.set(issue);
-      if (issue) return;
+      if (issue) {
+        const copy = this.i18n.copy();
+        this.toast.danger({ summary: issue.kind === 'conflict' ? copy.orderConflict : copy.errors[issue.kind], detail: issue.detail });
+        return;
+      }
 
       const visibleIndex = this.rows().findIndex(({ entry }) => entry.id === id);
       if (visibleIndex >= 0) {
@@ -257,7 +262,10 @@ export class CommercialCatalogList {
 
   private openContext(row: CatalogRow): void {
     if (row.kind === 'addon') {
-      this.preview.set({ kind: 'addon', entry: row.entry, version: this.version() });
+      const snapshot = this.document();
+      if (!snapshot) return;
+      const settlementParties = getCatalogSettlementPartyReferences(snapshot.settlementParties, row.entry.data.settlementPartyIds);
+      this.preview.set({ kind: 'addon', entry: row.entry, version: this.version(), settlementParties });
       return;
     }
     if (row.entry.data.archived) return;

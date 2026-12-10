@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import type { CommercialCatalogList } from '../components/admin-commercial-catalog/commercial-catalog-list';
+import type { CommercialCatalogSettings } from '../components/admin-commercial-catalog/commercial-catalog-settings';
 
 const loadList = () =>
   import('../components/admin-commercial-catalog/commercial-catalog-list').then((m) => m.CommercialCatalogList);
@@ -14,5 +15,12 @@ export const adminCommercialCatalogRoutes: Routes = [{
     { path: 'categories', data: { kind: 'category' }, loadComponent: loadList, canDeactivate: [canLeaveList] },
     { path: 'products', data: { kind: 'product' }, loadComponent: loadList, canDeactivate: [canLeaveList] },
     { path: 'addons', data: { kind: 'addon' }, loadComponent: loadList, canDeactivate: [canLeaveList] },
+    {
+      path: 'settings',
+      data: { kind: 'settings' },
+      loadComponent: () =>
+        import('../components/admin-commercial-catalog/commercial-catalog-settings').then((m) => m.CommercialCatalogSettings),
+      canDeactivate: [(settings: CommercialCatalogSettings) => settings.canDeactivate()],
+    },
   ],
 }];

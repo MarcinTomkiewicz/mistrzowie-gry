@@ -14,7 +14,7 @@
           {{ i18n.entityStatuses()[data.archived ? 'archived' : 'active'].masculine }}
         </span>
       </div>
-      <app-catalog-context-addon [addon]="current.entry" />
+      <app-catalog-context-addon [addon]="current.entry" [settlementParties]="current.settlementParties" />
     } @else if (read?.status === 'loading') {
       <p class="m-0" role="status">{{ i18n.status().loading }}</p>
       <app-loading-overlay [visible]="true" [label]="i18n.status().loading" />
@@ -40,10 +40,14 @@
           } @else {
             <p class="m-0 muted-text">{{ copy.noPrices }}</p>
           }
-          @if (product.data.settlement !== null) {
+          @if (product.settlementParties.length) {
             <div class="flex-col-start-stretch gap-xs">
-              <strong>{{ copy.settlement }}</strong>
-              <p class="m-0 text-pre-line text-wrap-anywhere">{{ product.data.settlement }}</p>
+              <strong>{{ copy.settlementParties.label }}</strong>
+              <div class="flex-row-start-center flex-wrap gap-xs">
+                @for (party of product.settlementParties; track party.id) {
+                  <span class="tag-badge text-wrap-anywhere">{{ party.name }}</span>
+                }
+              </div>
             </div>
           }
           @if (product.data.description; as description) {
@@ -61,7 +65,7 @@
       <section class="flex-col-start-stretch gap-sm w-100">
         <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.availableAddons }} ({{ entries.available.length }})</h4>
         @for (addon of entries.available; track addon.id) {
-          <app-catalog-context-addon [addon]="addon" />
+          <app-catalog-context-addon [addon]="addon" [settlementParties]="addon.settlementParties" />
         } @empty {
           <p class="m-0 muted-text">{{ copy.noAvailableAddons }}</p>
         }
@@ -74,7 +78,7 @@
             <p-accordion-content>
               <div class="flex-col-start-stretch gap-sm w-100">
                 @for (addon of entries.unavailable; track addon.id) {
-                  <app-catalog-context-addon [addon]="addon" />
+                  <app-catalog-context-addon [addon]="addon" [settlementParties]="addon.settlementParties" />
                 }
               </div>
             </p-accordion-content>

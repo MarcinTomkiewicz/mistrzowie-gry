@@ -1,3 +1,4 @@
+import { hasDuplicateActiveSettlementPartyNames } from '../../domain/commercial-catalog/catalog-settlement-parties';
 import { CATALOG_STATES, CATALOG_TAX_MODES, type CatalogContext, type CatalogRule, type CatalogState } from '../../types/commercial-catalog';
 import {
   assertEdgeContract, createEdgeArrayReader, createEdgeLiteralReader, createEdgeNullableReader,
@@ -6,10 +7,11 @@ import {
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
 import { exactKeys } from '../../utils/is-record';
 import {
-  readCatalogId, readCatalogNullableId, readCatalogPosition, readCatalogRevision, readCatalogText,
+  readCatalogId, readCatalogNullableId, readCatalogPosition, readCatalogRevision,
+  readCatalogSettlementPartyIds, readCatalogSettlementPartyName, readCatalogText,
 } from './catalog-fields';
 import {
-  catalogOverrideKeys, readCatalogAddonData, readCatalogItem, readCatalogOverrides, readCatalogProduct,
+  catalogOverrideKeys, readCatalogItem, readCatalogOverrides, readCatalogResolvedAddon, readCatalogResolvedProduct,
 } from './catalog-items.contract';
 
 const readCategory = createStrictEdgeObjectReader({
@@ -19,6 +21,15 @@ const readCategory = createStrictEdgeObjectReader({
     position: readCatalogPosition,
     archived: readEdgeBoolean,
     taxDisplayMode: createEdgeLiteralReader(CATALOG_TAX_MODES),
+  }),
+});
+
+const readSettlementParty = createStrictEdgeObjectReader({
+  id: readCatalogId,
+  data: createStrictEdgeObjectReader({
+    name: readCatalogSettlementPartyName,
+    position: readCatalogPosition,
+    archived: readEdgeBoolean,
   }),
 });
 
@@ -34,10 +45,12 @@ const readRule = createStrictEdgeObjectReader({
     const overrides = readEdgeObject(data['overrides'], `${path}.overrides`);
     assertEdgeContract(Object.keys(overrides).length > 0 && exactKeys(overrides, [], catalogOverrideKeys),
       `${path}.overrides`, 'non-empty catalog overrides');
-    // Archived overrides have validated keys but can retain historical values.
-    return archived
-      ? { archived, overrides }
-      : { archived, overrides: readCatalogOverrides(overrides, `${path}.overrides`) };
+    if (!archived) return { archived, overrides: readCatalogOverrides(overrides, `${path}.overrides`) };
+
+    // Keep historical overrides while validating the settlement references.
+    if (!Object.hasOwn(overrides, 'settlementPartyIds')) return { archived, overrides };
+    const settlementPartyIds = readCatalogSettlementPartyIds(overrides['settlementPartyIds'], `${path}.overrides.settlementPartyIds`);
+    return { archived, overrides: { ...overrides, settlementPartyIds } };
   },
 });
 
@@ -45,6 +58,7 @@ const readDocumentShape = createStrictEdgeObjectReader({
   categories: createEdgeArrayReader(readCategory),
   items: createEdgeArrayReader(readCatalogItem),
   rules: createEdgeArrayReader(readRule),
+  settlementParties: createEdgeArrayReader(readSettlementParty),
 });
 
 function readDocument(value: unknown, path: string) {
@@ -52,9 +66,13 @@ function readDocument(value: unknown, path: string) {
   const categories = new Set(document.categories.map(({ id }) => id));
   const items = new Map(document.items.map(({ id, kind }) => [id, kind]));
   const rules = new Set(document.rules.map(({ id }) => id));
+  const parties = new Map(document.settlementParties.map(({ id, data }) => [id, data.archived]));
   assertEdgeContract(categories.size === document.categories.length &&
-    items.size === document.items.length && rules.size === document.rules.length,
+    items.size === document.items.length && rules.size === document.rules.length &&
+    parties.size === document.settlementParties.length,
   path, 'catalog collections with unique identities');
+  assertEdgeContract(!hasDuplicateActiveSettlementPartyNames(document.settlementParties),
+    `${path}.settlementParties`, 'unique active settlement party names');
   assertEdgeContract(document.items.every((item) => item.kind === 'addon' || categories.has(item.categoryId)),
     `${path}.items`, 'products with existing categories');
   assertEdgeContract(document.rules.every(({ categoryId, productId, addonId }) =>
@@ -63,6 +81,12 @@ function readDocument(value: unknown, path: string) {
       ? productId === null && categories.has(categoryId)
       : productId !== null && items.get(productId) === 'product')),
   `${path}.rules`, 'rules with existing catalog identities');
+  const validParties = (ids: string[], archived: boolean) =>
+    ids.every((id) => archived ? parties.has(id) : parties.get(id) === false);
+  assertEdgeContract(document.items.every(({ data }) => validParties(data.settlementPartyIds, data.archived)),
+    `${path}.items`, 'items with existing settlement parties');
+  assertEdgeContract(document.rules.every(({ data }) => validParties(data.overrides.settlementPartyIds ?? [], data.archived)),
+    `${path}.rules`, 'rules with existing settlement parties');
   return document;
 }
 const readNullableRevision = createEdgeNullableReader(readCatalogRevision);
@@ -85,12 +109,6 @@ export const readCatalogContext = createStrictEdgeObjectReader({
   revision: readCatalogRevision,
   state: createEdgeLiteralReader(CATALOG_STATES),
   category: readCategory,
-  product: createEdgeNullableReader(readCatalogProduct),
-  addons: createEdgeArrayReader(createStrictEdgeObjectReader({
-    id: readCatalogId,
-    kind: createEdgeLiteralReader(['addon']),
-    data: readCatalogAddonData,
-    categoryRuleId: readCatalogNullableId,
-    productRuleId: readCatalogNullableId,
-  })),
+  product: createEdgeNullableReader(readCatalogResolvedProduct),
+  addons: createEdgeArrayReader(readCatalogResolvedAddon),
 }) satisfies (value: unknown, path: string) => CatalogContext;

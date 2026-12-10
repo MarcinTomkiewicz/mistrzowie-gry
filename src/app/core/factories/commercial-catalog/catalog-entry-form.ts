@@ -5,7 +5,6 @@ import type {
   CommercialCooperationLength, CommercialEditorDuration, CommercialEditorParticipants,
   CommercialFrequency, CommercialSessionCount,
 } from '../../types/commercial-product';
-import { normalizeText } from '../../utils/normalize-text';
 import { createUuidFormControl } from '../form-control.factory';
 import { createRichContentEditorControl, mapRichContentEditorControl } from '../rich-content-editor-form.factory';
 import {
@@ -60,7 +59,7 @@ export function createCatalogProductForm(product: CatalogProduct | null, initial
     meetingCountMax: catalogNumberControl(data?.meetingCountMax ?? null),
     facilitatorCount: catalogNumberControl(data?.facilitatorCount ?? null),
     tableCount: catalogNumberControl(data?.tableCount ?? null),
-    settlement: catalogTextControl(data?.settlement ?? null),
+    settlementPartyIds: catalogControl([...(data?.settlementPartyIds ?? [])]),
   });
 
   form.addValidators(() => {
@@ -111,7 +110,7 @@ export function mapCatalogProductForm(form: CatalogProductForm, product: Catalog
       meetingCountMax: value.meetingCountMax,
       facilitatorCount: value.facilitatorCount,
       tableCount: value.tableCount,
-      settlement: controls.settlement.pristine && previous ? previous.settlement : normalizeText(value.settlement),
+      settlementPartyIds: value.settlementPartyIds,
       addonPolicy: null,
       classification: 'product',
     },

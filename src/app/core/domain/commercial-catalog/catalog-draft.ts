@@ -1,7 +1,8 @@
 import {
   CATALOG_MAX_INTEGER, type CatalogAddon, type CatalogCategory, type CatalogChange, type CatalogDocument,
-  type CatalogEntryChange, type CatalogOrderScope, type CatalogProduct,
+  type CatalogOrderScope, type CatalogProduct,
 } from '../../types/commercial-catalog';
+import { hasActiveSettlementPartyReferences } from './catalog-settlement-parties';
 
 type OrderedEntry = CatalogCategory | CatalogProduct;
 type PositionedEntry = OrderedEntry | CatalogAddon;
@@ -18,6 +19,8 @@ export function getCatalogOrderEntries(draft: CatalogDocument, scope: CatalogOrd
 }
 
 export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange): CatalogDocument | null {
+  if (change.kind === 'settlementParties') return { ...draft, settlementParties: change.entries };
+
   if (change.kind === 'order') {
     const entries = getCatalogOrderEntries(draft, change.scope);
     const ids = new Set(change.ids);
@@ -40,8 +43,14 @@ export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange
     : appendToOrder(draft, updated, { kind: 'product', categoryId: entry.categoryId }, entry.id);
 }
 
-export function hasActiveCatalogRelations(draft: CatalogDocument, change: CatalogEntryChange): boolean {
+export function hasActiveCatalogRelations(draft: CatalogDocument, change: CatalogChange): boolean {
+  if (change.kind === 'order') return false;
+  if (change.kind === 'settlementParties') {
+    return change.entries.some(({ id, data }) => data.archived && hasActiveSettlementPartyReferences(draft, id));
+  }
+
   const { entry, kind } = change;
+  if (!entry.data.archived) return false;
   if (kind === 'category' && draft.items.some(
     (item) => item.categoryId === entry.id && !item.data.archived,
   )) return true;

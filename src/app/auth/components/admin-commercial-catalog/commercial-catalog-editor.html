@@ -50,23 +50,20 @@
             <p-tabpanel value="service">
               <div class="flex-col-start-stretch gap-md w-100">
                 <app-catalog-product-parameters [form]="model.form" />
+                <section class="mg-card flex-col-start-stretch gap-xs p-md min-w-0">
+                  <label for="catalog-settlement-parties">{{ copy.settlementParties.label }}</label>
+                  <p-multiselect inputId="catalog-settlement-parties" size="small" class="w-100"
+                    [formControl]="model.form.controls.settlementPartyIds" [options]="settlementPartyOptions()"
+                    [placeholder]="i18n.values().notProvided" [filterPlaceHolder]="copy.search" [ariaFilterLabel]="copy.search"
+                    optionLabel="name" optionValue="id" display="chip" appendTo="body" />
+                </section>
                 <ng-container *ngTemplateOutlet="tabError; context: {
                   visible: form.touched && !form.hasError('catalogStructure') && tabInvalid(model.form, 'service')
                 }" />
               </div>
             </p-tabpanel>
             <p-tabpanel value="prices">
-              <div class="flex-col-start-stretch gap-md w-100">
-                <app-catalog-prices-editor [prices]="model.form.controls.prices" />
-                <section class="mg-card flex-col-start-stretch gap-xs p-md w-100">
-                  <label for="catalog-editor-settlement">{{ copy.settlement }}</label>
-                  <textarea pTextarea pSize="small" rows="2" class="w-100" id="catalog-editor-settlement"
-                    aria-describedby="catalog-editor-settlement-help" [formControl]="model.form.controls.settlement"
-                    [placeholder]="copy.settlementPlaceholder"></textarea>
-                  <small id="catalog-editor-settlement-help" class="muted-text">{{ copy.settlementHelp }}</small>
-                  <ng-container *ngTemplateOutlet="tabError; context: { visible: form.touched && model.form.controls.settlement.invalid }" />
-                </section>
-              </div>
+              <app-catalog-prices-editor [prices]="model.form.controls.prices" />
             </p-tabpanel>
           </p-tabpanels>
         </p-tabs>

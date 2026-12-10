@@ -6,18 +6,20 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { TabsModule } from 'primeng/tabs';
-import { TextareaModule } from 'primeng/textarea';
 
 import { RichContentEditor } from '../../../common/rich-content-editor/rich-content-editor';
+import { compareCatalogSettlementParties } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import {
   createCatalogCategoryForm, createCatalogProductForm, mapCatalogCategoryForm, mapCatalogProductForm,
   type CatalogProductForm,
 } from '../../../core/factories/commercial-catalog/catalog-entry-form';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
+import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import {
-  type CatalogCategory, type CatalogChange, type CatalogIssue, type CatalogProduct,
+  type CatalogCategory, type CatalogEntryChange, type CatalogIssue, type CatalogProduct,
 } from '../../../core/types/commercial-catalog';
 import { CatalogPricesEditor } from './catalog-prices-editor';
 import { CatalogProductParameters } from './catalog-product-parameters';
@@ -34,13 +36,15 @@ type ProductTab = 'data' | 'service' | 'prices';
   selector: 'app-commercial-catalog-editor',
   imports: [
     NgTemplateOutlet, ReactiveFormsModule, ButtonModule, DialogModule,
-    InputTextModule, SelectModule, TabsModule, TextareaModule, RichContentEditor, CatalogPricesEditor, CatalogProductParameters,
+    InputTextModule, SelectModule, TabsModule, RichContentEditor, CatalogPricesEditor, CatalogProductParameters,
+    MultiSelectModule,
   ],
   templateUrl: './commercial-catalog-editor.html',
 })
 export class CommercialCatalogEditor {
   private readonly facade = inject(CommercialCatalogFacade);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(UiToast);
   private readonly pricesEditor = viewChild(CatalogPricesEditor);
 
   readonly selection = input.required<CatalogSelection>();
@@ -55,6 +59,13 @@ export class CommercialCatalogEditor {
   protected readonly taxOptions = computed(() => catalogOptions(this.i18n.copy().tax));
   protected readonly categoryOptions = computed(() => this.categories().filter(({ data }) => !data.archived)
     .map(({ id, data }) => ({ value: id, label: data.name })));
+  protected readonly settlementPartyOptions = computed(() => {
+    const state = this.facade.state();
+    return state.status === 'ready'
+      ? state.value.draft.settlementParties.filter(({ data }) => !data.archived)
+        .sort(compareCatalogSettlementParties).map(({ id, data }) => ({ id, name: data.name }))
+      : [];
+  });
   protected readonly editor = computed(() => {
     const selection = this.selection();
     return selection.kind === 'category'
@@ -91,13 +102,14 @@ export class CommercialCatalogEditor {
     if (form.pristine) return;
 
     this.issue.set(null);
-    let change: CatalogChange;
+    let change: CatalogEntryChange;
     try {
       change = editor.kind === 'category'
         ? { kind: editor.kind, entry: mapCatalogCategoryForm(editor.form, editor.entry) }
         : { kind: editor.kind, entry: mapCatalogProductForm(editor.form, editor.entry) };
     } catch {
       form.setErrors({ catalogMapping: true });
+      this.toast.danger({ summary: this.i18n.copy().validation.invalid });
       return;
     }
     form.disable();
@@ -105,6 +117,7 @@ export class CommercialCatalogEditor {
       if (issue) {
         this.issue.set(issue);
         form.enable();
+        this.toast.danger({ summary: this.i18n.copy().errors[issue.kind], detail: issue.detail });
       } else {
         this.saved.emit();
       }
@@ -120,9 +133,9 @@ export class CommercialCatalogEditor {
   }
 
   protected tabInvalid(form: CatalogProductForm, tab: ProductTab): boolean {
-    const { name, categoryId, description, prices, settlement, ...service } = form.controls;
+    const { name, categoryId, description, prices, ...service } = form.controls;
     if (tab === 'data') return name.invalid || categoryId.invalid || description.invalid;
-    if (tab === 'prices') return settlement.invalid || prices.invalid;
+    if (tab === 'prices') return prices.invalid;
     return form.hasError('catalogStructure') || Object.values(service).some((control) => control.invalid);
   }
 

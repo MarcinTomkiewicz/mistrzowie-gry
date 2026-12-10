@@ -1,3 +1,7 @@
+@use "sass:map";
+@use "../abstracts/mixins" as m;
+@use "../abstracts/variables" as v;
+
 :where(.mg-form, form, .mg-card form, div) {
   .p-multiselect {
     width: 100%;
@@ -40,6 +44,56 @@
   background: var(--mg-form-bg);
   color: var(--mg-form-text);
   border: 1px solid var(--mg-form-border);
+
+  .p-multiselect-filter {
+    background: var(--mg-form-bg);
+    color: var(--mg-form-text);
+    border-color: var(--mg-form-border);
+
+    &::placeholder {
+      color: var(--mg-form-placeholder);
+      opacity: 1;
+    }
+
+    &:enabled:hover {
+      background: var(--mg-form-bg-hover);
+      border-color: var(--mg-form-border-hover);
+    }
+
+    &:enabled:focus {
+      outline: none;
+      background: var(--mg-form-bg-focus);
+      border-color: var(--mg-form-border-focus);
+      box-shadow: 0 0 0 3px var(--mg-form-ring);
+    }
+  }
+
+  .p-multiselect-filter-container .p-inputicon {
+    color: var(--mg-form-label);
+  }
+}
+
+.p-multiselect .p-multiselect-chip {
+  border: 1px solid v.$color-border;
+  border-radius: 999px;
+  background: color-mix(in srgb, v.$color-arcane 12%, var(--mg-form-bg));
+  font-size: map.get(v.$font-sizes, "xs");
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  @include m.badge-variant(v.$color-arcane);
+
+  .p-chip-remove-icon {
+    color: inherit;
+
+    &:hover {
+      color: var(--mg-form-text);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--mg-form-ring);
+    }
+  }
 }
 
 .p-multiselect-header,

@@ -1,0 +1,44 @@
+@let copy = i18n.copy().settlementParties;
+@let actions = i18n.actions();
+@let names = i18n.labels();
+@let dictionary = parties();
+@let savedIds = persisted();
+
+<section class="mg-card flex-col-start-stretch gap-sm p-md w-100">
+  <h2 class="mg-section__title mg-section__title--xs m-0">{{ copy.label }}</h2>
+  @for (party of dictionary.controls; track party) {
+    @let id = party.controls.id.value;
+    @let data = party.controls.data.controls;
+    @if (data.archived.value) {
+      <div class="flex-row-between-center flex-wrap gap-xs">
+        <span class="text-wrap-anywhere">{{ data.name.value }}</span>
+        <span class="muted-text">{{ i18n.entityStatuses().archived.masculine }}</span>
+      </div>
+    } @else {
+      @let saved = savedIds.has(id);
+      @let action = saved ? actions.archive : actions.removeItem;
+      <div class="flex-col-start-stretch gap-xs">
+        <label [for]="'catalog-settlement-party-' + id">{{ names.name }}</label>
+        <div class="flex-row-start-center gap-xs">
+          <input pInputText pSize="small" class="w-100 min-w-0" [id]="'catalog-settlement-party-' + id"
+            [formControl]="data.name" autocomplete="off" />
+          <p-button type="button" size="small" severity="secondary" [outlined]="true"
+            [ariaLabel]="data.name.value ? action + ' - ' + data.name.value : action"
+            [icon]="saved ? 'pi pi-warehouse' : 'pi pi-trash'"
+            [disabled]="dictionary.disabled || (saved && data.name.invalid)" (onClick)="withdraw(party)" />
+        </div>
+        @if (data.name.touched && data.name.invalid) {
+          <small class="error-text">{{ copy.invalidName }}</small>
+        }
+      </div>
+    }
+  }
+
+  <div class="flex-row-start-center">
+    <p-button type="button" size="small" severity="secondary" icon="pi pi-creation"
+      [label]="copy.add" [disabled]="dictionary.disabled" (onClick)="add()" />
+  </div>
+  @if (dictionary.hasError('duplicateSettlementPartyNames')) {
+    <small class="error-text" role="alert">{{ copy.duplicateName }}</small>
+  }
+</section>

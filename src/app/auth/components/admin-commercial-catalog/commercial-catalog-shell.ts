@@ -23,7 +23,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
       [seoTitle]="nav().commercialCatalog" [canonicalUrl]="pageUrl" [tabs]="tabs()">
       @let copy = i18n.copy();
       <div class="flex-col-start-stretch gap-md min-w-0 w-100">
-        @if (copy.snapshot && state().status !== 'error') {
+        @if (activeKind() !== 'settings' && copy.snapshot && state().status !== 'error') {
           <div class="mg-form--compact flex-wrap gap-xs w-100"
             [class]="showVersions() ? 'flex-row-between-center' : 'flex-row-end-center'">
             @if (showVersions()) {
@@ -56,16 +56,18 @@ export class CommercialCatalogShell {
   protected readonly saving = this.facade.saving;
   protected readonly version = this.facade.version;
   protected readonly versionControl = this.facade.versionControl;
-  protected readonly showVersions = signal(false);
+  protected readonly activeKind = signal<unknown>(null);
+  protected readonly showVersions = computed(() => this.activeKind() === 'product' || this.activeKind() === 'addon');
   protected readonly versionOptions = computed(() => catalogOptions(this.i18n.copy().versions));
   protected readonly tabs = computed<readonly RouteTabDefinition[]>(() => {
-    const { categories, addons } = this.i18n.copy();
+    const { categories, addons, settings } = this.i18n.copy();
     const { products } = this.i18n.labels();
-    if (!categories || !products) return [];
+    if (!categories || !products || !addons || !settings) return [];
     return [
       { id: 'categories', label: categories, icon: 'pi pi-lockers', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/categories` },
       { id: 'products', label: products, icon: 'pi pi-shop-bag', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/products` },
       { id: 'addons', label: addons, icon: 'pi pi-chest', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/addons` },
+      { id: 'settings', label: settings, icon: 'pi pi-settings', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/settings` },
     ];
   });
 
@@ -74,8 +76,10 @@ export class CommercialCatalogShell {
   }
 
   protected activateTab(kind: unknown): void {
-    if (kind === 'category' && this.versionControl.value !== 'draft') this.versionControl.setValue('draft');
-    this.showVersions.set(kind === 'product' || kind === 'addon');
+    this.activeKind.set(kind);
+    if ((kind === 'category' || kind === 'settings') && this.versionControl.value !== 'draft') {
+      this.versionControl.setValue('draft');
+    }
   }
 
   protected load(): void {

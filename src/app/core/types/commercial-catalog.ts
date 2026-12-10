@@ -30,6 +30,7 @@ export const CATALOG_ADDON_CLASSIFICATIONS = ['addon', 'variant', 'logistics', '
 
 export const CATALOG_MAX_INTEGER = 2_147_483_647;
 export const CATALOG_MAX_TEXT = 10_000;
+export const CATALOG_MAX_SETTLEMENT_PARTY_NAME = 200;
 export const CATALOG_MAX_PRICES = 200;
 export const CATALOG_MAX_AMOUNT = 1_000_000_000_000;
 
@@ -49,6 +50,17 @@ export type CatalogCategory = {
     taxDisplayMode: typeof CATALOG_TAX_MODES[number];
   };
 };
+
+export type CatalogSettlementParty = {
+  id: string;
+  data: {
+    name: string;
+    position: number;
+    archived: boolean;
+  };
+};
+
+export type CatalogSettlementPartyReference = { id: string; name: string };
 
 export type CatalogPriceParameters = {
   durationMinutes?: number;
@@ -94,7 +106,7 @@ type CatalogItemFields = {
   meetingCountMax: number | null;
   facilitatorCount: number | null;
   tableCount: number | null;
-  settlement: string | null;
+  settlementPartyIds: string[];
 };
 
 export type CatalogProduct = {
@@ -127,13 +139,14 @@ export type CatalogRule = {
   addonId: string;
   data:
     | { archived: false; overrides: CatalogOverrides }
-    | { archived: true; overrides: Readonly<Record<string, unknown>> };
+    | { archived: true; overrides: Readonly<Record<string, unknown>> & Pick<CatalogOverrides, 'settlementPartyIds'> };
 };
 
 export type CatalogDocument = {
   categories: CatalogCategory[];
   items: CatalogItem[];
   rules: CatalogRule[];
+  settlementParties: CatalogSettlementParty[];
 };
 
 export type CatalogOrderScope = { kind: 'category' } | { kind: 'product'; categoryId: string };
@@ -142,7 +155,9 @@ export type CatalogEntryChange =
   | { kind: 'category'; entry: CatalogCategory }
   | { kind: 'product'; entry: CatalogProduct };
 
-export type CatalogChange = CatalogEntryChange | { kind: 'order'; scope: CatalogOrderScope; ids: readonly string[] };
+export type CatalogChange = CatalogEntryChange
+  | { kind: 'order'; scope: CatalogOrderScope; ids: readonly string[] }
+  | { kind: 'settlementParties'; entries: CatalogSettlementParty[] };
 
 export type CatalogIssue = {
   kind: 'conflict' | 'relations' | 'forbidden' | 'invalid' | 'unavailable' | 'contract' | 'failed';
@@ -169,8 +184,9 @@ export type CatalogContext = {
   revision: number;
   state: CatalogVersion;
   category: CatalogCategory;
-  product: CatalogProduct | null;
+  product: (CatalogProduct & { settlementParties: CatalogSettlementPartyReference[] }) | null;
   addons: (Omit<CatalogAddon, 'categoryId'> & {
+    settlementParties: CatalogSettlementPartyReference[];
     categoryRuleId: string | null;
     productRuleId: string | null;
   })[];

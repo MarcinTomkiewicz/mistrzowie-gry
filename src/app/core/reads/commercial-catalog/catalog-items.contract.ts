@@ -7,12 +7,12 @@ import type {
   CommercialFrequency, CommercialSessionCount,
 } from '../../types/commercial-product';
 import {
-  assertEdgeContract, createEdgeLiteralReader, readEdgeBoolean, readEdgeLiteral, readEdgeObject,
+  assertEdgeContract, createEdgeArrayReader, createEdgeLiteralReader, readEdgeBoolean, readEdgeLiteral, readEdgeObject,
 } from '../../utils/edge-contract';
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
 import {
-  catalogOptionalObject, readCatalogDescription, readCatalogId, readCatalogNull,
-  readCatalogNullableCount, readCatalogNullableText, readCatalogPosition, readCatalogText,
+  catalogOptionalObject, readCatalogDescription, readCatalogId, readCatalogNull, readCatalogNullableId,
+  readCatalogNullableCount, readCatalogPosition, readCatalogSettlementPartyIds, readCatalogSettlementPartyName, readCatalogText,
 } from './catalog-fields';
 import { readCatalogPrices } from './catalog-prices.contract';
 
@@ -106,7 +106,7 @@ const editableFields = {
   meetingCountMax: readCatalogNullableCount,
   facilitatorCount: readCatalogNullableCount,
   tableCount: readCatalogNullableCount,
-  settlement: readCatalogNullableText,
+  settlementPartyIds: readCatalogSettlementPartyIds,
 };
 const itemFields = { ...editableFields, position: readCatalogPosition, archived: readEdgeBoolean };
 
@@ -116,35 +116,59 @@ export const readCatalogOverrides = catalogOptionalObject({
 });
 export const catalogOverrideKeys = [...Object.keys(editableFields), 'addonPolicy'];
 
-const readCatalogProductShape = createStrictEdgeObjectReader({
+const readCatalogProductData = createStrictEdgeObjectReader({
+  ...itemFields,
+  addonPolicy: readCatalogNull,
+  classification: createEdgeLiteralReader(['product']),
+});
+const productFields = {
   id: readCatalogId,
   kind: createEdgeLiteralReader(['product']),
   categoryId: readCatalogId,
-  data: createStrictEdgeObjectReader({
-    ...itemFields,
-    addonPolicy: readCatalogNull,
-    classification: createEdgeLiteralReader(['product']),
-  }),
-}) satisfies (value: unknown, path: string) => CatalogProduct;
+  data: (value: unknown, path: string) => {
+    const data = readCatalogProductData(value, path);
+    assertEdgeContract(data.prices.every(({ chargeMode }) => chargeMode !== 'base_quantity'),
+      `${path}.prices`, 'product price entries');
+    return data;
+  },
+};
+const readCatalogProduct = createStrictEdgeObjectReader(productFields) satisfies (value: unknown, path: string) => CatalogProduct;
 
-export function readCatalogProduct(value: unknown, path: string): CatalogProduct {
-  const product = readCatalogProductShape(value, path);
-  assertEdgeContract(product.data.prices.every(({ chargeMode }) => chargeMode !== 'base_quantity'),
-    `${path}.data.prices`, 'product price entries');
-  return product;
-}
-
-export const readCatalogAddonData = createStrictEdgeObjectReader({
-  ...itemFields,
-  addonPolicy: createStrictEdgeObjectReader(policyFields),
-  classification: createEdgeLiteralReader(CATALOG_ADDON_CLASSIFICATIONS),
-});
-const readCatalogAddon = createStrictEdgeObjectReader({
+const addonFields = {
   id: readCatalogId,
   kind: createEdgeLiteralReader(['addon']),
+  data: createStrictEdgeObjectReader({
+    ...itemFields,
+    addonPolicy: createStrictEdgeObjectReader(policyFields),
+    classification: createEdgeLiteralReader(CATALOG_ADDON_CLASSIFICATIONS),
+  }),
+};
+const readCatalogAddon = createStrictEdgeObjectReader({
+  ...addonFields,
   categoryId: readCatalogNull,
-  data: readCatalogAddonData,
 }) satisfies (value: unknown, path: string) => CatalogAddon;
+
+const readSettlementPartyReferences = createEdgeArrayReader(createStrictEdgeObjectReader({
+  id: readCatalogId,
+  name: readCatalogSettlementPartyName,
+}));
+
+function readResolvedSettlementParties(value: unknown, path: string) {
+  const parties = readSettlementPartyReferences(value, path);
+  assertEdgeContract(new Set(parties.map(({ id }) => id)).size === parties.length, path, 'unique settlement parties');
+  return parties;
+}
+
+export const readCatalogResolvedProduct = createStrictEdgeObjectReader({
+  ...productFields,
+  settlementParties: readResolvedSettlementParties,
+});
+export const readCatalogResolvedAddon = createStrictEdgeObjectReader({
+  ...addonFields,
+  categoryRuleId: readCatalogNullableId,
+  productRuleId: readCatalogNullableId,
+  settlementParties: readResolvedSettlementParties,
+});
 
 export function readCatalogItem(value: unknown, path: string): CatalogItem {
   const kind = readEdgeLiteral(readEdgeObject(value, path)['kind'], `${path}.kind`, ['product', 'addon']);

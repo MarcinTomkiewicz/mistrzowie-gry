@@ -1,12 +1,12 @@
-import { Component, computed, effect, inject, input, output } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, input, output, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { SelectModule } from 'primeng/select';
-import { TabsModule } from 'primeng/tabs';
+import { Tabs, TabsModule } from 'primeng/tabs';
 
 import { createCommonAccessibilityI18n } from '../../core/translations/common.i18n';
 import type { RouteTabDefinition } from '../../core/types/route-tab';
@@ -20,6 +20,7 @@ import type { RouteTabDefinition } from '../../core/types/route-tab';
 })
 export class RouteTabs {
   private readonly router = inject(Router);
+  private readonly tabsView = viewChild(Tabs);
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter(
@@ -56,6 +57,14 @@ export class RouteTabs {
       if (activeTab) {
         this.activeTabChange.emit(activeTab);
       }
+    });
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationCancel || event instanceof NavigationError),
+      takeUntilDestroyed(),
+    ).subscribe(() => {
+      const activeTab = this.activeTab();
+      this.tabsView()?.value.set(activeTab?.id);
+      this.activePathControl.setValue(activeTab?.path ?? null, { emitEvent: false });
     });
   }
 

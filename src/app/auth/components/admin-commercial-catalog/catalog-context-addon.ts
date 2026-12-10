@@ -4,7 +4,7 @@ import { AccordionModule } from 'primeng/accordion';
 
 import { RichContent } from '../../../common/rich-content/rich-content';
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
-import type { CatalogAddon, CatalogContext } from '../../../core/types/commercial-catalog';
+import type { CatalogAddon, CatalogContext, CatalogSettlementPartyReference } from '../../../core/types/commercial-catalog';
 import { CatalogContextPrices } from './catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
@@ -34,6 +34,16 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
         }
       </div>
       <app-catalog-context-prices [entries]="item.data.prices" [informational]="policy.availability !== 'paid'" />
+      @if (settlementParties().length) {
+        <div class="flex-col-start-stretch gap-xs">
+          <strong>{{ copy.settlementParties.label }}</strong>
+          <div class="flex-row-start-center flex-wrap gap-xs">
+            @for (party of settlementParties(); track party.id) {
+              <span class="tag-badge text-wrap-anywhere">{{ party.name }}</span>
+            }
+          </div>
+        </div>
+      }
       @if (item.data.description || policy.defaultSelected || rules?.categoryRuleId || rules?.productRuleId) {
         <p-accordion>
           <p-accordion-panel value="details">
@@ -54,6 +64,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 })
 export class CatalogContextAddon {
   readonly addon = input.required<CatalogAddon | CatalogContext['addons'][number]>();
+  readonly settlementParties = input.required<readonly CatalogSettlementPartyReference[]>();
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly badgeClass = STATUS_BADGE_CLASS;
   protected readonly ruleSources = computed(() => {

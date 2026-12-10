@@ -1,8 +1,10 @@
+import { isCatalogSettlementPartyName } from '../../domain/commercial-catalog/catalog-settlement-parties';
 import { isRichContent } from '../../domain/rich-content/rich-content.guard';
 import type { EdgeObjectReaderResult, EdgeReader, EdgeReaderMap } from '../../types/edge-contract';
 import { CATALOG_MAX_INTEGER, CATALOG_MAX_TEXT } from '../../types/commercial-catalog';
 import {
   assertEdgeContract,
+  createEdgeArrayReader,
   createEdgeNullableReader,
   readEdgeNonNegativeInteger,
   readEdgeObject,
@@ -29,6 +31,20 @@ export function readCatalogId(value: unknown, path: string): string {
   const id = readEdgeString(value, path);
   assertEdgeContract(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id), path, 'a catalog UUID');
   return id;
+}
+
+const readCatalogIds = createEdgeArrayReader(readCatalogId);
+
+export function readCatalogSettlementPartyIds(value: unknown, path: string): string[] {
+  const ids = readCatalogIds(value, path);
+  assertEdgeContract(new Set(ids).size === ids.length, path, 'unique settlement party UUIDs');
+  return ids;
+}
+
+export function readCatalogSettlementPartyName(value: unknown, path: string): string {
+  const name = readEdgeString(value, path);
+  assertEdgeContract(isCatalogSettlementPartyName(name), path, 'a settlement party name');
+  return name;
 }
 
 export function readCatalogRevision(value: unknown, path: string): number {

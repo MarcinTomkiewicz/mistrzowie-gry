@@ -53,7 +53,7 @@ export class CommercialCatalogFacade {
       }
 
       const { draft } = current.value;
-      if (change.kind !== 'order' && change.entry.data.archived && hasActiveCatalogRelations(draft, change)) {
+      if (hasActiveCatalogRelations(draft, change)) {
         return of<CatalogIssue>({ kind: 'relations' });
       }
 
