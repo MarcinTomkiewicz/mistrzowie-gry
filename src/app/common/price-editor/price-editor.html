@@ -5,7 +5,7 @@
 <section class="flex-col-start-stretch w-100" [class.gap-md]="!compact()" [class.gap-sm]="compact()" [formGroup]="form()">
   <h4 class="mg-section__title mg-section__title--xs m-0">{{ labels().price }}</h4>
 
-  <ng-container *ngTemplateOutlet="field; context: {
+  <ng-container *ngTemplateOutlet="selectOrValue; context: {
     key: 'type', label: fields.type, control: controls.type, options: priceTypeOptions()
   }" />
 
@@ -67,9 +67,20 @@
 </ng-template>
 
 <ng-template #billingUnit>
-  <ng-container *ngTemplateOutlet="field; context: {
+  <ng-container *ngTemplateOutlet="selectOrValue; context: {
     key: 'unit', label: fields.unit, control: controls.unit, options: billingUnitOptions()
   }" />
+</ng-template>
+
+<ng-template #selectOrValue let-key="key" let-label="label" let-control="control" let-options="options">
+  @if (options.length === 1) {
+    <div class="flex-col-start-stretch gap-xs w-100">
+      <span>{{ label }}</span>
+      <strong>{{ options[0].label }}</strong>
+    </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="field; context: { key, label, control, options }" />
+  }
 </ng-template>
 
 <ng-template #percentage let-key="key" let-label="label" let-control="control">

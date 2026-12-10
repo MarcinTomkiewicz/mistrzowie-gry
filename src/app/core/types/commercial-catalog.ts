@@ -1,11 +1,8 @@
+import { BILLING_UNITS, PERCENTAGE_BASES } from '../configs/price.config';
 import type { CommercialTaxDisplayMode } from './commercial-page';
 import type {
-  CommercialCooperationLength,
-  CommercialEditorDuration,
-  CommercialEditorParticipants,
-  CommercialFrequency,
-  CommercialSessionCount,
-} from './commercial-product';
+  CatalogFrequency, CatalogParameterRange, CatalogResolvedParameters, CatalogServicePreset, CatalogServiceSelections,
+} from './catalog-service-parameters';
 import type { Price } from './price';
 import type { RichContentSection } from './rich-content';
 
@@ -13,17 +10,20 @@ export const CATALOG_STATES = ['draft', 'published'] as const;
 export const CATALOG_TAX_MODES = ['gross', 'net'] as const satisfies readonly CommercialTaxDisplayMode[];
 export const CATALOG_BILLING_PERIODS = ['session', 'day', 'week', 'month', 'semester', 'package', 'event', 'year'] as const;
 export const CATALOG_TIER_MODES = ['volume', 'graduated', 'flat'] as const;
-export const CATALOG_PRODUCT_CHARGE_MODES = ['selected', 'reference', ...CATALOG_TIER_MODES] as const;
-export const CATALOG_CHARGE_MODES = [...CATALOG_PRODUCT_CHARGE_MODES, 'base_quantity'] as const;
+export const CATALOG_CHARGE_MODES = ['selected', 'reference', ...CATALOG_TIER_MODES] as const;
 export const CATALOG_PRICE_STATUSES = ['active', 'planned'] as const;
-export const CATALOG_NUMERIC_PRICE_PARAMETERS = [
-  'durationMinutes', 'weeklyMeetings', 'monthlyMeetings', 'programMeetings', 'minTravelMinutes',
+export const CATALOG_PRICE_UNITS = [
+  ...BILLING_UNITS.filter((unit) => unit !== 'table' && unit !== 'table_hour'), 'facilitator_hour',
 ] as const;
-export const CATALOG_TIER_SOURCES = ['tables', 'participants', 'participants_per_table'] as const;
+export const CATALOG_PRICE_PERCENTAGE_BASES = PERCENTAGE_BASES.filter((basis) => basis !== 'table');
+export const CATALOG_NUMERIC_PRICE_PARAMETERS = [
+  'durationMinutes', 'meetingCount', 'minTravelMinutes',
+] as const;
+export const CATALOG_TIER_SOURCES = ['facilitators', 'participants', 'participants_per_facilitator'] as const;
 export const CATALOG_AVAILABILITIES = ['paid', 'included', 'unavailable', 'client_provided'] as const;
 export const CATALOG_QUANTITY_SOURCES = [
-  'one', 'manual', 'participants', 'participants_per_table', 'sessions', 'tables',
-  'facilitators', 'hours', 'table_hours', 'days', 'person_days', 'nights',
+  'one', 'manual', 'participants', 'participants_per_facilitator', 'sessions',
+  'facilitators', 'hours', 'facilitator_hours', 'days', 'person_days', 'nights',
   'kilometers', 'vehicle_kilometers',
 ] as const;
 export const CATALOG_ADDON_CLASSIFICATIONS = ['addon', 'variant', 'logistics', 'standard'] as const;
@@ -38,7 +38,6 @@ export const CATALOG_MAX_AMOUNT = 1_000_000_000_000;
 export type CatalogVersion = typeof CATALOG_STATES[number];
 export type CatalogBillingPeriod = typeof CATALOG_BILLING_PERIODS[number];
 export type CatalogChargeMode = typeof CATALOG_CHARGE_MODES[number];
-export type CatalogProductChargeMode = typeof CATALOG_PRODUCT_CHARGE_MODES[number];
 export type CatalogPriceStatus = typeof CATALOG_PRICE_STATUSES[number];
 export type CatalogTierSource = typeof CATALOG_TIER_SOURCES[number];
 
@@ -72,17 +71,15 @@ export type CatalogDescription = {
 
 export type CatalogPriceParameters = {
   durationMinutes?: number;
-  weeklyMeetings?: number;
-  monthlyMeetings?: number;
-  programMeetings?: number;
+  meetingCount?: number;
+  frequency?: CatalogFrequency;
   minTravelMinutes?: number;
   maxTravelMinutes?: number | null;
-  baseQuantitySource?: 'tables';
 };
 
 export type CatalogPriceEntry = {
   id: string;
-  price: Price | null;
+  price: Price;
   label: string | null;
   primary: boolean;
   billingPeriod: CatalogBillingPeriod | null;
@@ -99,21 +96,13 @@ export type CatalogPolicy = {
   includedLimit: number | null;
 };
 
-type CatalogItemFields = {
+type CatalogItemFields = CatalogServiceSelections & {
   name: string;
   descriptions: CatalogDescription[];
   prices: CatalogPriceEntry[];
   position: number;
   archived: boolean;
-  duration: CommercialEditorDuration;
-  participants: CommercialEditorParticipants;
-  sessions: CommercialSessionCount;
-  frequency: CommercialFrequency;
-  cooperationLength: CommercialCooperationLength;
-  meetingCountMin: number | null;
-  meetingCountMax: number | null;
-  facilitatorCount: number | null;
-  tableCount: number | null;
+  facilitators: CatalogParameterRange | null;
   settlementPartyIds: string[];
 };
 
@@ -149,7 +138,8 @@ export type CatalogRule = {
     | { archived: false; overrides: CatalogOverrides }
     | {
       archived: true;
-      overrides: Readonly<Record<string, unknown>> & Pick<CatalogOverrides, 'settlementPartyIds' | 'descriptions'>;
+      overrides: Readonly<Record<string, unknown>> &
+        Pick<CatalogOverrides, keyof CatalogServiceSelections | 'facilitators' | 'settlementPartyIds' | 'descriptions' | 'prices' | 'addonPolicy'>;
     };
 };
 
@@ -158,6 +148,7 @@ export type CatalogDocument = {
   items: CatalogItem[];
   rules: CatalogRule[];
   settlementParties: CatalogSettlementParty[];
+  servicePresets: CatalogServicePreset[];
 };
 
 export type CatalogOrderScope = { kind: 'category' } | { kind: 'product'; categoryId: string };
@@ -168,7 +159,8 @@ export type CatalogEntryChange =
 
 export type CatalogChange = CatalogEntryChange
   | { kind: 'order'; scope: CatalogOrderScope; ids: readonly string[] }
-  | { kind: 'settlementParties'; entries: CatalogSettlementParty[] };
+  | { kind: 'settlementParties'; entries: CatalogSettlementParty[] }
+  | { kind: 'servicePresets'; entries: CatalogServicePreset[] };
 
 export type CatalogIssue = {
   kind: 'conflict' | 'relations' | 'forbidden' | 'invalid' | 'unavailable' | 'contract' | 'failed';
@@ -191,13 +183,17 @@ export type CatalogContextRequest = {
   state: CatalogVersion;
 };
 
+type CatalogResolvedItemFields = {
+  settlementParties: CatalogSettlementPartyReference[];
+  resolvedParameters: CatalogResolvedParameters;
+};
+
 export type CatalogContext = {
   revision: number;
   state: CatalogVersion;
   category: CatalogCategory;
-  product: (CatalogProduct & { settlementParties: CatalogSettlementPartyReference[] }) | null;
-  addons: (Omit<CatalogAddon, 'categoryId'> & {
-    settlementParties: CatalogSettlementPartyReference[];
+  product: (CatalogProduct & CatalogResolvedItemFields) | null;
+  addons: (Omit<CatalogAddon, 'categoryId'> & CatalogResolvedItemFields & {
     categoryRuleId: string | null;
     productRuleId: string | null;
   })[];

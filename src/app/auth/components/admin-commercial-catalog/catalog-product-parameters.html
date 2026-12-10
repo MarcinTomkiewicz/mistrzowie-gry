@@ -1,90 +1,49 @@
 @let copy = i18n.copy();
+@let parameters = copy.serviceParameters;
 @let fields = form().controls;
 
 <div class="flex-col-start-stretch gap-md min-w-0 w-100">
   <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
     <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.durationAndParticipants }}</h4>
     <div class="mg-grid-2 gap-md w-100">
-      <ng-container *ngTemplateOutlet="mode; context: {
-        id: 'catalog-duration', label: i18n.labels().duration, control: fields.durationMode, items: options().duration
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-duration-minutes', label: copy.durationMinutes, control: fields.durationMinutes
-      }" />
-      <ng-container *ngTemplateOutlet="mode; context: {
-        id: 'catalog-participants', label: copy.participantLimits, control: fields.participantsMode, items: options().duration
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-participants-per-facilitator', label: copy.participantsPerFacilitatorMax, control: fields.participantsPerFacilitatorMax
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-participants-min', label: copy.participantsMin, control: fields.participantsMin
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-participants-max', label: copy.participantsMax, control: fields.participantsMax
-      }" />
+      <div class="flex-col-start-stretch gap-xs w-100">
+        <label for="catalog-duration-choice">{{ i18n.labels().duration }}</label>
+        <p-select inputId="catalog-duration-choice" size="small" class="w-100" [formControl]="fields.duration.controls.choice"
+          [options]="options().duration" optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('duration')" />
+      </div>
+      <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full">
+        <label for="catalog-duration-minutes">{{ copy.durationMinutes }}</label>
+        <p-inputnumber inputId="catalog-duration-minutes" size="small" [fluid]="true"
+          [formControl]="fields.duration.controls.value" [maxFractionDigits]="0" [min]="1" [max]="maxInteger" />
+      </div>
+    </div>
+    <div class="mg-grid-2 gap-md w-100">
+      <div class="flex-col-start-stretch gap-xs w-100">
+        <label for="catalog-participant-choice">{{ parameters.participants }}</label>
+        <p-select inputId="catalog-participant-choice" size="small" class="w-100" [formControl]="fields.participants.controls.choice"
+          [options]="options().participants" optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('participants')" />
+      </div>
+      <app-catalog-range-fields [form]="fields.participants.controls.value" controlId="catalog-participant-range" />
     </div>
   </section>
 
   <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
     <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.meetingsAndCooperation }}</h4>
-    <div class="mg-grid-2 gap-md w-100">
-      <ng-container *ngTemplateOutlet="mode; context: {
-        id: 'catalog-sessions', label: copy.sessions, control: fields.sessionsMode, items: options().sessions
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-sessions-count', label: copy.sessionsCount, control: fields.sessionsCount
-      }" />
-      <ng-container *ngTemplateOutlet="mode; context: {
-        id: 'catalog-frequency', label: copy.frequency, control: fields.frequencyMode, items: options().frequency
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-frequency-count', label: copy.frequencyCount, control: fields.frequencyCount
-      }" />
-      <ng-container *ngTemplateOutlet="mode; context: {
-        id: 'catalog-cooperation', label: copy.cooperation, control: fields.cooperationLengthMode, items: options().cooperation
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-cooperation-semesters', label: copy.semesters, control: fields.cooperationLengthSemesters
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-meeting-count-min', label: copy.meetingCountMin, control: fields.meetingCountMin
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-meeting-count-max', label: copy.meetingCountMax, control: fields.meetingCountMax
-      }" />
-    </div>
+    <p-select size="small" class="w-px-300 max-w-full" [ariaLabel]="copy.meetingsAndCooperation"
+      [formControl]="fields.meetings.controls.choice" [options]="options().meetings"
+      optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('meetings')" />
+    <app-catalog-meeting-fields [form]="fields.meetings.controls.value" controlId="catalog-meetings" />
   </section>
 
   <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
     <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.organization }}</h4>
-    <div class="mg-grid-2 gap-md w-100">
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-facilitator-count', label: i18n.labels().facilitatorCount, control: fields.facilitatorCount
-      }" />
-      <ng-container *ngTemplateOutlet="number; context: {
-        id: 'catalog-table-count', label: i18n.labels().tableCount, control: fields.tableCount
-      }" />
+    <div class="flex-col-start-stretch gap-sm">
+      <strong>{{ parameters.facilitators }}</strong>
+      <app-catalog-range-fields [form]="fields.facilitators" controlId="catalog-facilitator-range" />
     </div>
   </section>
 
-  @if (form().touched && form().hasError('catalogStructure')) {
+  @if (form().touched && form().invalid) {
     <p class="error-text m-0" role="alert">{{ copy.validation.structure }}</p>
   }
 </div>
-
-<ng-template #mode let-id="id" let-label="label" let-control="control" let-items="items">
-  <div class="flex-col-start-stretch gap-xs w-100">
-    <label [for]="id">{{ label }}</label>
-    <p-select size="small" class="w-100" [inputId]="id" [formControl]="control" [options]="items"
-      optionLabel="label" optionValue="value" appendTo="body" (onChange)="syncModes()" />
-  </div>
-</ng-template>
-
-<ng-template #number let-id="id" let-label="label" let-control="control">
-  <div class="flex-col-start-stretch gap-xs w-100">
-    <label [for]="id">{{ label }}</label>
-    <p-inputnumber size="small" class="w-100" [inputId]="id" [formControl]="control"
-      [maxFractionDigits]="0" [min]="1" [max]="maxInteger" />
-  </div>
-</ng-template>

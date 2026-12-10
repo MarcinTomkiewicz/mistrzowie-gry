@@ -14,7 +14,8 @@
           {{ i18n.entityStatuses()[data.archived ? 'archived' : 'active'].masculine }}
         </span>
       </div>
-      <app-catalog-context-addon [addon]="current.entry" [settlementParties]="current.settlementParties" />
+      <app-catalog-context-addon [addon]="current.entry" [settlementParties]="current.settlementParties"
+        [parameters]="{ kind: 'definition', data, presets: current.servicePresets }" />
     } @else if (read?.status === 'loading') {
       <p class="m-0" role="status">{{ i18n.status().loading }}</p>
       <app-loading-overlay [visible]="true" [label]="i18n.status().loading" />
@@ -51,6 +52,7 @@
             </div>
           }
           <app-catalog-context-descriptions [descriptions]="product.data.descriptions" />
+          <app-catalog-context-parameters [summary]="{ kind: 'resolved', values: product.resolvedParameters }" />
         </section>
       }
 
@@ -58,7 +60,8 @@
       <section class="flex-col-start-stretch gap-sm w-100">
         <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.availableAddons }} ({{ entries.available.length }})</h4>
         @for (addon of entries.available; track addon.id) {
-          <app-catalog-context-addon [addon]="addon" [settlementParties]="addon.settlementParties" />
+          <app-catalog-context-addon [addon]="addon" [settlementParties]="addon.settlementParties"
+            [parameters]="{ kind: 'resolved', values: addon.resolvedParameters }" />
         } @empty {
           <p class="m-0 muted-text">{{ copy.noAvailableAddons }}</p>
         }
@@ -71,7 +74,8 @@
             <p-accordion-content>
               <div class="flex-col-start-stretch gap-sm w-100">
                 @for (addon of entries.unavailable; track addon.id) {
-                  <app-catalog-context-addon [addon]="addon" [settlementParties]="addon.settlementParties" />
+                  <app-catalog-context-addon [addon]="addon" [settlementParties]="addon.settlementParties"
+                    [parameters]="{ kind: 'resolved', values: addon.resolvedParameters }" />
                 }
               </div>
             </p-accordion-content>

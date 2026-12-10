@@ -5,12 +5,13 @@ import { AccordionModule } from 'primeng/accordion';
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
 import type { CatalogAddon, CatalogContext, CatalogSettlementPartyReference } from '../../../core/types/commercial-catalog';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
+import { CatalogContextParameters, type CatalogParameterSummary } from './catalog-context-parameters';
 import { CatalogContextPrices } from './catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
   selector: 'app-catalog-context-addon',
-  imports: [AccordionModule, CatalogContextDescriptions, CatalogContextPrices],
+  imports: [AccordionModule, CatalogContextDescriptions, CatalogContextParameters, CatalogContextPrices],
   template: `
     @let copy = i18n.copy();
     @let item = addon();
@@ -45,6 +46,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
         </div>
       }
       <app-catalog-context-descriptions [descriptions]="item.data.descriptions" />
+      <app-catalog-context-parameters [summary]="parameters()" />
       @if (policy.defaultSelected || rules?.categoryRuleId || rules?.productRuleId) {
         <p-accordion>
           <p-accordion-panel value="details">
@@ -63,6 +65,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 export class CatalogContextAddon {
   readonly addon = input.required<CatalogAddon | CatalogContext['addons'][number]>();
   readonly settlementParties = input.required<readonly CatalogSettlementPartyReference[]>();
+  readonly parameters = input.required<CatalogParameterSummary>();
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly badgeClass = STATUS_BADGE_CLASS;
   protected readonly ruleSources = computed(() => {

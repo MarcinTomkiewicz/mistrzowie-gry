@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { CATALOG_SERVICE_PRESET_KINDS } from '../../core/types/catalog-service-parameters';
 import type { CommercialCatalogList } from '../components/admin-commercial-catalog/commercial-catalog-list';
 import type { CommercialCatalogSettings } from '../components/admin-commercial-catalog/commercial-catalog-settings';
 
@@ -7,6 +8,7 @@ const loadList = () =>
 const canLeaveList = (list: CommercialCatalogList) => list.canDeactivate();
 const loadSettings = () =>
   import('../components/admin-commercial-catalog/commercial-catalog-settings').then((m) => m.CommercialCatalogSettings);
+const canLeaveSettings = (settings: CommercialCatalogSettings) => settings.canDeactivate();
 
 export const adminCommercialCatalogRoutes: Routes = [{
   path: '',
@@ -22,12 +24,12 @@ export const adminCommercialCatalogRoutes: Routes = [{
       data: { kind: 'settings' },
       children: [
         { path: '', pathMatch: 'full', data: { area: 'overview' }, loadComponent: loadSettings },
-        {
-          path: 'settlement-parties',
-          data: { area: 'settlement-parties' },
+        ...['settlement-parties', ...CATALOG_SERVICE_PRESET_KINDS].map((area) => ({
+          path: area,
+          data: { area },
           loadComponent: loadSettings,
-          canDeactivate: [(settings: CommercialCatalogSettings) => settings.canDeactivate()],
-        },
+          canDeactivate: [canLeaveSettings],
+        })),
       ],
     },
   ],

@@ -18,7 +18,7 @@ import {
   createCommonPriceI18n,
 } from '../../core/translations/common.i18n';
 import type { PriceEditorForm } from '../../core/types/price-editor-form';
-import type { BillingUnit, PriceType } from '../../core/types/price';
+import type { BillingUnit, PercentageBasis, PriceType } from '../../core/types/price';
 
 @Component({
   selector: 'app-price-editor',
@@ -37,6 +37,7 @@ export class PriceEditor {
   readonly controlId = input.required<string>();
   readonly priceTypes = input<readonly PriceType[]>(PRICE_TYPES);
   readonly billingUnits = input<readonly BillingUnit[]>(BILLING_UNITS);
+  readonly percentageBases = input<readonly PercentageBasis[]>(PERCENTAGE_BASES);
   readonly precisePercentage = input(false);
   readonly compact = input(false);
 
@@ -63,7 +64,7 @@ export class PriceEditor {
   protected readonly percentageBasisOptions = computed(() => {
     const editor = this.i18n().editor;
 
-    return PERCENTAGE_BASES.map((value) => ({
+    return this.percentageBases().map((value) => ({
       value,
       label: value === 'base_service'
         ? editor.percentageBases.base_service

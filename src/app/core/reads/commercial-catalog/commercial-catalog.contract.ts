@@ -1,4 +1,6 @@
+import { hasDuplicateServicePresetNames } from '../../domain/commercial-catalog/catalog-service-presets';
 import { hasDuplicateActiveSettlementPartyNames } from '../../domain/commercial-catalog/catalog-settlement-parties';
+import { CATALOG_SERVICE_PRESET_KINDS, type CatalogServiceSelections } from '../../types/catalog-service-parameters';
 import { CATALOG_STATES, CATALOG_TAX_MODES, type CatalogContext, type CatalogRule, type CatalogState } from '../../types/commercial-catalog';
 import {
   assertEdgeContract, createEdgeArrayReader, createEdgeLiteralReader, createEdgeNullableReader,
@@ -7,12 +9,14 @@ import {
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
 import { exactKeys } from '../../utils/is-record';
 import {
-  readCatalogDescriptions, readCatalogId, readCatalogNullableId, readCatalogPosition, readCatalogRevision,
-  readCatalogSettlementPartyIds, readCatalogSettlementPartyName, readCatalogText,
+  catalogOptionalObject, readCatalogId, readCatalogNullableId, readCatalogPosition, readCatalogRevision,
+  readCatalogSettlementPartyName, readCatalogText,
 } from './catalog-fields';
 import {
-  catalogOverrideKeys, readCatalogItem, readCatalogOverrides, readCatalogResolvedAddon, readCatalogResolvedProduct,
+  catalogOverrideKeys, historicalOverrideFields, readCatalogItem, readCatalogOverrides,
+  readCatalogResolvedAddon, readCatalogResolvedProduct,
 } from './catalog-items.contract';
+import { readCatalogServicePreset } from './catalog-service-parameters.contract';
 
 const readCategory = createStrictEdgeObjectReader({
   id: readCatalogId,
@@ -33,6 +37,8 @@ const readSettlementParty = createStrictEdgeObjectReader({
   }),
 });
 
+const readHistoricalOverrides = catalogOptionalObject(historicalOverrideFields);
+
 const readRule = createStrictEdgeObjectReader({
   id: readCatalogId,
   categoryId: readCatalogNullableId,
@@ -48,18 +54,10 @@ const readRule = createStrictEdgeObjectReader({
       overridesPath, 'non-empty catalog overrides');
     if (!archived) return { archived, overrides: readCatalogOverrides(overrides, overridesPath) };
 
-    return {
-      archived,
-      overrides: {
-        ...overrides,
-        ...(Object.hasOwn(overrides, 'settlementPartyIds') ? {
-          settlementPartyIds: readCatalogSettlementPartyIds(overrides['settlementPartyIds'], `${overridesPath}.settlementPartyIds`),
-        } : {}),
-        ...(Object.hasOwn(overrides, 'descriptions') ? {
-          descriptions: readCatalogDescriptions(overrides['descriptions'], `${overridesPath}.descriptions`),
-        } : {}),
-      },
-    };
+    const frozenFields = Object.fromEntries(
+      Object.entries(overrides).filter(([key]) => Object.hasOwn(historicalOverrideFields, key)),
+    );
+    return { archived, overrides: { ...overrides, ...readHistoricalOverrides(frozenFields, overridesPath) } };
   },
 });
 
@@ -68,6 +66,7 @@ const readDocumentShape = createStrictEdgeObjectReader({
   items: createEdgeArrayReader(readCatalogItem),
   rules: createEdgeArrayReader(readRule),
   settlementParties: createEdgeArrayReader(readSettlementParty),
+  servicePresets: createEdgeArrayReader(readCatalogServicePreset),
 });
 
 function readDocument(value: unknown, path: string) {
@@ -76,12 +75,15 @@ function readDocument(value: unknown, path: string) {
   const items = new Map(document.items.map(({ id, kind }) => [id, kind]));
   const rules = new Set(document.rules.map(({ id }) => id));
   const parties = new Map(document.settlementParties.map(({ id, data }) => [id, data.archived]));
+  const presets = new Map(document.servicePresets.map((preset) => [preset.id, preset]));
   assertEdgeContract(categories.size === document.categories.length &&
     items.size === document.items.length && rules.size === document.rules.length &&
-    parties.size === document.settlementParties.length,
+    parties.size === document.settlementParties.length && presets.size === document.servicePresets.length,
   path, 'catalog collections with unique identities');
   assertEdgeContract(!hasDuplicateActiveSettlementPartyNames(document.settlementParties),
     `${path}.settlementParties`, 'unique active settlement party names');
+  assertEdgeContract(!hasDuplicateServicePresetNames(document.servicePresets),
+    `${path}.servicePresets`, 'unique active service preset names within each kind');
   assertEdgeContract(document.items.every((item) => item.kind === 'addon' || categories.has(item.categoryId)),
     `${path}.items`, 'products with existing categories');
   assertEdgeContract(document.rules.every(({ categoryId, productId, addonId }) =>
@@ -96,6 +98,17 @@ function readDocument(value: unknown, path: string) {
     `${path}.items`, 'items with existing settlement parties');
   assertEdgeContract(document.rules.every(({ data }) => validParties(data.overrides.settlementPartyIds ?? [], data.archived)),
     `${path}.rules`, 'rules with existing settlement parties');
+  const validPresets = (fields: Partial<CatalogServiceSelections>, archived: boolean) =>
+    CATALOG_SERVICE_PRESET_KINDS.every((kind) => {
+      const presetId = fields[kind]?.presetId;
+      if (!presetId) return true;
+      const preset = presets.get(presetId);
+      return preset?.kind === kind && (archived || !preset.data.archived);
+    });
+  assertEdgeContract(document.items.every(({ data }) => validPresets(data, data.archived)),
+    `${path}.items`, 'items with existing service presets of the matching kind');
+  assertEdgeContract(document.rules.every(({ data }) => validPresets(data.overrides, data.archived)),
+    `${path}.rules`, 'rules with existing service presets of the matching kind');
   return document;
 }
 const readNullableRevision = createEdgeNullableReader(readCatalogRevision);

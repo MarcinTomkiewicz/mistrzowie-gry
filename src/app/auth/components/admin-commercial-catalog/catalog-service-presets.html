@@ -1,0 +1,199 @@
+@let copy = i18n.copy();
+@let parameters = copy.serviceParameters;
+@let actions = i18n.actions();
+@let labels = i18n.labels();
+@let statuses = i18n.entityStatuses();
+@let table = i18n.table();
+@let entries = presets();
+@let savedEntries = persisted();
+@let absent = i18n.values().notProvided;
+
+<section class="mg-card flex-col-start-stretch gap-sm p-md w-100 min-w-0">
+  <div class="flex-row-between-center flex-wrap gap-xs">
+    <h2 class="mg-section__title mg-section__title--xs m-0">{{ parameters.presets[kind()].label }}</h2>
+    <p-button type="button" size="small" severity="secondary" icon="pi pi-creation"
+      [label]="parameters.add" [disabled]="entries.disabled" (onClick)="add()" />
+  </div>
+
+  <div class="w-100 overflow-x-auto">
+    <p-table size="small" class="w-100" [value]="rows()" dataKey="id" tableStyleClass="mg-responsive-table"
+      [rowTrackBy]="trackRow" rowExpandMode="single" [expandedRowKeys]="expandedRowKeys()"
+      (onRowExpand)="expand($event.data.id)" (onRowCollapse)="collapse($event.data.id)">
+      <ng-template #header>
+        <tr class="hide-down-sm">
+          <th scope="col" class="small-caps">{{ labels.name }}</th>
+          <th scope="col" class="small-caps">{{ parameters.tableParameters }}</th>
+          <th scope="col" class="small-caps">{{ labels.status }}</th>
+          <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-row let-expanded="expanded">
+        @let entry = row.entry;
+        @let fields = entry.controls;
+        @let name = fields.name.value;
+        @let id = controlId(row.id);
+        @let value = row.value;
+        @let archived = fields.archived.value;
+        @let status = archived ? 'archived' : 'active';
+        <tr class="mg-responsive-table__row">
+          <th scope="row" class="mg-responsive-table__row-heading">
+            @if (value.kind === 'meetings') {
+              <div class="flex-row-start-center gap-xs">
+                @if (!archived) {
+                  <button pButton type="button" severity="secondary" size="small" [text]="true" [rounded]="true"
+                    [pRowToggler]="row" [disabled]="entries.disabled" [aria-expanded]="expanded"
+                    [aria-label]="(expanded ? actions.close : actions.edit) + (name ? ' - ' + name : '')">
+                    <span pButtonIcon [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></span>
+                  </button>
+                }
+                @if (name || !expanded) {
+                  <strong class="text-wrap-anywhere">{{ name || absent }}</strong>
+                }
+              </div>
+            } @else if (archived) {
+              <strong class="text-wrap-anywhere">{{ name }}</strong>
+            } @else {
+              <ng-container *ngTemplateOutlet="inline; context: {
+                cell: id + '-name', field: id + '-name', label: labels.name, text: name || absent,
+                editor: nameField, editorContext: { control: fields.name, field: id + '-name' }
+              }" />
+            }
+            @if (fields.name.touched && fields.name.invalid && !expanded) {
+              <small class="error-text block" [id]="id + '-name-error'">{{ copy.validation.invalidName }}</small>
+            }
+          </th>
+
+          <td appResponsiveTableCell [label]="parameters.tableParameters" valueClass="flex-col-start-stretch gap-xs">
+            @if (value.kind === 'meetings') {
+              @if (!expanded) {
+                @for (label of row.meetingLabels; track label) {
+                  <span>{{ label }}</span>
+                } @empty {
+                  <span class="muted-text">{{ absent }}</span>
+                }
+                @if (value.form.touched && value.form.invalid) {
+                  <small class="error-text">{{ copy.validation.structure }}</small>
+                }
+              }
+            } @else if (value.kind === 'duration') {
+              @let minutes = value.form.value;
+              @let duration = minutes === null ? absent : minutes + ' ' + durationUnit().minutesShort;
+              @if (archived) {
+                {{ duration }}
+              } @else {
+                <ng-container *ngTemplateOutlet="inline; context: {
+                  cell: id + '-parameters', field: id + '-duration', label: copy.durationMinutes, text: duration,
+                  editor: durationField, editorContext: { control: value.form, field: id + '-duration' }
+                }" />
+                @if (value.form.touched && value.form.invalid) {
+                  <small class="error-text" [id]="id + '-duration-error'">{{ copy.validation.structure }}</small>
+                }
+              }
+            } @else {
+              @let range = i18n.rangeLabel(value.form.getRawValue());
+              @if (archived) {
+                {{ range }}
+              } @else {
+                <ng-container *ngTemplateOutlet="inline; context: {
+                  cell: id + '-parameters', field: id + '-min', label: parameters.participants, text: range,
+                  editor: rangeField, editorContext: { control: value.form, field: id }
+                }" />
+                @if (value.form.touched && value.form.invalid && !inlineFields().has(id + '-parameters')) {
+                  <small class="error-text">{{ parameters.rangeRequired }}</small>
+                }
+              }
+            }
+          </td>
+
+          <td appResponsiveTableCell [label]="labels.status">
+            <span [class]="'tag-badge ' + badgeClass[status]">{{ statuses[status].masculine }}</span>
+          </td>
+          <td appResponsiveTableCell [label]="table.actions" valueClass="flex-row-end-center"
+            class="mg-responsive-table__cell--actions" [class.hide-down-sm]="archived">
+            @if (!archived) {
+              @let saved = savedEntries.has(row.id);
+              @let action = saved ? actions.archive : actions.removeItem;
+              <p-button type="button" size="small" severity="secondary" [outlined]="true"
+                [ariaLabel]="name ? action + ' - ' + name : action"
+                [icon]="saved ? 'pi pi-warehouse' : 'pi pi-demolish'"
+                [disabled]="entries.disabled || (saved && entry.invalid)" (onClick)="withdraw(entry)" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #expandedrow let-row>
+        @let value = row.value;
+        @if (value.kind === 'meetings') {
+          @let fields = row.entry.controls;
+          @let id = controlId(row.id);
+          <tr class="mg-responsive-table__group-row">
+            <td colspan="4" class="w-100">
+              <div class="mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100">
+                <app-catalog-meeting-fields [form]="value.form" [controlId]="id">
+                  <ng-template #meetingName>
+                    <div class="flex-col-start-stretch gap-xs w-100">
+                      <label [for]="id + '-name'">{{ labels.name }}</label>
+                      <ng-container *ngTemplateOutlet="nameField; context: { control: fields.name, field: id + '-name' }" />
+                      @if (fields.name.touched && fields.name.invalid) {
+                        <small class="error-text" [id]="id + '-name-error'">{{ copy.validation.invalidName }}</small>
+                      }
+                    </div>
+                  </ng-template>
+                </app-catalog-meeting-fields>
+                @if (value.form.touched && value.form.invalid && !value.form.hasError('catalogMeetings')) {
+                  <small class="error-text">{{ copy.validation.structure }}</small>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr><td colspan="4"><p class="m-0 muted-text" role="status">{{ parameters.empty }}</p></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  @if (entries.hasError('duplicateCatalogPresetNames')) {
+    <small class="error-text" role="alert">{{ parameters.duplicateName }}</small>
+  }
+</section>
+
+<ng-template #inline let-cell="cell" let-field="field" let-label="label" let-text="text"
+  let-editor="editor" let-editorContext="editorContext">
+  <p-inplace [active]="inlineFields().has(cell)" [disabled]="entries.disabled"
+    [pt]="{ display: { id: cell + '-display', 'aria-label': actions.edit + ' - ' + label + ' - ' + text } }"
+    (onActivate)="openInline(cell, field)" (onDeactivate)="closeInline(cell)">
+    <ng-template #display>
+      <span class="text-wrap-anywhere">{{ text }}</span>
+    </ng-template>
+    <ng-template #content let-close="closeCallback">
+      <div class="flex-row-start-center gap-xs min-w-0">
+        <ng-container [ngTemplateOutlet]="editor" [ngTemplateOutletContext]="editorContext" />
+        <p-button type="button" size="small" severity="secondary" [text]="true" icon="pi pi-times"
+          [ariaLabel]="actions.close + ' - ' + label" [disabled]="entries.disabled" (onClick)="close($event)" />
+      </div>
+    </ng-template>
+  </p-inplace>
+</ng-template>
+
+<ng-template #nameField let-control="control" let-field="field">
+  @let invalid = control.touched && control.invalid;
+  <input pInputText pSize="small" class="w-100 min-w-0" [id]="field" [formControl]="control"
+    [attr.aria-label]="labels.name" [attr.aria-invalid]="invalid ? true : null"
+    [attr.aria-describedby]="invalid ? field + '-error' : null" autocomplete="off" />
+</ng-template>
+
+<ng-template #durationField let-control="control" let-field="field">
+  @let invalid = control.touched && control.invalid;
+  <p-inputnumber size="small" class="w-px-150 max-w-full min-w-0" [fluid]="true" [inputId]="field"
+    [ariaLabel]="copy.durationMinutes" [formControl]="control" [maxFractionDigits]="0" [min]="1" [max]="maxInteger"
+    [invalid]="invalid" [ariaDescribedBy]="invalid ? field + '-error' : undefined" />
+</ng-template>
+
+<ng-template #rangeField let-control="control" let-field="field">
+  <app-catalog-range-fields class="min-w-0" [form]="control" [controlId]="field" />
+</ng-template>

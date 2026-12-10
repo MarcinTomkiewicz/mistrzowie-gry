@@ -7,6 +7,7 @@ export type BillingUnit =
   | 'table'
   | 'table_hour'
   | 'facilitator'
+  | 'facilitator_hour'
   | 'participant'
   | 'piece'
   | 'day'

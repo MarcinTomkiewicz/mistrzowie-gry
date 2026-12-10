@@ -15,12 +15,10 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
         @for (entry of entries(); track entry.id) {
           <li class="li--unset">
             @if (entry.label) { <strong>{{ entry.label }}</strong> }
-            @if (entry.price; as price) {
-              <app-price-value [price]="price" [locale]="locale" [precisePercentage]="true" />
-            }
+            <app-price-value [price]="entry.price" [locale]="locale" [precisePercentage]="true" />
             <div class="flex-row-start-center flex-wrap gap-xs muted-text">
               <small>{{ copy.chargeModes[entry.chargeMode] }}</small>
-              @if (entry.price && entry.chargeMode !== 'reference') {
+              @if (entry.chargeMode !== 'reference') {
                 <small>{{ informational() || entry.status === 'planned' ? copy.informationalRate : copy.billingRate }}</small>
               }
               @if (entry.primary) { <small>{{ copy.primary }}</small> }
@@ -37,8 +35,8 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
               @if (maxTravel !== undefined) {
                 <small>{{ copy.maxTravelMinutes }}: {{ maxTravel ?? copy.noTravelLimit }}</small>
               }
-              @if (entry.parameters.baseQuantitySource; as source) {
-                <small>{{ copy.baseQuantitySource }}: {{ i18n.quantitySources()[source] }}</small>
+              @if (entry.parameters.frequency; as frequency) {
+                <small>{{ copy.frequency }}: {{ i18n.frequencyLabel(frequency) }}</small>
               }
             </div>
           </li>

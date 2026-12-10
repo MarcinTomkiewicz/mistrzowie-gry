@@ -17,18 +17,21 @@ import { ItemEditorActions } from '../../../common/item-editor-actions/item-edit
 import { PriceEditor } from '../../../common/price-editor/price-editor';
 import { PriceValue } from '../../../common/price-value/price-value';
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
-import { BILLING_UNITS, PRICE_TYPES } from '../../../core/configs/price.config';
+import { PRICE_TYPES } from '../../../core/configs/price.config';
 import type { CatalogProductForm } from '../../../core/factories/commercial-catalog/catalog-entry-form';
 import {
   createCatalogPriceForm, isCatalogTier, syncCatalogPriceFields, tierUnit, type CatalogPriceForm,
 } from '../../../core/factories/commercial-catalog/catalog-price-form';
+import { type CatalogFrequencyForm, mapCatalogFrequencyForm } from '../../../core/factories/commercial-catalog/catalog-service-form';
 import { mapPriceEditorForm } from '../../../core/factories/price-editor-form.factory';
 import {
-  CATALOG_MAX_INTEGER, CATALOG_MAX_PRICES, CATALOG_NUMERIC_PRICE_PARAMETERS, CATALOG_PRODUCT_CHARGE_MODES,
+  CATALOG_CHARGE_MODES, CATALOG_MAX_INTEGER, CATALOG_MAX_PRICES, CATALOG_NUMERIC_PRICE_PARAMETERS,
+  CATALOG_PRICE_PERCENTAGE_BASES, CATALOG_PRICE_UNITS,
 } from '../../../core/types/commercial-catalog';
 import { moveFormArrayControl } from '../../../core/utils/form-controls';
 import { DocumentOperations } from '../../common/document-operations/document-operations';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
+import { CatalogFrequencyFields } from './catalog-frequency-fields';
 import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
@@ -36,7 +39,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
   imports: [
     NgTemplateOutlet, ReactiveFormsModule, AccordionModule, ButtonModule, CheckboxModule,
     InputNumberModule, InputTextModule, SelectModule, TableModule, DocumentOperations,
-    ResponsiveTableCell, ItemEditorActions, PriceEditor, PriceValue,
+    ResponsiveTableCell, ItemEditorActions, PriceEditor, PriceValue, CatalogFrequencyFields,
   ],
   templateUrl: './catalog-prices-editor.html',
 })
@@ -62,13 +65,15 @@ export class CatalogPricesEditor {
   protected readonly maxInteger = CATALOG_MAX_INTEGER;
   protected readonly isTier = isCatalogTier;
   protected readonly syncFields = syncCatalogPriceFields;
+  protected readonly frequency = (form: CatalogFrequencyForm) => form.valid ? mapCatalogFrequencyForm(form) : null;
+  protected readonly percentageBases = CATALOG_PRICE_PERCENTAGE_BASES;
   protected readonly optionalFields = CATALOG_NUMERIC_PRICE_PARAMETERS.map((key) => ({
     key, min: key === 'minTravelMinutes' ? 0 : 1,
   }));
   protected readonly options = computed(() => {
     const copy = this.i18n.copy();
     return {
-      charge: CATALOG_PRODUCT_CHARGE_MODES.map((value) => ({ value, label: copy.chargeModes[value] })),
+      charge: CATALOG_CHARGE_MODES.map((value) => ({ value, label: copy.chargeModes[value] })),
       periods: catalogOptions(this.i18n.billingPeriods()),
       statuses: catalogOptions(this.i18n.priceStatuses()),
       sources: catalogOptions(this.i18n.tierSources()),
@@ -101,7 +106,7 @@ export class CatalogPricesEditor {
         primary: primary.value,
         status: statuses[status.value],
         index,
-        menu: [{ label: removeLabel, icon: 'pi pi-trash', command: () => this.remove(id.value) }] satisfies MenuItem[],
+        menu: [{ label: removeLabel, icon: 'pi pi-demolish', command: () => this.remove(id.value) }] satisfies MenuItem[],
       };
     });
   });
@@ -144,7 +149,7 @@ export class CatalogPricesEditor {
     const id = entry.controls.id.value;
     this.showRow(index);
     if (entry.hasError('catalogParameters') || this.optionalFields.some(({ key }) => entry.controls[key].invalid)
-      || entry.controls.maxTravelMinutes.invalid) this.expandedParameters.set(id);
+      || entry.controls.frequency.invalid || entry.controls.maxTravelMinutes.invalid) this.expandedParameters.set(id);
   }
 
   protected expand(id: string): void {
@@ -180,9 +185,9 @@ export class CatalogPricesEditor {
   protected billingUnits(entry: CatalogPriceForm) {
     const { chargeMode, tierSource } = entry.controls;
     return isCatalogTier(chargeMode.value) && chargeMode.value !== 'flat'
-      ? TIER_UNITS[tierUnit(tierSource.value)] : BILLING_UNITS;
+      ? TIER_UNITS[tierUnit(tierSource.value)] : CATALOG_PRICE_UNITS;
   }
 }
 
 const FIXED_TYPE = ['fixed'] as const;
-const TIER_UNITS = { table: ['table'], participant: ['participant'] } as const;
+const TIER_UNITS = { facilitator: ['facilitator'], participant: ['participant'] } as const;

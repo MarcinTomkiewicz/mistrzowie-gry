@@ -172,13 +172,13 @@ export class CommercialCatalogList {
   protected edit(row?: CatalogMutableRow): void {
     const state = this.state();
     if (state.status !== 'ready' || this.version() !== 'draft' || row?.entry.data.archived || this.saving()) return;
-    const revision = state.value.draftRevision;
-    if (row?.kind === 'product') this.selection.set({ kind: row.kind, entry: row.entry, revision });
+    const { draftRevision: revision, draft: { servicePresets } } = state.value;
+    if (row?.kind === 'product') this.selection.set({ kind: row.kind, entry: row.entry, revision, servicePresets });
     else if (row?.kind === 'category') this.selection.set({ kind: row.kind, entry: row.entry, revision });
     else if (this.canCreate() && this.kind === 'product') {
       const selected = this.selectedCategory();
       this.selection.set({
-        kind: 'product', entry: null, revision,
+        kind: 'product', entry: null, revision, servicePresets,
         initialCategoryId: selected && !selected.data.archived ? selected.id : null,
       });
     } else if (this.canCreate()) {
@@ -265,7 +265,7 @@ export class CommercialCatalogList {
       const snapshot = this.document();
       if (!snapshot) return;
       const settlementParties = getCatalogSettlementPartyReferences(snapshot.settlementParties, row.entry.data.settlementPartyIds);
-      this.preview.set({ kind: 'addon', entry: row.entry, version: this.version(), settlementParties });
+      this.preview.set({ kind: 'addon', entry: row.entry, version: this.version(), settlementParties, servicePresets: snapshot.servicePresets });
       return;
     }
     if (row.entry.data.archived) return;

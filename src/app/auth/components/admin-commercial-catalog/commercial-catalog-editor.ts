@@ -13,13 +13,16 @@ import { TabsModule } from 'primeng/tabs';
 import { compareCatalogSettlementParties } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import {
   createCatalogCategoryForm, createCatalogProductForm, mapCatalogCategoryForm, mapCatalogProductForm,
-  syncCatalogProductParameterControls, type CatalogProductForm,
+  type CatalogProductForm,
 } from '../../../core/factories/commercial-catalog/catalog-entry-form';
+import { syncCatalogPriceFields } from '../../../core/factories/commercial-catalog/catalog-price-form';
+import { syncCatalogProductParametersForm } from '../../../core/factories/commercial-catalog/catalog-product-parameter-form';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import {
   type CatalogCategory, type CatalogEntryChange, type CatalogIssue, type CatalogProduct,
 } from '../../../core/types/commercial-catalog';
+import type { CatalogServicePreset } from '../../../core/types/catalog-service-parameters';
 import { CatalogDescriptionsEditor } from './catalog-descriptions-editor';
 import { CatalogPricesEditor } from './catalog-prices-editor';
 import { CatalogProductParameters } from './catalog-product-parameters';
@@ -27,7 +30,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
 
 export type CatalogSelection = (
   | { kind: 'category'; entry: CatalogCategory | null }
-  | { kind: 'product'; entry: CatalogProduct | null; initialCategoryId?: string | null }
+  | { kind: 'product'; entry: CatalogProduct | null; initialCategoryId?: string | null; servicePresets: readonly CatalogServicePreset[] }
 ) & { revision: number };
 
 type ProductTab = 'data' | 'service' | 'prices';
@@ -70,7 +73,7 @@ export class CommercialCatalogEditor {
     const selection = this.selection();
     return selection.kind === 'category'
       ? { ...selection, form: createCatalogCategoryForm(selection.entry) }
-      : { ...selection, form: createCatalogProductForm(selection.entry, selection.initialCategoryId) };
+      : { ...selection, form: createCatalogProductForm(selection.entry, selection.initialCategoryId, selection.servicePresets) };
   });
   protected readonly categorySummary = computed(() => {
     const selection = this.selection();
@@ -117,7 +120,10 @@ export class CommercialCatalogEditor {
       if (issue) {
         this.issue.set(issue);
         form.enable();
-        if (editor.kind === 'product') syncCatalogProductParameterControls(editor.form);
+        if (editor.kind === 'product') {
+          syncCatalogProductParametersForm(editor.form.controls.parameters);
+          editor.form.controls.prices.controls.forEach(syncCatalogPriceFields);
+        }
         this.toast.danger({ summary: this.i18n.copy().errors[issue.kind], detail: issue.detail });
       } else {
         this.saved.emit();
@@ -137,7 +143,7 @@ export class CommercialCatalogEditor {
     const { name, categoryId, descriptions, prices, ...service } = form.controls;
     if (tab === 'data') return name.invalid || categoryId.invalid || descriptions.invalid;
     if (tab === 'prices') return prices.invalid;
-    return form.hasError('catalogStructure') || Object.values(service).some((control) => control.invalid);
+    return Object.values(service).some((control) => control.invalid);
   }
 
   private revealInvalidTab(form: CatalogProductForm): void {

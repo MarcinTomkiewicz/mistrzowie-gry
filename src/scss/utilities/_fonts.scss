@@ -40,6 +40,8 @@ $text-transforms: (
   }
 }
 
+// <div class="text-xs">...</div>
+
 @each $breakpoint in map.keys(v.$breakpoints) {
   @include m.up($breakpoint) {
     @each $name, $value in $text-sizes {

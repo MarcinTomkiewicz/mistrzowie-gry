@@ -1,7 +1,7 @@
-import { ACTUAL_COST_BASES, BILLING_UNITS, PERCENTAGE_BASES, PRICE_TYPES } from '../../configs/price.config';
+import { ACTUAL_COST_BASES, PRICE_TYPES } from '../../configs/price.config';
 import {
   CATALOG_BILLING_PERIODS, CATALOG_CHARGE_MODES, CATALOG_MAX_AMOUNT, CATALOG_MAX_PRICES,
-  CATALOG_PRICE_STATUSES, CATALOG_TIER_SOURCES,
+  CATALOG_PRICE_PERCENTAGE_BASES, CATALOG_PRICE_STATUSES, CATALOG_PRICE_UNITS, CATALOG_TIER_SOURCES,
   type CatalogPriceEntry,
 } from '../../types/commercial-catalog';
 import type { Price } from '../../types/price';
@@ -14,10 +14,11 @@ import {
   catalogOptionalObject, readCatalogId, readCatalogNullableCount,
   readCatalogNullableText, readCatalogPosition, readCatalogPositive, readCatalogText,
 } from './catalog-fields';
+import { readCatalogFrequency } from './catalog-service-parameters.contract';
 
 const moneyFields = {
   currency: createEdgeLiteralReader(['PLN']),
-  unit: createEdgeLiteralReader(BILLING_UNITS),
+  unit: createEdgeLiteralReader(CATALOG_PRICE_UNITS),
   note: readCatalogNullableText,
 };
 
@@ -37,7 +38,7 @@ const readPercentagePrice = createStrictEdgeObjectReader({
   value: createEdgeNullableReader(readPercentage),
   minValue: createEdgeNullableReader(readPercentage),
   maxValue: createEdgeNullableReader(readPercentage),
-  basis: createEdgeLiteralReader(PERCENTAGE_BASES),
+  basis: createEdgeLiteralReader(CATALOG_PRICE_PERCENTAGE_BASES),
   note: readCatalogNullableText,
 });
 const readActualCost = createStrictEdgeObjectReader({
@@ -83,7 +84,7 @@ function readPercentage(value: unknown, path: string): number {
 
 const readPriceEntryShape = createStrictEdgeObjectReader({
   id: readCatalogId,
-  price: createEdgeNullableReader(readPrice),
+  price: readPrice,
   label: readCatalogNullableText,
   primary: readEdgeBoolean,
   billingPeriod: createEdgeNullableReader(createEdgeLiteralReader(CATALOG_BILLING_PERIODS)),
@@ -96,20 +97,13 @@ const readPriceEntryShape = createStrictEdgeObjectReader({
   status: createEdgeLiteralReader(CATALOG_PRICE_STATUSES),
   parameters: catalogOptionalObject({
     durationMinutes: readCatalogPositive,
-    weeklyMeetings: readCatalogPositive,
-    monthlyMeetings: readCatalogPositive,
-    programMeetings: readCatalogPositive,
+    meetingCount: readCatalogPositive,
+    frequency: readCatalogFrequency,
     minTravelMinutes: readCatalogPosition,
     maxTravelMinutes: readCatalogNullableCount,
-    baseQuantitySource: createEdgeLiteralReader(['tables']),
   }),
 });
-const readPriceEntries = createEdgeArrayReader((value, path) => {
-  const entry = readPriceEntryShape(value, path);
-  assertEdgeContract((entry.price === null) === (entry.chargeMode === 'base_quantity'),
-    path, 'a price unless the entry adjusts base quantity');
-  return entry;
-});
+const readPriceEntries = createEdgeArrayReader(readPriceEntryShape);
 
 export function readCatalogPrices(value: unknown, path: string): CatalogPriceEntry[] {
   const prices = readPriceEntries(value, path);

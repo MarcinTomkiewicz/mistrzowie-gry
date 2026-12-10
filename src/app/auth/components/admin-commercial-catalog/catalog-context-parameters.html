@@ -1,0 +1,49 @@
+@let copy = i18n.copy();
+@let parameters = copy.serviceParameters;
+@let summary = display();
+@let values = summary.values;
+@let names = summary.names;
+
+@if (values.duration !== null || values.participants || values.meetings || values.facilitators) {
+  <section class="flex-col-start-stretch gap-xs w-100">
+    <strong>{{ copy.serviceTab }}</strong>
+    <dl class="m-0">
+      @if (values.duration !== null) {
+        <dt>{{ copy.durationMinutes }}</dt>
+        <dd>
+          @if (names?.duration; as name) { {{ name }} - }
+          {{ values.duration }}
+        </dd>
+      }
+      @if (values.participants; as range) {
+        <dt>{{ parameters.participants }}</dt>
+        <dd>
+          @if (names?.participants; as name) { {{ name }} - }
+          {{ i18n.rangeLabel(range) }}
+        </dd>
+      }
+      @if (names?.meetings; as name) {
+        <dt>{{ copy.meetingsAndCooperation }}</dt>
+        <dd>{{ name }}</dd>
+      }
+      @if (values.meetings; as meetings) {
+        @if (meetings.meetingCount !== null) {
+          <dt>{{ copy.meetingCount }}</dt>
+          <dd>{{ meetings.meetingCount }}</dd>
+        }
+        @if (meetings.frequency; as frequency) {
+          <dt>{{ copy.frequency }}</dt>
+          <dd>{{ i18n.frequencyLabel(frequency) }}</dd>
+        }
+        @if (meetings.cooperationLength; as cooperation) {
+          <dt>{{ copy.cooperation }}</dt>
+          <dd>{{ i18n.cooperationLabel(cooperation) }}</dd>
+        }
+      }
+      @if (values.facilitators; as range) {
+        <dt>{{ parameters.facilitators }}</dt>
+        <dd>{{ i18n.rangeLabel(range) }}</dd>
+      }
+    </dl>
+  </section>
+}

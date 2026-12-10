@@ -2,6 +2,7 @@ import {
   CATALOG_MAX_INTEGER, type CatalogAddon, type CatalogCategory, type CatalogChange, type CatalogDocument,
   type CatalogOrderScope, type CatalogProduct,
 } from '../../types/commercial-catalog';
+import { hasActiveServicePresetReference } from './catalog-service-presets';
 import { hasActiveSettlementPartyReferences } from './catalog-settlement-parties';
 
 type OrderedEntry = CatalogCategory | CatalogProduct;
@@ -20,6 +21,10 @@ export function getCatalogOrderEntries(draft: CatalogDocument, scope: CatalogOrd
 
 export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange): CatalogDocument | null {
   if (change.kind === 'settlementParties') return { ...draft, settlementParties: change.entries };
+  if (change.kind === 'servicePresets') {
+    const updated = new Map([...draft.servicePresets, ...change.entries].map((entry) => [entry.id, entry]));
+    return { ...draft, servicePresets: [...updated.values()] };
+  }
 
   if (change.kind === 'order') {
     const entries = getCatalogOrderEntries(draft, change.scope);
@@ -47,6 +52,9 @@ export function hasActiveCatalogRelations(draft: CatalogDocument, change: Catalo
   if (change.kind === 'order') return false;
   if (change.kind === 'settlementParties') {
     return change.entries.some(({ id, data }) => data.archived && hasActiveSettlementPartyReferences(draft, id));
+  }
+  if (change.kind === 'servicePresets') {
+    return change.entries.some((preset) => preset.data.archived && hasActiveServicePresetReference(draft, preset));
   }
 
   const { entry, kind } = change;

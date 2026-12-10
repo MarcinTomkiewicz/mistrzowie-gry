@@ -1,5 +1,6 @@
 import { computed } from '@angular/core';
 
+import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
 import {
   createCommonActionsI18n, createCommonEntityStatusesI18n,
   createCommonLabelsI18n, createCommonPriceI18n,
@@ -7,12 +8,15 @@ import {
 } from '../../../core/translations/common.i18n';
 import { createScopedObjectI18n } from '../../../core/translations/scoped.i18n';
 import type {
-  CatalogAddon, CatalogBillingPeriod, CatalogCategory, CatalogChargeMode, CatalogIssue, CatalogProductChargeMode,
+  CatalogAddon, CatalogBillingPeriod, CatalogCategory, CatalogChargeMode, CatalogIssue,
   CatalogTierSource, CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import type {
-  CommercialCooperationLength, CommercialEditorDuration, CommercialFrequency, CommercialSessionCount,
-} from '../../../core/types/commercial-product';
+  CatalogCooperationLength, CatalogCooperationMode, CatalogCooperationUnit, CatalogFrequency, CatalogParameterRange,
+  CatalogServicePresetKind,
+} from '../../../core/types/catalog-service-parameters';
+import type { PluralNumberTranslations } from '../../../core/types/number-format';
+import { formatOptionalNumberRange, formatPluralNumber } from '../../../core/utils/number-format';
 
 type CatalogCopy = {
   categories: string;
@@ -70,18 +74,33 @@ type CatalogCopy = {
   organization: string;
   priceParameters: string;
   durationMinutes: string;
-  participantLimits: string;
-  participantsMin: string;
-  participantsMax: string;
-  participantsPerFacilitatorMax: string;
-  sessions: string;
-  sessionsCount: string;
   frequency: string;
   frequencyCount: string;
   cooperation: string;
-  semesters: string;
-  meetingCountMin: string;
-  meetingCountMax: string;
+  meetingCount: string;
+  serviceParameters: {
+    participants: string;
+    facilitators: string;
+    every: string;
+    unit: string;
+    cooperationCountLabel: string;
+    cooperationModeLabel: string;
+    custom: string;
+    rangeRequired: string;
+    meetingsRequired: string;
+    cooperationModes: Record<CatalogCooperationMode, string>;
+    frequencySummary: { single: string; recurring: string };
+    meetingForms: PluralNumberTranslations;
+    periodForms: Record<CatalogCooperationUnit, PluralNumberTranslations>;
+    standards: string;
+    tableParameters: string;
+    presets: Record<CatalogServicePresetKind, { label: string; description: string }>;
+    add: string;
+    empty: string;
+    duplicateName: string;
+    archiveConfirm: string;
+    inUse: string;
+  };
   prices: string;
   noPrices: string;
   addPrice: string;
@@ -93,23 +112,17 @@ type CatalogCopy = {
   periodHelp: string;
   chargeMode: string;
   billingRules: string;
-  chargeHelp: Record<CatalogProductChargeMode, string>;
+  chargeHelp: Record<CatalogChargeMode, string>;
   priceStatus: string;
   tierSource: string;
-  tierMin: string;
-  tierMax: string;
   tierHelp: string;
   openTier: string;
   quantityRange: string;
-  weeklyMeetings: string;
-  monthlyMeetings: string;
-  programMeetings: string;
   minTravelMinutes: string;
   hasMaxTravelMinutes: string;
   maxTravelMinutesInput: string;
   maxTravelMinutes: string;
   noTravelLimit: string;
-  baseQuantitySource: string;
   saved: string;
   categorySaved: string;
   categoryPreview: string;
@@ -140,15 +153,12 @@ type CatalogCopy = {
   versions: Record<CatalogVersion, string>;
   addonClassifications: Record<CatalogAddon['data']['classification'], string>;
   tax: Record<CatalogCategory['data']['taxDisplayMode'], string>;
-  durationModes: Record<Exclude<CommercialEditorDuration['mode'], 'not_applicable'>, string>;
-  sessionModes: Record<Exclude<CommercialSessionCount['mode'], 'not_applicable' | 'per_month'>, string>;
-  cooperationModes: Record<Exclude<CommercialCooperationLength['mode'], 'not_applicable' | 'one_time'>, string>;
   billingPeriods: Record<Extract<CatalogBillingPeriod, 'week' | 'semester' | 'year'>, string>;
   chargeModes: Record<CatalogChargeMode, string>;
-  tierSources: Record<Exclude<CatalogTierSource, 'participants'>, string>;
+  tierSources: Record<Exclude<CatalogTierSource, 'participants' | 'facilitators'>, string>;
   availability: Record<CatalogAddon['data']['addonPolicy']['availability'], string>;
   quantitySources: Record<
-    Exclude<CatalogAddon['data']['addonPolicy']['quantitySource'], CatalogTierSource | 'facilitators' | 'hours'>,
+    Exclude<CatalogAddon['data']['addonPolicy']['quantitySource'], CatalogTierSource | 'hours'>,
     string
   >;
 };
@@ -160,9 +170,16 @@ export function createCommercialCatalogI18n() {
   const entityStatuses = createCommonEntityStatusesI18n();
   const price = createCommonPriceI18n();
   const tierSources = computed(() => ({
-    tables: copy().tierSources.tables,
+    facilitators: labels().facilitator,
     participants: labels().participants,
-    participants_per_table: copy().tierSources.participants_per_table,
+    participants_per_facilitator: copy().tierSources.participants_per_facilitator,
+  }));
+  const serviceUnits = computed(() => ({
+    day: labels().day,
+    week: copy().billingPeriods.week,
+    month: price().editor.billingUnits.month,
+    semester: copy().billingPeriods.semester,
+    year: copy().billingPeriods.year,
   }));
 
   return {
@@ -188,22 +205,30 @@ export function createCommercialCatalogI18n() {
       year: copy().billingPeriods.year,
     })),
     tierSources,
+    serviceUnits,
+    frequencyLabel: ({ count, interval, unit }: CatalogFrequency) => {
+      const { frequencySummary, meetingForms, periodForms } = copy().serviceParameters;
+      const locale = COMMERCIAL_PAGE_DEFAULT_LOCALE;
+      const meetings = formatPluralNumber(count, meetingForms, locale);
+      if (interval === 1) {
+        const period = unit === 'week' ? values().weekly : values().monthly;
+        return frequencySummary.single.replace('{{meetings}}', meetings).replace('{{period}}', period.toLocaleLowerCase(locale));
+      }
+      const period = formatPluralNumber(interval, periodForms[unit], locale);
+      return frequencySummary.recurring.replace('{{meetings}}', meetings).replace('{{period}}', period);
+    },
+    cooperationLabel: ({ mode, count, unit }: CatalogCooperationLength) => {
+      const { cooperationModes, periodForms } = copy().serviceParameters;
+      return `${cooperationModes[mode]} ${formatPluralNumber(count, periodForms[unit], COMMERCIAL_PAGE_DEFAULT_LOCALE)}`;
+    },
+    rangeLabel: ({ min, max }: CatalogParameterRange) => {
+      const { from, to } = labels();
+      return formatOptionalNumberRange(min, max, from, to, COMMERCIAL_PAGE_DEFAULT_LOCALE) ?? values().notProvided;
+    },
     quantitySources: computed(() => ({
       ...copy().quantitySources,
       ...tierSources(),
-      facilitators: labels().facilitator,
       hours: labels().hours,
-    })),
-    durationModes: computed(() => ({ ...copy().durationModes, not_applicable: values().notApplicable })),
-    sessionModes: computed(() => ({
-      ...copy().sessionModes, per_month: values().monthly, not_applicable: values().notApplicable,
-    })),
-    frequencyModes: computed<Record<CommercialFrequency['mode'], string>>(() => ({
-      weekly: values().weekly, monthly: values().monthly, one_time: values().oneTime,
-      not_applicable: values().notApplicable,
-    })),
-    cooperationModes: computed(() => ({
-      ...copy().cooperationModes, not_applicable: values().notApplicable, one_time: values().oneTime,
     })),
   };
 }

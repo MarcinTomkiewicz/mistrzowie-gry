@@ -1,0 +1,41 @@
+@let group = form();
+@let id = controlId();
+@let copy = i18n.copy();
+@let cooperation = group.controls.cooperationLength.controls;
+@let value = cooperation.value.controls;
+
+<div class="flex-col-start-stretch gap-sm">
+  <div class="gap-md w-100" [class.mg-grid-2]="meetingName()">
+    @if (meetingName(); as nameField) {
+      <ng-container [ngTemplateOutlet]="nameField" />
+    }
+    <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full">
+      <label [for]="id + '-count'">{{ copy.meetingCount }}</label>
+      <p-inputnumber size="small" [fluid]="true" [inputId]="id + '-count'" [formControl]="group.controls.meetingCount"
+        [maxFractionDigits]="0" [min]="1" [max]="maxInteger"
+        [invalid]="group.controls.meetingCount.touched && group.controls.meetingCount.invalid" />
+    </div>
+  </div>
+  <app-catalog-frequency-fields [form]="group.controls.frequency" [controlId]="id + '-frequency'" />
+  <div class="flex-row-start-center gap-xs">
+    <p-checkbox [inputId]="id + '-cooperation'" [binary]="true" [formControl]="cooperation.included"
+      (onChange)="sync(group)" />
+    <label [for]="id + '-cooperation'">{{ copy.cooperation }}</label>
+  </div>
+  <div class="flex-row-start-center flex-wrap gap-xs min-w-0">
+    <p-select size="small" class="w-px-150 max-w-full" [inputId]="id + '-cooperation-mode'"
+      [ariaLabel]="copy.serviceParameters.cooperationModeLabel" [formControl]="value.mode"
+      [options]="modes()" optionLabel="label" optionValue="value" appendTo="body"
+      [invalid]="value.mode.touched && value.mode.invalid" />
+    <p-inputnumber size="small" class="w-px-100 max-w-full" [fluid]="true" [inputId]="id + '-cooperation-count'"
+      [ariaLabel]="copy.serviceParameters.cooperationCountLabel" [formControl]="value.count"
+      [maxFractionDigits]="0" [min]="1" [max]="maxInteger" [invalid]="value.count.touched && value.count.invalid" />
+    <p-select size="small" class="w-px-150 max-w-full" [inputId]="id + '-cooperation-unit'"
+      [ariaLabel]="copy.serviceParameters.unit" [formControl]="value.unit"
+      [options]="units()" optionLabel="label" optionValue="value" appendTo="body"
+      [invalid]="value.unit.touched && value.unit.invalid" />
+  </div>
+  @if (group.hasError('catalogMeetings') && group.touched) {
+    <small class="error-text">{{ copy.serviceParameters.meetingsRequired }}</small>
+  }
+</div>

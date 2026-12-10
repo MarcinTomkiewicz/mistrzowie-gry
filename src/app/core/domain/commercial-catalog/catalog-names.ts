@@ -3,8 +3,20 @@ export function isCatalogName(name: string, maxLength: number): boolean {
     !/\p{Cc}/u.test(name);
 }
 
-export function hasDuplicateActiveCatalogNames(entries: readonly { name: string; archived: boolean }[]): boolean {
-  const activeNames = entries.filter(({ archived }) => !archived)
-    .map(({ name }) => name.trim().toLowerCase()).filter(Boolean);
-  return new Set(activeNames).size !== activeNames.length;
+type CatalogNamedEntry = { name: string; archived: boolean };
+
+export function findDuplicateActiveCatalogNameIndex(entries: readonly CatalogNamedEntry[]): number {
+  const names = new Set<string>();
+  return entries.findIndex(({ name, archived }) => {
+    if (archived) return false;
+    const key = name.trim().toLowerCase();
+    if (!key) return false;
+    if (names.has(key)) return true;
+    names.add(key);
+    return false;
+  });
+}
+
+export function hasDuplicateActiveCatalogNames(entries: readonly CatalogNamedEntry[]): boolean {
+  return findDuplicateActiveCatalogNameIndex(entries) !== -1;
 }

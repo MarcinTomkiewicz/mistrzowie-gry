@@ -6,23 +6,31 @@ import { DialogModule } from 'primeng/dialog';
 
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
+import type { CatalogServicePreset } from '../../../core/types/catalog-service-parameters';
 import type {
   CatalogAddon, CatalogContextRequest, CatalogSettlementPartyReference, CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import { CatalogContextAddon } from './catalog-context-addon';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
+import { CatalogContextParameters } from './catalog-context-parameters';
 import { CatalogContextPrices } from './catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 export type CatalogPreviewSelection =
   | { kind: 'context'; request: CatalogContextRequest; name: string }
-  | { kind: 'addon'; entry: CatalogAddon; version: CatalogVersion; settlementParties: CatalogSettlementPartyReference[] };
+  | {
+    kind: 'addon';
+    entry: CatalogAddon;
+    version: CatalogVersion;
+    settlementParties: CatalogSettlementPartyReference[];
+    servicePresets: readonly CatalogServicePreset[];
+  };
 
 @Component({
   selector: 'app-commercial-catalog-context',
   imports: [
     AccordionModule, ButtonModule, DialogModule, LoadingOverlay,
-    CatalogContextAddon, CatalogContextDescriptions, CatalogContextPrices,
+    CatalogContextAddon, CatalogContextDescriptions, CatalogContextParameters, CatalogContextPrices,
   ],
   templateUrl: './commercial-catalog-context.html',
 })
