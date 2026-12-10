@@ -34,7 +34,7 @@
               [formControl]="fields.name" autocomplete="off" />
             <p-button type="button" size="small" severity="secondary" [outlined]="true"
               [ariaLabel]="fields.name.value ? action + ' - ' + fields.name.value : action"
-              [icon]="saved ? 'pi pi-warehouse' : 'pi pi-trash'"
+              [icon]="saved ? 'pi pi-warehouse' : 'pi pi-demolish'"
               [disabled]="entries.disabled || (saved && entry.invalid)" (onClick)="withdraw(entry)" />
           </div>
           @if (fields.name.touched && fields.name.invalid) {

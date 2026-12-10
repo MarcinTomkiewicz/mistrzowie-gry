@@ -56,7 +56,7 @@
               @let action = saved ? actions.archive : actions.removeItem;
               <p-button type="button" size="small" severity="secondary" [outlined]="true"
                 [ariaLabel]="data.name.value ? action + ' - ' + data.name.value : action"
-                [icon]="saved ? 'pi pi-warehouse' : 'pi pi-trash'"
+                [icon]="saved ? 'pi pi-warehouse' : 'pi pi-demolish'"
                 [disabled]="dictionary.disabled || (saved && data.name.invalid)" (onClick)="withdraw(party)" />
             }
           </td>

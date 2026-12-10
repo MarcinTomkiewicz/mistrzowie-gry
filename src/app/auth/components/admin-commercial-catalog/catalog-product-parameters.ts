@@ -5,7 +5,9 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 
-import type { CatalogProductForm } from '../../../core/factories/commercial-catalog/catalog-entry-form';
+import {
+  syncCatalogProductParameterControls, type CatalogProductForm,
+} from '../../../core/factories/commercial-catalog/catalog-entry-form';
 import { CATALOG_MAX_INTEGER } from '../../../core/types/commercial-catalog';
 import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
@@ -28,20 +30,7 @@ export class CatalogProductParameters {
     };
   });
 
-  protected clearInactiveValues(): void {
-    const fields = this.form().controls;
-    if (fields.durationMode.value !== 'custom') fields.durationMinutes.reset();
-    if (fields.participantsMode.value !== 'custom') {
-      fields.participantsMin.reset();
-      fields.participantsMax.reset();
-      fields.participantsPerFacilitatorMax.reset();
-    }
-    if (fields.sessionsMode.value === 'not_applicable') fields.sessionsCount.reset();
-    if (fields.frequencyMode.value === 'one_time' || fields.frequencyMode.value === 'not_applicable') {
-      fields.frequencyCount.reset();
-    }
-    if (fields.cooperationLengthMode.value === 'one_time' || fields.cooperationLengthMode.value === 'not_applicable') {
-      fields.cooperationLengthSemesters.reset();
-    }
+  protected syncModes(): void {
+    syncCatalogProductParameterControls(this.form());
   }
 }

@@ -13,7 +13,7 @@ import { TabsModule } from 'primeng/tabs';
 import { compareCatalogSettlementParties } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import {
   createCatalogCategoryForm, createCatalogProductForm, mapCatalogCategoryForm, mapCatalogProductForm,
-  type CatalogProductForm,
+  syncCatalogProductParameterControls, type CatalogProductForm,
 } from '../../../core/factories/commercial-catalog/catalog-entry-form';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
@@ -117,6 +117,7 @@ export class CommercialCatalogEditor {
       if (issue) {
         this.issue.set(issue);
         form.enable();
+        if (editor.kind === 'product') syncCatalogProductParameterControls(editor.form);
         this.toast.danger({ summary: this.i18n.copy().errors[issue.kind], detail: issue.detail });
       } else {
         this.saved.emit();

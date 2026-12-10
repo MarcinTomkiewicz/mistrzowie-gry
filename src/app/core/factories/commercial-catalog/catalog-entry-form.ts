@@ -5,6 +5,7 @@ import type {
   CommercialCooperationLength, CommercialEditorDuration, CommercialEditorParticipants,
   CommercialFrequency, CommercialSessionCount,
 } from '../../types/commercial-product';
+import { setControlEnabled } from '../../utils/form-controls';
 import { createUuidFormControl } from '../form-control.factory';
 import { createCatalogDescriptionsForm, mapCatalogDescriptionsForm } from './catalog-description-form';
 import {
@@ -73,11 +74,30 @@ export function createCatalogProductForm(product: CatalogProduct | null, initial
       catalogRangeIsValid(value.meetingCountMin, value.meetingCountMax);
     return validStructure ? null : { catalogStructure: true };
   });
+  syncCatalogProductParameterControls(form);
   form.updateValueAndValidity({ emitEvent: false });
   return form;
 }
 
 export type CatalogProductForm = ReturnType<typeof createCatalogProductForm>;
+
+export function syncCatalogProductParameterControls(form: CatalogProductForm): void {
+  const fields = form.controls;
+  const customParticipants = fields.participantsMode.value === 'custom';
+
+  syncParameterControl(fields.durationMinutes, fields.durationMode.value === 'custom');
+  syncParameterControl(fields.participantsMin, customParticipants);
+  syncParameterControl(fields.participantsMax, customParticipants);
+  syncParameterControl(fields.participantsPerFacilitatorMax, customParticipants);
+  syncParameterControl(fields.sessionsCount, fields.sessionsMode.value !== 'not_applicable');
+  syncParameterControl(fields.frequencyCount, hasCount(fields.frequencyMode.value));
+  syncParameterControl(fields.cooperationLengthSemesters, hasCount(fields.cooperationLengthMode.value));
+}
+
+function syncParameterControl(control: FormControl<number | null>, enabled: boolean): void {
+  if (!enabled) control.reset(null, { emitEvent: false });
+  setControlEnabled(control, enabled);
+}
 
 export function mapCatalogProductForm(form: CatalogProductForm, product: CatalogProduct | null): CatalogProduct {
   const value = form.getRawValue();
