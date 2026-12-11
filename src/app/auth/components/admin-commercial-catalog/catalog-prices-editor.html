@@ -7,7 +7,7 @@
   <div class="flex-row-between-center gap-sm w-100">
     <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.prices }}</h4>
     <p-button type="button" severity="secondary" size="small" icon="pi pi-creation"
-      [label]="copy.addPrice" [disabled]="prices().disabled || prices().length >= maxPrices" (onClick)="add()" />
+      [label]="copy.addPrice" [disabled]="!canAddPrice()" (onClick)="add()" />
   </div>
 
   @if (prices().touched && prices().hasError('catalogTierSequence')) {
@@ -18,8 +18,9 @@
     <p-table size="small" class="w-100" [value]="rows()" dataKey="id" tableStyleClass="mg-responsive-table"
       [rowTrackBy]="trackRow" rowExpandMode="single" [expandedRowKeys]="expandedRowKeys()"
       (onRowExpand)="expand($event.data.id)" (onRowCollapse)="collapse($event.data.id)"
-      [paginator]="true" [rows]="pageSize()" [rowsPerPageOptions]="[5, 10, 25]"
-      [alwaysShowPaginator]="false" [first]="first()" (firstChange)="first.set($event)" (rowsChange)="pageSize.set($event)">
+      [paginator]="prices().length > 5" [rows]="pageSize()" [rowsPerPageOptions]="[5, 10, 25]"
+      paginatorDropdownAppendTo="body" [alwaysShowPaginator]="true"
+      [first]="first()" (firstChange)="first.set($event)" (rowsChange)="pageSize.set($event)">
       <ng-template #header>
         <tr class="hide-down-sm">
           <th scope="col" class="small-caps">{{ copy.priceLabel }}</th>
@@ -64,12 +65,10 @@
             @if (row.primary) { <small>{{ copy.primary }}</small> }
           </td>
           <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions"
-            valueClass="flex-row-end-center gap-xs">
+            valueClass="flex-row-end-center">
             <app-item-editor-actions [itemId]="row.id" [itemLabel]="row.name"
-              [index]="row.index" [itemCount]="prices().length" [compact]="true" [removable]="false" [disabled]="prices().disabled"
-              (moveUp)="move(row.id, -1)" (moveDown)="move(row.id, 1)" />
-            <app-document-operations [items]="row.menu" [disabled]="prices().disabled"
-              [label]="table.actions + ' - ' + row.name" />
+              [index]="row.index" [itemCount]="prices().length" [compact]="true" [disabled]="prices().disabled"
+              removeIcon="pi pi-demolish" (moveUp)="move(row.id, -1)" (moveDown)="move(row.id, 1)" (remove)="remove(row.id)" />
           </td>
         </tr>
       </ng-template>

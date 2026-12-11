@@ -155,7 +155,8 @@ export type CatalogOrderScope = { kind: 'category' } | { kind: 'product'; catego
 
 export type CatalogEntryChange =
   | { kind: 'category'; entry: CatalogCategory }
-  | { kind: 'product'; entry: CatalogProduct };
+  | { kind: 'product'; entry: CatalogProduct }
+  | { kind: 'addon'; entry: CatalogAddon };
 
 export type CatalogChange = CatalogEntryChange
   | { kind: 'order'; scope: CatalogOrderScope; ids: readonly string[] }

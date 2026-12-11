@@ -3,9 +3,17 @@
     "categories": "[PH] Kategorie ofert",
     "addons": "[PH] Dodatki",
     "addonType": "[PH] Typ dodatku",
+    "addonDataTab": "[PH] Dane dodatku",
+    "addonPolicy": {
+      "label": "[PH] Dostępność i ilość",
+      "availability": "[PH] Dostępność",
+      "quantitySource": "[PH] Sposób ustalania ilości",
+      "includedLimitHelp": "[PH] Puste pole oznacza brak limitu.",
+      "standardPaid": "[PH] Dodatek typu Standard nie może być odpłatny.",
+      "clientProvidedPrices": "[PH] Dodatek zapewniany przez klienta nie może mieć wariantów cenowych."
+    },
     "search": "[PH] Szukaj po nazwie",
     "allCategories": "[PH] Wszystkie kategorie",
-    "allStatuses": "[PH] Wszystkie statusy",
     "snapshot": "[PH] Stan katalogu",
     "settings": "[PH] Ustawienia katalogu",
     "settingsEditor": {
@@ -26,6 +34,7 @@
     "createProduct": "[PH] Dodaj produkt",
     "editCategory": "[PH] Edytuj kategorię",
     "editProduct": "[PH] Edytuj produkt",
+    "editAddon": "[PH] Edytuj dodatek",
     "archiveTitle": "[PH] Archiwizacja pozycji",
     "archiveConfirm": "[PH] Czy przenieść pozycję „{{name}}” do archiwum?",
     "taxDisplay": "[PH] Prezentacja cen",
@@ -35,6 +44,7 @@
     "descriptionHelp": "[PH] Jak formatować opis?",
     "descriptions": {
       "label": "[PH] Opisy",
+      "name": "[PH] Nazwa opisu",
       "add": "[PH] Dodaj opis",
       "empty": "[PH] Brak opisów.",
       "archiveConfirm": "[PH] Czy zarchiwizować opis „{{name}}”?",
@@ -62,20 +72,16 @@
     "serviceParameters": {
       "participants": "[PH] Uczestnicy na jedną osobę prowadzącą",
       "facilitators": "[PH] Prowadzący dla całej usługi",
-      "every": "[PH] Co",
+      "meetingPreset": "[PH] Standard spotkań",
       "unit": "[PH] Jednostka czasu",
-      "cooperationCountLabel": "[PH] Długość współpracy - liczba",
-      "cooperationModeLabel": "[PH] Sposób określenia długości współpracy",
+      "cooperationCountLabel": "[PH] Liczba okresów",
       "custom": "[PH] Własne ustawienia",
       "rangeRequired": "[PH] Podaj co najmniej jedną granicę. Dolna granica nie może przekraczać górnej.",
       "meetingsRequired": "[PH] Podaj liczbę spotkań, częstotliwość lub długość współpracy.",
-      "cooperationModes": {
-        "exact": "[PH] Dokładnie",
-        "minimum": "[PH] Co najmniej"
-      },
+      "example": "[PH] Przykład: {{value}}",
       "frequencySummary": {
-        "single": "[PH] {{meetings}} {{period}}",
-        "recurring": "[PH] {{meetings}} co {{period}}"
+        "single": "{{meetings}} {{period}}",
+        "recurring": "{{meetings}} co {{period}}"
       },
       "meetingForms": { "one": "spotkanie", "few": "spotkania", "many": "spotkań", "other": "spotkania" },
       "periodForms": {
@@ -113,7 +119,7 @@
     "priceVariant": "[PH] Wariant ceny",
     "priceLabel": "[PH] Nazwa wariantu",
     "primary": "[PH] Cena główna",
-    "primaryHelp": "[PH] Wyróżnia tę stawkę jako główną cenę produktu.",
+    "primaryHelp": "[PH] Wyróżnia tę stawkę jako główną cenę pozycji katalogowej.",
     "period": "[PH] Okres rozliczenia",
     "periodHelp": "[PH] Ustal, czy stawka dotyczy np. sesji czy miesiąca.",
     "chargeMode": "[PH] Sposób naliczania ceny",
@@ -183,11 +189,6 @@
     "tax": {
       "gross": "[PH] Brutto",
       "net": "[PH] Netto"
-    },
-    "billingPeriods": {
-      "week": "[PH] Tydzień",
-      "semester": "[PH] Semestr",
-      "year": "[PH] Rok"
     },
     "chargeModes": {
       "selected": "[PH] Wybrana stawka",

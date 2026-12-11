@@ -1,51 +1,104 @@
 @let copy = i18n.copy();
-@let labels = i18n.labels();
+@let description = copy.descriptions;
 @let actions = i18n.actions();
+@let labels = i18n.labels();
+@let table = i18n.table();
+@let statuses = i18n.entityStatuses();
 @let entries = descriptions();
 @let persisted = savedIds();
 
 <section class="flex-col-start-stretch gap-sm w-100 min-w-0">
   <div class="flex-row-between-center flex-wrap gap-xs">
-    <h3 class="mg-section__title mg-section__title--xs m-0">{{ copy.descriptions.label }}</h3>
+    <h3 class="mg-section__title mg-section__title--xs m-0">{{ description.label }}</h3>
     <p-button type="button" size="small" severity="secondary" icon="pi pi-creation"
-      [label]="copy.descriptions.add" [disabled]="entries.disabled" (onClick)="add()" />
+      [label]="description.add" [disabled]="entries.disabled" (onClick)="add()" />
   </div>
 
-  @if (entries.hasError('duplicateCatalogDescriptionNames')) {
-    <small class="error-text" role="alert">{{ copy.descriptions.duplicateName }}</small>
-  }
+  <div class="w-100 overflow-x-auto">
+    <p-table size="small" class="w-100" [value]="rows()" dataKey="id" tableStyleClass="mg-responsive-table"
+      [rowTrackBy]="trackRow" rowExpandMode="single" [expandedRowKeys]="expandedRowKeys()"
+      (onRowExpand)="expand($event.data.id)" (onRowCollapse)="collapse($event.data.id)">
+      <ng-template #header>
+        <tr class="hide-down-sm">
+          <th scope="col" class="small-caps">{{ description.name }}</th>
+          <th scope="col" class="small-caps">{{ labels.status }}</th>
+          <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
+        </tr>
+      </ng-template>
 
-  @for (entry of entries.controls; track entry) {
-    @let fields = entry.controls;
-    @let controlId = 'catalog-description-' + fields.id.value;
-    @if (fields.archived.value) {
-      <div class="mg-card flex-row-between-center flex-wrap gap-xs p-md">
-        <span class="text-wrap-anywhere">{{ fields.name.value }}</span>
-        <span class="muted-text">{{ i18n.entityStatuses().archived.masculine }}</span>
-      </div>
-    } @else {
-      @let saved = persisted.has(fields.id.value);
-      @let action = saved ? actions.archive : actions.removeItem;
-      <div class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
-        <div class="flex-col-start-stretch gap-xs w-100">
-          <label [for]="controlId + '-name'">{{ labels.name }}</label>
-          <div class="flex-row-start-center gap-xs">
-            <input pInputText pSize="small" class="w-100 min-w-0" [id]="controlId + '-name'"
-              [formControl]="fields.name" autocomplete="off" />
-            <p-button type="button" size="small" severity="secondary" [outlined]="true"
-              [ariaLabel]="fields.name.value ? action + ' - ' + fields.name.value : action"
-              [icon]="saved ? 'pi pi-warehouse' : 'pi pi-demolish'"
-              [disabled]="entries.disabled || (saved && entry.invalid)" (onClick)="withdraw(entry)" />
-          </div>
-          @if (fields.name.touched && fields.name.invalid) {
-            <small class="error-text">{{ copy.validation.invalidName }}</small>
-          }
-        </div>
-        <app-rich-content-editor [control]="fields.content" [controlId]="controlId"
-          [label]="labels.description" [helpLabel]="copy.descriptionHelp" [singleSection]="true" />
-      </div>
-    }
-  } @empty {
-    <p class="m-0 muted-text">{{ copy.descriptions.empty }}</p>
-  }
+      <ng-template #body let-row let-expanded="expanded">
+        @let entry = row.entry;
+        @let fields = entry.controls;
+        @let name = fields.name.value;
+        @let id = controlId(row.id);
+        @let archived = fields.archived.value;
+        @let status = archived ? 'archived' : 'active';
+        <tr class="mg-responsive-table__row">
+          <th scope="row" class="mg-responsive-table__row-heading">
+            <div class="flex-row-start-center gap-xs">
+              @if (!archived) {
+                <button pButton type="button" severity="secondary" size="small" [text]="true" [rounded]="true"
+                  [pRowToggler]="row" [disabled]="entries.disabled" [aria-expanded]="expanded"
+                  [aria-label]="(expanded ? actions.close : actions.edit) + (name ? ' - ' + name : '')">
+                  <span pButtonIcon [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></span>
+                </button>
+              }
+              @if (name || !expanded) {
+                <strong class="text-wrap-anywhere">{{ name || i18n.values().notProvided }}</strong>
+              }
+            </div>
+            @if ((fields.name.touched && fields.name.invalid) || row.duplicateName) {
+              <small class="error-text block" [id]="id + '-name-error'" role="alert">
+                {{ fields.name.invalid ? copy.validation.invalidName : description.duplicateName }}
+              </small>
+            }
+            @if (!expanded && fields.content.touched && fields.content.invalid) {
+              <small class="error-text block" role="alert">
+                {{ fields.content.hasError('richContentLink') ? richContent().invalidLink : richContent().invalid }}
+              </small>
+            }
+          </th>
+
+          <td appResponsiveTableCell [label]="labels.status">
+            <span [class]="'tag-badge ' + badgeClass[status]">{{ statuses[status].masculine }}</span>
+          </td>
+          <td appResponsiveTableCell [label]="table.actions" valueClass="flex-row-end-center"
+            class="mg-responsive-table__cell--actions" [class.hide-down-sm]="archived">
+            @if (!archived) {
+              @let saved = persisted.has(row.id);
+              @let action = saved ? actions.archive : actions.removeItem;
+              <p-button type="button" size="small" severity="secondary" [outlined]="true"
+                [ariaLabel]="name ? action + ' - ' + name : action"
+                [icon]="saved ? 'pi pi-warehouse' : 'pi pi-demolish'"
+                [disabled]="entries.disabled || (saved && entry.invalid)" (onClick)="withdraw(entry)" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #expandedrow let-row>
+        @let fields = row.entry.controls;
+        @let id = controlId(row.id);
+        @let invalidName = (fields.name.touched && fields.name.invalid) || row.duplicateName;
+        <tr class="mg-responsive-table__group-row">
+          <td colspan="3" class="w-100">
+            <div class="mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100">
+              <div class="flex-col-start-stretch gap-xs w-100">
+                <label [for]="id + '-name'">{{ description.name }}</label>
+                <input pInputText pSize="small" class="w-100 min-w-0" [id]="id + '-name'"
+                  [formControl]="fields.name" [class.p-invalid]="invalidName" [attr.aria-invalid]="invalidName ? true : null"
+                  [attr.aria-describedby]="invalidName ? id + '-name-error' : null" autocomplete="off" />
+              </div>
+              <app-rich-content-editor [control]="fields.content" [controlId]="id"
+                [label]="labels.description" [helpLabel]="copy.descriptionHelp" [singleSection]="true" />
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr><td colspan="3"><p class="m-0 muted-text" role="status">{{ description.empty }}</p></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
 </section>

@@ -1,9 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, Component, computed, inject, Injector, input, signal, viewChildren } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ReactiveFormsModule } from '@angular/forms';
+import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 
-import type { MenuItem } from 'primeng/api';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -18,7 +17,6 @@ import { PriceEditor } from '../../../common/price-editor/price-editor';
 import { PriceValue } from '../../../common/price-value/price-value';
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
 import { PRICE_TYPES } from '../../../core/configs/price.config';
-import type { CatalogProductForm } from '../../../core/factories/commercial-catalog/catalog-entry-form';
 import {
   createCatalogPriceForm, isCatalogTier, syncCatalogPriceFields, tierUnit, type CatalogPriceForm,
 } from '../../../core/factories/commercial-catalog/catalog-price-form';
@@ -29,7 +27,6 @@ import {
   CATALOG_PRICE_PERCENTAGE_BASES, CATALOG_PRICE_UNITS,
 } from '../../../core/types/commercial-catalog';
 import { moveFormArrayControl } from '../../../core/utils/form-controls';
-import { DocumentOperations } from '../../common/document-operations/document-operations';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
 import { CatalogFrequencyFields } from './catalog-frequency-fields';
 import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalog.i18n';
@@ -38,13 +35,14 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
   selector: 'app-catalog-prices-editor',
   imports: [
     NgTemplateOutlet, ReactiveFormsModule, AccordionModule, ButtonModule, CheckboxModule,
-    InputNumberModule, InputTextModule, SelectModule, TableModule, DocumentOperations,
+    InputNumberModule, InputTextModule, SelectModule, TableModule,
     ResponsiveTableCell, ItemEditorActions, PriceEditor, PriceValue, CatalogFrequencyFields,
   ],
   templateUrl: './catalog-prices-editor.html',
 })
 export class CatalogPricesEditor {
-  readonly prices = input.required<CatalogProductForm['controls']['prices']>();
+  readonly prices = input.required<FormArray<CatalogPriceForm>>();
+  readonly allowAdding = input(true);
 
   private readonly injector = inject(Injector);
   private readonly moveActions = viewChildren(ItemEditorActions);
@@ -61,7 +59,6 @@ export class CatalogPricesEditor {
     return id === null ? {} : { [id]: true };
   });
   protected readonly trackRow = (_index: number, row: { id: string }) => row.id;
-  protected readonly maxPrices = CATALOG_MAX_PRICES;
   protected readonly maxInteger = CATALOG_MAX_INTEGER;
   protected readonly isTier = isCatalogTier;
   protected readonly syncFields = syncCatalogPriceFields;
@@ -86,7 +83,6 @@ export class CatalogPricesEditor {
     const periods = this.i18n.billingPeriods();
     const sources = this.i18n.tierSources();
     const statuses = this.i18n.priceStatuses();
-    const removeLabel = this.i18n.actions().removeItem;
 
     return prices.controls.map((entry, index) => {
       const { id, label, chargeMode, price, billingPeriod, tierMin, tierMax, tierSource, status, primary } = entry.controls;
@@ -106,21 +102,25 @@ export class CatalogPricesEditor {
         primary: primary.value,
         status: statuses[status.value],
         index,
-        menu: [{ label: removeLabel, icon: 'pi pi-demolish', command: () => this.remove(id.value) }] satisfies MenuItem[],
       };
     });
   });
 
-  protected add(): void {
+  protected canAddPrice(): boolean {
     const prices = this.prices();
-    if (prices.disabled || prices.length >= this.maxPrices) return;
+    return this.allowAdding() && prices.enabled && prices.length < CATALOG_MAX_PRICES;
+  }
+
+  protected add(): void {
+    if (!this.canAddPrice()) return;
+    const prices = this.prices();
     const entry = createCatalogPriceForm();
     prices.push(entry);
     prices.markAsDirty();
     this.showRow(prices.length - 1);
   }
 
-  private remove(id: string): void {
+  protected remove(id: string): void {
     const prices = this.prices();
     const index = this.priceIndex(id);
     if (prices.disabled || index < 0) return;

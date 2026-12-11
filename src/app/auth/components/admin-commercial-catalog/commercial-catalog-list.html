@@ -23,8 +23,10 @@
             [options]="categoryOptions()" optionLabel="label" optionValue="value" [showClear]="true"
             [placeholder]="copy.allCategories" [ariaLabel]="labels.category" appendTo="body" />
         }
-        <p-select size="small" class="w-px-150 max-w-full w-100-sm" formControlName="status"
-          [options]="statusOptions()" optionLabel="label" optionValue="value" [ariaLabel]="labels.status" appendTo="body" />
+        <div class="flex-row-start-center gap-sm flex-none w-100-sm">
+          <p-toggleswitch inputId="catalog-show-archived" formControlName="showArchived" />
+          <label for="catalog-show-archived">{{ labels.showArchived }}</label>
+        </div>
       </form>
 
       @if (canCreate()) {
@@ -46,10 +48,13 @@
     }
 
     @if (hasEntries()) {
-      <div class="w-100 overflow-x-auto">
-        <p-table size="small" class="w-100" [value]="rowVms()" dataKey="entry.id" tableStyleClass="mg-responsive-table"
+      @let visibleRows = rowVms();
+      <div class="w-100">
+        <p-table size="small" class="w-100" [value]="visibleRows" dataKey="entry.id" tableStyleClass="mg-responsive-table"
           [rowTrackBy]="trackRow" [paginator]="true" [rows]="pageSize()" [rowsPerPageOptions]="[10, 25, 50]"
-          [alwaysShowPaginator]="false" [first]="first()" (firstChange)="first.set($event)" (rowsChange)="pageSize.set($event)">
+          paginatorDropdownAppendTo="body" [alwaysShowPaginator]="true"
+          [showCurrentPageReport]="visibleRows.length > 0" currentPageReportTemplate="{first}-{last} / {totalRecords}"
+          [first]="first()" (firstChange)="first.set($event)" (rowsChange)="pageSize.set($event)">
           <ng-template #header>
             <tr class="hide-down-sm">
               <th scope="col" class="small-caps">{{ labels.name }}</th>

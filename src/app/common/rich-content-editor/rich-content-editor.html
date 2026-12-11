@@ -177,6 +177,7 @@
   <app-item-editor-actions
     [index]="index" [itemCount]="items.length" [itemLabel]="name"
     [compact]="compact" [hideSingleItemMoves]="true" [disabled]="control().disabled || items.disabled"
+    removeIcon="pi pi-demolish"
     (moveUp)="moveItem(items, index, -1)" (moveDown)="moveItem(items, index, 1)" (remove)="removeItem(items, index)"
   />
 </ng-template>

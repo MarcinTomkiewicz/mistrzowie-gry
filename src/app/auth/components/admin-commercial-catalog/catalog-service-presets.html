@@ -131,17 +131,16 @@
           <tr class="mg-responsive-table__group-row">
             <td colspan="4" class="w-100">
               <div class="mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100">
-                <app-catalog-meeting-fields [form]="value.form" [controlId]="id">
-                  <ng-template #meetingName>
-                    <div class="flex-col-start-stretch gap-xs w-100">
-                      <label [for]="id + '-name'">{{ labels.name }}</label>
-                      <ng-container *ngTemplateOutlet="nameField; context: { control: fields.name, field: id + '-name' }" />
-                      @if (fields.name.touched && fields.name.invalid) {
-                        <small class="error-text" [id]="id + '-name-error'">{{ copy.validation.invalidName }}</small>
-                      }
-                    </div>
-                  </ng-template>
-                </app-catalog-meeting-fields>
+                <ng-template #meetingNameField>
+                  <div class="flex-col-start-stretch gap-xs w-100">
+                    <label [for]="id + '-name'">{{ labels.name }}</label>
+                    <ng-container *ngTemplateOutlet="nameField; context: { control: fields.name, field: id + '-name' }" />
+                    @if (fields.name.touched && fields.name.invalid) {
+                      <small class="error-text" [id]="id + '-name-error'">{{ copy.validation.invalidName }}</small>
+                    }
+                  </div>
+                </ng-template>
+                <app-catalog-meeting-fields [form]="value.form" [controlId]="id" [firstField]="meetingNameField" />
                 @if (value.form.touched && value.form.invalid && !value.form.hasError('catalogMeetings')) {
                   <small class="error-text">{{ copy.validation.structure }}</small>
                 }

@@ -3,8 +3,8 @@
 @let model = editor();
 @let form = model.form;
 
-<p-dialog [styleClass]="model.kind === 'product' ? 'mg-dialog mg-dialog--work mg-dialog--xl' : 'mg-dialog mg-dialog--work mg-dialog--md'"
-  [position]="model.kind === 'product' ? 'top' : 'center'" [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
+<p-dialog [styleClass]="model.kind === 'category' ? 'mg-dialog mg-dialog--work mg-dialog--md' : 'mg-dialog mg-dialog--work mg-dialog--xl'"
+  [position]="model.kind === 'category' ? 'center' : 'top'" [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
   [modal]="true" [visible]="true" [header]="title()"
   [closable]="!saving()" [closeOnEscape]="!saving()" [draggable]="false" (visibleChange)="close()">
   <form id="commercial-catalog-entry-form" class="mg-form mg-form--compact flex-col-start-stretch gap-md min-w-0"
@@ -27,29 +27,75 @@
       } @else {
         <p-tabs [value]="activeTab()" (valueChange)="selectTab($event)" [scrollable]="true" class="w-100 min-w-0">
           <p-tablist>
-            <p-tab value="data" [class.error-text]="form.touched && tabInvalid(model.form, 'data')">{{ copy.productDataTab }}</p-tab>
-            <p-tab value="service" [class.error-text]="form.touched && tabInvalid(model.form, 'service')">{{ copy.serviceTab }}</p-tab>
-            <p-tab value="prices" [class.error-text]="form.touched && tabInvalid(model.form, 'prices')">{{ copy.pricesAndSettlements }}</p-tab>
+            <p-tab value="data" [class.error-text]="form.touched && tabInvalid(model, 'data')">
+              {{ model.kind === 'addon' ? copy.addonDataTab : copy.productDataTab }}
+            </p-tab>
+            <p-tab value="service" [class.error-text]="form.touched && tabInvalid(model, 'service')">{{ copy.serviceTab }}</p-tab>
+            <p-tab value="prices" [class.error-text]="form.touched && tabInvalid(model, 'prices')">{{ copy.pricesAndSettlements }}</p-tab>
           </p-tablist>
           <p-tabpanels>
             <p-tabpanel value="data">
               <div class="flex-col-start-stretch gap-md w-100">
                 <div class="mg-grid-2 gap-md w-100">
                   <ng-container *ngTemplateOutlet="nameField" />
-                  <div class="flex-col-start-stretch gap-xs w-100">
-                    <label for="catalog-editor-category">{{ labels.category }}</label>
-                    <p-select size="small" class="w-100" inputId="catalog-editor-category" [formControl]="model.form.controls.categoryId"
-                      [options]="categoryOptions()" optionLabel="label" optionValue="value" appendTo="body" />
-                  </div>
+                  @if (model.kind === 'product') {
+                    <div class="flex-col-start-stretch gap-xs w-100">
+                      <label for="catalog-editor-category">{{ labels.category }}</label>
+                      <p-select size="small" class="w-100" inputId="catalog-editor-category" [formControl]="model.form.controls.categoryId"
+                        [options]="categoryOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+                    </div>
+                  } @else {
+                    <div class="flex-col-start-stretch gap-xs w-100">
+                      <label for="catalog-editor-addon-type">{{ copy.addonType }}</label>
+                      <p-select size="small" class="w-100" inputId="catalog-editor-addon-type"
+                        [formControl]="model.form.controls.classification" [options]="classificationOptions()"
+                        optionLabel="label" optionValue="value" appendTo="body" />
+                    </div>
+                  }
                 </div>
                 <app-catalog-descriptions-editor [descriptions]="model.form.controls.descriptions"
                   [savedDescriptions]="model.entry ? model.entry.data.descriptions : []" />
-                <ng-container *ngTemplateOutlet="tabError; context: { visible: form.touched && tabInvalid(model.form, 'data') }" />
+                <ng-container *ngTemplateOutlet="tabError; context: { visible: form.touched && tabInvalid(model, 'data') }" />
               </div>
             </p-tabpanel>
             <p-tabpanel value="service">
               <div class="flex-col-start-stretch gap-md w-100">
-                <app-catalog-product-parameters [form]="model.form.controls.parameters" [presets]="model.servicePresets" />
+                @if (model.kind === 'addon') {
+                  @let policy = model.form.controls.addonPolicy.controls;
+                  <section class="mg-card flex-col-start-stretch gap-sm p-md min-w-0">
+                    <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.addonPolicy.label }}</h4>
+                    <div class="mg-grid-2 gap-md w-100">
+                      <div class="flex-col-start-stretch gap-xs w-100">
+                        <label for="catalog-addon-availability">{{ copy.addonPolicy.availability }}</label>
+                        <p-select size="small" class="w-100" inputId="catalog-addon-availability" [formControl]="policy.availability"
+                          [options]="availabilityOptions()" optionLabel="label" optionValue="value" appendTo="body"
+                          [invalid]="form.hasError('catalogStandardPaid')" (onChange)="syncAddonPolicy(model.form)" />
+                      </div>
+                      <div class="flex-col-start-stretch gap-xs w-100">
+                        <label for="catalog-addon-quantity">{{ copy.addonPolicy.quantitySource }}</label>
+                        <p-select size="small" class="w-100" inputId="catalog-addon-quantity" [formControl]="policy.quantitySource"
+                          [options]="quantityOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+                      </div>
+                      <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full">
+                        <label for="catalog-addon-limit">{{ copy.includedLimit }}</label>
+                        <p-inputnumber size="small" [fluid]="true" inputId="catalog-addon-limit" [formControl]="policy.includedLimit"
+                          [min]="1" [max]="maxInteger" [maxFractionDigits]="0"
+                          [invalid]="policy.includedLimit.touched && policy.includedLimit.invalid" />
+                        @if (policy.availability.value === 'included') {
+                          <small class="muted-text">{{ copy.addonPolicy.includedLimitHelp }}</small>
+                        }
+                      </div>
+                      <div class="flex-row-start-center gap-xs">
+                        <p-checkbox inputId="catalog-addon-default" [formControl]="policy.defaultSelected" [binary]="true" />
+                        <label for="catalog-addon-default">{{ copy.defaultSelected }}</label>
+                      </div>
+                    </div>
+                    @if (form.hasError('catalogStandardPaid')) {
+                      <small class="error-text" role="alert">{{ copy.addonPolicy.standardPaid }}</small>
+                    }
+                  </section>
+                }
+                <app-catalog-service-parameters [form]="model.form.controls.parameters" [presets]="model.servicePresets" />
                 <section class="mg-card flex-col-start-stretch gap-xs p-md min-w-0">
                   <label for="catalog-settlement-parties">{{ copy.settlementParties.label }}</label>
                   <p-multiselect inputId="catalog-settlement-parties" size="small" class="w-100"
@@ -58,12 +104,22 @@
                     optionLabel="name" optionValue="id" display="chip" appendTo="body" />
                 </section>
                 <ng-container *ngTemplateOutlet="tabError; context: {
-                  visible: form.touched && tabInvalid(model.form, 'service')
+                  visible: form.touched && tabInvalid(model, 'service') && !form.hasError('catalogStandardPaid')
                 }" />
               </div>
             </p-tabpanel>
             <p-tabpanel value="prices">
-              <app-catalog-prices-editor [prices]="model.form.controls.prices" />
+              @let allowAdding = model.kind === 'product'
+                || model.form.controls.addonPolicy.controls.availability.value !== 'client_provided';
+              <div class="flex-col-start-stretch gap-sm w-100">
+                @if (!allowAdding) {
+                  @let invalid = form.hasError('catalogClientProvidedPrices');
+                  <p class="m-0" [class.error-text]="invalid" [class.muted-text]="!invalid" [attr.role]="invalid ? 'alert' : null">
+                    {{ copy.addonPolicy.clientProvidedPrices }}
+                  </p>
+                }
+                <app-catalog-prices-editor [prices]="model.form.controls.prices" [allowAdding]="allowAdding" />
+              </div>
             </p-tabpanel>
           </p-tabpanels>
         </p-tabs>

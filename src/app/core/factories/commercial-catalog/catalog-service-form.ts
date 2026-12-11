@@ -7,16 +7,12 @@ import type {
 import { setControlEnabled } from '../../utils/form-controls';
 import { catalogControl, catalogNumberControl, requireCatalogValue } from './catalog-form-fields';
 
-export function createCatalogRangeForm(value: CatalogParameterRange | null, optional = false) {
+export function createCatalogRangeForm(value: CatalogParameterRange | null) {
   const form = new FormGroup({
     min: catalogNumberControl(value?.min ?? null),
     max: catalogNumberControl(value?.max ?? null),
   });
-  form.addValidators(() => {
-    const range = form.getRawValue();
-    const empty = range.min === null && range.max === null;
-    return (optional && empty) || isCatalogParameterRange(range) ? null : { catalogRange: true };
-  });
+  form.addValidators(() => isCatalogParameterRange(form.getRawValue()) ? null : { catalogRange: true });
   form.updateValueAndValidity({ emitEvent: false });
   return form;
 }

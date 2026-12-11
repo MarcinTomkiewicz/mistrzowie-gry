@@ -68,6 +68,11 @@ export type CommonValuesTranslations = {
   notProvided: string;
   notAvailable: string;
   notApplicable: string;
+  exact: string;
+  minimum: string;
+  maximum: string;
+  range: string;
+  unspecified: string;
   published: string;
   archived: string;
   oneTime: string;
@@ -87,6 +92,7 @@ export type CommonLabelsTranslations = {
   name: string;
   city: string;
   status: string;
+  showArchived: string;
   title: string;
   slug: string;
   price: string;
@@ -172,6 +178,10 @@ export type CommonLabelsTranslations = {
   gmCount: string;
   schedule: string;
   day: string;
+  week: string;
+  semester: string;
+  year: string;
+  every: string;
   dayOfMonth: string;
   weekday: string;
   weekdays: string;

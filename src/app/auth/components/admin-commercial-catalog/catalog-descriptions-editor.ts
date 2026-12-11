@@ -1,21 +1,28 @@
-import { ChangeDetectorRef, Component, computed, DestroyRef, inject, input } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DOCUMENT } from '@angular/common';
+import { afterNextRender, Component, computed, DestroyRef, inject, Injector, input, linkedSignal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
+import { switchMap } from 'rxjs';
 
 import { RichContentEditor } from '../../../common/rich-content-editor/rich-content-editor';
+import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
+import { findDuplicateActiveCatalogNameIndex } from '../../../core/domain/commercial-catalog/catalog-names';
 import {
   createCatalogDescriptionForm, type CatalogDescriptionForm,
 } from '../../../core/factories/commercial-catalog/catalog-description-form';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
+import { createCommonRichContentEditorI18n } from '../../../core/translations/common.i18n';
 import type { CatalogDescription } from '../../../core/types/commercial-catalog';
+import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
   selector: 'app-catalog-descriptions-editor',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, RichContentEditor],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TableModule, ResponsiveTableCell, RichContentEditor],
   templateUrl: './catalog-descriptions-editor.html',
 })
 export class CatalogDescriptionsEditor {
@@ -24,16 +31,66 @@ export class CatalogDescriptionsEditor {
 
   private readonly confirm = inject(UiConfirm);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly descriptionEvents = toSignal(toObservable(this.descriptions).pipe(
+    switchMap((descriptions) => descriptions.events),
+  ));
+  private readonly expandedDescription = linkedSignal<FormArray<CatalogDescriptionForm>, string | null>({
+    source: this.descriptions,
+    computation: () => null,
+  });
+
   protected readonly i18n = createCommercialCatalogI18n();
+  protected readonly richContent = createCommonRichContentEditorI18n();
+  protected readonly badgeClass = STATUS_BADGE_CLASS;
   protected readonly savedIds = computed(() => new Set(this.savedDescriptions().map(({ id }) => id)));
+  protected readonly rows = computed(() => {
+    this.descriptionEvents();
+    const descriptions = this.descriptions();
+    const duplicateIndex = descriptions.hasError('duplicateCatalogDescriptionNames')
+      ? findDuplicateActiveCatalogNameIndex(descriptions.getRawValue())
+      : -1;
+
+    return descriptions.controls.map((entry, index) => ({
+      id: entry.controls.id.value,
+      entry,
+      duplicateName: index === duplicateIndex,
+    }));
+  });
+  protected readonly trackRow = (_index: number, row: { id: string }) => row.id;
+  protected readonly expandedRowKeys = computed<Record<string, boolean>>(() => {
+    const id = this.expandedDescription();
+    return id === null ? {} : { [id]: true };
+  });
+
+  revealInvalidDescription(): void {
+    const rows = this.rows();
+    const row = rows.find(({ entry }) => !entry.controls.archived.value && entry.invalid)
+      ?? rows.find(({ duplicateName }) => duplicateName);
+    if (row) this.openAndFocusName(row.id);
+  }
+
+  protected controlId(id: string): string {
+    return 'catalog-description-' + id;
+  }
+
+  protected expand(id: string): void {
+    this.expandedDescription.set(id);
+  }
+
+  protected collapse(id: string): void {
+    if (this.expandedDescription() === id) this.expandedDescription.set(null);
+  }
 
   protected add(): void {
     const descriptions = this.descriptions();
     if (descriptions.disabled) return;
 
-    descriptions.push(createCatalogDescriptionForm());
+    const entry = createCatalogDescriptionForm();
+    descriptions.push(entry);
     descriptions.markAsDirty();
+    this.openAndFocusName(entry.controls.id.value);
   }
 
   protected withdraw(description: CatalogDescriptionForm): void {
@@ -43,6 +100,7 @@ export class CatalogDescriptionsEditor {
     if (index < 0 || descriptions.disabled || archived.value) return;
 
     if (!this.savedIds().has(id.value)) {
+      this.collapse(id.value);
       descriptions.removeAt(index);
       descriptions.markAsDirty();
       return;
@@ -58,11 +116,16 @@ export class CatalogDescriptionsEditor {
       rejectLabel: actions.cancel,
       acceptSeverity: 'danger',
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((accepted) => {
-      if (!accepted || this.descriptions() !== descriptions || descriptions.disabled) return;
+      if (!accepted || this.descriptions() !== descriptions || descriptions.disabled || description.invalid) return;
 
+      this.collapse(id.value);
       archived.setValue(true);
       archived.markAsDirty();
-      this.changeDetector.markForCheck();
     });
+  }
+
+  private openAndFocusName(id: string): void {
+    this.expand(id);
+    afterNextRender(() => this.document.getElementById(this.controlId(id) + '-name')?.focus(), { injector: this.injector });
   }
 }

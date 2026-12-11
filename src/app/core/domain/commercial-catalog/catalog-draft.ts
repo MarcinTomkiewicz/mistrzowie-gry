@@ -41,8 +41,13 @@ export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange
       ? updated : appendToOrder(draft, updated, { kind: 'category' }, change.entry.id);
   }
 
-  const { entry } = change;
+  const { entry, kind } = change;
   const previous = draft.items.find(({ id }) => id === entry.id);
+  if (kind === 'addon') {
+    if (previous?.kind !== 'addon' || previous.data.archived || entry.data.archived) return null;
+    return { ...draft, items: replaceEntry(draft.items, entry) };
+  }
+
   const updated = { ...draft, items: replaceEntry(draft.items, entry) };
   return previous?.categoryId === entry.categoryId ? updated
     : appendToOrder(draft, updated, { kind: 'product', categoryId: entry.categoryId }, entry.id);
@@ -58,7 +63,7 @@ export function hasActiveCatalogRelations(draft: CatalogDocument, change: Catalo
   }
 
   const { entry, kind } = change;
-  if (!entry.data.archived) return false;
+  if (kind === 'addon' || !entry.data.archived) return false;
   if (kind === 'category' && draft.items.some(
     (item) => item.categoryId === entry.id && !item.data.archived,
   )) return true;

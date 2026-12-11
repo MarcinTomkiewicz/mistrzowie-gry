@@ -1,0 +1,85 @@
+@let copy = i18n.copy();
+@let labels = i18n.labels();
+@let parameters = copy.serviceParameters;
+@let fields = form().controls;
+@let facilitators = fields.facilitators.controls;
+
+<div class="flex-col-start-stretch gap-md min-w-0 w-100">
+  <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
+    <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.durationAndParticipants }}</h4>
+    <div class="mg-grid-2 gap-md w-100">
+      <div class="flex-row-start-center flex-wrap gap-xs min-w-0">
+        <label class="w-px-150 max-w-full" for="catalog-duration-choice">{{ labels.duration }}</label>
+        <p-select inputId="catalog-duration-choice" size="small" class="flex-none w-px-250 max-w-full"
+          [formControl]="fields.duration.controls.choice"
+          [options]="options().duration" optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('duration')" />
+      </div>
+      <div class="flex-row-start-center flex-wrap gap-xs min-w-0">
+        <label class="w-px-50" for="catalog-duration-minutes">{{ durationUnit().minutesShort }}</label>
+        <p-inputnumber inputId="catalog-duration-minutes" size="small" class="w-px-100 max-w-full" [fluid]="true"
+          [ariaLabel]="copy.durationMinutes" [formControl]="fields.duration.controls.value"
+          [maxFractionDigits]="0" [min]="1" [max]="maxInteger" />
+      </div>
+    </div>
+    <div class="mg-grid-2 gap-md w-100">
+      <div class="flex-row-start-center flex-wrap gap-xs min-w-0">
+        <label class="w-px-150 max-w-full" for="catalog-participant-choice">{{ parameters.participants }}</label>
+        <p-select inputId="catalog-participant-choice" size="small" class="flex-none w-px-250 max-w-full"
+          [formControl]="fields.participants.controls.choice"
+          [options]="options().participants" optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('participants')" />
+      </div>
+      <app-catalog-range-fields [form]="fields.participants.controls.value"
+        controlId="catalog-participant-range" [inlineLabels]="true" />
+    </div>
+  </section>
+
+  <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
+    <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.meetingsAndCooperation }}</h4>
+    <ng-template #meetingPresetField>
+      <div class="flex-row-start-center flex-wrap gap-xs min-w-0">
+        <label class="w-px-150 max-w-full" for="catalog-meetings-choice">{{ parameters.meetingPreset }}</label>
+        <p-select inputId="catalog-meetings-choice" size="small" class="flex-none w-px-250 max-w-full"
+          [formControl]="fields.meetings.controls.choice" [options]="options().meetings"
+          optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('meetings')" />
+      </div>
+    </ng-template>
+    <app-catalog-meeting-fields [form]="fields.meetings.controls.value" controlId="catalog-meetings"
+      [firstField]="meetingPresetField" />
+  </section>
+
+  <section class="mg-card flex-col-start-stretch gap-md p-md min-w-0">
+    <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.organization }}</h4>
+    <div class="flex-row-start-center flex-wrap gap-xs min-w-0">
+      <label class="w-px-150 max-w-full" for="catalog-facilitator-mode">{{ labels.facilitatorCount }}</label>
+      <p-select inputId="catalog-facilitator-mode" size="small" class="flex-none w-px-250 max-w-full"
+        [formControl]="facilitators.mode" [options]="facilitatorModes()"
+        optionLabel="label" optionValue="value" appendTo="body" (onChange)="syncFacilitatorFields(fields.facilitators)" />
+
+      @let mode = facilitators.mode.value;
+      @if (mode !== 'unspecified') {
+        <div class="flex-row-start-center gap-xs">
+          @if (mode === 'range') {
+            <label for="catalog-facilitator-count">{{ labels.from }}</label>
+          }
+          <p-inputnumber inputId="catalog-facilitator-count" size="small" class="w-px-100 max-w-full" [fluid]="true"
+            [ariaLabel]="mode === 'range' ? undefined : labels.facilitatorCount" [formControl]="facilitators.count"
+            [maxFractionDigits]="0" [min]="1" [max]="maxInteger"
+            [invalid]="facilitators.count.touched && facilitators.count.invalid" />
+        </div>
+      }
+      @if (mode === 'range') {
+        <div class="flex-row-start-center gap-xs">
+          <label for="catalog-facilitator-max">{{ labels.to }}</label>
+          <p-inputnumber inputId="catalog-facilitator-max" size="small" class="w-px-100 max-w-full" [fluid]="true"
+            [formControl]="facilitators.upperBound" [maxFractionDigits]="0" [min]="1" [max]="maxInteger"
+            [invalid]="facilitators.upperBound.touched && (facilitators.upperBound.invalid
+              || fields.facilitators.hasError('catalogFacilitatorRange'))" />
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (form().touched && form().invalid) {
+    <p class="error-text m-0" role="alert">{{ copy.validation.structure }}</p>
+  }
+</div>
