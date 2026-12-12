@@ -1,7 +1,7 @@
 import { CONFIGURATION_LIMITS, CONTRACT_FIELD_ID } from '../../configs/client-contracts.config.ts';
 import type { ContractFormSection, ContractFormSectionsState } from '../../types/contract-form-sections.ts';
 import type { ContractConfiguration } from '../../types/contract-template.ts';
-import type { ContractField } from '../../types/contract-template-configuration.ts';
+import type { ContractField, ContractGroup } from '../../types/contract-template-configuration.ts';
 import { exactKeys, isRecord } from '../../utils/is-record.ts';
 import { equalJson, isContractFamilyLabel } from './contract-template-validation.ts';
 
@@ -38,6 +38,26 @@ export function matchesContractSectionOrder(sections: readonly ContractFormSecti
     startRequired = false;
   }
   return next === sections.length;
+}
+
+export function partitionContractFields(
+  fields: readonly ContractField[], groups: readonly ContractGroup[], boundaries: readonly ContractFormSection[],
+) {
+  type Section = { key: string; title?: string; fields: ContractField[]; group?: ContractGroup };
+  const groupsById = new Map(groups.map((group) => [group.id, group]));
+  const starts = new Map(boundaries.map((boundary) => [boundary.startFieldId, boundary]));
+  const sections: Section[] = [];
+  let section: Section | undefined;
+  for (const field of fields) {
+    const group = field.groupId === undefined ? undefined : groupsById.get(field.groupId);
+    const start = group ? undefined : starts.get(field.id);
+    if (!section || section.group !== group || start) {
+      section = { key: group?.id ?? field.id, title: start?.title, fields: [], group };
+      sections.push(section);
+    }
+    section.fields.push(field);
+  }
+  return sections;
 }
 
 export function matchesContractSectionTarget(state: ContractFormSectionsState, target: ContractConfiguration): boolean {

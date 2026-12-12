@@ -1,11 +1,11 @@
-import type { AnimationCallbackEvent } from '@angular/core';
 import type { AbstractControl } from '@angular/forms';
 
 import { initialContractCondition, selectableContractGroups } from '../../../core/domain/client-contracts/contract-field-scope';
 import { calculationReferences } from '../../../core/domain/client-contracts/contract-template-fields';
-import { contractExpressionKind } from '../../../core/domain/client-contracts/contract-expression';
+import { contractExpressionKind, isContractCondition } from '../../../core/domain/client-contracts/contract-expression';
 import { findContractOption, isNumericFieldKind, isTextFieldKind } from '../../../core/domain/client-contracts/contract-scalar';
 import { initialContractCalculation, prepareContractCalculationEdit } from '../../../core/factories/contract-calculation-form.factory';
+import { mapContractPlacementForm, type ContractPlacementForm } from '../../../core/factories/contract-configuration-form.factory';
 import { mapContractFieldForm, type ContractFieldForm } from '../../../core/factories/contract-field-form.factory';
 import type {
   ContractField, ContractFieldKind, ContractGroup, ContractNumericRule, ContractPlacement, ContractScope,
@@ -49,10 +49,63 @@ export function contractPlacementRows(
     const option = placement.kind === 'checkbox' && placement.optionValue !== null
       ? findContractOption(field?.field, placement.optionValue) : undefined;
     return {
-      index, page: placement.page, fieldLabel: field?.label, rowIndex: placement.row?.index,
+      index, page: placement.page, fieldLabel: field?.label, row: placement.row,
+      key: placement.row ? `page-${placement.page}-${placement.row.groupId}-${placement.row.index}` : `page-${placement.page}`,
       optionLabel: option && (option.label.trim() ? option.label : notProvided),
     };
   });
+}
+
+export function contractPlacementPages(rows: ReturnType<typeof contractPlacementRows>) {
+  type Position = { key: string; groupId: string; index: number; rows: typeof rows };
+  type Page = { number: number; general: typeof rows; positions: Map<string, Position>; count: number };
+  const pages = new Map<number, Page>();
+  for (const entry of rows) {
+    let page = pages.get(entry.page);
+    if (!page) {
+      page = { number: entry.page, general: [], positions: new Map(), count: 0 };
+      pages.set(entry.page, page);
+    }
+    page.count++;
+    if (!entry.row) {
+      page.general.push(entry);
+      continue;
+    }
+    let position = page.positions.get(entry.key);
+    if (!position) {
+      position = { key: entry.key, ...entry.row, rows: [] };
+      page.positions.set(entry.key, position);
+    }
+    position.rows.push(entry);
+  }
+  const hasOptions = (entries: typeof rows) => entries.some(({ optionLabel }) => !!optionLabel);
+  return [...pages.values()].sort((a, b) => a.number - b.number).map((page) => ({
+    number: page.number,
+    count: page.count,
+    general: { rows: page.general, hasOptions: hasOptions(page.general) },
+    positions: [...page.positions.values()]
+      .sort((a, b) => a.groupId.localeCompare(b.groupId) || a.index - b.index)
+      .map((position) => ({ ...position, hasOptions: hasOptions(position.rows) })),
+  }));
+}
+
+export function prepareContractPlacementEdit(
+  form: ContractPlacementForm, source: AbstractControl, scope: ContractScope['fields'],
+): ContractPlacement | null {
+  const { rowIndex, fontSize, minFontSize, option, kind, conditionField, conditionValue } = form.controls;
+  const placement = mapContractPlacementForm(form);
+  if (source === conditionField && conditionField.value !== null) {
+    const field = scope.get(conditionField.value);
+    const condition = field && initialContractCondition(field);
+    if (!condition) return null;
+    placement.visibleWhen = condition;
+  }
+  const invalid = (source === rowIndex && rowIndex.value === null) ||
+    (kind.value === 'text' && (fontSize.value === null || minFontSize.value === null)) ||
+    (source === option && option.value === null) ||
+    (source === conditionValue && !placement.visibleWhen) ||
+    (placement.visibleWhen !== undefined && !isContractCondition(placement.visibleWhen, scope));
+  return invalid ? null : placement;
 }
 
 export function editedContractFormRow<T extends AbstractControl>(form: AbstractControl & { controls: readonly T[] }, source: AbstractControl): T | undefined {
@@ -128,11 +181,4 @@ export function prepareContractFieldEdit(
     field.rules.calculation = next;
   }
   return !controls.calculated.value || field.rules.calculation ? field : null;
-}
-
-export function collapseContractProperties({ target, animationComplete }: AnimationCallbackEvent): void {
-  target.setAttribute('inert', '');
-  target.removeAttribute('id');
-  target.classList.add('animate-grid-leave');
-  void Promise.allSettled(target.getAnimations().map((animation) => animation.finished)).then(() => animationComplete());
 }

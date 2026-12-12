@@ -5,76 +5,80 @@
 @let state = facade.loaded();
 @let draft = facade.draft();
 
-<div class="min-w-0">
-  <section class="mg-card flex-col-start-stretch gap-md min-w-0">
-    <div class="flex-row-between-center flex-wrap gap-sm">
-      <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.placements }}</h3>
-      <div class="flex-row-end-center flex-wrap gap-sm">
-        @if (editable() && draft && draft.pages.length) {
-          <p-button type="button" size="small" severity="secondary" [label]="i18n.layout().title"
-            (onClick)="editingPagination.set(draft)" />
-        }
-        @if (state?.pdfBytes && !facade.familyChanged()) {
-          <p-button type="button" size="small" severity="secondary" icon="pi pi-report-spy" [label]="actions.openPdf"
-            (onClick)="openLayout()" />
-        }
-      </div>
-    </div>
-    @if (placementRows().length) {
-      <div class="w-100 overflow-x-auto">
-        <p-table size="small" [value]="placementRows()" dataKey="index" [rowTrackBy]="trackProperty" tableStyleClass="mg-responsive-table">
-          <ng-template #header>
-            <tr class="hide-down-sm">
-              <th scope="col" class="small-caps">{{ commonLabels.field }}</th>
-              <th scope="col" class="small-caps w-px-100">{{ commonLabels.page }}</th>
-              @if (hasPlacementRows()) { <th scope="col" class="small-caps">{{ i18n.layout().rowOrSlot }}</th> }
-              @if (hasPlacementOptions()) { <th scope="col" class="small-caps">{{ formField.option }}</th> }
-            </tr>
-          </ng-template>
-          <ng-template #body let-row>
-            @let expanded = placementIndex() === row.index;
-            <tr class="mg-responsive-table__row cursor-pointer" tabindex="0" [class.bg-info-subtle]="expanded"
-              [aria-expanded]="expanded" [aria-controls]="expanded ? 'contract-placement-properties' : null"
-              (click)="toggleProperties(row.index)"
-              (keydown.enter)="toggleProperties(row.index, $event)"
-              (keydown.space)="toggleProperties(row.index, $event)">
-              <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ row.fieldLabel }}</th>
-              <td appResponsiveTableCell [label]="commonLabels.page" valueClass="text-wrap-anywhere">{{ row.page }}</td>
-              @if (hasPlacementRows()) {
-                <td appResponsiveTableCell [label]="pageRepeat(row.page) ? i18n.layout().slot : commonLabels.item" [class.hide-down-sm]="!row.rowIndex">{{ row.rowIndex }}</td>
-              }
-              @if (hasPlacementOptions()) {
-                <td appResponsiveTableCell [label]="formField.option" valueClass="text-wrap-anywhere" [class.hide-down-sm]="!row.optionLabel">{{ row.optionLabel }}</td>
-              }
-            </tr>
-          </ng-template>
-        </p-table>
-      </div>
+<app-contract-editor-block [heading]="copy.placements" [count]="placementRows().length">
+  <div class="flex-row-end-center flex-wrap gap-sm">
+    @if (editable() && draft && draft.pages.length) {
+      <p-button type="button" size="small" severity="secondary" [label]="i18n.layout().title"
+        (onClick)="editingPagination.set(draft)" />
     }
-  </section>
-  @let selected = placement();
-  @if (selected) {
-    @let entry = fieldsById().get(selected.fieldId);
-    @let properties = placementForm();
-    <div id="contract-placement-properties" class="animate-grid-size"
-      animate.enter="animate-grid-enter" (animate.leave)="collapseProperties($event)">
-      <div class="animate-grid-content flex-col-start-stretch min-w-0">
-        @if (entry && properties) {
-          <app-contract-placement-properties class="flex-none mt-md" [placement]="selected" [field]="entry.field"
-            [fieldLabel]="entry.label" [group]="placementGroup()" [editable]="editable()" [capacity]="placementRepeat()?.capacity"
-            [form]="properties" [conditionFields]="placementConditionFields()" (removed)="removePlacement()" />
-        } @else {
-          <div class="mg-card flex-row-between-center flex-wrap gap-sm mt-md">
-            <p class="m-0 error-text" role="alert">{{ copy.invalidDraft }}</p>
-            @if (editable()) {
-              <p-button type="button" size="small" severity="danger" [label]="actions.delete" (onClick)="removePlacement()" />
-            }
-          </div>
-        }
-      </div>
-    </div>
+    @if (state?.pdfBytes && !facade.familyChanged()) {
+      <p-button type="button" size="small" severity="secondary" icon="pi pi-report-spy" [label]="actions.openPdf"
+        (onClick)="openLayout()" />
+    }
+  </div>
+  @for (page of placementPages(); track page.number) {
+    <app-contract-editor-block [key]="'page-' + page.number" [heading]="commonLabels.page + ' ' + page.number" [count]="page.count">
+      @if (page.general.rows.length) {
+        <ng-container *ngTemplateOutlet="placements; context: { $implicit: page.general }" />
+      }
+      @for (position of page.positions; track position.key) {
+        @let group = groupsById().get(position.groupId);
+        @let item = pageRepeat(page.number) ? i18n.layout().slot : commonLabels.item;
+        <app-contract-editor-block [key]="position.key" [count]="position.rows.length"
+          [heading]="(group?.label || copy.group) + ' - ' + item + ' ' + position.index">
+          <ng-container *ngTemplateOutlet="placements; context: { $implicit: position }" />
+        </app-contract-editor-block>
+      }
+    </app-contract-editor-block>
   }
-</div>
+</app-contract-editor-block>
+
+<ng-template #placements let-table>
+  <div class="w-100 overflow-x-auto">
+    <p-table size="small" [value]="table.rows" dataKey="index" [rowTrackBy]="trackProperty" tableStyleClass="mg-responsive-table">
+      <ng-template #header>
+        <tr class="hide-down-sm">
+          <th scope="col" class="small-caps">{{ commonLabels.field }}</th>
+          @if (table.hasOptions) { <th scope="col" class="small-caps">{{ formField.option }}</th> }
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        @let expanded = placementIndex() === row.index;
+        <tr class="mg-responsive-table__row cursor-pointer" tabindex="0" [class.bg-info-subtle]="expanded"
+          [aria-expanded]="expanded" [aria-controls]="expanded ? 'contract-placement-properties' : null"
+          (click)="toggleProperties(row.index)"
+          (keydown.enter)="toggleProperties(row.index, $event)"
+          (keydown.space)="toggleProperties(row.index, $event)">
+          <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ row.fieldLabel ?? copy.invalidDraft }}</th>
+          @if (table.hasOptions) {
+            <td appResponsiveTableCell [label]="formField.option" valueClass="text-wrap-anywhere"
+              [class.hide-down-sm]="!row.optionLabel">{{ row.optionLabel }}</td>
+          }
+        </tr>
+        @if (expanded && placement(); as selected) {
+          @let entry = fieldsById().get(selected.fieldId);
+          @let properties = placementForm();
+          <tr class="mg-responsive-table__group-row">
+            <td id="contract-placement-properties" class="w-100" [attr.colspan]="table.hasOptions ? 2 : 1">
+              @if (entry && properties) {
+                <app-contract-placement-properties [placement]="selected" [field]="entry.field"
+                  [fieldLabel]="entry.label" [group]="placementGroup()" [editable]="editable()" [capacity]="placementRepeat()?.capacity"
+                  [form]="properties" [conditionFields]="placementConditionFields()" (removed)="removePlacement()" />
+              } @else {
+                <div class="mg-card flex-row-between-center flex-wrap gap-sm">
+                  <p class="m-0 error-text" role="alert">{{ copy.invalidDraft }}</p>
+                  @if (editable()) {
+                    <p-button type="button" size="small" severity="danger" [label]="actions.delete" (onClick)="removePlacement()" />
+                  }
+                </div>
+              }
+            </td>
+          </tr>
+        }
+      </ng-template>
+    </p-table>
+  </div>
+</ng-template>
 
 @if (editingPagination(); as configuration) {
   <app-contract-pagination-editor [configuration]="configuration"
@@ -86,7 +90,7 @@
     <app-pdf-viewer-dialog [preview]="preview" [overlay]="layoutOverlay" [toolbar]="layoutToolbar"
       [maximizable]="true"
       [initialPage]="page" [panEnabled]="!editable() || !drawMode()"
-      (closed)="layoutInitialPage.set(null)" />
+      (closed)="closeLayout()" />
   }
 }
 

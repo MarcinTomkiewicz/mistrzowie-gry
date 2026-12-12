@@ -6,9 +6,8 @@
       @let control = controls()[field.id];
       @let calculated = !!field.rules.calculation || field.id === numberFieldId();
       @let checkbox = !calculated && field.kind === 'checkbox';
-      @let issue = scope().errors.get(field.id);
-      @let showError = attempted() || (calculated ? edited() && issue !== 'calculation-unavailable' : control.touched);
-      @let error = showError ? issue : undefined;
+      @let showError = calculated ? showCalculationErrors() : attempted() || control.touched;
+      @let error = showError ? scope().errors.get(field.id) : undefined;
       @let errorId = error ? idPrefix() + '-error-' + field.id : undefined;
       @let invalid = !!error;
       @let aria = { 'aria-invalid': invalid, 'aria-describedby': errorId };
@@ -19,9 +18,10 @@
         }
         @if (calculated) {
           @let result = formatted(field);
+          @let invalidResult = invalid || result === null;
           <output class="font-bold text-wrap-anywhere min-w-0" [id]="inputId" [aria-labelledby]="labelId"
-            [attr.tabindex]="invalid || result === null ? -1 : null"
-            [attr.aria-invalid]="invalid || result === null" [attr.aria-describedby]="errorId">
+            [attr.tabindex]="invalidResult ? -1 : null"
+            [attr.aria-invalid]="invalidResult ? true : null" [attr.aria-describedby]="errorId">
             @if (result === null) {
               <span class="error-text" role="alert">{{ i18n.preparation().invalidResult }}</span>
             } @else {
@@ -56,6 +56,10 @@
                 [inputId]="inputId" [formControl]="control" [required]="field.required" [invalid]="invalid"
                 [pt]="{ pcInputText: { root: aria } }" [readonlyInput]="true" [showIcon]="true" [showClear]="true"
                 iconDisplay="input" appendTo="body" />
+            }
+            @case ('time') {
+              <app-contract-time-input [inputId]="inputId" [control]="control" [required]="field.required"
+                [invalid]="invalid" [errorId]="errorId" />
             }
             @case ('integer')
             @case ('decimal') {

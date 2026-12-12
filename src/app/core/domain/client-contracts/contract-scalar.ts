@@ -2,6 +2,7 @@ import { CONTRACT_NUMERIC_LIMIT, CONTRACT_TEXT_LIMIT } from '../../configs/clien
 import type { ContractField, ContractFieldKind, ContractFieldOption, ContractScalarError, ContractValue } from '../../types/contract-template-configuration.ts';
 import { isValidIsoDate } from '../../utils/date.ts';
 import { normalizeText } from '../../utils/normalize-text.ts';
+import { isValidTime } from '../../utils/time-format.ts';
 import { toScaledFieldValue } from './contract-decimal.ts';
 
 // Keep the runtime format of Angular's Validators.email, including its length limits.
@@ -29,6 +30,7 @@ export function contractScalarError(
   switch (field.kind) {
     case 'checkbox': return typeof value !== 'boolean' ? 'invalid' : required && !value ? 'required' : null;
     case 'date': return isValidIsoDate(value) ? null : 'invalid';
+    case 'time': return isValidTime(value) ? null : 'invalid';
     case 'select': return options.some((option) => option.value === value) ? null : 'invalid';
     case 'integer':
     case 'decimal':

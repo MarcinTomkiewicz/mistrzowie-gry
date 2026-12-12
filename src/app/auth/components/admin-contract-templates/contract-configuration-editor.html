@@ -32,11 +32,13 @@
         @if (writeIssue.remote; as remote) {
           <p class="m-0">{{ copy.databaseVersion }} {{ remote.configuration_revision }} · {{ i18n.templateStatusLabel(remote.status) }}</p>
           @if (remote.configuration; as configuration) {
-            <ul class="m-0">
-              @for (field of configuration.fields; track field.id) {
-                <li>{{ i18n.fieldLabel(field.label) }} · {{ i18n.fieldKindLabel(field.kind) }}</li>
-              }
-            </ul>
+            <app-contract-editor-block [heading]="copy.fields" [count]="configuration.fields.length">
+              <ul class="m-0">
+                @for (field of configuration.fields; track field.id) {
+                  <li>{{ i18n.fieldLabel(field.label) }} · {{ i18n.fieldKindLabel(field.kind) }}</li>
+                }
+              </ul>
+            </app-contract-editor-block>
           }
         }
         <div class="flex-row-start-center flex-wrap gap-sm">
@@ -77,27 +79,26 @@
         [fieldLimit]="fields().length >= limits.fields" (added)="addGroup()" [forms]="facade.form.controls.groups"
         (removed)="removeGroup($event)" (fieldAdded)="addField($event)" />
 
-      <div class="min-w-0">
-        <section class="mg-card flex-col-start-stretch gap-md min-w-0">
-          <div class="flex-row-between-center flex-wrap gap-sm">
-            <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.fields }}</h3>
-            @if (facade.editable()) {
-              <p-button type="button" size="small" severity="secondary" icon="pi pi-add-plus" [label]="actions.addField"
-                [disabled]="!facade.canWrite() || fields().length >= limits.fields" (onClick)="addField()" />
-            }
+      <app-contract-editor-block #fieldPanel [heading]="copy.fields" [count]="fields().length"
+        [expanded]="!state.revision.configuration || state.revision.configuration.fields.length === 0">
+        @if (facade.editable()) {
+          <div>
+            <p-button type="button" size="small" severity="secondary" icon="pi pi-add-plus" [label]="actions.addField"
+              [disabled]="!facade.canWrite() || fields().length >= limits.fields" (onClick)="addField()" />
           </div>
-          @if (facade.editable()) {
-            <div class="flex-col-start-stretch gap-xs min-w-0">
-              <label id="contract-number-label" for="contract-number-field">{{ copy.numberField }}</label>
-              <p-select inputId="contract-number-field" ariaLabelledBy="contract-number-label" class="w-100" size="small"
-                [formControl]="facade.form.controls.contractNumberFieldId" [options]="numberFields()" optionLabel="label"
-                optionValue="id" [showClear]="true" [placeholder]="copy.noNumberField" appendTo="body" />
-              <small class="muted-text">{{ copy.numberFieldHint }}</small>
-            </div>
-          }
-          @if (fields().length) {
+          <div class="flex-col-start-stretch gap-xs min-w-0">
+            <label id="contract-number-label" for="contract-number-field">{{ copy.numberField }}</label>
+            <p-select inputId="contract-number-field" ariaLabelledBy="contract-number-label" class="w-100" size="small"
+              [formControl]="facade.form.controls.contractNumberFieldId" [options]="numberFields()" optionLabel="label"
+              optionValue="id" [showClear]="true" [placeholder]="copy.noNumberField" appendTo="body" />
+            <small class="muted-text">{{ copy.numberFieldHint }}</small>
+          </div>
+        }
+        @for (block of partitions(); track block.key) {
+          <app-contract-editor-block #fieldBlock [key]="block.key" [count]="block.fields.length"
+            [heading]="block.group ? (block.group.label || copy.group) : (block.title ?? i18n.preparation().dataHeading)">
             <div class="w-100 overflow-x-auto">
-              <p-table size="small" [value]="fields()" dataKey="id" [rowTrackBy]="trackProperty" tableStyleClass="mg-responsive-table">
+              <p-table size="small" [value]="block.fields" dataKey="id" [rowTrackBy]="trackProperty" tableStyleClass="mg-responsive-table">
                 <ng-template #header>
                   <tr class="hide-down-sm">
                     <th scope="col" class="small-caps">{{ commonLabels.name }}</th>
@@ -108,7 +109,8 @@
                     @if (facade.editable()) { <th scope="col" class="small-caps text-right">{{ table.actions }}</th> }
                   </tr>
                 </ng-template>
-                <ng-template #body let-row let-rowIndex="rowIndex">
+                <ng-template #body let-row>
+                  @let entry = fieldsById().get(row.id);
                   @let expanded = fieldId() === row.id;
                   <tr class="mg-responsive-table__row cursor-pointer" tabindex="0" [class.bg-info-subtle]="expanded"
                     [aria-expanded]="expanded" [aria-controls]="expanded ? 'contract-field-properties' : null"
@@ -116,7 +118,7 @@
                     (keydown.enter)="toggleProperties(row.id, $event)"
                     (keydown.space)="toggleProperties(row.id, $event)">
                     <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">
-                      {{ fieldsById().get(row.id)?.label }}
+                      {{ entry?.label }}
                       @if (row.id === draft.contractNumberFieldId) {
                         <small class="muted-text">{{ copy.numberField }}</small>
                       }
@@ -138,37 +140,38 @@
                         }
                       </td>
                     }
-                    @if (facade.editable()) {
+                    @if (facade.editable() && entry) {
                       <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions"
                         (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
-                        <app-item-editor-actions [index]="rowIndex" [itemCount]="fields().length"
+                        <app-item-editor-actions [index]="entry.position" [itemId]="row.id" [itemLabel]="entry.label" [itemCount]="fields().length"
                           [compact]="true" [disabled]="!facade.canWrite()" removeIcon="pi pi-demolish"
                           (moveUp)="moveField(row.id, -1)" (moveDown)="moveField(row.id, 1)" (remove)="removeField(row.id)" />
                       </td>
                     }
                   </tr>
+                  @if (expanded && entry) {
+                    @let selectedField = entry.field;
+                    <tr class="mg-responsive-table__group-row">
+                      <td id="contract-field-properties" class="w-100"
+                        [attr.colspan]="4 + (facade.canEditSections() ? 1 : 0) + (facade.editable() ? 1 : 0)">
+                        <section class="mg-card flex-col-start-stretch gap-md min-w-0">
+                          <h3 class="mg-section__title mg-section__title--sm m-0 text-wrap-anywhere">
+                            {{ copy.fieldProperties }} - {{ entry.label }}
+                          </h3>
+                          <app-contract-field-editor [field]="selectedField" [scope]="fieldScope()" [groups]="groups()" [editable]="facade.canWrite()"
+                            [calculationSource]="calculationSources().has(selectedField.id)"
+                            [optionLabelSource]="optionLabelSources().has(selectedField.id)"
+                            [form]="fieldForm()" (optionRemoved)="removeOption(selectedField.id, $event)" />
+                        </section>
+                      </td>
+                    </tr>
+                  }
                 </ng-template>
               </p-table>
             </div>
-          }
-        </section>
-        @if (field(); as selectedField) {
-          <div id="contract-field-properties" class="animate-grid-size"
-            animate.enter="animate-grid-enter" (animate.leave)="collapseProperties($event)">
-            <div class="animate-grid-content flex-col-start-stretch min-w-0">
-              <section class="mg-card flex-col-start-stretch flex-none gap-md min-w-0 mt-md">
-                <h3 class="mg-section__title mg-section__title--sm m-0 text-wrap-anywhere">
-                  {{ copy.fieldProperties }} - {{ fieldsById().get(selectedField.id)?.label }}
-                </h3>
-                <app-contract-field-editor [field]="selectedField" [scope]="fieldScope()" [groups]="groups()" [editable]="facade.canWrite()"
-                  [calculationSource]="calculationSources().has(selectedField.id)"
-                  [optionLabelSource]="optionLabelSources().has(selectedField.id)"
-                  [form]="fieldForm()" (optionRemoved)="removeOption(selectedField.id, $event)" />
-              </section>
-            </div>
-          </div>
+          </app-contract-editor-block>
         }
-      </div>
+      </app-contract-editor-block>
 
       <app-contract-section-editor #sectionsEditor [fieldsById]="fieldsById()" />
       <app-contract-configuration-layout [fieldsById]="fieldsById()" [groupsById]="groupsById()" />
@@ -190,15 +193,14 @@
 
       @let boundaries = facade.sections.confirmed()?.sections;
       @if (boundaries && state.pdfBytes && facade.exampleSource(); as example) {
-        <section class="mg-card flex-col-start-stretch gap-sm">
-          <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.previewValues }}</h3>
+        <app-contract-editor-block #previewBlock [heading]="copy.previewValues" [count]="example.configuration.fields.length" [expanded]="true">
           <app-contract-values-form [configuration]="example.configuration" [boundaries]="boundaries"
             [contractNumber]="facade.generation.contractNumber()"
             [locked]="!facade.canPreview()" [busy]="facade.generation.generating()"
             formId="contract-example-values" (valuesChange)="facade.generation.invalidate()"
             (submitted)="facade.canPreview() && facade.generation.generate(state, $event)" />
           <app-contract-generated-pdf />
-        </section>
+        </app-contract-editor-block>
       }
     }
   </div>
@@ -210,11 +212,11 @@
       <div class="flex-row-end-center flex-wrap gap-sm ml-auto">
         @if (facade.editable()) {
           <p-button type="button" size="small" severity="secondary" [outlined]="true" [label]="actions.save"
-            [disabled]="!facade.canSaveConfiguration()" (onClick)="facade.save()" />
+            [disabled]="!facade.canSaveConfiguration()" (onClick)="saveConfiguration()" />
         }
         @if (facade.canPreview()) {
-          <button pButton type="submit" size="small" severity="help" form="contract-example-values"
-            [disabled]="facade.generation.generating()">
+          <button pButton type="submit" size="small" severity="help" form="contract-example-values" (click)="revealPreview($event)"
+            [disabled]="facade.generation.generating() || previewBlock()?.opening()">
             <span pButtonLabel>{{ actions.preview }}</span>
           </button>
         }

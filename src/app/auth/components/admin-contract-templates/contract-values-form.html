@@ -2,7 +2,7 @@
   @let attempted = formDirective()?.submitted ?? false;
   @let resolved = current.resolved;
   @let controls = current.form.controls;
-  @let edited = current.form.dirty;
+  @let showCalculationErrors = attempted && !controls.global.invalid && !controls.groups.invalid && incompleteRows().size === 0;
 
   <form #valuesForm [id]="formId()" [formGroup]="current.form" class="mg-form flex-col-start-stretch gap-md w-100 min-w-0"
     autocomplete="off" novalidate (ngSubmit)="submit(valuesForm)">
@@ -45,7 +45,7 @@
                     (moveUp)="moveRow(rows, $index, -1)" (moveDown)="moveRow(rows, $index, 1)"
                     (remove)="removeRow(rows, $index, group.minRows)" />
                   <app-contract-value-fields [fields]="row.visible" [scope]="row" [controls]="rows.at($index).controls.values.controls"
-                    [idPrefix]="rowId" [edited]="edited" [attempted]="attempted" />
+                    [idPrefix]="rowId" [attempted]="attempted" [showCalculationErrors]="showCalculationErrors" />
                   @if (incomplete) {
                     <p class="m-0 error-text text-wrap-anywhere" role="alert" [id]="rowId + '-error'">
                       {{ i18n.preparation().groupErrors['incomplete-row'] }}
@@ -66,7 +66,7 @@
           }
           <app-contract-value-fields [fields]="section.fields" [scope]="resolved" [controls]="controls.global.controls"
             [numberFieldId]="configuration().contractNumberFieldId"
-            [idPrefix]="formId()" [edited]="edited" [attempted]="attempted" />
+            [idPrefix]="formId()" [attempted]="attempted" [showCalculationErrors]="showCalculationErrors" />
         </section>
       }
     }

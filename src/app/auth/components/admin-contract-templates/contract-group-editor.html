@@ -1,19 +1,18 @@
 @let copy = i18n.editor();
 @if (editable() || groups().length) {
-  <section class="mg-card flex-col-start-stretch gap-md min-w-0">
-    <div class="flex-row-between-center flex-wrap gap-sm">
-      <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.groups }}</h3>
-      @if (editable()) {
+  <app-contract-editor-block [heading]="copy.groups" [count]="groups().length">
+    @if (editable()) {
+      <div>
         <p-button type="button" size="small" severity="secondary" [label]="copy.addGroup"
           [disabled]="fieldLimit() || groups().length >= limits.groups" (onClick)="added.emit()" />
-      }
-    </div>
+      </div>
+    }
     @for (group of groups(); track group.id; let index = $index) {
       @let controls = forms().at(index).controls;
       <div class="flex-row-start-end flex-wrap gap-sm">
         <label class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
           {{ copy.groupName }}
-          <input pInputText pSize="small" class="w-100" [formControl]="controls.label" maxlength="200" />
+          <input #groupName pInputText pSize="small" class="w-100" [formControl]="controls.label" maxlength="200" />
         </label>
         <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
           <label [for]="group.id + '-min'">{{ copy.minRows }}</label>
@@ -33,5 +32,5 @@
         }
       </div>
     }
-  </section>
+  </app-contract-editor-block>
 }

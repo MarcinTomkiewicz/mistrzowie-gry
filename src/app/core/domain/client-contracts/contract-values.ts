@@ -7,6 +7,7 @@ import type {
 } from '../../types/contract-template-configuration.ts';
 import { exactKeys, isRecord } from '../../utils/is-record.ts';
 import { normalizeText } from '../../utils/normalize-text.ts';
+import { isValidTime } from '../../utils/time-format.ts';
 import { evaluateContractCalculation } from './contract-calculation.ts';
 import { contractScalarError, isTextFieldKind } from './contract-scalar.ts';
 
@@ -228,6 +229,7 @@ export function isStoredScalar(field: ContractField, value: unknown): value is C
     case 'decimal': return typeof value === 'number' && Math.abs(value) <= CONTRACT_NUMERIC_LIMIT &&
       (field.kind === 'decimal' || Number.isInteger(value));
     case 'date': return isValidIsoDate(value);
+    case 'time': return isValidTime(value);
     case 'checkbox': return typeof value === 'boolean';
     default: return typeof value === 'string' && [...value].length <= CONTRACT_TEXT_LIMIT;
   }

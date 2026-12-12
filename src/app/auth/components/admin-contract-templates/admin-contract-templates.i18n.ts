@@ -65,7 +65,7 @@ export function createAdminContractTemplatesI18n() {
         case 'retired': return withdrawn.masculine;
       }
     },
-    fieldKindLabel: (kind: ContractFieldKind) => kind === 'date' || kind === 'email'
+    fieldKindLabel: (kind: ContractFieldKind) => kind === 'date' || kind === 'time' || kind === 'email'
       ? i18n.labels()[kind] : i18n.form().field.kinds[kind],
     fieldLabel: (label: string) => label.trim()
       ? label.replace(/^(Data podpisania) \u2013 (Spółka|Rodzic)$/u, '$1 - $2')

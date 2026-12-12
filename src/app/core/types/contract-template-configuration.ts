@@ -2,7 +2,7 @@ export const CONTRACT_FAMILY_DELETE_BLOCKERS = [
   'TEMPLATE_REFERENCES', 'UPLOAD_PATH_HISTORY', 'AUDIT_HISTORY', 'AGREEMENT_REFERENCES', 'STORAGE_OBJECTS',
 ] as const;
 export const CONFIGURATION_MODES = ['catalog', 'generator'] as const;
-export const CONTRACT_FIELD_KINDS = ['text', 'multiline', 'email', 'date', 'select', 'checkbox', 'integer', 'decimal'] as const;
+export const CONTRACT_FIELD_KINDS = ['text', 'multiline', 'email', 'date', 'time', 'select', 'checkbox', 'integer', 'decimal'] as const;
 export const CONTRACT_CALCULATION_OPERATORS = ['+', '-', '*', '/', '>='] as const;
 
 export type ConfigurationMode = typeof CONFIGURATION_MODES[number];

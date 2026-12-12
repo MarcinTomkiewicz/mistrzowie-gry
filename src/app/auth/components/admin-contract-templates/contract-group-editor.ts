@@ -1,4 +1,4 @@
-import { Component, effect, input, output } from '@angular/core';
+import { Component, effect, type ElementRef, input, output, viewChildren } from '@angular/core';
 import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -9,10 +9,11 @@ import type { ContractGroupForm } from '../../../core/factories/contract-configu
 import type { ContractGroup } from '../../../core/types/contract-template-configuration';
 import { setControlEnabled } from '../../../core/utils/form-controls';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { ContractEditorBlock } from './contract-editor-block';
 
 @Component({
   selector: 'app-contract-group-editor',
-  imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule],
+  imports: [ReactiveFormsModule, ContractEditorBlock, ButtonModule, InputNumberModule, InputTextModule],
   templateUrl: './contract-group-editor.html',
 })
 export class ContractGroupEditor {
@@ -24,8 +25,10 @@ export class ContractGroupEditor {
   readonly removed = output<ContractGroup>();
   readonly fieldAdded = output<string>();
 
+  private readonly names = viewChildren<ElementRef<HTMLInputElement>>('groupName');
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly limits = CONFIGURATION_LIMITS;
+
   constructor() {
     effect(() => {
       this.groups();
@@ -34,5 +37,10 @@ export class ContractGroupEditor {
         for (const control of [label, minRows, maxRows]) setControlEnabled(control, editable);
       }
     });
+  }
+
+  focusGroup(id: string): void {
+    const index = this.groups().findIndex((group) => group.id === id);
+    this.names()[index]?.nativeElement.focus();
   }
 }

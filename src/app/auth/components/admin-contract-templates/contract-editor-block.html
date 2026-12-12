@@ -1,0 +1,14 @@
+<p-accordion [value]="expanded() ? key() : null" (valueChange)="toggle($event === key())" [motionOptions]="motion">
+  <p-accordion-panel [value]="key()">
+    <p-accordion-header>
+      <strong class="text-wrap-anywhere">{{ heading() }} ({{ count() }})</strong>
+    </p-accordion-header>
+    <p-accordion-content [inert]="!expanded()"
+      (keydown.arrowdown)="$event.stopPropagation()" (keydown.arrowup)="$event.stopPropagation()"
+      (keydown.home)="$event.stopPropagation()" (keydown.end)="$event.stopPropagation()">
+      <div class="flex-col-start-stretch gap-md min-w-0">
+        <ng-content />
+      </div>
+    </p-accordion-content>
+  </p-accordion-panel>
+</p-accordion>

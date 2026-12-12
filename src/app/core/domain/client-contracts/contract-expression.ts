@@ -7,7 +7,7 @@ import { exactKeys, isRecord } from '../../utils/is-record.ts';
 import { toScaledConstant } from './contract-decimal.ts';
 import { findContractOption, isNumericFieldKind } from './contract-scalar.ts';
 
-type ContractExpressionResult = 'number' | 'text' | 'multiline' | 'email' | 'date' | 'boolean' | 'select';
+type ContractExpressionResult = 'number' | 'text' | 'multiline' | 'email' | 'date' | 'time' | 'boolean' | 'select';
 export type ContractExpressionKind = ContractExpressionResult | 'printable';
 
 const constantLimit = BigInt(CONTRACT_NUMERIC_LIMIT) * CONTRACT_CONSTANT_SCALE;

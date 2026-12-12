@@ -1,0 +1,8 @@
+<p-datepicker ngSkipHydration [inputId]="inputId()" [formControl]="control()" size="small"
+  dataType="string" hourFormat="24" [timeOnly]="true" [keepInvalid]="true" [showOnFocus]="false" [showIcon]="true"
+  iconDisplay="input" appendTo="body" class="mg-datepicker--time w-100 min-w-0" inputStyleClass="w-100 min-w-0"
+  [showClear]="control().enabled" [required]="required()" [invalid]="invalid()"
+  [pt]="{ pcInputText: { root: { 'aria-invalid': invalid(), 'aria-describedby': errorId() } } }"
+  (input)="typing.set(true)" (onSelect)="typing.set(false)" (onClear)="typing.set(false)"
+  (onBlur)="normalize($event.target)" (keydown.enter)="normalize($event.target)"
+  (keydown.alt.arrowdown)="openPicker($event)" (onClose)="control().markAsTouched()" />

@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, signal, viewChild, viewChildren } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { type AbstractControl, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -11,13 +12,12 @@ import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsi
 import { PdfViewerDialog } from '../../../common/pdf-viewer-dialog/pdf-viewer-dialog';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
 import { PDF_MIME_TYPE } from '../../../core/configs/pdf-upload.config';
-import { contractConditionFields, initialContractCondition } from '../../../core/domain/client-contracts/contract-field-scope';
+import { contractConditionFields } from '../../../core/domain/client-contracts/contract-field-scope';
 import { contractPageRepeat } from '../../../core/domain/client-contracts/contract-layout-validation';
-import { isContractCondition } from '../../../core/domain/client-contracts/contract-expression';
 import { findContractOption } from '../../../core/domain/client-contracts/contract-scalar';
 import { integerBetween } from '../../../core/domain/client-contracts/contract-shape';
 import { isContractConfiguration, matchesPlacementField } from '../../../core/domain/client-contracts/contract-template-validation';
-import { mapContractPlacementForm, type ContractPlacementForm } from '../../../core/factories/contract-configuration-form.factory';
+import type { ContractPlacementForm } from '../../../core/factories/contract-configuration-form.factory';
 import { withContractLayout } from '../../../core/factories/contract-pagination-form.factory';
 import type { IPdfPreview } from '../../../core/interfaces/i-pdf';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
@@ -25,10 +25,9 @@ import type { GeometryChange } from '../../../core/types/contract-pdf';
 import { setControlEnabled } from '../../../core/utils/form-controls';
 import type { ContractGroup, ContractLayout, ContractPlacement, ContractTemplateConfiguration } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { ContractEditorBlock } from './contract-editor-block';
 import { ContractConfigurationFacade } from './contract-configuration-facade';
-import {
-  collapseContractProperties, contractPlacementRows, type ContractFieldIndex,
-} from './contract-configuration-fields';
+import { contractPlacementPages, contractPlacementRows, prepareContractPlacementEdit, type ContractFieldIndex } from './contract-configuration-fields';
 import { ContractPaginationEditor } from './contract-pagination-editor';
 import { ContractPlacementOverlay } from './contract-placement-overlay';
 import { ContractPlacementProperties } from './contract-placement-properties';
@@ -36,7 +35,7 @@ import { ContractPlacementProperties } from './contract-placement-properties';
 @Component({
   selector: 'app-contract-configuration-layout',
   imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, SelectModule, TableModule, ResponsiveTableCell,
-    PdfViewerDialog, ContractPaginationEditor, ContractPlacementOverlay, ContractPlacementProperties],
+    NgTemplateOutlet, ContractEditorBlock, PdfViewerDialog, ContractPaginationEditor, ContractPlacementOverlay, ContractPlacementProperties],
   templateUrl: './contract-configuration-layout.html',
 })
 export class ContractConfigurationLayout {
@@ -45,7 +44,9 @@ export class ContractConfigurationLayout {
   protected readonly facade = inject(ContractConfigurationFacade);
   private readonly toast = inject(UiToast);
   protected readonly i18n = createAdminContractTemplatesI18n();
-  protected readonly collapseProperties = collapseContractProperties;
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly blocks = viewChildren(ContractEditorBlock);
   protected readonly editable = this.facade.canWrite;
   protected readonly editingPagination = signal<ContractTemplateConfiguration | null>(null);
   private readonly mappableFields = computed(() => new Map([...this.fieldsById()].filter(([, { field }]) => !field.formOnly)));
@@ -82,8 +83,7 @@ export class ContractConfigurationLayout {
   protected readonly placementRows = computed(() => contractPlacementRows(
     this.facade.draft()?.placements ?? [], this.fieldsById(), this.i18n.values().notProvided,
   ));
-  protected readonly hasPlacementOptions = computed(() => this.placementRows().some(({ optionLabel }) => !!optionLabel));
-  protected readonly hasPlacementRows = computed(() => this.placementRows().some(({ rowIndex }) => rowIndex !== undefined));
+  protected readonly placementPages = computed(() => contractPlacementPages(this.placementRows()));
   protected readonly trackProperty = (_index: number, row: { index: number }) => row.index;
   protected readonly placement = computed(() => this.facade.draft()?.placements[this.placementIndex() ?? -1]);
   protected readonly placementGroup = computed(() => this.groupsById().get(this.placement()?.row?.groupId ?? ''));
@@ -206,12 +206,31 @@ export class ContractConfigurationLayout {
     this.layoutInitialPage.set(placement?.page ?? 1);
   }
 
+  protected closeLayout(): void {
+    this.layoutInitialPage.set(null);
+    const index = this.pdfPlacementIndex();
+    if (index !== null && index === this.placementIndex()) this.revealPlacement(index);
+  }
+
+  private revealPlacement(index: number): void {
+    afterNextRender(() => {
+      const row = this.placementRows()[index];
+      if (!row || this.placementIndex() !== index) return;
+      this.blocks().find((block) => block.key() === row.key)?.reveal(() => {
+        this.host.nativeElement.querySelector<HTMLElement>('tr[aria-controls="contract-placement-properties"]')?.focus();
+      });
+    }, { injector: this.injector });
+  }
+
   protected geometry(change: GeometryChange): void {
     const draft = this.facade.draft();
     if (!draft || !this.editable()) return;
     if (change.index !== null) {
       const current = draft.placements[change.index];
-      if (current && !this.replacePlacement(change.index, { ...current, ...change.area })) {
+      if (!current) return;
+      if (this.replacePlacement(change.index, { ...current, ...change.area })) {
+        this.placementIndex.set(change.index);
+      } else {
         this.toast.danger({ summary: this.i18n.layout().invalidPlacement });
       }
       return;
@@ -233,6 +252,7 @@ export class ContractConfigurationLayout {
     }
     if (this.facade.applyFormConfiguration(candidate)) {
       this.pdfPlacementIndex.set(draft.placements.length);
+      this.placementIndex.set(draft.placements.length);
     }
   }
 
@@ -248,35 +268,22 @@ export class ContractConfigurationLayout {
 
   applyPlacementEdit(index: number, form: ContractPlacementForm, source: AbstractControl): boolean {
     if (form !== this.placementForm() || !this.editable()) return false;
-    const { rowIndex, fontSize, minFontSize, option, kind, conditionField, conditionValue } = form.controls;
-    const placement = mapContractPlacementForm(form);
-    if (source === conditionField && conditionField.value !== null) {
-      const field = this.placementScope().get(conditionField.value);
-      const condition = field && initialContractCondition(field);
-      if (!condition) return this.rejectPlacementEdit(false);
-      placement.visibleWhen = condition;
+    const placement = prepareContractPlacementEdit(form, source, this.placementScope());
+    const moving = source === form.controls.rowIndex;
+    if (!placement || !this.replacePlacement(index, placement)) {
+      const summary = moving ? (this.placementRepeat() ? this.i18n.layout().invalidSlot : this.i18n.editor().invalidRowIndex) :
+        this.i18n.form().invalid;
+      this.toast.danger({ summary });
+      return false;
     }
-    const invalid = (source === rowIndex && rowIndex.value === null) ||
-      (kind.value === 'text' && (fontSize.value === null || minFontSize.value === null)) ||
-      (source === option && option.value === null) ||
-      (source === conditionValue && !placement.visibleWhen) ||
-      (placement.visibleWhen !== undefined && !isContractCondition(placement.visibleWhen, this.placementScope()));
-    if (!invalid && this.replacePlacement(index, placement)) return true;
-    return this.rejectPlacementEdit(source === rowIndex);
-  }
-
-  private rejectPlacementEdit(row: boolean): false {
-    const summary = row ? (this.placementRepeat() ? this.i18n.layout().invalidSlot : this.i18n.editor().invalidRowIndex) :
-      this.i18n.form().invalid;
-    this.toast.danger({ summary });
-    return false;
+    if (moving) this.revealPlacement(index);
+    return true;
   }
 
   private replacePlacement(index: number, position: ContractPlacement): boolean {
     const draft = this.facade.draft();
     const current = draft?.placements[index];
-    if (!draft || !current || !this.editable()) return false;
-    if (current.fieldId !== position.fieldId) return false;
+    if (!draft || !this.editable() || current?.fieldId !== position.fieldId) return false;
     const field = draft.fields.find(({ id }) => id === position.fieldId);
     if (!field || !matchesPlacementField(field, position.kind, position.kind === 'checkbox' ? position.optionValue : null) ||
         (field.kind === 'multiline' && position.kind === 'text' && !position.multiline)) return false;
@@ -286,6 +293,6 @@ export class ContractConfigurationLayout {
       if (!group || !integerBetween(position.row.index, 1, repeat?.capacity ?? group.maxRows)) return false;
     }
     const candidate = { ...draft, placements: draft.placements.map((placement, i) => i === index ? position : placement) };
-    return position === current || ((!draft.layout || isContractConfiguration(candidate)) && this.facade.applyFormConfiguration(candidate));
+    return (!draft.layout || isContractConfiguration(candidate)) && this.facade.applyFormConfiguration(candidate);
   }
 }

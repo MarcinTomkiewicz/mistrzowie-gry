@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, output } from '@angular/core';
+import { Component, computed, effect, type ElementRef, input, output, viewChild } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -11,7 +11,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
 import { contractConditionFields, selectableContractGroups } from '../../../core/domain/client-contracts/contract-field-scope';
-import { findContractOption, isContractDefaultValue, isNumericFieldKind } from '../../../core/domain/client-contracts/contract-scalar';
+import { findContractOption, isContractDefaultValue, isNumericFieldKind, isTextFieldKind } from '../../../core/domain/client-contracts/contract-scalar';
 import { createContractFieldOptionForm, type ContractFieldForm } from '../../../core/factories/contract-field-form.factory';
 import {
   CONTRACT_FIELD_KINDS, type ContractField,
@@ -21,11 +21,12 @@ import { moveFormArrayControl, setControlEnabled } from '../../../core/utils/for
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractCalculationEditor } from './contract-calculation-editor';
 import { contractConditionOptions, contractFieldKindDisabled, contractRulesForKind } from './contract-configuration-fields';
+import { ContractTimeInput } from './contract-time-input';
 
 @Component({
   selector: 'app-contract-field-editor',
   imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, InputNumberModule, InputTextModule, SelectModule, TextareaModule, ItemEditorActions,
-    ContractCalculationEditor],
+    ContractCalculationEditor, ContractTimeInput],
   templateUrl: './contract-field-editor.html',
 })
 export class ContractFieldEditor {
@@ -37,9 +38,12 @@ export class ContractFieldEditor {
   readonly editable = input(true);
   readonly form = input.required<ContractFieldForm>();
   readonly optionRemoved = output<string>();
+  readonly defaultTime = viewChild(ContractTimeInput);
+  private readonly nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly limits = CONFIGURATION_LIMITS;
   protected readonly numericField = computed(() => isNumericFieldKind(this.field().kind));
+  protected readonly separateClear = computed(() => this.numericField() || isTextFieldKind(this.field().kind));
   protected readonly numericKindLocked = computed(() => this.numericField() && (this.calculationSource() || !!this.field().rules.calculation));
   protected readonly kinds = computed(() => CONTRACT_FIELD_KINDS.map((value) => ({
     value, label: this.i18n.fieldKindLabel(value),
@@ -77,6 +81,10 @@ export class ContractFieldEditor {
       setControlEnabled(conditionField, editable && this.sources().length > 0 && !this.optionLabelSource());
       setControlEnabled(optionGroup, editable && !field.options.length && field.defaultValue === undefined);
     });
+  }
+
+  focusName(): void {
+    this.nameInput().nativeElement.focus();
   }
 
   protected addOption(): void {

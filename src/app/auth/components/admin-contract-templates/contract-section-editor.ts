@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, type ElementRef, inject, Injector, input, viewChildren } from '@angular/core';
+import { Component, computed, type ElementRef, inject, input, viewChild, viewChildren } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -7,12 +7,13 @@ import { SelectModule } from 'primeng/select';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
 import { createContractSectionForm } from '../../../core/factories/contract-form-sections.factory';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { ContractEditorBlock } from './contract-editor-block';
 import { ContractConfigurationFacade } from './contract-configuration-facade';
 import type { ContractFieldIndex } from './contract-configuration-fields';
 
 @Component({
   selector: 'app-contract-section-editor',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule],
+  imports: [ReactiveFormsModule, ContractEditorBlock, ButtonModule, InputTextModule, SelectModule],
   templateUrl: './contract-section-editor.html',
   host: { class: 'd-contents' },
 })
@@ -21,7 +22,7 @@ export class ContractSectionEditor {
   protected readonly facade = inject(ContractConfigurationFacade);
   protected readonly sections = this.facade.sections;
   protected readonly i18n = createAdminContractTemplatesI18n();
-  private readonly injector = inject(Injector);
+  private readonly block = viewChild.required(ContractEditorBlock);
   private readonly titles = viewChildren<ElementRef<HTMLInputElement>>('sectionTitle');
   protected readonly rows = this.sections.form.controls.sections;
   protected readonly options = computed(() => Array.from(this.fieldsById().values())
@@ -50,7 +51,7 @@ export class ContractSectionEditor {
       this.rows.markAsDirty();
     }
     const row = this.rows.at(index);
-    afterNextRender(() => this.titles()[this.rows.controls.indexOf(row)]?.nativeElement.focus(), { injector: this.injector });
+    this.block().reveal(() => this.titles()[this.rows.controls.indexOf(row)]?.nativeElement.focus());
   }
 
   protected remove(index?: number): void {

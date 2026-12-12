@@ -6,8 +6,7 @@
   <div class="flex-row-start-end flex-wrap gap-md min-w-0">
     <label class="flex-col-start-stretch gap-xs w-px-300 w-100-sm min-w-0">
       {{ i18n.labels().name }}
-      <input pInputText pSize="small" class="w-100" [formControl]="controls.label"
-        maxlength="200" />
+      <input #nameInput pInputText pSize="small" class="w-100" [formControl]="controls.label" maxlength="200" />
     </label>
     <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
       <label id="contract-field-kind-label" for="contract-field-kind">{{ formField.kind }}</label>
@@ -60,6 +59,9 @@
             <p-datepicker ngSkipHydration size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
               [readonlyInput]="true" [showIcon]="true" [showClear]="editable()" [invalid]="defaultInvalid()" appendTo="body" />
           }
+          @case ('time') {
+            <app-contract-time-input inputId="contract-field-default" [control]="controls.defaultValue" [invalid]="defaultInvalid()" />
+          }
           @case ('integer')
           @case ('decimal') {
             <p-inputnumber size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
@@ -73,7 +75,7 @@
           }
         }
       </div>
-      @if (editable() && field().defaultValue !== undefined && field().kind !== 'select' && field().kind !== 'checkbox' && field().kind !== 'date') {
+      @if (editable() && field().defaultValue !== undefined && separateClear()) {
         <p-button type="button" size="small" severity="secondary" [label]="actions.clear"
           (onClick)="controls.defaultValue.setValue(null)" />
       }

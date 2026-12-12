@@ -6,10 +6,18 @@
 @let form = sections.form;
 @let editable = facade.canEditSections();
 @if (review || (state && (editable || state.state === 'stale' || (!state.canEditSections && state.state === 'current')))) {
-  <section class="mg-card flex-col-start-stretch gap-md min-w-0" aria-labelledby="contract-sections-heading">
-    <h3 id="contract-sections-heading" class="mg-section__title mg-section__title--sm m-0">{{ copy.heading }}</h3>
+  @if (review) {
+    <p class="m-0 error-text" role="alert">{{ copy[review.kind] }}</p>
+  }
+  @if (state?.state === 'stale') {
+    <p class="m-0 error-text" role="alert">{{ copy.stale }}</p>
+  }
+  @if (sections.writeError(); as error) {
+    <p class="m-0 error-text" role="alert">{{ i18n.sectionError(error) }}</p>
+  }
+  <app-contract-editor-block [heading]="copy.heading" [count]="sections.draft().length"
+    [expanded]="!!review || state?.state === 'stale'">
     @if (review) {
-      <p class="m-0 error-text" role="alert">{{ copy[review.kind] }}</p>
       <strong>{{ copy.draft }} - {{ copy.configuration }} {{ review.previous.configurationRevision }},
         {{ copy.revision }} {{ review.previous.sectionsRevision }}</strong>
       <ul class="m-0 text-wrap-anywhere">
@@ -19,9 +27,6 @@
       </ul>
     }
     @if (state) {
-      @if (state.state === 'stale') {
-        <p class="m-0 error-text" role="alert">{{ copy.stale }}</p>
-      }
       @if (review && (review.previous.configurationRevision !== state.configurationRevision ||
         review.previous.configurationMd5 !== state.configurationMd5)) {
         <p class="m-0 error-text">{{ copy.sourceChanged }}</p>
@@ -84,9 +89,6 @@
           @if (form.hasError('order')) {
             <p class="m-0 error-text" role="alert">{{ copy.invalidOrder }}</p>
           }
-          @if (sections.writeError(); as error) {
-            <p class="m-0 error-text" role="alert">{{ i18n.sectionError(error) }}</p>
-          }
           <div class="flex-row-end-center flex-wrap gap-sm">
             <p-button type="button" size="small" severity="danger" [outlined]="true" [label]="copy.reset"
               [disabled]="!rows.length" (onClick)="remove()" />
@@ -98,5 +100,5 @@
         </form>
       }
     }
-  </section>
+  </app-contract-editor-block>
 }

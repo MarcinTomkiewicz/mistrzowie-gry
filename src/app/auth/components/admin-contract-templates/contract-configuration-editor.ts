@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { type AbstractControl, FormControl, ReactiveFormsModule, ValueChangeEvent } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -11,6 +11,7 @@ import { ItemEditorActions } from '../../../common/item-editor-actions/item-edit
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
 import { contractFieldScope } from '../../../core/domain/client-contracts/contract-field-scope';
+import { partitionContractFields } from '../../../core/domain/client-contracts/contract-form-sections';
 import { contractPageRepeat, isContractLayout } from '../../../core/domain/client-contracts/contract-layout-validation';
 import { integerBetween } from '../../../core/domain/client-contracts/contract-shape';
 import {
@@ -29,10 +30,9 @@ import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsi
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractAgreementSave } from './contract-agreement-save';
 import { ContractConfigurationFacade } from './contract-configuration-facade';
-import {
-  collapseContractProperties, contractDependencyLabels, editedContractFormRow, prepareContractFieldEdit,
-} from './contract-configuration-fields';
+import { contractDependencyLabels, editedContractFormRow, prepareContractFieldEdit } from './contract-configuration-fields';
 import { ContractConfigurationLayout } from './contract-configuration-layout';
+import { ContractEditorBlock } from './contract-editor-block';
 import { ContractFieldEditor } from './contract-field-editor';
 import { ContractGeneratedPdf } from './contract-generated-pdf';
 import { ContractGroupEditor } from './contract-group-editor';
@@ -46,7 +46,7 @@ import { ContractValuesForm } from './contract-values-form';
   selector: 'app-contract-configuration-editor',
   imports: [
     ResponsiveTableCell, ReadError, ReactiveFormsModule, ButtonModule, DialogModule, SelectModule, TableModule, ItemEditorActions, LoadingOverlay,
-    ContractConfigurationLayout, ContractFieldEditor, ContractGeneratedPdf, ContractGroupEditor, ContractSectionEditor, ContractValuesForm,
+    ContractEditorBlock, ContractConfigurationLayout, ContractFieldEditor, ContractGeneratedPdf, ContractGroupEditor, ContractSectionEditor, ContractValuesForm,
   ],
   providers: [ContractConfigurationFacade, ContractAgreementSave, ContractPreparationFacade, ContractSectionsController],
   templateUrl: './contract-configuration-editor.html',
@@ -67,7 +67,12 @@ export class ContractConfigurationEditor {
     return revision ? this.catalog.familiesByKey().get(revision.family)?.label : undefined;
   });
   protected readonly fieldId = signal<string | null>(null);
-  protected readonly collapseProperties = collapseContractProperties;
+  private readonly fieldPanel = viewChild.required<ContractEditorBlock>('fieldPanel');
+  private readonly fieldBlocks = viewChildren<ContractEditorBlock>('fieldBlock');
+  private readonly fieldEditor = viewChild(ContractFieldEditor);
+  private readonly groupEditor = viewChild.required(ContractGroupEditor);
+  private readonly moveActions = viewChildren(ItemEditorActions);
+  protected readonly previewBlock = viewChild<ContractEditorBlock>('previewBlock');
   private readonly layout = viewChild(ContractConfigurationLayout);
   protected readonly sourceId = new FormControl<string | null>(null);
   protected readonly copySource = toSignal(this.sourceId.valueChanges, { initialValue: this.sourceId.value });
@@ -86,9 +91,11 @@ export class ContractConfigurationEditor {
   protected readonly optionLabelSources = computed(() => new Set(this.fields().flatMap(({ optionsFrom }) =>
     optionsFrom ? [optionsFrom.labelFieldId] : [])));
   private readonly fieldIndex = computed(() => this.fieldsById().get(this.fieldId() ?? '')?.position ?? -1);
-  protected readonly field = computed<ContractField | undefined>(() => this.fields()[this.fieldIndex()]);
   protected readonly fieldScope = computed(() => contractFieldScope(this.fields(), this.fieldIndex()));
   protected readonly groups = computed(() => this.facade.draft()?.groups ?? []);
+  protected readonly partitions = computed(() => partitionContractFields(
+    this.fields(), this.groups(), this.facade.sections.confirmed()?.sections ?? [],
+  ));
   protected readonly groupsById = computed(() => new Map(this.groups().map((group) => [group.id, group])));
   protected readonly fieldForm = computed(() => {
     this.fields();
@@ -139,7 +146,9 @@ export class ContractConfigurationEditor {
     const index = groupId === undefined ? fields.length : fields.reduce(
       (end, item, position) => item.groupId === groupId ? position + 1 : end, 0,
     );
-    if (this.updateFields([...fields.slice(0, index), field, ...fields.slice(index)])) this.fieldId.set(field.id);
+    if (!this.updateFields([...fields.slice(0, index), field, ...fields.slice(index)])) return;
+    this.fieldId.set(field.id);
+    this.revealField(field.id, () => this.fieldEditor()?.focusName());
   }
 
   protected addGroup(): void {
@@ -148,7 +157,9 @@ export class ContractConfigurationEditor {
     if (fields.length >= this.limits.fields || groups.length >= this.limits.groups) return;
     const group = { id: nextContractId(fields, groups, 'group'), label: '', minRows: 0, maxRows: 1 };
     const field = newContractField(fields, [...groups, group], group.id);
-    if (this.updateFields([...fields, field], [...groups, group])) this.fieldId.set(field.id);
+    if (!this.updateFields([...fields, field], [...groups, group])) return;
+    this.fieldId.set(field.id);
+    this.revealField(field.id, () => this.groupEditor().focusGroup(group.id));
   }
 
   private acceptFormEdit(source: AbstractControl): void {
@@ -236,9 +247,36 @@ export class ContractConfigurationEditor {
     else this.updateFields(updated);
   }
 
-  protected moveField(fieldId: string, delta: number): void {
+  protected moveField(fieldId: string, delta: -1 | 1): void {
     const updated = moveContractField(this.fields(), fieldId, delta);
-    if (updated) this.updateFields(updated);
+    if (!updated || !this.updateFields(updated)) return;
+    this.revealField(fieldId, () => this.moveActions().find((action) => action.itemId() === fieldId)?.focusMoveAction(delta));
+  }
+
+  private revealField(id: string, focus: () => void): void {
+    this.fieldPanel().reveal(() => {
+      const section = this.partitions().find(({ fields }) => fields.some((field) => field.id === id));
+      this.fieldBlocks().find((block) => block.key() === section?.key)?.reveal(focus);
+    });
+  }
+
+  protected saveConfiguration(): void {
+    this.fieldEditor()?.defaultTime()?.normalizeActive();
+    this.facade.save();
+  }
+
+  protected revealPreview(event: MouseEvent): void {
+    const panel = this.previewBlock();
+    const button = event.currentTarget;
+    if (panel?.expanded() && !panel.opening()) return;
+    event.preventDefault();
+    if (!panel || panel.opening() || !(button instanceof HTMLButtonElement)) return;
+    panel.reveal(() => {
+      if (panel.expanded() && !panel.opening() && button.isConnected && !button.disabled &&
+          this.facade.canPreview() && !this.facade.generation.generating()) {
+        button.form?.requestSubmit(button);
+      }
+    });
   }
 
   protected copyFromSource(): void {

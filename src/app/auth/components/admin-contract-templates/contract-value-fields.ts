@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, viewChildren } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -11,11 +11,12 @@ import { formatContractValue } from '../../../core/domain/client-contracts/contr
 import type { ContractValueControls } from '../../../core/factories/contract-values-form.factory';
 import type { ContractField, ResolvedContractScope } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { ContractTimeInput } from './contract-time-input';
 
 @Component({
   selector: 'app-contract-value-fields',
   imports: [
-    ReactiveFormsModule, CheckboxModule, DatePickerModule,
+    ReactiveFormsModule, ContractTimeInput, CheckboxModule, DatePickerModule,
     InputNumberModule, InputTextModule, SelectModule, TextareaModule,
   ],
   templateUrl: './contract-value-fields.html',
@@ -27,9 +28,10 @@ export class ContractValueFields {
   readonly numberFieldId = input<string>();
   readonly controls = input.required<ContractValueControls>();
   readonly idPrefix = input.required<string>();
-  readonly edited = input.required<boolean>();
   readonly attempted = input.required<boolean>();
+  readonly showCalculationErrors = input.required<boolean>();
 
+  readonly timeInputs = viewChildren(ContractTimeInput);
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly blocks = computed(() => {
     const blocks: { fields: ContractField[]; fullWidth: boolean }[] = [];

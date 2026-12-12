@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, inject, Injector, input, output, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, input, output, viewChild, viewChildren } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type FormArray, FormGroupDirective, PristineChangeEvent, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -6,17 +6,17 @@ import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, EMPTY, filter, map, of, startWith, switchMap, tap } from 'rxjs';
 
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
+import { partitionContractFields } from '../../../core/domain/client-contracts/contract-form-sections';
 import { contractSubmission } from '../../../core/domain/client-contracts/contract-values';
 import { createContractRowForm, createContractValuesForm, readContractValues, syncContractValuesForm } from '../../../core/factories/contract-values-form.factory';
 import { Platform } from '../../../core/services/platform/platform';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractFormSection } from '../../../core/types/contract-form-sections';
-import type { ContractField, ContractFormSubmission, ContractGroup, ContractTemplateConfiguration, ContractValues } from '../../../core/types/contract-template-configuration';
+import type { ContractFormSubmission, ContractGroup, ContractTemplateConfiguration, ContractValues } from '../../../core/types/contract-template-configuration';
 import { moveFormArrayControl } from '../../../core/utils/form-controls';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractValueFields } from './contract-value-fields';
 
-type ValueSection = { key: string; title?: string; fields: ContractField[]; group?: ContractGroup };
 type ContractRows = FormArray<ReturnType<typeof createContractRowForm>>;
 
 @Component({
@@ -41,6 +41,7 @@ export class ContractValuesForm {
   private readonly injector = inject(Injector);
   private readonly toast = inject(UiToast);
   protected readonly i18n = createAdminContractTemplatesI18n();
+  private readonly fieldSets = viewChildren(ContractValueFields);
   protected readonly formDirective = viewChild(FormGroupDirective);
   private readonly source = computed(() => ({
     configuration: this.configuration(), number: this.contractNumber(), initial: this.initialValues(),
@@ -65,23 +66,9 @@ export class ContractValuesForm {
     }),
   ));
 
-  private readonly partition = computed(() => {
-    const configuration = this.configuration();
-    const groups = new Map(configuration.groups?.map((group) => [group.id, group]));
-    const starts = new Map(this.boundaries().map((boundary) => [boundary.startFieldId, boundary]));
-    const sections: ValueSection[] = [];
-    let section: ValueSection | undefined;
-    for (const field of configuration.fields) {
-      const group = field.groupId === undefined ? undefined : groups.get(field.groupId);
-      const start = starts.get(field.id);
-      if (!section || section.group !== group || start) {
-        section = { key: group?.id ?? start?.startFieldId ?? field.id, title: start?.title, fields: [], group };
-        sections.push(section);
-      }
-      if (!group) section.fields.push(field);
-    }
-    return sections;
-  });
+  private readonly partition = computed(() => partitionContractFields(
+    this.configuration().fields, this.configuration().groups ?? [], this.boundaries(),
+  ));
 
   protected readonly sections = computed(() => {
     const visible = new Set(this.state()?.resolved.visible);
@@ -115,8 +102,12 @@ export class ContractValuesForm {
   }
 
   protected submit(element: HTMLFormElement): void {
+    if (this.locked() || this.busy()) return;
+    for (const fields of this.fieldSets()) {
+      for (const time of fields.timeInputs()) time.normalizeActive();
+    }
     const state = this.state();
-    if (this.locked() || this.busy() || !state) return;
+    if (!state) return;
     const { form, resolved } = state;
     form.markAllAsTouched();
     if (form.valid && !resolved.issues.length) {

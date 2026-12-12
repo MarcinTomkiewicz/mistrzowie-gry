@@ -172,6 +172,7 @@ export type CommonLabelsTranslations = {
   currency: string;
   facebookLink: string;
   timezone: string;
+  time: string;
   startTime: string;
   endTime: string;
   cover: string;
