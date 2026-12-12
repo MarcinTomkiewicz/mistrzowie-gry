@@ -25,6 +25,7 @@
     "download": "Pobierz",
     "accept": "Zaakceptuj",
     "reject": "Odrzuć",
+    "discardChanges": "Odrzuć zmiany",
     "close": "Zamknij",
     "cancel": "Anuluj",
     "confirm": "Potwierdź",
@@ -292,6 +293,30 @@
   },
 
   "form": {
+    "field": {
+      "kind": "Typ pola",
+      "required": "Wymagane",
+      "defaultValue": "Wartość domyślna",
+      "option": "Opcja",
+      "options": "Opcje",
+      "optionLabel": "Nazwa opcji",
+      "addOption": "Dodaj opcję",
+      "kinds": {
+        "text": "Tekst",
+        "multiline": "Tekst wielowierszowy",
+        "select": "Lista wyboru",
+        "checkbox": "Pole wyboru",
+        "integer": "Liczba całkowita",
+        "decimal": "Liczba dziesiętna"
+      },
+      "rules": {
+        "minLength": "Minimalna długość",
+        "maxLength": "Maksymalna długość",
+        "min": "Wartość minimalna",
+        "max": "Wartość maksymalna",
+        "decimalPlaces": "Miejsca po przecinku"
+      }
+    },
     "required": "To pole jest wymagane.",
     "invalidSummary": "Nieprawidłowy formularz",
     "invalidEmail": "Podaj poprawny adres e-mail.",

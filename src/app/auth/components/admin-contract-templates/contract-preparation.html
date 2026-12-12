@@ -10,12 +10,25 @@
   @if (catalog.loadFailed() && !contextLocked) {
     <app-read-error [message]="i18n.copy().loadFailed" [label]="actions.retry" icon="" size="small" (retry)="catalog.refresh()" />
   }
-  <p-iftalabel class="w-px-250 w-100-sm min-w-0">
-    <p-select class="w-100" size="small" inputId="contract-preparation-family" [formControl]="family"
-      [options]="catalog.families()" optionLabel="label" optionValue="family"
-      [placeholder]="actions.select" appendTo="body" />
-    <label for="contract-preparation-family">{{ i18n.copy().family }}</label>
-  </p-iftalabel>
+  <div class="gap-md min-w-0"
+    [class]="template.status === 'ready' ? 'flex-row-start-start flex-col-start-stretch-sm' : 'mg-grid-3 grid-items-start'">
+    <div class="flex-col-start-stretch gap-xs w-100 min-w-0 basis-50 basis-auto-md">
+      <label id="contract-preparation-family-label" for="contract-preparation-family" class="text-wrap-anywhere">
+        {{ i18n.copy().family }}
+      </label>
+      <p-select class="w-100 min-w-0" size="small" inputId="contract-preparation-family"
+        ariaLabelledBy="contract-preparation-family-label" [formControl]="family"
+        [options]="catalog.families()" optionLabel="label" optionValue="family"
+        [pt]="{ label: { class: 'text-wrap-anywhere' }, optionLabel: { class: 'text-wrap-anywhere' } }"
+        [placeholder]="actions.select" appendTo="body" />
+    </div>
+    @if (template.status === 'ready') {
+      <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+        <span>{{ i18n.labels().sourceTemplate }}</span>
+        <span class="muted-text text-wrap-anywhere py-sm">{{ template.snapshot.original_filename }}</span>
+      </div>
+    }
+  </div>
 
   @switch (template.status) {
     @case ('no-active-template') {
@@ -28,11 +41,15 @@
       <app-read-error [message]="template.accessError ? i18n.errors()[template.accessError] : copy.loadFailed"
         [label]="actions.retry" size="small" (retry)="catalog.refresh()" />
     }
+    @case ('sections-failed') {
+      @let conflict = template.error === 'concurrentModification';
+      <app-read-error [message]="conflict ? i18n.sections().generatorConflict : i18n.sectionError(template.error)"
+        [label]="actions.retry" size="small" (retry)="facade.retrySections()" />
+    }
     @case ('ready') {
-      <strong class="text-wrap-anywhere">{{ template.snapshot.original_filename }}</strong>
       @if (template.snapshot.revision.configuration; as configuration) {
-        <app-contract-values-form [configuration]="configuration" [busy]="facade.generating() || contextLocked"
-          [inert]="contextLocked" [aria-disabled]="contextLocked"
+        <app-contract-values-form [configuration]="configuration" [boundaries]="template.sections"
+          [busy]="facade.generating()" [locked]="contextLocked"
           [submitLabel]="copy.generate" (valuesChange)="facade.invalidate()"
           (submitted)="facade.generate(template.snapshot, $event)" />
       }

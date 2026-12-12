@@ -18,7 +18,7 @@ import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18
 })
 export class ContractPlacementProperties {
   readonly placement = input.required<ContractPlacement>();
-  readonly field = input<ContractField>();
+  readonly field = input.required<ContractField>();
   readonly group = input<ContractGroup>();
   readonly capacity = input<number>();
   readonly conditionFields = input.required<readonly ContractField[]>();
@@ -28,7 +28,6 @@ export class ContractPlacementProperties {
   readonly removed = output<void>();
 
   protected readonly i18n = createAdminContractTemplatesI18n();
-  protected readonly options = computed(() => this.field()?.options ?? []);
   protected readonly conditionSources = computed(() => this.conditionFields().map(({ id, label }) => ({
     value: id, label: this.i18n.fieldLabel(label),
   })));
@@ -41,7 +40,7 @@ export class ContractPlacementProperties {
       const { rowIndex, fontSize, minFontSize, multiline, option, conditionField, conditionValue } = this.form().controls;
       const editable = this.editable();
       for (const control of [rowIndex, fontSize, minFontSize, option, conditionField, conditionValue]) setControlEnabled(control, editable);
-      setControlEnabled(multiline, editable && this.field()?.kind !== 'multiline');
+      setControlEnabled(multiline, editable && this.field().kind !== 'multiline');
     });
   }
 }

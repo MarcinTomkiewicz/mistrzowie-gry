@@ -9,7 +9,7 @@
     <p class="m-0 error-text" role="alert">{{ copy.missingData }}</p>
   }
   @case ('failed') {
-    <p class="m-0 error-text" role="alert">{{ copy.generationFailed }}</p>
+    <p class="m-0 error-text" role="alert">{{ copy[generation.error] }}</p>
   }
   @case ('invalid-layout') {
     <p class="m-0 error-text" role="alert">
@@ -20,7 +20,7 @@
   @case ('invalid-fields') {
     <ul class="m-0 error-text" role="alert">
       @for (error of generation.errors; track $index) {
-        <li><strong>{{ error.label }}</strong> - {{ error.code === 'invalid-value' ? i18n.form().invalid : copy.fieldErrors[error.code] }}</li>
+        <li><strong>{{ i18n.fieldLabel(error.label) }}</strong> - {{ error.code === 'invalid-value' ? i18n.form().invalid : copy.fieldErrors[error.code] }}</li>
       }
     </ul>
   }
@@ -28,9 +28,9 @@
     <ul class="m-0 error-text" role="alert">
       @for (issue of generation.issues; track $index) {
         <li>
-          <strong>{{ issue.label }}</strong>
+          <strong>{{ issue.kind === 'field' ? i18n.fieldLabel(issue.label) : issue.label }}</strong>
           @if (issue.ordinal !== undefined) {
-            ({{ i18n.editor().rowNumber }} {{ issue.ordinal }})
+            ({{ i18n.labels().item }} {{ issue.ordinal }})
           }
           - {{ issue.kind === 'field' ? i18n.fieldValueError(issue.code) : copy.groupErrors[issue.code] }}
         </li>

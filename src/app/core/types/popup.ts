@@ -19,6 +19,7 @@ export type DecisionPopupOptions = BasePopupOptions & {
 
 export type ModalDecisionPopupOptions = Omit<DecisionPopupOptions, 'accept' | 'reject' | 'icon'> & {
   header: string;
+  position?: 'top' | 'center';
   rejectIcon?: string;
   messageTemplate?: TemplateRef<unknown>;
 };

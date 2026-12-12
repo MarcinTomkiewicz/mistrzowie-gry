@@ -1,42 +1,81 @@
-<form [id]="formId()" [formGroup]="form()" class="mg-form flex-col-start-stretch gap-sm w-100" autocomplete="off" novalidate
-  (ngSubmit)="submit()">
-  @for (section of sections(); track section.key) {
-    @if (section.group; as group) {
-      @if (resolved().groups.get(group.id); as result) {
-        @let rows = form().controls.groups.controls[group.id];
-        <section class="mg-card flex-col-start-stretch gap-sm min-w-0" [aria-labelledby]="'contract-group-' + group.id">
-          <div class="flex-row-between-center flex-wrap gap-sm">
-            <h4 class="mg-section__title mg-section__title--sm m-0" [id]="'contract-group-' + group.id">{{ group.label }}</h4>
-            <p-button type="button" size="small" severity="secondary" [label]="i18n.editor().addRow"
-              [disabled]="rows.length >= group.maxRows" (onClick)="addRow(group)" />
-          </div>
-          @if (result.error !== null) {
-            <p class="m-0 error-text" role="alert">{{ i18n.preparation().groupErrors[result.error] }}</p>
-          } @else {
-            @for (row of result.rows; track row.id) {
-              <fieldset class="mg-form flex-col-start-stretch gap-xs w-100 min-w-0">
-                <legend>{{ i18n.editor().rowNumber }} {{ row.ordinal }}</legend>
-                @if (incompleteRows().has(group.id + '/' + row.ordinal)) {
-                  <p class="m-0 error-text" role="alert">{{ i18n.preparation().groupErrors['incomplete-row'] }}</p>
-                }
-                <app-item-editor-actions [index]="$index" [itemCount]="rows.length" [compact]="true"
-                  [removable]="rows.length > group.minRows" (moveUp)="moveRow(group, $index, -1)"
-                  (moveDown)="moveRow(group, $index, 1)" (remove)="removeRow(group, $index)" />
-                <app-contract-value-fields [fields]="row.visible" [scope]="row" [controls]="rows.at($index).controls.values.controls"
-                  [idPrefix]="'contract-value-' + row.id + '-'" />
-              </fieldset>
+@if (state(); as current) {
+  @let attempted = formDirective()?.submitted ?? false;
+  @let resolved = current.resolved;
+  @let controls = current.form.controls;
+  @let edited = current.form.dirty;
+
+  <form #valuesForm [id]="formId()" [formGroup]="current.form" class="mg-form flex-col-start-stretch gap-md w-100 min-w-0"
+    autocomplete="off" novalidate (ngSubmit)="submit(valuesForm)">
+    @if (showDataHeading()) {
+      <h3 class="mg-section__title mg-section__title--sm m-0 border-top pt-md" [id]="formId() + '-data'">
+        {{ i18n.preparation().dataHeading }}
+      </h3>
+    }
+    @for (section of sections(); track section.key) {
+      @if (section.group; as group) {
+        @if (resolved.groups.get(group.id); as result) {
+          @let rows = controls.groups.controls[group.id];
+          @let groupId = formId() + '-group-' + group.id;
+          @let groupInvalid = attempted && result.error !== null;
+          <section class="mg-card flex-col-start-stretch gap-md min-w-0" [aria-labelledby]="groupId"
+            [attr.tabindex]="groupInvalid ? -1 : null" [attr.aria-invalid]="groupInvalid"
+            [attr.aria-describedby]="groupInvalid ? groupId + '-error' : null">
+            <div class="flex-row-between-center flex-wrap gap-sm">
+              <h4 class="mg-section__title mg-section__title--sm m-0 min-w-0 text-wrap-anywhere" [id]="groupId">{{ group.label }}</h4>
+              <p-button type="button" size="small" severity="secondary" [label]="i18n.actions().addItem"
+                [disabled]="rows.length >= group.maxRows" (onClick)="addRow(rows, group)" />
+            </div>
+            @if (result.error !== null) {
+              @if (attempted) {
+                <p class="m-0 error-text text-wrap-anywhere" role="alert" [id]="groupId + '-error'">
+                  {{ i18n.preparation().groupErrors[result.error] }}
+                </p>
+              }
+            } @else {
+              @for (row of result.rows; track row.id) {
+                @let rowId = groupId + '-' + row.id;
+                @let rowLabel = i18n.labels().item + ' ' + row.ordinal;
+                @let incomplete = attempted && incompleteRows().has(group.id + '/' + row.ordinal);
+                <fieldset class="mg-form flex-col-start-stretch gap-sm w-100 min-w-0 m-0"
+                  [attr.tabindex]="incomplete ? -1 : null" [attr.aria-invalid]="incomplete"
+                  [attr.aria-describedby]="incomplete ? rowId + '-error' : null">
+                  <legend>{{ rowLabel }}</legend>
+                  <app-item-editor-actions [index]="$index" [itemCount]="rows.length" [compact]="true"
+                    [itemLabel]="group.label + ' - ' + rowLabel" [removable]="rows.length > group.minRows"
+                    (moveUp)="moveRow(rows, $index, -1)" (moveDown)="moveRow(rows, $index, 1)"
+                    (remove)="removeRow(rows, $index, group.minRows)" />
+                  <app-contract-value-fields [fields]="row.visible" [scope]="row" [controls]="rows.at($index).controls.values.controls"
+                    [idPrefix]="rowId" [edited]="edited" [attempted]="attempted" />
+                  @if (incomplete) {
+                    <p class="m-0 error-text text-wrap-anywhere" role="alert" [id]="rowId + '-error'">
+                      {{ i18n.preparation().groupErrors['incomplete-row'] }}
+                    </p>
+                  }
+                </fieldset>
+              }
             }
+          </section>
+        }
+      } @else {
+        @let headingId = section.title ? formId() + '-section-' + section.key : formId() + '-data';
+        <section class="flex-col-start-stretch gap-md min-w-0" [aria-labelledby]="headingId">
+          @if (section.title) {
+            <h3 class="mg-section__title mg-section__title--sm m-0 border-top pt-md text-wrap-anywhere" [id]="headingId">
+              {{ section.title }}
+            </h3>
           }
+          <app-contract-value-fields [fields]="section.fields" [scope]="resolved" [controls]="controls.global.controls"
+            [idPrefix]="formId()" [edited]="edited" [attempted]="attempted" />
         </section>
       }
-    } @else {
-      <app-contract-value-fields [fields]="section.fields" [scope]="resolved()" [controls]="form().controls.global.controls"
-        idPrefix="contract-value-" />
     }
-  }
-  @if (submitLabel(); as label) {
-    <div class="flex-row-end-center">
-      <p-button type="submit" size="small" severity="success" [label]="label" [disabled]="busy()" />
-    </div>
-  }
-</form>
+    @if (submitLabel(); as label) {
+      <footer class="flex-row-end-center border-top pt-md">
+        <button pButton type="submit" class="w-100-sm" size="small" severity="success" [disabled]="busy() || locked()"
+          [pTooltip]="i18n.preparation().previewHint" tooltipPosition="top" tooltipEvent="both" appendTo="body">
+          <span pButtonLabel>{{ label }}</span>
+        </button>
+      </footer>
+    }
+  </form>
+}

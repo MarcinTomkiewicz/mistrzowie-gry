@@ -1,65 +1,79 @@
-  <div class="flex-row-start-end flex-wrap gap-sm w-100 min-w-0">
-    @for (field of visible(); track field.id) {
+@for (block of blocks(); track block.fields[0].id) {
+  <div [class]="block.fullWidth ? 'd-contents' : 'mg-grid-3 grid-items-start gap-md min-w-0'">
+    @for (field of block.fields; track field.id) {
+      @let inputId = idPrefix() + '-field-' + field.id;
+      @let labelId = idPrefix() + '-label-' + field.id;
       @let control = controls()[field.id];
-      @let error = scope().errors.get(field.id);
       @let calculated = !!field.rules.calculation;
-      @let invalid = calculated ? !!error : control.touched && control.invalid;
-      @let inputId = idPrefix() + field.id;
-      <div class="flex-col-start-stretch gap-xs max-w-full min-w-0"
-        [class.w-px-150]="field.kind === 'integer' || field.kind === 'decimal'"
-        [class.w-px-200]="field.kind === 'date'" [class.w-px-250]="field.kind === 'select'"
-        [class.w-px-300]="field.kind === 'text' || field.kind === 'email'" [class.w-100]="field.kind === 'multiline'">
-        @if (calculated) {
-          <p-iftalabel class="w-100">
-            @if (field.kind === 'multiline') {
-              <textarea pTextarea class="w-100" [id]="inputId" [invalid]="invalid" readonly
-                [value]="formatted(field)" rows="2"></textarea>
-            } @else {
-              <input pInputText pSize="small" class="w-100" [id]="inputId" [invalid]="invalid" readonly
-                [value]="formatted(field)" />
-            }
-            <label [for]="inputId">{{ field.label }}</label>
-          </p-iftalabel>
-        } @else if (field.kind === 'checkbox') {
-          <div class="flex-row-start-start gap-sm">
-            <p-checkbox size="small" [inputId]="inputId" [formControl]="control" [binary]="true" [invalid]="invalid" />
-            <label [for]="inputId">{{ field.label }}</label>
-          </div>
-        } @else {
-          <p-iftalabel class="w-100">
-            @switch (field.kind) {
-              @case ('select') {
-                <p-select class="w-100" size="small" [inputId]="inputId" [formControl]="control"
-                  [options]="scope().options.get(field.id) ?? field.options" optionLabel="label" optionValue="value" [showClear]="!field.required"
-                  [placeholder]="i18n.actions().select" [ariaLabel]="field.label" [invalid]="invalid" appendTo="body" />
-              }
-              @case ('multiline') {
-                <textarea pTextarea class="w-100" [id]="inputId" [formControl]="control" [invalid]="invalid" rows="2"></textarea>
-              }
-              @case ('date') {
-                <p-datepicker ngSkipHydration class="w-100 min-w-0" inputStyleClass="w-100 min-w-0" size="small"
-                  [inputId]="inputId" [ariaLabel]="field.label" [formControl]="control"
-                  [required]="field.required" [invalid]="invalid"
-                  [readonlyInput]="true" [showIcon]="true" [showClear]="true" iconDisplay="input" appendTo="body" />
-              }
-              @case ('integer')
-              @case ('decimal') {
-                <p-inputnumber class="w-100" inputStyleClass="w-100" size="small" [inputId]="inputId" [formControl]="control"
-                  locale="pl-PL" [maxFractionDigits]="field.rules.decimalPlaces ?? 0" [invalid]="invalid" />
-              }
-              @default {
-                <input pInputText pSize="small" class="w-100" [id]="inputId" [formControl]="control" [invalid]="invalid"
-                  [type]="field.kind === 'email' ? 'email' : 'text'" autocomplete="off" />
-              }
-            }
-            <label [for]="inputId">{{ field.label }}</label>
-          </p-iftalabel>
+      @let checkbox = !calculated && field.kind === 'checkbox';
+      @let issue = scope().errors.get(field.id);
+      @let showError = attempted() || (calculated ? edited() && issue !== 'calculation-unavailable' : control.touched);
+      @let error = showError ? issue : undefined;
+      @let errorId = error ? idPrefix() + '-error-' + field.id : undefined;
+      @let invalid = !!error;
+      @let aria = { 'aria-invalid': invalid, 'aria-describedby': errorId };
+
+      <div class="flex-col-start-stretch gap-xs min-w-0">
+        @if (!checkbox) {
+          <label class="min-w-0 text-wrap-anywhere" [id]="labelId" [for]="inputId">{{ i18n.fieldLabel(field.label) }}</label>
         }
-        @if (invalid && error) {
-          <small class="error-text" role="alert">{{ i18n.fieldValueError(error) }}</small>
-        } @else if (calculated) {
-          <small class="muted-text">{{ scope().values.get(field.id) === null ? i18n.values().notProvided : i18n.calculation().readOnly }}</small>
+        @if (calculated) {
+          @let result = formatted(field);
+          <output class="font-bold text-wrap-anywhere min-w-0" [id]="inputId" [aria-labelledby]="labelId"
+            [attr.tabindex]="invalid || result === null ? -1 : null"
+            [attr.aria-invalid]="invalid || result === null" [attr.aria-describedby]="errorId">
+            @if (result === null) {
+              <span class="error-text" role="alert">{{ i18n.preparation().invalidResult }}</span>
+            } @else {
+              <span class="text-pre-line">{{ result }}</span>
+            }
+          </output>
+          @if (!error && result !== null) {
+            <small class="muted-text">{{ i18n.calculation().readOnly }}</small>
+          }
+        } @else {
+          @switch (field.kind) {
+            @case ('checkbox') {
+              <div class="flex-row-start-start gap-sm">
+                <p-checkbox size="small" [inputId]="inputId" [formControl]="control" [binary]="true" [invalid]="invalid"
+                  [pt]="{ input: aria }" />
+                <label class="min-w-0 text-wrap-anywhere cursor-pointer" [for]="inputId">{{ i18n.fieldLabel(field.label) }}</label>
+              </div>
+            }
+            @case ('select') {
+              <p-select class="w-100 min-w-0" size="small" [inputId]="inputId" [ariaLabelledBy]="labelId" [formControl]="control"
+                [options]="scope().options.get(field.id) ?? field.options" optionLabel="label" optionValue="value"
+                [pt]="{ label: { class: 'text-wrap-anywhere', 'aria-invalid': invalid, 'aria-describedby': errorId },
+                  optionLabel: { class: 'text-wrap-anywhere' } }"
+                [showClear]="!field.required" [placeholder]="i18n.actions().select" [invalid]="invalid" appendTo="body" />
+            }
+            @case ('multiline') {
+              <textarea pTextarea class="w-100 min-w-0" [id]="inputId" [formControl]="control" [invalid]="invalid"
+                [attr.aria-invalid]="invalid" [attr.aria-describedby]="errorId" rows="2"></textarea>
+            }
+            @case ('date') {
+              <p-datepicker ngSkipHydration class="w-100 min-w-0" inputStyleClass="w-100 min-w-0" size="small"
+                [inputId]="inputId" [formControl]="control" [required]="field.required" [invalid]="invalid"
+                [pt]="{ pcInputText: { root: aria } }" [readonlyInput]="true" [showIcon]="true" [showClear]="true"
+                iconDisplay="input" appendTo="body" />
+            }
+            @case ('integer')
+            @case ('decimal') {
+              <p-inputnumber class="w-100 min-w-0" inputStyleClass="w-100 min-w-0" size="small" [inputId]="inputId"
+                [formControl]="control" [ariaDescribedBy]="errorId" [pt]="{ pcInputText: { root: { 'aria-invalid': invalid } } }"
+                locale="pl-PL" [maxFractionDigits]="field.rules.decimalPlaces ?? 0" [invalid]="invalid" />
+            }
+            @default {
+              <input pInputText pSize="small" class="w-100 min-w-0" [id]="inputId" [formControl]="control" [invalid]="invalid"
+                [attr.aria-invalid]="invalid" [attr.aria-describedby]="errorId"
+                [type]="field.kind === 'email' ? 'email' : 'text'" autocomplete="off" />
+            }
+          }
+        }
+        @if (error) {
+          <small class="error-text text-wrap-anywhere" role="alert" [id]="errorId">{{ i18n.fieldValueError(error) }}</small>
         }
       </div>
     }
   </div>
+}

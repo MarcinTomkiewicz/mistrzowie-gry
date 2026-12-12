@@ -1,5 +1,3 @@
-import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
-import { ReadError } from '../../common/read-error/read-error';
 import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { type AbstractControl, FormControl, ReactiveFormsModule, ValueChangeEvent } from '@angular/forms';
@@ -7,33 +5,38 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { filter } from 'rxjs';
+import { filter, map, type Observable, of } from 'rxjs';
 
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.config';
-import { setControlEnabled } from '../../../core/utils/form-controls';
+import { contractFieldScope } from '../../../core/domain/client-contracts/contract-field-scope';
+import { contractPageRepeat, isContractLayout } from '../../../core/domain/client-contracts/contract-layout-validation';
+import { integerBetween } from '../../../core/domain/client-contracts/contract-shape';
 import {
   contractCalculationSourceIds, moveContractField, newContractField, nextContractId, updateContractFields,
 } from '../../../core/domain/client-contracts/contract-template-fields';
 import { mapContractGroupForm } from '../../../core/factories/contract-configuration-form.factory';
+import { Platform } from '../../../core/services/platform/platform';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractTemplate } from '../../../core/types/contract-template';
-import { contractFieldScope } from '../../../core/domain/client-contracts/contract-field-scope';
-import { contractPageRepeat, isContractLayout } from '../../../core/domain/client-contracts/contract-layout-validation';
-import { integerBetween } from '../../../core/domain/client-contracts/contract-shape';
 import type { ContractField, ContractGroup, ContractTemplateConfiguration } from '../../../core/types/contract-template-configuration';
+import { setControlEnabled } from '../../../core/utils/form-controls';
+import { ReadError } from '../../common/read-error/read-error';
+import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractConfigurationFacade } from './contract-configuration-facade';
 import {
   collapseContractProperties, contractDependencyLabels, editedContractFormRow, prepareContractFieldEdit,
 } from './contract-configuration-fields';
+import { ContractConfigurationLayout } from './contract-configuration-layout';
 import { ContractFieldEditor } from './contract-field-editor';
 import { ContractGeneratedPdf } from './contract-generated-pdf';
-import { ContractConfigurationLayout } from './contract-configuration-layout';
 import { ContractGroupEditor } from './contract-group-editor';
 import { ContractPreparationFacade } from './contract-preparation-facade';
+import { ContractSectionEditor } from './contract-section-editor';
+import { ContractSectionsController } from './contract-sections-controller';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 import { ContractValuesForm } from './contract-values-form';
 
@@ -41,9 +44,9 @@ import { ContractValuesForm } from './contract-values-form';
   selector: 'app-contract-configuration-editor',
   imports: [
     ResponsiveTableCell, ReadError, ReactiveFormsModule, ButtonModule, DialogModule, SelectModule, TableModule, ItemEditorActions, LoadingOverlay,
-    ContractConfigurationLayout, ContractFieldEditor, ContractGeneratedPdf, ContractGroupEditor, ContractValuesForm,
+    ContractConfigurationLayout, ContractFieldEditor, ContractGeneratedPdf, ContractGroupEditor, ContractSectionEditor, ContractValuesForm,
   ],
-  providers: [ContractConfigurationFacade, ContractPreparationFacade],
+  providers: [ContractConfigurationFacade, ContractPreparationFacade, ContractSectionsController],
   templateUrl: './contract-configuration-editor.html',
 })
 export class ContractConfigurationEditor {
@@ -53,13 +56,14 @@ export class ContractConfigurationEditor {
   protected readonly facade = inject(ContractConfigurationFacade);
   protected readonly i18n = createAdminContractTemplatesI18n();
   private readonly catalog = inject(ContractTemplatesFacade);
+  private readonly confirm = inject(UiConfirm);
+  private readonly toast = inject(UiToast);
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly familyLabel = computed(() => {
     const revision = this.facade.remote() ?? this.facade.loaded()?.revision;
     return revision ? this.catalog.familiesByKey().get(revision.family)?.label : undefined;
   });
-  private readonly confirm = inject(UiConfirm);
-  private readonly toast = inject(UiToast);
-
   protected readonly fieldId = signal<string | null>(null);
   protected readonly collapseProperties = collapseContractProperties;
   private readonly layout = viewChild(ContractConfigurationLayout);
@@ -89,14 +93,28 @@ export class ContractConfigurationEditor {
     return revision ? this.catalog.templates().filter((row) =>
       row.family === revision.family && row.template_id !== revision.template_id) : [];
   });
+
   constructor() {
+    const platform = inject(Platform);
+    effect((onCleanup) => {
+      if (!this.facade.dirty()) return;
+      onCleanup(platform.onWindow('beforeunload', (event) => {
+        event.preventDefault();
+        event.returnValue = '';
+      }));
+    });
     this.facade.form.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof ValueChangeEvent) this.acceptFormEdit(event.source);
     });
     effect(() => setControlEnabled(this.sourceId, this.facade.canWrite() && this.sources().length > 0));
     effect(() => {
       const template = this.template();
-      untracked(() => this.facade.load(template));
+      untracked(() => this.afterDiscardDecision(() => {
+        if (template === this.template()) this.facade.load(template);
+      }));
+    });
+    effect(() => {
+      if (this.facade.sections.review()) untracked(() => this.resetSelection());
     });
   }
 
@@ -226,15 +244,12 @@ export class ContractConfigurationEditor {
   }
 
   protected reload(): void {
-    if (this.facade.pending()) return;
-    const load = () => {
+    this.afterDiscardDecision(() => {
       this.resetSelection();
       this.sourceId.reset();
       this.catalog.refresh();
       this.facade.load(this.template());
-    };
-    if (this.facade.dirty()) this.confirmDiscard(load);
-    else load();
+    }, this.i18n.editor().reloadDraft);
   }
 
   protected activate(): void {
@@ -252,12 +267,7 @@ export class ContractConfigurationEditor {
   }
 
   protected close(): void {
-    if (this.facade.pending()) return;
-    if (this.facade.dirty()) {
-      this.confirmDiscard(() => this.closed.emit());
-    } else {
-      this.closed.emit();
-    }
+    this.afterDiscardDecision(() => this.closed.emit());
   }
 
   private updateFields(fields: ContractField[], groups?: ContractGroup[]): boolean {
@@ -282,9 +292,18 @@ export class ContractConfigurationEditor {
     this.layout()?.reset();
   }
 
-  private confirmDiscard(action: () => void): void {
-    const copy = this.i18n.editor();
-    this.confirmAction(copy.discardDraft, copy.discardChanges, action, { acceptSeverity: 'danger' });
+  guardUnsavedChanges(message = this.i18n.editor().discardDraft): Observable<boolean> {
+    if (this.facade.pending()) return of(false);
+    if (!this.facade.dirty()) return of(true);
+    const { discardChanges, cancel } = this.i18n.actions();
+    return this.confirm.modalDecision({
+      header: discardChanges, message, position: 'top',
+      acceptLabel: discardChanges, rejectLabel: cancel, acceptSeverity: 'danger',
+    }).pipe(map((accepted) => accepted && !this.facade.pending()), takeUntilDestroyed(this.destroyRef));
+  }
+
+  private afterDiscardDecision(action: () => void, message?: string): void {
+    this.guardUnsavedChanges(message).pipe(filter(Boolean)).subscribe(action);
   }
 
   private confirmDraftChange(
@@ -300,9 +319,8 @@ export class ContractConfigurationEditor {
   private confirmAction(message: string, acceptLabel: string, action: () => void,
     { header = acceptLabel, acceptSeverity = 'success' }: { header?: string; acceptSeverity?: 'success' | 'danger' } = {},
   ): void {
-    this.confirm.modalDecision({ header, message, acceptLabel, rejectLabel: this.i18n.actions().cancel,
-      acceptSeverity }).pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(action);
+    this.confirm.modalDecision({
+      header, message, acceptLabel, rejectLabel: this.i18n.actions().cancel, acceptSeverity,
+    }).pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(action);
   }
-
-  private readonly destroyRef = inject(DestroyRef);
 }

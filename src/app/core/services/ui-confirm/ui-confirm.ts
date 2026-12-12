@@ -66,10 +66,11 @@ export class UiConfirm {
           finish(false);
           return;
         }
-        const { messageTemplate, acceptSeverity, acceptIcon, rejectIcon, ...confirmationOptions } = options;
+        const { messageTemplate, acceptSeverity, acceptIcon, rejectIcon, position = 'center', ...confirmationOptions } = options;
         this.template.set(messageTemplate ?? null);
         this.confirmation.confirm({
           ...confirmationOptions,
+          position,
           key: this.modalDecisionKey,
           acceptIcon,
           rejectIcon,

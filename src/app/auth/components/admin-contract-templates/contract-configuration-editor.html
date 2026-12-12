@@ -1,5 +1,6 @@
 @let copy = i18n.editor();
 @let actions = i18n.actions();
+@let formField = i18n.form().field;
 @let commonLabels = i18n.labels();
 @let table = i18n.table();
 @let state = facade.loaded();
@@ -16,8 +17,12 @@
     @if (familyLabel(); as label) {
       <p class="m-0 text-wrap-anywhere">{{ i18n.copy().family }}: {{ label }}</p>
     }
-    @if (facade.readFailed()) {
-      <app-read-error [message]="copy.readFailed" [label]="actions.retry" icon="" size="small" (retry)="reload()" />
+    @if (facade.sourceError(); as error) {
+      <app-read-error [message]="error === 'readFailed' ? copy.readFailed : i18n.errors()[error]"
+        [label]="actions.retry" icon="" size="small" (retry)="facade.sections.review() ? facade.retrySections() : reload()" />
+    } @else if (facade.sections.readError(); as error) {
+      <app-read-error [message]="i18n.sectionError(error)" [label]="actions.retry" icon="" size="small"
+        (retry)="facade.sectionRetryNeedsSource() && !facade.sections.review() ? reload() : facade.retrySections()" />
     }
     @if (writeIssue && facade.reconciling()) {
       <div class="mg-card flex-col-start-stretch gap-sm" role="alert">
@@ -25,11 +30,11 @@
           {{ facade.familyChanged() ? copy.familyChanged : (writeIssue.kind === 'revisionConflict' ? copy.revisionConflict : copy.reconciliation) }}
         </p>
         @if (writeIssue.remote; as remote) {
-          <p class="m-0">{{ copy.databaseVersion }} {{ remote.configuration_revision }} · {{ remote.status === 'staged' ? i18n.copy().statuses.staged : remote.status === 'active' ? i18n.entityStatuses().active.masculine : i18n.entityStatuses().withdrawn.masculine }}</p>
+          <p class="m-0">{{ copy.databaseVersion }} {{ remote.configuration_revision }} · {{ i18n.templateStatusLabel(remote.status) }}</p>
           @if (remote.configuration; as configuration) {
             <ul class="m-0">
               @for (field of configuration.fields; track field.id) {
-              <li>{{ field.label }} · {{ i18n.fieldKindLabel(field.kind) }}</li>
+                <li>{{ i18n.fieldLabel(field.label) }} · {{ i18n.fieldKindLabel(field.kind) }}</li>
               }
             </ul>
           }
@@ -87,9 +92,10 @@
                 <ng-template #header>
                   <tr class="hide-down-sm">
                     <th scope="col" class="small-caps">{{ commonLabels.name }}</th>
-                    <th scope="col" class="small-caps">{{ copy.kind }}</th>
-                    <th scope="col" class="small-caps">{{ copy.required }}</th>
+                    <th scope="col" class="small-caps">{{ formField.kind }}</th>
+                    <th scope="col" class="small-caps">{{ formField.required }}</th>
                     <th scope="col" class="small-caps">{{ copy.conditions }}</th>
+                    @if (facade.canEditSections()) { <th scope="col" class="small-caps">{{ commonLabels.section }}</th> }
                     @if (facade.editable()) { <th scope="col" class="small-caps text-right">{{ table.actions }}</th> }
                   </tr>
                 </ng-template>
@@ -107,9 +113,19 @@
                         <small class="tag-badge tag-badge--muted max-w-full">{{ copy.formOnly }}</small>
                       }
                     </th>
-                    <td appResponsiveTableCell [label]="copy.kind" valueClass="text-wrap-anywhere">{{ i18n.fieldKindLabel(row.kind) }}</td>
-                    <td appResponsiveTableCell [label]="copy.required" valueClass="text-wrap-anywhere">{{ row.required ? i18n.values().yes : i18n.values().no }}</td>
+                    <td appResponsiveTableCell [label]="formField.kind" valueClass="text-wrap-anywhere">{{ i18n.fieldKindLabel(row.kind) }}</td>
+                    <td appResponsiveTableCell [label]="formField.required" valueClass="text-wrap-anywhere">{{ row.required ? i18n.values().yes : i18n.values().no }}</td>
                     <td appResponsiveTableCell [label]="copy.conditions" valueClass="text-wrap-anywhere">{{ dependencies()[row.id] ?? '-' }}</td>
+                    @if (facade.canEditSections()) {
+                      <td appResponsiveTableCell [label]="commonLabels.section" (click)="$event.stopPropagation()"
+                        (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
+                        @if (!row.groupId) {
+                          <p-button type="button" size="small" severity="secondary" [text]="true"
+                            [label]="sectionsEditor.starts().has(row.id) ? actions.edit : i18n.sections().start"
+                            (onClick)="sectionsEditor.start(row.id)" />
+                        }
+                      </td>
+                    }
                     @if (facade.editable()) {
                       <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions"
                         (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
@@ -142,6 +158,7 @@
         }
       </div>
 
+      <app-contract-section-editor #sectionsEditor [fieldsById]="fieldsById()" />
       <app-contract-configuration-layout [fieldsById]="fieldsById()" [groupsById]="groupsById()" />
 
       @if (!facade.structural()) {
@@ -159,12 +176,14 @@
         </ul>
       }
 
-      @if (state.pdfBytes && facade.canPreview() && state.revision.configuration; as configuration) {
+      @let boundaries = facade.sections.confirmed()?.sections;
+      @if (boundaries && state.pdfBytes && facade.exampleSource(); as example) {
         <section class="mg-card flex-col-start-stretch gap-sm">
           <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.previewValues }}</h3>
-          <app-contract-values-form [configuration]="configuration" [busy]="facade.generation.generating()"
+          <app-contract-values-form [configuration]="example.configuration" [boundaries]="boundaries"
+            [locked]="!facade.canPreview()" [busy]="facade.generation.generating()"
             formId="contract-example-values" (valuesChange)="facade.generation.invalidate()"
-            (submitted)="facade.generation.generate(state, $event)" />
+            (submitted)="facade.canPreview() && facade.generation.generate(state, $event)" />
           <app-contract-generated-pdf />
         </section>
       }
@@ -178,7 +197,7 @@
       <div class="flex-row-end-center flex-wrap gap-sm ml-auto">
         @if (facade.editable()) {
           <p-button type="button" size="small" severity="secondary" [outlined]="true" [label]="actions.save"
-            [disabled]="!facade.canWrite() || !facade.structural()" (onClick)="facade.save()" />
+            [disabled]="!facade.canSaveConfiguration()" (onClick)="facade.save()" />
         }
         @if (facade.canPreview()) {
           <button pButton type="submit" size="small" severity="help" form="contract-example-values"

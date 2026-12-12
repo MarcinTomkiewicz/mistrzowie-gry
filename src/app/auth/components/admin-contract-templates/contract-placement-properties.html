@@ -8,7 +8,7 @@
   </h3>
   @if (group(); as source) {
     <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
-      <label for="contract-placement-row">{{ source.label }} - {{ capacity() !== undefined ? i18n.layout().slot : copy.rowNumber }}</label>
+      <label for="contract-placement-row">{{ source.label }} - {{ capacity() !== undefined ? i18n.layout().slot : i18n.labels().item }}</label>
       <p-inputnumber size="small" inputStyleClass="w-100 min-w-0" inputId="contract-placement-row"
         [formControl]="controls.rowIndex" [min]="1" [max]="capacity() ?? source.maxRows" />
     </div>
@@ -28,24 +28,25 @@
     </div>
     <div class="flex-row-start-center gap-xs">
       <p-checkbox size="small" inputId="contract-placement-multiline" [formControl]="controls.multiline" [binary]="true" />
-      <label for="contract-placement-multiline">{{ copy.kinds.multiline }}</label>
+      <label for="contract-placement-multiline">{{ i18n.fieldKindLabel('multiline') }}</label>
     </div>
-  } @else if (selected.optionValue !== null && options().length) {
-    <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="controls.option" [options]="options()" [placeholder]="copy.checkboxOption"
-      optionLabel="label" optionValue="value" [ariaLabel]="copy.checkboxOption" appendTo="body" />
+  } @else if (selected.optionValue !== null && field().options.length) {
+    <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="controls.option" [options]="field().options"
+      optionLabel="label" optionValue="value" [placeholder]="copy.checkboxOption" [ariaLabel]="copy.checkboxOption" appendTo="body" />
   }
   @if (conditionSources().length) {
     <div class="flex-row-start-end flex-wrap gap-md min-w-0">
       <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full">
-        <label for="contract-placement-condition">{{ copy.visibleWhen }}</label>
-        <p-select size="small" inputId="contract-placement-condition" [formControl]="controls.conditionField"
-          [options]="conditionSources()" optionLabel="label" optionValue="value" [showClear]="editable()" appendTo="body" />
+        <label id="contract-placement-condition-label" for="contract-placement-condition">{{ copy.visibleWhen }}</label>
+        <p-select size="small" inputId="contract-placement-condition" ariaLabelledBy="contract-placement-condition-label"
+          [formControl]="controls.conditionField" [options]="conditionSources()" optionLabel="label" optionValue="value"
+          [showClear]="editable()" appendTo="body" />
       </div>
       @if (conditionValues().length) {
         <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full">
-          <label for="contract-placement-equals">{{ copy.equals }}</label>
-          <p-select size="small" inputId="contract-placement-equals" [formControl]="controls.conditionValue"
-            [options]="conditionValues()" optionLabel="label" optionValue="value" appendTo="body" />
+          <label id="contract-placement-equals-label" for="contract-placement-equals">{{ copy.equals }}</label>
+          <p-select size="small" inputId="contract-placement-equals" ariaLabelledBy="contract-placement-equals-label"
+            [formControl]="controls.conditionValue" [options]="conditionValues()" optionLabel="label" optionValue="value" appendTo="body" />
         </div>
       }
     </div>

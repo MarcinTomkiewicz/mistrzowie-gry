@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, viewChild } from '@angular/core';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { TabsModule } from 'primeng/tabs';
 
@@ -17,7 +17,12 @@ import { ContractTemplatesFacade } from './contract-templates-facade';
   providers: [ContractTemplatesFacade, ContractPreparationFacade, provideTranslocoScope(ADMIN_CONTRACT_TEMPLATES_SCOPE, 'common')],
 })
 export class AdminContracts {
+  private readonly templates = viewChild(ContractTemplateCatalog);
   protected readonly catalog = inject(ContractTemplatesFacade);
   protected readonly preparation = inject(ContractPreparationFacade);
   protected readonly i18n = createAdminContractTemplatesI18n();
+
+  canDeactivate() {
+    return this.templates()?.canDeactivate() ?? true;
+  }
 }

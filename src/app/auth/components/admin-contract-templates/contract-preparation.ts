@@ -1,12 +1,11 @@
-import { ReadError } from '../../common/read-error/read-error';
 import { Component, afterNextRender, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { IftaLabelModule } from 'primeng/iftalabel';
 import { SelectModule } from 'primeng/select';
 
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { setControlEnabled } from '../../../core/utils/form-controls';
+import { ReadError } from '../../common/read-error/read-error';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractGeneratedPdf } from './contract-generated-pdf';
 import { ContractPreparationFacade } from './contract-preparation-facade';
@@ -15,7 +14,7 @@ import { ContractValuesForm } from './contract-values-form';
 
 @Component({
   selector: 'app-contract-preparation',
-  imports: [ReactiveFormsModule, ReadError, IftaLabelModule, SelectModule, LoadingOverlay, ContractValuesForm, ContractGeneratedPdf],
+  imports: [ReactiveFormsModule, ReadError, SelectModule, LoadingOverlay, ContractValuesForm, ContractGeneratedPdf],
   templateUrl: './contract-preparation.html',
 })
 export class ContractPreparation {
@@ -34,5 +33,4 @@ export class ContractPreparation {
     });
     afterNextRender(() => this.catalog.refresh());
   }
-
 }

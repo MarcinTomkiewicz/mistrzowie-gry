@@ -60,6 +60,11 @@ export function resolveContractValues(configuration: ContractTemplateConfigurati
     };
     const result = evaluateContractCalculation(field, field.rules.calculation, { read, field: readField, groups });
     const error = result.error ?? contractScalarError(field, result.value);
+    if (error === 'required' && result.value === false) {
+      scope.values.set(field.id, false);
+      scope.errors.set(field.id, 'calculation-condition-failed');
+      return;
+    }
     scope.values.set(field.id, error ? null : result.value);
     if (error) scope.errors.set(field.id, error === 'required' ? 'calculation-unavailable' : error);
   }

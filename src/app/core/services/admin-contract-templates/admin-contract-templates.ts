@@ -1,30 +1,37 @@
-import { DocumentFiles } from '../document-files/document-files';
 import { inject, Injectable } from '@angular/core';
-import { catchError, defer, forkJoin, map, type Observable, of, switchMap } from 'rxjs';
+import { defer, forkJoin, map, type Observable, of, switchMap } from 'rxjs';
 
 import { CONTRACT_TEMPLATE_PDF_PATH_PREFIX, GENERATED_CONTRACT_PDF_FILENAME } from '../../configs/admin-contract-templates.config';
+import {
+  isContractFormSections, matchesContractSectionOrder, matchesContractSectionSave, matchesContractSectionTarget,
+} from '../../domain/client-contracts/contract-form-sections';
 import { equalJson } from '../../domain/client-contracts/contract-template-validation';
 import {
   readActiveTemplate,
   readConfiguration,
+  readContractRevision,
   readDeletedFamily,
   readDeletedTemplate,
   readFamilies,
   readFamily,
+  readSha,
   readStagedTemplate,
   readTemplateDownload,
   readTemplates,
 } from '../../reads/client-contracts/admin-contract-templates.contract';
 import { readAgreementDownload, readAgreementFilename, readAgreementReceipt, readArchivedAgreements, readContractCounterparties } from '../../reads/client-contracts/contract-agreement.contract';
+import { contractFormSectionsReader } from '../../reads/client-contracts/contract-form-sections.contract';
 import { readVerifiedContractPdf } from '../../reads/client-contracts/verified-contract-pdf';
 import type { ContractAgreementMetadata, ContractArtifact } from '../../types/contract-agreement';
+import type { ContractFormSection, ContractFormSectionContext, ContractFormSectionsState } from '../../types/contract-form-sections';
 import type {
   ContractConfiguration, ContractFamily, ContractTemplate, ContractFamilyExpectation, ContractFamilyWrite, ContractTemplateUpload,
 } from '../../types/contract-template';
 import type { ConfigurationMode, ContractPage, ContractTemplateConfiguration } from '../../types/contract-template-configuration';
 import type { CatalogContractTemplate } from '../../types/contract-pdf';
-import { assertEdgeContract } from '../../utils/edge-contract';
+import { assertEdgeContract, readEdgeUuid } from '../../utils/edge-contract';
 import { Backend } from '../backend/backend';
+import { DocumentFiles } from '../document-files/document-files';
 import { Platform } from '../platform/platform';
 
 const ENDPOINT = 'admin-client-contracts';
@@ -91,6 +98,47 @@ export class AdminContractTemplates {
         'response.data', 'the requested template configuration');
         return row;
       }));
+  }
+
+  getFormSections(target: ContractConfiguration, context: ContractFormSectionContext) {
+    return defer(() => {
+      const { mode, document_id } = context;
+      assertEdgeContract(mode === 'edit' || ((mode === 'catalog' || mode === 'generator') && document_id === null),
+        'mode', 'a section mode with its required document context');
+      const read = contractFormSectionsReader(target, mode);
+      return this.backend.rpc<unknown>('get_admin_contract_form_sections', {
+        ...this.sectionRevisionArgs(target),
+        p_mode: mode,
+        p_document_id: mode === 'edit' ? readEdgeUuid(document_id, 'document_id') : null,
+      }).pipe(map((value) => read(value, 'sections')));
+    });
+  }
+
+  saveFormSections(target: ContractConfiguration, current: ContractFormSectionsState, sections: readonly ContractFormSection[]) {
+    return defer(() => {
+      assertEdgeContract(current.canEditSections && matchesContractSectionTarget(current, target) &&
+        target.configuration !== null && target.status !== 'retired' && isContractFormSections(sections) &&
+        matchesContractSectionOrder(sections, target.configuration.fields) &&
+        (current.state === 'stale' || !equalJson(current.sections, sections)), 'sections', 'a valid section change');
+      const read = contractFormSectionsReader(target, 'catalog');
+      return this.backend.rpc<unknown>('save_admin_contract_form_sections', {
+        ...this.sectionRevisionArgs(target),
+        p_expected_sections_revision: readContractRevision(current.sectionsRevision, 'sectionsRevision'),
+        p_sections: sections,
+      }).pipe(map((value) => {
+        const row = read(value, 'sections');
+        assertEdgeContract(matchesContractSectionSave(current, sections, row), 'sections', 'the saved sections for the same configuration');
+        return row;
+      }));
+    });
+  }
+
+  private sectionRevisionArgs(target: ContractConfiguration) {
+    return {
+      p_template_id: readEdgeUuid(target.template_id, 'template_id'),
+      p_pdf_sha256: readSha(target.pdf_sha256, 'pdf_sha256'),
+      p_expected_revision: readContractRevision(target.configuration_revision, 'configuration_revision'),
+    };
   }
 
   saveConfiguration(target: ContractConfiguration, configuration: ContractTemplateConfiguration) {

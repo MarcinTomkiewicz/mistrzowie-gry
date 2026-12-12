@@ -1,11 +1,11 @@
-import { DocumentFiles } from '../../../core/services/document-files/document-files';
 import { afterNextRender, computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, defer, EMPTY, finalize, map, type Observable, tap } from 'rxjs';
+import { catchError, defer, EMPTY, finalize, map, type Observable, of, switchMap, tap } from 'rxjs';
 
 import type { IPdfPreview } from '../../../core/interfaces/i-pdf';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import { CONTRACT_TEMPLATE_PDF_PATH_PREFIX } from '../../../core/configs/admin-contract-templates.config';
+import { DocumentFiles } from '../../../core/services/document-files/document-files';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractFamily, ContractTemplate, ContractTemplateUpload } from '../../../core/types/contract-template';
 import type {
@@ -14,6 +14,7 @@ import type {
 import { EdgeFunctionError } from '../../../core/types/edge-function-error';
 import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { contractSectionError } from './contract-section-errors';
 
 type TemplateMutation =
   | { kind: CatalogChange }
@@ -126,11 +127,18 @@ export class ContractTemplatesFacade {
     const change = this.assignmentContext();
     if (!change || !target || !this.canAssign(target)) return;
     this.mutate({ kind: 'reassignTemplate', template: change.template }, () =>
-      this.api.reassignTemplate(change.snapshot, target)).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.closePreview();
-        this.reassignmentState.set(null);
-      });
+      this.api.reassignTemplate(change.snapshot, target).pipe(
+        switchMap((revision) => this.api.getFormSections(revision, { mode: 'catalog', document_id: null }).pipe(
+          map((state) => state.state === 'stale' ? this.i18n.sections().stale : null),
+          catchError((error: unknown) => of(this.i18n.sectionError(contractSectionError(error)))),
+          tap((message) => {
+            if (message) this.toast.warn({ summary: change.template.original_filename, detail: message });
+          }),
+        )),
+      )).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.closePreview();
+      this.reassignmentState.set(null);
+    });
   }
 
   deleteTemplate(template: ContractTemplate): Observable<void> {

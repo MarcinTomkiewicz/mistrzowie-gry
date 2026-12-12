@@ -5,9 +5,6 @@
     "family": "Rodzaj umowy",
     "familiesTitle": "Rodzaje umów",
     "familySelectionChanged": "Wybrany rodzaj umowy nie jest już dostępny. Wybierz rodzaj ponownie.",
-    "statuses": {
-      "staged": "Nieaktywny"
-    },
     "activation": {
       "title": "Aktywuj wzór",
       "message": "Czy aktywować wzór {{filename}}? Jeśli ten rodzaj umowy ma już aktywny wzór, nowy go zastąpi."
@@ -57,7 +54,9 @@
     "enabled": "Obliczaj automatycznie",
     "readOnly": "Obliczane automatycznie",
     "nodeKind": "Składnik obliczenia",
-    "operator": "Działanie",
+    "operator": "[PH] Operator",
+    "conditionField": "[PH] Pole warunku",
+    "comparison": "[PH] Porównanie liczb",
     "reference": "Pobierz wartość z",
     "currentRow": "Ta pozycja",
     "constantHint": "Wpisz liczbę z kropką zamiast przecinka. Możesz użyć maksymalnie czterech miejsc po kropce.",
@@ -71,7 +70,6 @@
     "right": "Druga wartość",
     "invalid": "Nie można wykonać tego obliczenia. Sprawdź wybrane pola, wpisane liczby i ewentualne dzielenie przez zero.",
     "numericRequired": "To pole musi pozostać liczbowe, dopóki jest używane w obliczeniach. Najpierw wyłącz jego obliczanie i usuń je z obliczeń innych pól.",
-    "dependencyConflict": "Pole {{field}} korzysta w obliczeniu z innych pól liczbowych umieszczonych wcześniej. Popraw obliczenie, zanim zmienisz te pola.",
     "kinds": {
       "field": "Wartość z pola",
       "constant": "Wpisana liczba",
@@ -87,6 +85,9 @@
   },
   "preparation": {
     "title": "Przygotuj umowę",
+    "dataHeading": "Dane umowy",
+    "invalidValues": "[PH] Nie można przygotować PDF. Sprawdź oznaczone pola.",
+    "invalidResult": "[PH] Nie można wyświetlić wyniku obliczenia. Sprawdź ustawienia pola.",
     "noActiveTemplate": "Dla tego rodzaju umowy nie ma aktywnego wzoru. Najpierw aktywuj odpowiedni wzór w katalogu.",
     "loadFailed": "Nie udało się wczytać wzoru umowy. Spróbuj ponownie.",
     "generating": "Przygotowywanie dokumentu PDF",
@@ -104,6 +105,7 @@
       "invalid-font": "Nie można użyć czcionki ustawionej dla tego pola. Sprawdź ustawienia wzoru.",
       "unsupported-character": "Wybrana czcionka nie obsługuje jednego ze znaków w tym polu.",
       "text-overflow": "Tekst jest za długi, aby zmieścić się w wyznaczonym miejscu na dokumencie.",
+      "calculation-condition-failed": "[PH] Warunek nie został spełniony. Popraw dane, z których korzysta obliczenie.",
       "calculation-unavailable": "Nie można obliczyć wartości tego pola. Uzupełnij dane, z których korzysta obliczenie.",
       "calculation-invalid-source": "Jedna z wartości potrzebnych do obliczenia jest nieprawidłowa. Sprawdź dane w formularzu.",
       "calculation-division-by-zero": "Nie można dzielić przez zero. Sprawdź liczby użyte w obliczeniu.",
@@ -111,6 +113,7 @@
       "calculation-precision-loss": "Nie można podać wyniku z wymaganą dokładnością. Sprawdź wartości w obliczeniu."
     },
     "generate": "Przygotuj PDF",
+    "previewHint": "Wyświetla podgląd umowy i umożliwia zapis po ponownej akceptacji.",
     "invalidConfiguration": "Nie można przygotować umowy z tego wzoru. Sprawdź pola formularza i ich rozmieszczenie na stronach dokumentu."
   },
   "agreement": {
@@ -185,8 +188,32 @@
       "page-number": "Nie udało się dodać numeru strony do dokumentu PDF."
     }
   },
+  "sections": {
+    "heading": "[PH] Sekcje formularza",
+    "start": "Rozpocznij sekcję",
+    "firstField": "[PH] Pierwsze pole sekcji",
+    "remove": "[PH] Usuń początek sekcji",
+    "reset": "[PH] Wyczyść podział",
+    "save": "[PH] Zapisz sekcje",
+    "rebind": "[PH] Powiąż podział z aktualnym wzorem",
+    "empty": "[PH] Formularz bez podziału na sekcje.",
+    "invalidTitle": "[PH] Wpisz od 1 do 200 znaków bez spacji na początku i końcu. Użyj prostych cudzysłowów i zwykłego łącznika. Pomiń wielokropek typograficzny i znaki sterujące.",
+    "invalidOrder": "[PH] Wskaż różne pola początkowe w kolejności formularza. Zacznij sekcję od pierwszego pola poza grupą oraz po każdej grupie, jeśli następują po niej pola spoza grup.",
+    "configuration": "[PH] Wersja ustawień",
+    "revision": "[PH] Wersja podziału",
+    "draft": "[PH] Twój podział",
+    "sourceChanged": "[PH] Zmieniła się wersja ustawień wzoru. Sprawdź, czy podział pasuje do aktualnych pól.",
+    "stale": "[PH] Zapisany podział dotyczy poprzednich ustawień. Sprawdź początki sekcji i powiąż podział z aktualnym wzorem lub go wyczyść.",
+    "conflict": "[PH] W międzyczasie zmieniono wzór lub podział. Porównaj swój szkic z zapisaną wersją.",
+    "unknown": "[PH] Nie udało się potwierdzić zapisu sekcji. Przed kolejnym zapisem porównaj szkic z zapisaną wersją.",
+    "readFailed": "[PH] Nie udało się wczytać sekcji formularza. Spróbuj ponownie.",
+    "templateNotFound": "[PH] Nie znaleziono wzoru umowy.",
+    "rejected": "[PH] Nie można wykonać tej operacji. Sprawdź podział formularza i stan wzoru.",
+    "invalidMetadata": "[PH] Zapisane dane sekcji formularza są nieprawidłowe.",
+    "invalidResponse": "[PH] Otrzymano nieprawidłową odpowiedź dotyczącą sekcji formularza.",
+    "generatorConflict": "[PH] Podział formularza wymaga sprawdzenia. Otwórz ustawienia wzoru w zakładce Wzory umów i sprawdź sekcje."
+  },
   "editor": {
-    "defaultValue": "Wartość domyślna",
     "addFamily": "Dodaj rodzaj umowy",
     "renameFamily": "Zmień nazwę rodzaju umowy",
     "currentFamilyName": "Obecna nazwa",
@@ -206,7 +233,7 @@
     "copyDraft": "Kopiuj ustawienia",
     "copyWarning": "Skopiować ustawienia z wybranego wzoru? Twoje obecne, niezapisane zmiany zostaną zastąpione.",
     "discardDraft": "Zamknąć edytor? Niezapisane zmiany zostaną utracone.",
-    "discardChanges": "Odrzuć zmiany",
+    "reloadDraft": "[PH] Wczytać ponownie ustawienia wzoru? Niezapisane zmiany zostaną utracone.",
     "sourceUnavailable": "Wybrany wzór nie ma zapisanych ustawień, które można skopiować.",
     "copyPageMismatch": "Nie można skopiować ustawień z wybranego wzoru. Oba dokumenty PDF muszą mieć taką samą liczbę stron, w tej samej kolejności i o tych samych wymiarach.",
     "fields": "Pola formularza",
@@ -218,8 +245,6 @@
     "group": "Grupa",
     "minRows": "Minimum pozycji",
     "maxRows": "Maksimum pozycji",
-    "addRow": "Dodaj pozycję",
-    "rowNumber": "Pozycja",
     "staticOptions": "Opcje wpisane ręcznie",
     "optionGroup": "Opcje z grupy",
     "optionLabelField": "Pole z nazwą opcji",
@@ -234,18 +259,11 @@
     "conditions": "Widoczność",
     "conditionHint": "Możesz pokazać to pole tylko wtedy, gdy w jednym z wcześniejszych pól wyboru zostanie wybrana określona wartość.",
     "noConditionSources": "Aby określić, kiedy to pole ma się wyświetlać, dodaj wcześniej pole wyboru lub listę z opcjami.",
-    "options": "Opcje",
-    "option": "Opcja",
-    "optionLabel": "Nazwa opcji",
-    "addOption": "Dodaj opcję",
-    "kind": "Typ pola",
-    "required": "Wymagane",
     "formOnly": "Tylko w formularzu (bez PDF)",
     "formOnlyWarning": "Po tej zmianie pole pozostanie w formularzu, ale wszystkie wyznaczone dla niego miejsca w PDF zostaną usunięte. Czy chcesz kontynuować?",
     "formOnlyChangeNotApplied": "Nie udało się wprowadzić zmiany. Sprawdź aktualne ustawienia wzoru i spróbuj ponownie.",
     "visibleWhen": "Pokaż, gdy",
     "equals": "Wybrana wartość",
-    "invalidOrder": "Pole, od którego zależy wyświetlanie, musi znajdować się wcześniej w formularzu.",
     "placements": "Rozmieszczenie pól",
     "placementProperties": "Ustawienia pola w PDF",
     "checkboxOption": "Opcja do zaznaczenia",
@@ -260,21 +278,6 @@
     "drawHint": "Zaznacz na dokumencie miejsce, w którym ma pojawić się wybrane pole. Możesz je potem przesunąć lub zmienić jego rozmiar.",
     "panHint": "Przeciągnij dokument, aby zobaczyć inny fragment strony.",
     "resize": "Zmień rozmiar pola",
-    "kinds": {
-      "text": "Tekst",
-      "multiline": "Tekst wielowierszowy",
-      "select": "Lista wyboru",
-      "checkbox": "Pole wyboru",
-      "integer": "Liczba całkowita",
-      "decimal": "Liczba dziesiętna"
-    },
-    "rules": {
-      "minLength": "Minimalna długość",
-      "maxLength": "Maksymalna długość",
-      "min": "Wartość minimalna",
-      "max": "Wartość maksymalna",
-      "decimalPlaces": "Miejsca po przecinku"
-    },
     "issues": {
       "empty-repeat-page": "[PH] Przypisz co najmniej jedno pole do miejsc na stronie powtarzanej.",
       "empty": "Dodaj pola formularza i wskaż ich miejsca na dokumencie, aby wyświetlić podgląd.",

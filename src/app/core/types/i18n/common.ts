@@ -27,6 +27,7 @@ export type CommonActionsTranslations = {
   download: string;
   accept: string;
   reject: string;
+  discardChanges: string;
   close: string;
   cancel: string;
   confirm: string;
@@ -361,6 +362,17 @@ export type CommonFormFileUploadTranslations = {
 };
 
 export type CommonFormTranslations = {
+  field: {
+    kind: string;
+    required: string;
+    defaultValue: string;
+    option: string;
+    options: string;
+    optionLabel: string;
+    addOption: string;
+    kinds: Record<'text' | 'multiline' | 'select' | 'checkbox' | 'integer' | 'decimal', string>;
+    rules: Record<'minLength' | 'maxLength' | 'min' | 'max' | 'decimalPlaces', string>;
+  };
   required: string;
   invalidEmail: string;
   invalidDateTime: string;

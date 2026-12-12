@@ -1,3 +1,5 @@
+import type { ContractSectionError } from '../../../core/types/contract-form-sections';
+import type { ContractTemplateStatus } from '../../../core/types/contract-template';
 import type { ContractFieldKind, ContractFieldValueError } from '../../../core/types/contract-template-configuration';
 import {
   createCommonActionsI18n,
@@ -29,6 +31,7 @@ export function createAdminContractTemplatesI18n() {
       agreement: 'agreement',
       archive: 'archive',
       editor: 'editor',
+      sections: 'sections',
       layout: 'layout',
     }),
     ...createCommonPdfUploadI18n(),
@@ -46,9 +49,27 @@ export function createAdminContractTemplatesI18n() {
 
   return {
     ...i18n,
+    sectionError: (error: ContractSectionError) => {
+      switch (error) {
+        case 'sessionExpired':
+        case 'accessDenied':
+        case 'concurrentModification': return i18n.errors()[error];
+        default: return i18n.sections()[error];
+      }
+    },
+    templateStatusLabel: (status: ContractTemplateStatus) => {
+      const { active, inactive, withdrawn } = i18n.entityStatuses();
+      switch (status) {
+        case 'staged': return inactive.masculine;
+        case 'active': return active.masculine;
+        case 'retired': return withdrawn.masculine;
+      }
+    },
     fieldKindLabel: (kind: ContractFieldKind) => kind === 'date' || kind === 'email'
-      ? i18n.labels()[kind] : i18n.editor().kinds[kind],
-    fieldLabel: (label: string) => label.trim() ? label : i18n.editor().unnamedField,
+      ? i18n.labels()[kind] : i18n.form().field.kinds[kind],
+    fieldLabel: (label: string) => label.trim()
+      ? label.replace(/^(Data podpisania) \u2013 (Spółka|Rodzic)$/u, '$1 - $2')
+      : i18n.editor().unnamedField,
     fieldValueError: (error: ContractFieldValueError): string => {
       switch (error) {
         case 'required': return i18n.form().required;

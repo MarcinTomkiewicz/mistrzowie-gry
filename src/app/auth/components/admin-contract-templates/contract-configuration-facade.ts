@@ -1,8 +1,11 @@
-import { computed, DestroyRef, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { type AbstractControl, FormControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, defer, EMPTY, finalize, ignoreElements, type Observable, of, switchMap, tap } from 'rxjs';
+import { catchError, defer, EMPTY, finalize, ignoreElements, map, type Observable, of, type Subscription, switchMap, tap } from 'rxjs';
 
+import {
+  matchesContractSectionTarget, sameContractSectionSource,
+} from '../../../core/domain/client-contracts/contract-form-sections';
 import {
   equalJson, getConfigurationIssues, hasCompleteConfiguration,
 } from '../../../core/domain/client-contracts/contract-template-validation';
@@ -16,7 +19,9 @@ import type { ContractConfiguration, ContractTemplate } from '../../../core/type
 import type { ContractTemplateConfiguration } from '../../../core/types/contract-template-configuration';
 import { EdgeFunctionError } from '../../../core/types/edge-function-error';
 import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
+import { setControlEnabled } from '../../../core/utils/form-controls';
 import { ContractPreparationFacade } from './contract-preparation-facade';
+import { ContractSectionsController } from './contract-sections-controller';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 
 type DraftWriteIssue = {
@@ -31,20 +36,22 @@ export class ContractConfigurationFacade {
   private readonly catalog = inject(ContractTemplatesFacade);
   private readonly destroyRef = inject(DestroyRef);
   readonly generation = inject(ContractPreparationFacade);
+  readonly sections = inject(ContractSectionsController);
 
+  private loading?: Subscription;
   readonly loaded = signal<CatalogContractTemplate | null>(null);
   readonly form = createContractConfigurationForm();
   private readonly formRevision = signal<number | null>(null);
   readonly draft = computed(() => this.formRevision() === null ? null : mapContractConfigurationForm(this.form));
   readonly pending = signal(false);
-  readonly readFailed = signal(false);
+  readonly sourceError = signal<'sessionExpired' | 'accessDenied' | 'readFailed' | null>(null);
   readonly writeIssue = signal<DraftWriteIssue | null>(null);
   readonly remote = computed(() => this.writeIssue()?.remote ?? null);
   readonly reconciling = computed(() => {
     const kind = this.writeIssue()?.kind;
     return kind === 'revisionConflict' || kind === 'reconciliation';
   });
-  private readonly ready = computed(() => !this.pending() && !this.readFailed() && !this.reconciling());
+  private readonly ready = computed(() => !this.pending() && !this.sourceError() && !this.reconciling());
 
   readonly familyChanged = computed(() => {
     const remote = this.remote();
@@ -52,7 +59,7 @@ export class ContractConfigurationFacade {
   });
   readonly editable = computed(() => !this.familyChanged() && this.loaded()?.revision.status === 'staged' &&
     (this.remote() === null || this.remote()?.status === 'staged'));
-  readonly dirty = computed(() => {
+  private readonly configurationDirty = computed(() => {
     const state = this.loaded();
     const draft = this.draft();
     if (!state || !draft) return false;
@@ -60,12 +67,24 @@ export class ContractConfigurationFacade {
   });
   readonly structural = computed(() => this.draft() !== null && this.form.valid);
   readonly issues = computed(() => getConfigurationIssues(this.draft() ?? { pages: [], fields: [], placements: [] }));
-  readonly canWrite = computed(() => this.editable() && this.ready());
-  readonly canPreview = computed(() => {
-    const snapshot = this.loaded();
-    return this.ready() && !this.dirty() && !!snapshot?.pages &&
-      hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages);
+  readonly dirty = computed(() => this.configurationDirty() || this.sections.dirty());
+  readonly canWrite = computed(() => this.editable() && this.ready() && !this.sections.dirty());
+  readonly canSaveConfiguration = computed(() => this.canWrite() && this.structural() &&
+    !equalJson(this.draft(), this.loaded()?.revision.configuration));
+  readonly canEditSections = computed(() => this.ready() && !this.configurationDirty() &&
+    !!this.sections.state()?.canEditSections && !this.sections.review());
+  readonly sectionRetryNeedsSource = computed(() => {
+    const error = this.sections.readError();
+    return error === 'concurrentModification' || error === 'invalidResponse';
   });
+  readonly exampleSource = computed(() => {
+    const snapshot = this.loaded();
+    const source = this.sections.confirmed();
+    if (!snapshot?.pages || !source || !matchesContractSectionTarget(source, snapshot.revision) ||
+      !hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages)) return null;
+    return { source, configuration: snapshot.revision.configuration };
+  }, { equal: (a, b) => a === b || (!!a && !!b && sameContractSectionSource(a.source, b.source)) });
+  readonly canPreview = computed(() => this.ready() && !!this.exampleSource() && !!this.sections.state() && !this.dirty());
   readonly activationPreview = computed(() => {
     const generated = this.generation.generation();
     const preview = this.generation.previewResult();
@@ -74,13 +93,51 @@ export class ContractConfigurationFacade {
       preview?.status === 'rendered' ? preview : null;
   });
 
+  constructor() {
+    effect(() => setControlEnabled(this.sections.form, this.canEditSections()));
+  }
+
   load(template: ContractTemplate): void {
+    this.loading?.unsubscribe();
     if (this.pending()) return;
-    this.readFailed.set(false);
-    this.run(() => this.api.loadTemplate(template, 'catalog').pipe(tap((state) => this.accept(state))), () => {
-      this.readFailed.set(true);
-      return EMPTY;
-    }).subscribe();
+    this.sourceError.set(null);
+    this.loading = this.run(() => this.api.loadTemplate(template, 'catalog').pipe(
+      switchMap((state) => this.accept(state)),
+    ), (error) => this.failSource(error)).subscribe();
+  }
+
+  saveSections(): void {
+    const snapshot = this.loaded();
+    if (!snapshot || !this.canEditSections() || !this.sections.canSave()) return;
+    this.run(() => this.sections.save(snapshot.revision), () => this.reconcileSections(snapshot)).subscribe();
+  }
+
+  retrySections(): void {
+    const snapshot = this.loaded();
+    if (!snapshot || this.pending() || (!this.sections.readError() && !this.sourceError())) return;
+    this.run(() => this.sourceError() || this.sectionRetryNeedsSource()
+      ? this.reconcileSections(snapshot)
+      : this.sections.load(snapshot.revision, !!this.sections.review()), () => EMPTY).subscribe();
+  }
+
+  private failSource(error: unknown): Observable<never> {
+    this.sourceError.set(edgeAccessErrorKey(error) ?? 'readFailed');
+    return EMPTY;
+  }
+
+  private reconcileSections(snapshot: CatalogContractTemplate): Observable<never> {
+    this.sourceError.set(null);
+    return this.api.readCurrentRevision(snapshot.revision).pipe(
+      catchError((error: unknown) => this.failSource(error)),
+      switchMap((revision) => {
+        const preserve = !!this.sections.review();
+        if (equalJson(revision, snapshot.revision)) return this.sections.load(snapshot.revision, preserve);
+        this.catalog.refresh();
+        return this.accept(revision.status === 'retired'
+          ? { original_filename: snapshot.original_filename, revision } : { ...snapshot, revision }, preserve);
+      }),
+      ignoreElements(),
+    );
   }
 
   applyFormConfiguration(draft: ContractTemplateConfiguration, retainedPlacements?: readonly number[]): boolean {
@@ -108,8 +165,8 @@ export class ContractConfigurationFacade {
   }
 
   save(): void {
-    if (!this.structural() || !this.form.valid) return;
-    const draft = mapContractConfigurationForm(this.form);
+    const draft = this.draft();
+    if (!draft || !this.canSaveConfiguration()) return;
     this.change((snapshot) => this.api.saveConfiguration(snapshot.revision, draft)).subscribe();
   }
 
@@ -139,18 +196,17 @@ export class ContractConfigurationFacade {
         this.writeIssue.set({ kind: 'sourceUnavailable', remote: null });
         return EMPTY;
       }
-      this.accept({ ...snapshot, revision });
-      return of(revision);
+      return this.accept({ ...snapshot, revision }).pipe(map(() => revision));
     })));
   }
 
   keepDraft(): void {
     const remote = this.remote();
     const snapshot = this.loaded();
-    if (!remote || remote.status !== 'staged' || !snapshot?.pdfBytes || this.pending() || this.familyChanged()) return;
-    this.generation.invalidate();
+    if (this.sections.dirty() || !remote || remote.status !== 'staged' || !snapshot?.pdfBytes || this.pending() || this.familyChanged()) return;
     this.loaded.set({ ...snapshot, revision: remote });
     this.writeIssue.set(null);
+    this.run(() => this.sections.load(remote), () => EMPTY).subscribe();
   }
 
   private mutate(work: (snapshot: VerifiedContractTemplate) => Observable<unknown>): Observable<unknown> {
@@ -199,11 +255,12 @@ export class ContractConfigurationFacade {
     return EMPTY;
   }
 
-  private accept(state: CatalogContractTemplate): void {
+  private accept(state: CatalogContractTemplate, preserveSections = false) {
     this.loaded.set(state);
     resetContractConfigurationForm(this.form, this.toDraft(state));
     this.publishForm();
     this.writeIssue.set(null);
+    return this.sections.load(state.revision, preserveSections);
   }
 
   private publishForm(): void {

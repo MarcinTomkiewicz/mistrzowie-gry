@@ -3,7 +3,7 @@ export const CONTRACT_FAMILY_DELETE_BLOCKERS = [
 ] as const;
 export const CONFIGURATION_MODES = ['catalog', 'generator'] as const;
 export const CONTRACT_FIELD_KINDS = ['text', 'multiline', 'email', 'date', 'select', 'checkbox', 'integer', 'decimal'] as const;
-export const CONTRACT_CALCULATION_OPERATORS = ['+', '-', '*', '/'] as const;
+export const CONTRACT_CALCULATION_OPERATORS = ['+', '-', '*', '/', '>='] as const;
 
 export type ConfigurationMode = typeof CONFIGURATION_MODES[number];
 export type ContractFamilyDeleteBlocker = typeof CONTRACT_FAMILY_DELETE_BLOCKERS[number];
@@ -84,7 +84,7 @@ export type ContractCalculationError =
   | 'calculation-precision-loss';
 
 export type ContractScalarError = 'required' | 'email' | 'invalid';
-export type ContractFieldValueError = ContractScalarError | ContractCalculationError;
+export type ContractFieldValueError = ContractScalarError | ContractCalculationError | 'calculation-condition-failed';
 export type ContractGroupValueError = 'invalid-group' | 'invalid-row' | 'duplicate-row' | 'row-count';
 export type ContractValueIssue =
   | { kind: 'field'; fieldId: string; code: ContractFieldValueError; ordinal?: number }

@@ -1,26 +1,44 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { defer, EMPTY, filter, forkJoin, map, of, tap, type Subscription } from 'rxjs';
+import { catchError, defer, EMPTY, filter, forkJoin, map, type Observable, of, switchMap, tap, type Subscription } from 'rxjs';
 
 import { GENERATED_CONTRACT_PDF_FILENAME } from '../../../core/configs/admin-contract-templates.config';
+import { hasCompleteConfiguration, isContractLabel } from '../../../core/domain/client-contracts/contract-template-validation';
 import type { IPdfPreview, IPdfPreviewResult } from '../../../core/interfaces/i-pdf';
 import { AdminStaffingRealizationRead } from '../../../core/reads/staffing/admin-staffing-realization-read';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import { ContractPdfGenerator } from '../../../core/services/admin-contract-templates/contract-pdf-generator';
 import { Platform } from '../../../core/services/platform/platform';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
-import type { ContractPdfFillResult, VerifiedContractTemplate } from '../../../core/types/contract-pdf';
 import type { ContractAgreementMetadata, ContractPartySnapshot } from '../../../core/types/contract-agreement';
+import type { ContractPdfFieldError, ContractPdfFillResult, VerifiedContractTemplate } from '../../../core/types/contract-pdf';
 import type { ContractAgreementSaveState, ContractGenerationState, ContractPreparationLoadState } from '../../../core/types/contract-preparation-state';
-import { EdgeFunctionError } from '../../../core/types/edge-function-error';
-import type { ContractValues } from '../../../core/types/contract-template-configuration';
 import type { ContractTemplate } from '../../../core/types/contract-template';
+import type { ContractTemplateConfiguration, ContractValueIssue, ContractValues } from '../../../core/types/contract-template-configuration';
+import { EdgeFunctionError } from '../../../core/types/edge-function-error';
 import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
-import { hasCompleteConfiguration } from '../../../core/domain/client-contracts/contract-template-validation';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { contractSectionError } from './contract-section-errors';
+import { ContractTemplatesFacade } from './contract-templates-facade';
+
+function labelGenerationIssues<T extends ContractValueIssue | ContractPdfFieldError>(
+  issues: readonly T[], config: ContractTemplateConfiguration | null,
+) {
+  if (!config) return null;
+  const fields = new Map(config.fields.map(({ id, label }) => [id, label]));
+  const groups = new Map(config.groups?.map(({ id, label }) => [id, label]));
+  const labelled: (T & { label: string })[] = [];
+  for (const issue of issues) {
+    const label = 'fieldId' in issue ? fields.get(issue.fieldId) : groups.get(issue.groupId);
+    if (!isContractLabel(label)) return null;
+    labelled.push({ ...issue, label });
+  }
+  return labelled;
+}
 
 @Injectable()
 export class ContractPreparationFacade {
+  private readonly catalog = inject(ContractTemplatesFacade);
   private readonly templates = inject(AdminContractTemplates);
   private readonly generator = inject(ContractPdfGenerator);
   private readonly staffing = inject(AdminStaffingRealizationRead);
@@ -66,15 +84,39 @@ export class ContractPreparationFacade {
       this.loadState.set({ status: 'no-active-template' });
       return;
     }
+    this.startLoad(this.templates.loadTemplate(template, 'generator').pipe(
+      switchMap((snapshot) => snapshot.pages && hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages)
+        ? this.readSections(snapshot)
+        : of<ContractPreparationLoadState>({ status: 'invalid-configuration' })),
+    ));
+  }
+
+  retrySections(): void {
+    const current = this.template();
+    if (current.status !== 'sections-failed' || this.contextLocked()) return;
+    if (current.error === 'concurrentModification' || current.error === 'templateNotFound') {
+      this.catalog.refresh();
+      return;
+    }
+    this.loadRequest?.unsubscribe();
+    this.startLoad(this.readSections(current.snapshot));
+  }
+
+  private startLoad(request: Observable<ContractPreparationLoadState>): void {
     this.loadState.set({ status: 'loading' });
-    this.loadRequest = this.templates.loadTemplate(template, 'generator').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (snapshot) => {
-        const config = snapshot.revision.configuration;
-        if (snapshot.pages && hasCompleteConfiguration(config, snapshot.pages)) this.loadState.set({ status: 'ready', snapshot });
-        else this.loadState.set({ status: 'invalid-configuration' });
-      },
+    this.loadRequest = request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (state) => this.loadState.set(state),
       error: (error: unknown) => this.loadState.set({ status: 'load-failed', accessError: edgeAccessErrorKey(error) }),
     });
+  }
+
+  private readSections(snapshot: VerifiedContractTemplate): Observable<ContractPreparationLoadState> {
+    return this.templates.getFormSections(snapshot.revision, { mode: 'generator', document_id: null }).pipe(
+      map(({ sections }): ContractPreparationLoadState => ({ status: 'ready', snapshot, sections })),
+      catchError((error: unknown) => of<ContractPreparationLoadState>({
+        status: 'sections-failed', snapshot, error: contractSectionError(error),
+      })),
+    );
   }
 
   generate(snapshot: VerifiedContractTemplate, values: ContractValues): void {
@@ -88,7 +130,7 @@ export class ContractPreparationFacade {
     this.generationState.set({ status: 'generating' });
     this.generationRequest = this.generator.generate(snapshot, values).subscribe({
       next: (result) => this.acceptGeneration(result, snapshot),
-      error: () => this.generationState.set({ status: 'failed' }),
+      error: () => this.failGeneration('generationFailed'),
     });
   }
 
@@ -98,23 +140,15 @@ export class ContractPreparationFacade {
       return;
     }
     if (result.status === 'invalid-values') {
-      const config = snapshot.revision.configuration;
-      const labels = new Map([...(config?.fields ?? []), ...(config?.groups ?? [])].map(({ id, label }) => [id, label]));
-      this.generationState.set({
-        status: result.status,
-        issues: result.issues.map((issue) => {
-          const id = issue.kind === 'field' ? issue.fieldId : issue.groupId;
-          return { ...issue, label: labels.get(id) ?? id };
-        }),
-      });
+      const issues = labelGenerationIssues(result.issues, snapshot.revision.configuration);
+      if (!issues) return this.failGeneration('generationFailed');
+      this.generationState.set({ status: result.status, issues });
       return;
     }
     if (result.status === 'invalid-fields') {
-      const labels = new Map(snapshot.revision.configuration?.fields.map(({ id, label }) => [id, label]));
-      this.generationState.set({
-        status: 'invalid-fields',
-        errors: result.errors.map((error) => ({ ...error, label: labels.get(error.fieldId) ?? error.fieldId })),
-      });
+      const errors = labelGenerationIssues(result.errors, snapshot.revision.configuration);
+      if (!errors) return this.failGeneration('generationFailed');
+      this.generationState.set({ status: result.status, errors });
       return;
     }
     const { pdf } = result;
@@ -141,8 +175,13 @@ export class ContractPreparationFacade {
     try {
       this.activePreview.set({ url: URL.createObjectURL(pdf), title: GENERATED_CONTRACT_PDF_FILENAME });
     } catch {
-      this.generationState.set({ status: 'failed' });
+      this.failGeneration('previewFailed');
     }
+  }
+
+  private failGeneration(error: Extract<ContractGenerationState, { status: 'failed' }>['error']): void {
+    this.generationState.set({ status: 'failed', error });
+    this.toast.danger({ summary: this.i18n.preparation()[error] });
   }
 
   recordPreviewResult(result: IPdfPreviewResult): void {

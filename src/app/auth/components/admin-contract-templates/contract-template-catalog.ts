@@ -1,7 +1,5 @@
-import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
-import { ReadError } from '../../common/read-error/read-error';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { MenuItem } from 'primeng/api';
@@ -26,8 +24,10 @@ import type { ContractFamily, ContractTemplate } from '../../../core/types/contr
 import type { FileUploadOptions } from '../../../core/types/file-upload';
 import { stringToSlug } from '../../../core/utils/normalize-text';
 import { DocumentOperations, documentFileItem } from '../../common/document-operations/document-operations';
-import { ContractConfigurationEditor } from './contract-configuration-editor';
+import { ReadError } from '../../common/read-error/read-error';
+import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { ContractConfigurationEditor } from './contract-configuration-editor';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 
 type FamilyDialog = { mode: 'list' | 'create' } | { mode: 'rename'; family: ContractFamily };
@@ -55,6 +55,7 @@ export class ContractTemplateCatalog {
       ) ? null : { pdf: true };
     }]),
   });
+  private readonly editor = viewChild(ContractConfigurationEditor);
   protected readonly editing = signal<ContractTemplate | null>(null);
   protected readonly familyDialog = signal<FamilyDialog | null>(null);
   protected readonly familyName = new FormControl('', {
@@ -81,15 +82,7 @@ export class ContractTemplateCatalog {
     return this.catalog.renameIssue() ? latest : family;
   });
   protected readonly rows = computed(() => {
-    const { statuses } = this.i18n.copy();
-    if (!statuses) return [];
     const families = this.catalog.familiesByKey();
-    const { active, withdrawn } = this.i18n.entityStatuses();
-    const statusLabels = {
-      staged: statuses.staged,
-      active: active?.masculine,
-      retired: withdrawn?.masculine,
-    };
     const statusClasses = {
       staged: STATUS_BADGE_CLASS.pending,
       active: STATUS_BADGE_CLASS.active,
@@ -98,7 +91,7 @@ export class ContractTemplateCatalog {
     return this.catalog.templates().map((template) => ({
       template,
       familyLabel: families.get(template.family)?.label,
-      statusLabel: statusLabels[template.status],
+      statusLabel: this.i18n.templateStatusLabel(template.status),
       statusClass: `tag-badge ${statusClasses[template.status]}`,
       menu: this.createOperations(template),
     }));
@@ -108,6 +101,11 @@ export class ContractTemplateCatalog {
     maxFileSize: CONTRACT_TEMPLATE_PDF_MAX_BYTES,
     disabled: !this.catalog.canAct(),
   }));
+
+  canDeactivate(): boolean | Observable<boolean> {
+    if (this.catalog.saving()) return false;
+    return this.editor()?.guardUnsavedChanges() ?? true;
+  }
 
   protected addTemplate(): void {
     if (!this.catalog.canAct()) return;
@@ -174,12 +172,17 @@ export class ContractTemplateCatalog {
     this.confirmDeletion(message, () => this.catalog.deleteFamily(family));
   }
 
+  private configure(template: ContractTemplate): void {
+    if (!this.catalog.canAct() || this.editing()) return;
+    this.editing.set(template);
+  }
+
   private createOperations(template: ContractTemplate): MenuItem[] {
     const { preview, download, configure, delete: deleteLabel } = this.i18n.actions();
     const menu: MenuItem[] = [{
       label: template.status === 'staged' ? configure : this.i18n.editor().configuration,
       icon: 'pi pi-blacksmith',
-      command: () => { if (this.catalog.canAct()) this.editing.set(template); },
+      command: () => this.configure(template),
     }];
     if (template.status === 'staged' || template.status === 'active') {
       menu.push(

@@ -1,0 +1,102 @@
+@let copy = i18n.sections();
+@let actions = i18n.actions();
+@let labels = i18n.labels();
+@let state = facade.pending() || facade.sourceError() ? null : sections.state();
+@let review = sections.review();
+@let form = sections.form;
+@let editable = facade.canEditSections();
+@if (review || (state && (editable || state.state === 'stale' || (!state.canEditSections && state.state === 'current')))) {
+  <section class="mg-card flex-col-start-stretch gap-md min-w-0" aria-labelledby="contract-sections-heading">
+    <h3 id="contract-sections-heading" class="mg-section__title mg-section__title--sm m-0">{{ copy.heading }}</h3>
+    @if (review) {
+      <p class="m-0 error-text" role="alert">{{ copy[review.kind] }}</p>
+      <strong>{{ copy.draft }} - {{ copy.configuration }} {{ review.previous.configurationRevision }},
+        {{ copy.revision }} {{ review.previous.sectionsRevision }}</strong>
+      <ul class="m-0 text-wrap-anywhere">
+        @for (section of sections.draft(); track $index) {
+          <li>{{ section.startFieldId }} - {{ section.title }}</li>
+        } @empty { <li>{{ copy.empty }}</li> }
+      </ul>
+    }
+    @if (state) {
+      @if (state.state === 'stale') {
+        <p class="m-0 error-text" role="alert">{{ copy.stale }}</p>
+      }
+      @if (review && (review.previous.configurationRevision !== state.configurationRevision ||
+        review.previous.configurationMd5 !== state.configurationMd5)) {
+        <p class="m-0 error-text">{{ copy.sourceChanged }}</p>
+      }
+      @if (review || state.state === 'stale' || !state.canEditSections) {
+        <strong>{{ i18n.editor().databaseVersion }} {{ copy.configuration }} {{ state.configurationRevision }},
+          {{ copy.revision }} {{ state.sectionsRevision }}</strong>
+        @if (state.state === 'stale') {
+          <span>{{ labels.sourceTemplate }} - {{ copy.configuration }} {{ state.sourceConfigurationRevision }}</span>
+        }
+        <ul class="m-0 text-wrap-anywhere">
+          @for (section of state.sections; track section.startFieldId) {
+            <li>{{ section.startFieldId }} - {{ section.title }}</li>
+          } @empty { <li>{{ copy.empty }}</li> }
+        </ul>
+      }
+      @if (review) {
+        <div class="flex-row-end-center flex-wrap gap-sm">
+          <p-button type="button" size="small" severity="secondary" [label]="actions.discardChanges"
+            (onClick)="sections.discard()" />
+          @if (state.canEditSections) {
+            <p-button type="button" size="small" severity="warn" [label]="i18n.editor().keepDraft"
+              (onClick)="sections.keepDraft()" />
+          }
+        </div>
+      } @else if (editable) {
+        <form class="mg-form flex-col-start-stretch gap-md min-w-0" [formGroup]="form" (ngSubmit)="facade.saveSections()" novalidate>
+          @for (row of rows.controls; track row; let index = $index) {
+            @let id = 'contract-section-' + index;
+            @let title = row.controls.title;
+            @let invalid = title.invalid && (title.dirty || title.touched);
+            <div class="flex-row-start-start flex-col-start-stretch-sm gap-sm min-w-0">
+              <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+                <label [id]="id + '-label'" [for]="id + '-field'">{{ copy.firstField }}</label>
+                <p-select size="small" class="w-100 min-w-0" [inputId]="id + '-field'" [ariaLabelledBy]="id + '-label'"
+                  [formControl]="row.controls.startFieldId" [options]="options()" optionLabel="label" optionValue="id"
+                  [placeholder]="actions.select" appendTo="body"
+                  [pt]="{ label: { class: 'text-wrap-anywhere' }, optionLabel: { class: 'text-wrap-anywhere' } }" />
+                @if (state.state === 'stale' || !startsOnGlobalField(row.controls.startFieldId.value)) {
+                  <small class="muted-text text-wrap-anywhere">{{ row.controls.startFieldId.value }}</small>
+                }
+              </div>
+              <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+                <label [for]="id + '-title'">{{ labels.sectionHeading }}</label>
+                <div class="flex-row-start-center gap-sm min-w-0">
+                  <input #sectionTitle pInputText pSize="small" class="w-100 min-w-0" [id]="id + '-title'"
+                    [formControl]="title" [invalid]="invalid" [attr.aria-invalid]="invalid"
+                    [attr.aria-describedby]="invalid ? id + '-error' : null" />
+                  <p-button type="button" size="small" severity="danger" [text]="true" icon="pi pi-trash"
+                    [ariaLabel]="copy.remove + ' - ' + row.controls.startFieldId.value" (onClick)="remove(index)" />
+                </div>
+                @if (invalid) {
+                  <small class="error-text" [id]="id + '-error'" role="alert">{{ copy.invalidTitle }}</small>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="m-0 muted-text">{{ copy.empty }}</p>
+          }
+          @if (form.hasError('order')) {
+            <p class="m-0 error-text" role="alert">{{ copy.invalidOrder }}</p>
+          }
+          @if (sections.writeError(); as error) {
+            <p class="m-0 error-text" role="alert">{{ i18n.sectionError(error) }}</p>
+          }
+          <div class="flex-row-end-center flex-wrap gap-sm">
+            <p-button type="button" size="small" severity="danger" [outlined]="true" [label]="copy.reset"
+              [disabled]="!rows.length" (onClick)="remove()" />
+            <p-button type="button" size="small" severity="secondary" [label]="actions.discardChanges"
+              [disabled]="!sections.dirty()" (onClick)="sections.discard()" />
+            <p-button type="submit" size="small" severity="success" [label]="state.state === 'stale' ? copy.rebind : copy.save"
+              [disabled]="!sections.canSave()" />
+          </div>
+        </form>
+      }
+    }
+  </section>
+}

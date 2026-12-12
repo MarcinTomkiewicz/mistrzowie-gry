@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import type { AdminContracts } from '../components/admin-contract-templates/admin-contracts';
 import type { EventCoreEditor } from '../components/admin-events/core-editor/event-core-editor';
 import type { EventCoreList } from '../components/admin-events/core-list/event-core-list';
 
@@ -109,6 +110,7 @@ const adminChildren: Routes = [
   {
     path: ADMIN_CONTRACTS_ROUTE,
     loadComponent: loaders.adminContracts,
+    canDeactivate: [(contracts: AdminContracts) => contracts.canDeactivate()],
   },
   {
     path: 'content/offers/constants',

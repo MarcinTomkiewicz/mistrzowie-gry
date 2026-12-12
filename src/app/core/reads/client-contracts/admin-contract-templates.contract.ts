@@ -58,11 +58,7 @@ const readConfigurationRow = createStrictEdgeObjectReader({
   ...templateIdentity,
   status: readStatus,
   pdf_sha256: readSha,
-  configuration_revision: (value: unknown, path: string): number => {
-    assertEdgeContract(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0,
-      path, 'a non-negative safe revision');
-    return value;
-  },
+  configuration_revision: readContractRevision,
   configuration: (value: unknown, path: string): ContractTemplateConfiguration | null => {
     assertEdgeContract(value === null || isContractConfiguration(value), path, 'a canonical configuration or null');
     return value;
@@ -72,6 +68,12 @@ const readConfigurationRow = createStrictEdgeObjectReader({
 
 export const readFamilies = createEdgeArrayReader(readFamily);
 export const readDeletedFamily = createStrictEdgeObjectReader(familyIdentity);
+
+export function readContractRevision(value: unknown, path: string): number {
+  assertEdgeContract(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0,
+    path, 'a non-negative safe revision');
+  return value;
+}
 
 export function readConfiguration(value: unknown, path: string): ContractConfiguration {
   const row = readConfigurationRow(value, path);

@@ -14,11 +14,6 @@ export type CatalogContractTemplate = {
 
 export type VerifiedContractTemplate = Extract<CatalogContractTemplate, { readonly pdfBytes: ArrayBuffer }>;
 
-export type ContractTemplateLoadResult =
-  | { readonly status: 'no-active-template' }
-  | { readonly status: 'invalid-configuration' }
-  | { readonly status: 'ready'; readonly snapshot: VerifiedContractTemplate };
-
 export type ContractPdfFillErrorCode =
   | 'invalid-value'
   | 'invalid-font'

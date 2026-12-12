@@ -1,4 +1,5 @@
 @let controls = form().controls;
+@let formField = i18n.form().field;
 @let copy = i18n.editor();
 @let actions = i18n.actions();
 <div class="flex-col-start-stretch gap-md min-w-0">
@@ -9,10 +10,10 @@
         maxlength="200" />
     </label>
     <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
-      <label for="contract-field-kind">{{ copy.kind }}</label>
-      <p-select size="small" inputId="contract-field-kind" [formControl]="controls.kind"
-        [options]="kinds()" optionLabel="label" optionValue="value" optionDisabled="disabled"
-        [placeholder]="copy.kind" appendTo="body" />
+      <label id="contract-field-kind-label" for="contract-field-kind">{{ formField.kind }}</label>
+      <p-select size="small" inputId="contract-field-kind" ariaLabelledBy="contract-field-kind-label"
+        [formControl]="controls.kind" [options]="kinds()" optionLabel="label" optionValue="value" optionDisabled="disabled"
+        [placeholder]="formField.kind" appendTo="body" />
     </div>
   </div>
   @if (editable() && numericKindLocked()) {
@@ -29,13 +30,13 @@
     <h4 class="text-sm font-bold m-0">{{ copy.validation }}</h4>
     <div class="flex-row-start-center gap-sm">
       <p-checkbox size="small" inputId="contract-field-required" [formControl]="controls.required" [binary]="true" />
-      <label for="contract-field-required">{{ copy.required }}</label>
+      <label for="contract-field-required">{{ formField.required }}</label>
     </div>
     @if (rules().length) {
       <div class="flex-row-start-end flex-wrap gap-md">
         @for (rule of rules(); track rule) {
           <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
-            <label [for]="'contract-rule-' + rule">{{ copy.rules[rule] }}</label>
+            <label [for]="'contract-rule-' + rule">{{ formField.rules[rule] }}</label>
             <p-inputnumber size="small" inputStyleClass="w-100 min-w-0" [inputId]="'contract-rule-' + rule"
               [formControl]="controls.rules.controls[rule]" [maxFractionDigits]="rule === 'min' || rule === 'max' ? 4 : 0" />
           </div>
@@ -47,12 +48,13 @@
   @if (!field().rules.calculation && !field().optionsFrom) {
     <div class="flex-row-start-end flex-wrap gap-sm min-w-0">
       <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full">
-        <label for="contract-field-default">{{ copy.defaultValue }}</label>
+        <label id="contract-field-default-label" for="contract-field-default">{{ formField.defaultValue }}</label>
         @switch (field().kind) {
           @case ('select')
           @case ('checkbox') {
-            <p-select size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
-              [options]="defaultOptions()" optionLabel="label" optionValue="value" [showClear]="editable()" [invalid]="defaultInvalid()" appendTo="body" />
+            <p-select size="small" inputId="contract-field-default" ariaLabelledBy="contract-field-default-label"
+              [formControl]="controls.defaultValue" [options]="defaultOptions()" optionLabel="label" optionValue="value"
+              [showClear]="editable()" [invalid]="defaultInvalid()" appendTo="body" />
           }
           @case ('date') {
             <p-datepicker ngSkipHydration size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
@@ -97,16 +99,16 @@
     <p class="m-0 text-sm muted-text">{{ hasSources ? copy.conditionHint : copy.noConditionSources }}</p>
     <div class="flex-row-start-end flex-wrap gap-md">
       <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-        <label for="contract-visibility-field">{{ copy.visibleWhen }}</label>
-        <p-select size="small" inputId="contract-visibility-field" [formControl]="controls.conditionField"
-          [options]="sourceOptions()" [showClear]="editable()"
+        <label id="contract-visibility-field-label" for="contract-visibility-field">{{ copy.visibleWhen }}</label>
+        <p-select size="small" inputId="contract-visibility-field" ariaLabelledBy="contract-visibility-field-label"
+          [formControl]="controls.conditionField" [options]="sourceOptions()" [showClear]="editable()"
           [placeholder]="actions.select" optionLabel="label" optionValue="id" appendTo="body" />
       </div>
       @if (field().visibleWhen) {
         <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-          <label for="contract-visibility-value">{{ copy.equals }}</label>
-          <p-select size="small" inputId="contract-visibility-value" [formControl]="controls.conditionValue"
-            [options]="conditionOptions()" optionLabel="label" optionValue="value"
+          <label id="contract-visibility-value-label" for="contract-visibility-value">{{ copy.equals }}</label>
+          <p-select size="small" inputId="contract-visibility-value" ariaLabelledBy="contract-visibility-value-label"
+            [formControl]="controls.conditionValue" [options]="conditionOptions()" optionLabel="label" optionValue="value"
             [placeholder]="actions.select" appendTo="body" />
         </div>
       }
@@ -115,21 +117,20 @@
 
   @if (field().kind === 'select') {
     <section class="flex-col-start-stretch gap-sm border-top pt-md">
-      <h4 class="text-sm font-bold m-0">{{ copy.options }}</h4>
+      <h4 class="text-sm font-bold m-0">{{ formField.options }}</h4>
       @if (optionGroups().length && !field().groupId) {
         <div class="flex-row-start-end flex-wrap gap-md">
           <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-            <label for="contract-option-group">{{ copy.optionGroup }}</label>
-            <p-select size="small" inputId="contract-option-group" [formControl]="controls.optionGroup"
-              [options]="optionGroups()" optionLabel="label" optionValue="id" [placeholder]="copy.staticOptions"
-              [showClear]="editable()"
-              appendTo="body" />
+            <label id="contract-option-group-label" for="contract-option-group">{{ copy.optionGroup }}</label>
+            <p-select size="small" inputId="contract-option-group" ariaLabelledBy="contract-option-group-label"
+              [formControl]="controls.optionGroup" [options]="optionGroups()" optionLabel="label" optionValue="id"
+              [placeholder]="copy.staticOptions" [showClear]="editable()" appendTo="body" />
           </div>
           @if (field().optionsFrom) {
             <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-              <label for="contract-option-label-field">{{ copy.optionLabelField }}</label>
-              <p-select size="small" inputId="contract-option-label-field" [formControl]="controls.optionLabel"
-                [options]="optionLabels()" optionLabel="label" optionValue="id" appendTo="body" />
+              <label id="contract-option-label-field-label" for="contract-option-label-field">{{ copy.optionLabelField }}</label>
+              <p-select size="small" inputId="contract-option-label-field" ariaLabelledBy="contract-option-label-field-label"
+                [formControl]="controls.optionLabel" [options]="optionLabels()" optionLabel="label" optionValue="id" appendTo="body" />
             </div>
           }
         </div>
@@ -137,7 +138,7 @@
       @for (option of controls.options.controls; track option.controls.value.value; let index = $index) {
         <div class="flex-row-start-center flex-wrap gap-sm">
           <input pInputText pSize="small" class="w-px-250 w-100-sm min-w-0" [formControl]="option.controls.label"
-            [aria-label]="copy.optionLabel" [readonly]="!editable()" />
+            [aria-label]="formField.optionLabel" [readonly]="!editable()" />
           @if (editable()) {
             <app-item-editor-actions [index]="index" [itemCount]="field().options.length" [compact]="true" removeIcon="pi pi-demolish"
               (moveUp)="moveOption(index, -1)" (moveDown)="moveOption(index, 1)" (remove)="optionRemoved.emit(option.controls.value.value)" />
@@ -145,7 +146,7 @@
         </div>
       }
       @if (editable() && !field().optionsFrom) {
-        <div><p-button type="button" size="small" severity="secondary" [label]="copy.addOption"
+        <div><p-button type="button" size="small" severity="secondary" [label]="formField.addOption"
           [disabled]="field().options.length >= limits.options" (onClick)="addOption()" /></div>
       }
     </section>

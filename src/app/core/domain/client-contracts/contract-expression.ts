@@ -6,6 +6,7 @@ import {
 import { exactKeys, isRecord } from '../../utils/is-record.ts';
 import { toScaledConstant } from './contract-decimal.ts';
 import { findContractOption, isNumericFieldKind } from './contract-scalar.ts';
+
 type ContractExpressionResult = 'number' | 'text' | 'multiline' | 'email' | 'date' | 'boolean' | 'select';
 export type ContractExpressionKind = ContractExpressionResult | 'printable';
 
@@ -41,6 +42,11 @@ export function contractExpressionKind(kind: ContractFieldKind): ContractExpress
 export function matchesContractExpressionKind(actual: ContractExpressionResult, expected: ContractExpressionKind): boolean {
   return actual === expected || (expected === 'printable' && actual !== 'boolean') ||
     (expected === 'multiline' && actual === 'text');
+}
+
+export function contractCalculationOperators(expected: ContractExpressionKind) {
+  return CONTRACT_CALCULATION_OPERATORS.filter((operator) =>
+    matchesContractExpressionKind(operator === '>=' ? 'boolean' : 'number', expected));
 }
 
 function literalKind(value: unknown): ContractExpressionResult | undefined {
@@ -84,8 +90,9 @@ export function isContractExpression(
       }
       case 'binary': {
         const { operator, left, right } = node;
-        return exactKeys(node, ['kind', 'operator', 'left', 'right']) && matches('number') &&
-          CONTRACT_CALCULATION_OPERATORS.some((item) => item === operator) && child(left, 'number') && child(right, 'number') &&
+        return exactKeys(node, ['kind', 'operator', 'left', 'right']) &&
+          contractCalculationOperators(expected).some((item) => item === operator) &&
+          child(left, 'number') && child(right, 'number') &&
           (referencesOnly || !(operator === '/' && isRecord(right) && right['kind'] === 'constant' && toScaledConstant(right['value']) === 0n));
       }
       case 'literal': {
@@ -117,8 +124,8 @@ export function isContractExpression(
   return visit(value, 1, expected);
 }
 
-export function calculationChildKind(node: ContractCalculation, expected: ContractExpressionKind): ContractExpressionKind {
-  return node.kind === 'binary' ? 'number' : node.kind === 'concat' ? 'printable' : expected;
+export function calculationChildKind(kind: ContractCalculation['kind'], expected: ContractExpressionKind): ContractExpressionKind {
+  return kind === 'binary' ? 'number' : kind === 'concat' ? 'printable' : expected;
 }
 
 export function calculationChildren(calculation: ContractCalculation): readonly ContractCalculation[] {

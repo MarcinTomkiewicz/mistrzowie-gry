@@ -86,7 +86,6 @@ export class ContractConfigurationLayout {
   protected readonly hasPlacementRows = computed(() => this.placementRows().some(({ rowIndex }) => rowIndex !== undefined));
   protected readonly trackProperty = (_index: number, row: { index: number }) => row.index;
   protected readonly placement = computed(() => this.facade.draft()?.placements[this.placementIndex() ?? -1]);
-  protected readonly placementField = computed(() => this.fieldsById().get(this.placement()?.fieldId ?? '')?.field);
   protected readonly placementGroup = computed(() => this.groupsById().get(this.placement()?.row?.groupId ?? ''));
   protected readonly placementRepeat = computed(() => this.pageRepeat(this.placement()?.page ?? 0));
   private readonly placementScope = computed(() => new Map(
@@ -206,7 +205,6 @@ export class ContractConfigurationLayout {
     this.pdfPlacementIndex.set(index);
     this.layoutInitialPage.set(placement?.page ?? 1);
   }
-
 
   protected geometry(change: GeometryChange): void {
     const draft = this.facade.draft();

@@ -129,6 +129,7 @@ function binary(calculation: Extract<ContractCalculation, { kind: 'binary' }>, c
   const c = right.numerator;
   const d = right.denominator;
   switch (calculation.operator) {
+    case '>=': return { value: a * d >= c * b };
     case '+': return add(left, right);
     case '-': return { numerator: a * d - c * b, denominator: b * d };
     case '*': return { numerator: a * c, denominator: b * d };

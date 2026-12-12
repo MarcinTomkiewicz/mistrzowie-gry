@@ -1,5 +1,6 @@
 @let copy = i18n.editor();
 @let actions = i18n.actions();
+@let formField = i18n.form().field;
 @let commonLabels = i18n.labels();
 @let state = facade.loaded();
 @let draft = facade.draft();
@@ -27,7 +28,7 @@
               <th scope="col" class="small-caps">{{ commonLabels.field }}</th>
               <th scope="col" class="small-caps w-px-100">{{ commonLabels.page }}</th>
               @if (hasPlacementRows()) { <th scope="col" class="small-caps">{{ i18n.layout().rowOrSlot }}</th> }
-              @if (hasPlacementOptions()) { <th scope="col" class="small-caps">{{ copy.option }}</th> }
+              @if (hasPlacementOptions()) { <th scope="col" class="small-caps">{{ formField.option }}</th> }
             </tr>
           </ng-template>
           <ng-template #body let-row>
@@ -40,10 +41,10 @@
               <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ row.fieldLabel }}</th>
               <td appResponsiveTableCell [label]="commonLabels.page" valueClass="text-wrap-anywhere">{{ row.page }}</td>
               @if (hasPlacementRows()) {
-                <td appResponsiveTableCell [label]="pageRepeat(row.page) ? i18n.layout().slot : copy.rowNumber" [class.hide-down-sm]="!row.rowIndex">{{ row.rowIndex }}</td>
+                <td appResponsiveTableCell [label]="pageRepeat(row.page) ? i18n.layout().slot : commonLabels.item" [class.hide-down-sm]="!row.rowIndex">{{ row.rowIndex }}</td>
               }
               @if (hasPlacementOptions()) {
-                <td appResponsiveTableCell [label]="copy.option" valueClass="text-wrap-anywhere" [class.hide-down-sm]="!row.optionLabel">{{ row.optionLabel }}</td>
+                <td appResponsiveTableCell [label]="formField.option" valueClass="text-wrap-anywhere" [class.hide-down-sm]="!row.optionLabel">{{ row.optionLabel }}</td>
               }
             </tr>
           </ng-template>
@@ -52,15 +53,24 @@
     }
   </section>
   @let selected = placement();
-  @let properties = placementForm();
-  @if (selected && properties) {
+  @if (selected) {
+    @let entry = fieldsById().get(selected.fieldId);
+    @let properties = placementForm();
     <div id="contract-placement-properties" class="animate-grid-size"
       animate.enter="animate-grid-enter" (animate.leave)="collapseProperties($event)">
       <div class="animate-grid-content flex-col-start-stretch min-w-0">
-        <app-contract-placement-properties class="flex-none mt-md" [placement]="selected" [field]="placementField()"
-          [fieldLabel]="fieldsById().get(selected.fieldId)?.label ?? ''" [group]="placementGroup()" [editable]="editable()"
-          [capacity]="placementRepeat()?.capacity"
-          [form]="properties" [conditionFields]="placementConditionFields()" (removed)="removePlacement()" />
+        @if (entry && properties) {
+          <app-contract-placement-properties class="flex-none mt-md" [placement]="selected" [field]="entry.field"
+            [fieldLabel]="entry.label" [group]="placementGroup()" [editable]="editable()" [capacity]="placementRepeat()?.capacity"
+            [form]="properties" [conditionFields]="placementConditionFields()" (removed)="removePlacement()" />
+        } @else {
+          <div class="mg-card flex-row-between-center flex-wrap gap-sm mt-md">
+            <p class="m-0 error-text" role="alert">{{ copy.invalidDraft }}</p>
+            @if (editable()) {
+              <p-button type="button" size="small" severity="danger" [label]="actions.delete" (onClick)="removePlacement()" />
+            }
+          </div>
+        }
       </div>
     </div>
   }
@@ -91,16 +101,17 @@
         @if (drawMode()) {
           <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="drawingForm.controls.fieldId" [options]="fieldOptions()" optionLabel="label" optionValue="id"
             [ariaLabel]="commonLabels.field" [placeholder]="commonLabels.field" appendTo="body" />
-          @if (drawField() && !drawField()?.groupId && drawGroups().length) {
-          <p-select size="small" class="w-px-200 w-100-sm min-w-0" [formControl]="drawingForm.controls.groupId" [options]="drawGroups()" optionLabel="label" optionValue="id"
-            [showClear]="true" [ariaLabel]="copy.group" [placeholder]="copy.group" appendTo="body" />
-        }
-        @if (drawGroup()) {
-          <p-inputnumber size="small" class="w-px-150 max-w-full" inputStyleClass="w-100"
-            [ariaLabel]="drawRepeat() ? i18n.layout().slot : copy.rowNumber" [formControl]="drawingForm.controls.row" [min]="1" [max]="drawRowLimit()" />
-        }
-        @if (drawField()?.kind === 'select' && !drawField()?.optionsFrom) {
-            <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="drawingForm.controls.option" [options]="drawField()?.options ?? []"
+          @let field = drawField();
+          @if (field && !field.groupId && drawGroups().length) {
+            <p-select size="small" class="w-px-200 w-100-sm min-w-0" [formControl]="drawingForm.controls.groupId" [options]="drawGroups()" optionLabel="label" optionValue="id"
+              [showClear]="true" [ariaLabel]="copy.group" [placeholder]="copy.group" appendTo="body" />
+          }
+          @if (drawGroup()) {
+            <p-inputnumber size="small" class="w-px-150 max-w-full" inputStyleClass="w-100"
+              [ariaLabel]="drawRepeat() ? i18n.layout().slot : commonLabels.item" [formControl]="drawingForm.controls.row" [min]="1" [max]="drawRowLimit()" />
+          }
+          @if (field && field.kind === 'select' && !field.optionsFrom) {
+            <p-select size="small" class="w-px-250 w-100-sm min-w-0" [formControl]="drawingForm.controls.option" [options]="field.options"
               optionLabel="label" optionValue="value" [showClear]="true" appendTo="body"
               [ariaLabel]="copy.checkboxOption" [placeholder]="copy.checkboxOption" />
           }

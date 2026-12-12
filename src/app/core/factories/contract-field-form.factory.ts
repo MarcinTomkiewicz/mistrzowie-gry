@@ -1,5 +1,6 @@
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 
+import { contractExpressionKind } from '../domain/client-contracts/contract-expression';
 import type { ContractField, ContractFieldOption, ContractFieldRules, ContractValue } from '../types/contract-template-configuration';
 import { isValidDate, parseIsoDate, toIsoDate } from '../utils/date';
 import {
@@ -77,7 +78,8 @@ export function mapContractFieldForm(form: ContractFieldForm): ContractField {
     const entry = value.rules[key];
     if (entry !== null) rules[key] = entry;
   }
-  const calculation = value.calculated ? mapContractCalculationForm(form.controls.calculation) : undefined;
+  const calculation = value.calculated
+    ? mapContractCalculationForm(form.controls.calculation, contractExpressionKind(value.kind)) : undefined;
   if (calculation) rules.calculation = calculation;
   return {
     id: value.id,
