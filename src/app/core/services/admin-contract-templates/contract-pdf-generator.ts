@@ -16,9 +16,9 @@ import type { ContractValues } from '../../types/contract-template-configuration
 export class ContractPdfGenerator {
   private readonly document = inject(DOCUMENT);
 
-  generate(snapshot: VerifiedContractTemplate, values: ContractValues): Observable<ContractPdfFillResult> {
+  generate(snapshot: VerifiedContractTemplate, values: ContractValues, contractNumber: string): Observable<ContractPdfFillResult> {
     return defer(() => {
-      const prepared = prepareContractPdf(snapshot, values);
+      const prepared = prepareContractPdf(snapshot, values, contractNumber);
       if (prepared.status === 'invalid-values') return of(prepared);
       const layout = prepared.kind === 'layout';
       if (!layout && !prepared.placements.length) return of({ status: 'missing-data' } as const);

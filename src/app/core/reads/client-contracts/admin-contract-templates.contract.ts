@@ -106,7 +106,7 @@ export function readFamily(value: unknown, path: string): ContractFamily {
   return row;
 }
 
-function readSignedTemplateUrl(value: unknown, path: string): string {
+export function readSignedTemplateUrl(value: unknown, path: string): string {
   const url = parsePrivatePdfUrl(
     readEdgeNonBlankString(value, path),
     CONTRACT_TEMPLATE_PDF_PATH_PREFIX,

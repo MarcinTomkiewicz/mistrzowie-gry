@@ -38,8 +38,16 @@ function isId(value: unknown): value is string {
   return typeof value === 'string' && CONTRACT_FIELD_ID.test(value);
 }
 
+export function isContractNumberField(field: ContractField, placements: readonly ContractPlacement[]): boolean {
+  return field.groupId === undefined && field.kind === 'text' && field.required && !field.formOnly &&
+    field.visibleWhen === null && field.defaultValue === undefined && field.optionsFrom === undefined &&
+    !field.options.length && !Object.keys(field.rules).length &&
+    placements.every((placement) => placement.fieldId !== field.id || (placement.kind === 'text' &&
+      !placement.multiline && !placement.row && !placement.visibleWhen));
+}
+
 export function isContractConfiguration(value: unknown): value is ContractTemplateConfiguration {
-  if (!isRecord(value) || !exactKeys(value, ['pages', 'fields', 'placements'], ['groups', 'layout'])) return false;
+  if (!isRecord(value) || !exactKeys(value, ['pages', 'fields', 'placements'], ['groups', 'layout', 'contractNumberFieldId'])) return false;
   const { pages, fields, placements, layout } = value;
   const groups = Object.hasOwn(value, 'groups') ? value['groups'] : [];
   if (!isContractPages(pages) || !Array.isArray(groups) || groups.length > limits.groups || !groups.every(isGroup) ||
@@ -53,6 +61,11 @@ export function isContractConfiguration(value: unknown): value is ContractTempla
       fields.some((field, index) => !hasValidFieldReferences(field, contractFieldScope(fields, index)))) return false;
 
   if (!placements.every((placement: unknown) => isPlacement(placement, fieldsById, groupsById))) return false;
+  if (Object.hasOwn(value, 'contractNumberFieldId')) {
+    const id = value['contractNumberFieldId'];
+    const field = isId(id) && fieldsById.get(id);
+    if (!field || !isContractNumberField(field, placements)) return false;
+  }
   if (Object.hasOwn(value, 'layout') && layout === undefined) return false;
   if (layout !== undefined && !isContractLayout(layout, pages, groupsById, placements)) return false;
 

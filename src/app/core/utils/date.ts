@@ -1,5 +1,5 @@
 export function toIsoDate(date: Date): string {
-  const year = date.getFullYear();
+  const year = String(date.getFullYear()).padStart(4, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
 
@@ -40,7 +40,10 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
   const year = Number(match[1]);
   const month = Number(match[2]) - 1;
   const day = Number(match[3]);
-  const date = new Date(year, month, day);
+  if (!year) return null;
+  const date = new Date(0);
+  date.setFullYear(year, month, day);
+  date.setHours(0, 0, 0, 0);
 
   return date.getFullYear() === year &&
     date.getMonth() === month &&

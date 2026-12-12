@@ -17,7 +17,7 @@ import { parseAgreementUploadRequest, parseJsonRequest, parseTemplateUploadReque
 import {
   deleteContractTemplate,
   getContractDownload,
-  storeAgreementPdf,
+  registerAgreementPdf,
   storeTemplatePdf,
 } from "./storage.ts";
 
@@ -31,22 +31,14 @@ const authenticatedFetch = withSupabase(
 
       const contentType = request.headers.get("content-type")?.toLowerCase();
       if (contentType?.startsWith("multipart/form-data")) {
-        const families = await readDocumentRpc(
-          RPC.listFamilies,
-          client.rpc(RPC.listFamilies),
-        );
         const form = await readFormData(request, DocumentRequestError);
         if (form.get("action") === "saveAgreement") {
-          const { file, metadata } = parseAgreementUploadRequest(form);
-          return successResponse(await storeAgreementPdf(
-            client,
-            context.supabaseAdmin,
-            file,
-            metadata,
-            requestId,
+          return successResponse(await registerAgreementPdf(
+            client, context.supabaseAdmin, parseAgreementUploadRequest(form), requestId,
           ));
         }
         const upload = parseTemplateUploadRequest(form);
+        const families = await readDocumentRpc(RPC.listFamilies, client.rpc(RPC.listFamilies));
         const family = families.find(({ family }) => family === upload.family);
         if (!family) throw new DocumentNotFoundError();
         if (family.family_id !== upload.expectedFamilyId) {
@@ -80,7 +72,6 @@ const authenticatedFetch = withSupabase(
         case "saveTemplateConfiguration":
         case "copyTemplateConfiguration":
         case "reassignTemplate":
-        case "getAgreementFilename":
         case "approveTemplate":
           return successResponse(
             await readSingleDocumentRpc<unknown>(RPC[action.action], client.rpc(RPC[action.action], action.args)),

@@ -12,6 +12,7 @@ export type ContractValue = string | number | boolean | null;
 export type ContractScalars = Readonly<Record<string, ContractValue>>;
 export type ContractRow = { id: string; values: ContractScalars };
 export type ContractValues = Readonly<Record<string, ContractValue | readonly ContractRow[]>>;
+export type ContractFormSubmission = { values: ContractValues; render: ContractValues };
 export type ContractPage = { width: number; height: number };
 export type ContractFieldOption = { value: string; label: string };
 export type ContractVisibility = { fieldId: string; equals: string | boolean };
@@ -64,6 +65,7 @@ export type ContractLayout = {
   pages: { repeat: ContractPageRepeat | null; pageNumber: ContractPageNumber | null }[];
 };
 export type ContractTemplateConfiguration = {
+  contractNumberFieldId?: string;
   pages: ContractPage[];
   fields: ContractField[];
   placements: ContractPlacement[];
@@ -84,7 +86,7 @@ export type ContractCalculationError =
   | 'calculation-precision-loss';
 
 export type ContractScalarError = 'required' | 'email' | 'invalid';
-export type ContractFieldValueError = ContractScalarError | ContractCalculationError | 'calculation-condition-failed';
+export type ContractFieldValueError = ContractScalarError | ContractCalculationError | 'calculation-condition-failed' | 'text-too-long';
 export type ContractGroupValueError = 'invalid-group' | 'invalid-row' | 'duplicate-row' | 'row-count';
 export type ContractValueIssue =
   | { kind: 'field'; fieldId: string; code: ContractFieldValueError; ordinal?: number }

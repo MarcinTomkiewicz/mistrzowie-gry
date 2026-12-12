@@ -3,7 +3,7 @@
 @let preparationTitle = i18n.preparation().title;
 @let archiveTitle = i18n.archive().title;
 @let copyReady = !!(title && catalogTitle && preparationTitle && archiveTitle);
-@let contextLocked = preparation.contextLocked();
+@let blocksExit = preparation.save.blocksExit();
 
 <section class="mg-section mg-section--full">
   <div class="mg-container position-relative flex-col-start-stretch gap-lg w-100 min-w-0"
@@ -15,24 +15,24 @@
         <h1 class="mg-section__title">{{ title }}</h1>
       </header>
 
-      <p-tabs #tabs value="templates" [scrollable]="true" class="w-100 min-w-0">
+      <p-tabs #tabs [value]="activeTab()" (valueChange)="selectTab(tabs, $event)" [scrollable]="true" class="w-100 min-w-0">
         <p-tablist>
-          <p-tab value="templates" [disabled]="contextLocked">{{ catalogTitle }}</p-tab>
-          <p-tab value="prepare" [disabled]="catalog.busy() && !contextLocked">{{ preparationTitle }}</p-tab>
-          <p-tab value="archive" [disabled]="preparation.agreement().status === 'saving'">{{ archiveTitle }}</p-tab>
+          <p-tab value="templates" [disabled]="blocksExit">{{ catalogTitle }}</p-tab>
+          <p-tab value="prepare" [disabled]="catalog.busy() && !blocksExit">{{ preparationTitle }}</p-tab>
+          <p-tab value="archive" [disabled]="blocksExit">{{ archiveTitle }}</p-tab>
         </p-tablist>
         <p-tabpanels>
           <p-tabpanel value="templates">
             <app-contract-template-catalog />
           </p-tabpanel>
           <p-tabpanel value="prepare">
-            @if (tabs.value() === 'prepare' || contextLocked) {
+            @if (activeTab() === 'prepare') {
               <app-contract-preparation />
             }
           </p-tabpanel>
           <p-tabpanel value="archive">
-            @if (tabs.value() === 'archive') {
-              <app-contract-agreement-archive />
+            @if (activeTab() === 'archive') {
+              <app-contract-agreement-archive (editRequested)="openEdit($event)" />
             }
           </p-tabpanel>
         </p-tabpanels>

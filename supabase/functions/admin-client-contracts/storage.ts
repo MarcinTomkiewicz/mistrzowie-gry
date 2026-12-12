@@ -5,13 +5,23 @@ import {
   CONTRACT_FAMILY_KEY,
   CONTRACT_TEMPLATE_PDF_MAX_BYTES,
 } from "../../../src/app/core/configs/client-contracts.config.ts";
-import type { ContractAgreementMetadata, ContractArtifact } from "../../../src/app/core/types/contract-agreement.ts";
+import {
+  isAgreementReceipt, isContractNumber, isContractUploadState, matchesAgreementDate, matchesContractNumber,
+} from "../../../src/app/core/domain/client-contracts/contract-agreement-validation.ts";
+import { contractPdfSha256 } from "../../../src/app/core/domain/client-contracts/contract-pdf-digest.ts";
+import { getConfigurationIssues, isContractConfiguration } from "../../../src/app/core/domain/client-contracts/contract-template-validation.ts";
+import { contractSubmission, matchesContractValues, resolveContractValues } from "../../../src/app/core/domain/client-contracts/contract-values.ts";
+import type { ContractArtifact, ContractUploadState, ContractAgreementData } from "../../../src/app/core/types/contract-agreement.ts";
 
 import {
+  DocumentConflictError,
   DocumentContractError,
   DocumentPostCommitCleanupError,
+  DocumentRequestError,
+  DocumentRpcError,
   DocumentWriteOutcomeUnknownError,
   isConfirmedDocumentRpcRejection,
+  readDocumentRpc,
   readSingleDocumentRpc,
   shouldCompensateDocumentRegistration,
 } from "../_shared/document-api.ts";
@@ -26,7 +36,7 @@ import {
   RPC,
   type StoredPdfArgs,
 } from "./contracts.ts";
-import type { parseTemplateUploadRequest } from "./requests.ts";
+import type { parseAgreementUploadRequest, parseTemplateUploadRequest } from "./requests.ts";
 
 const { readPdfFile, uploadPdf, removeDocumentPaths, createDocumentDownload } =
   privatePdfStorage(CLIENT_CONTRACTS_BUCKET, CONTRACT_TEMPLATE_PDF_MAX_BYTES);
@@ -45,77 +55,13 @@ export async function storeTemplatePdf(
   request: TemplateUploadRequest,
   requestId: string,
 ) {
-  return storePdf(
-    storageClient,
-    request.file,
-    `templates/${request.family}/${crypto.randomUUID()}.pdf`,
-    requestId,
-    (metadata) => readSingleDocumentRpc(
-      RPC.registerTemplate,
-      client.rpc(RPC.registerTemplate, {
-        ...metadata,
-        p_family: request.family,
-        p_expected_family_id: request.expectedFamilyId,
-      }),
-    ),
-  );
-}
-
-export async function storeAgreementPdf(
-  client: ContractClient,
-  storageClient: SupabaseClient,
-  file: File,
-  metadata: ContractAgreementMetadata,
-  requestId: string,
-) {
-  return storePdf(
-    storageClient,
-    file,
-    `agreements/${crypto.randomUUID()}.pdf`,
-    requestId,
-    async (pdf) => {
-      const receipt = await readSingleDocumentRpc(
-        RPC.registerAgreement,
-        client.rpc(RPC.registerAgreement, {
-          ...pdf,
-          p_template_id: metadata.template_id,
-          p_counterparty_id: metadata.counterparty_id,
-          p_party_kind: metadata.party_kind,
-          p_party_label: metadata.party_label,
-          p_party_email: metadata.party_email,
-          p_session_reservation_id: metadata.session_reservation_id,
-          p_customer_entitlement_id: metadata.customer_entitlement_id,
-          p_staffing_realization_id: metadata.staffing_realization_id,
-        }),
-      );
-      if (receipt.template_id !== metadata.template_id ||
-        (metadata.counterparty_id !== null && receipt.counterparty_id !== metadata.counterparty_id) ||
-        typeof receipt.download_filename !== "string" || receipt.download_filename === "") {
-        throw new DocumentContractError();
-      }
-      return receipt;
-    },
-  );
-}
-
-async function storePdf<T>(
-  storageClient: SupabaseClient,
-  file: File,
-  path: string,
-  requestId: string,
-  register: (metadata: StoredPdfArgs) => Promise<T>,
-): Promise<T> {
-  const bytes = await readPdfFile(file);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const metadata = {
+  const path = `templates/${request.family}/${crypto.randomUUID()}.pdf`;
+  const bytes = await readPdfFile(request.file);
+  const metadata: StoredPdfArgs = {
     p_storage_path: path,
-    p_pdf_sha256: Array.from(
-      new Uint8Array(digest),
-      (byte) => byte.toString(16).padStart(2, "0"),
-    )
-      .join(""),
+    p_pdf_sha256: await contractPdfSha256(bytes),
     p_size_bytes: bytes.byteLength,
-    p_original_filename: file.name,
+    p_original_filename: request.file.name,
   };
 
   try {
@@ -126,7 +72,11 @@ async function storePdf<T>(
   }
 
   try {
-    return await register(metadata);
+    return await readSingleDocumentRpc(RPC.registerTemplate, client.rpc(RPC.registerTemplate, {
+      ...metadata,
+      p_family: request.family,
+      p_expected_family_id: request.expectedFamilyId,
+    }));
   } catch (error) {
     if (
       !shouldCompensateDocumentRegistration(error, {
@@ -151,6 +101,76 @@ async function storePdf<T>(
   }
 }
 
+export async function registerAgreementPdf(
+  client: ContractClient,
+  storageClient: SupabaseClient,
+  { file, operation }: ReturnType<typeof parseAgreementUploadRequest>,
+  requestId: string,
+) {
+  const bytes = await readPdfFile(file);
+  const { operation_id, document_id, expected_version_id, data } = operation;
+  const seal = { p_operation_id: operation_id, p_pdf_sha256: await contractPdfSha256(bytes), p_size_bytes: bytes.byteLength };
+  const state = await readDocumentRpc(RPC.prepareAgreement, client.rpc(RPC.prepareAgreement, {
+    ...seal, p_document_id: document_id, p_expected_version_id: expected_version_id, p_kind: "agreement",
+  })).catch(handleAgreementSourceError);
+  if (!isContractUploadState(state) || (state.status !== "prepared" && state.status !== "registered") ||
+    state.operationId !== operation_id || state.expectedVersionId !== expected_version_id ||
+    state.documentId !== (state.status === "registered" ? document_id ?? operation_id : document_id) ||
+    state.pdfSha256 !== seal.p_pdf_sha256 || state.sizeBytes !== seal.p_size_bytes) throw new DocumentContractError();
+
+  if (state.status === "prepared") {
+    await validateAgreement(client, state, data);
+    try {
+      await uploadPdf(storageClient, state.storagePath, bytes, requestId);
+    } catch (error) {
+      // A duplicate or a lost response may refer to a completed upload of this operation.
+      const { data: stored } = await storageClient.storage.from(CLIENT_CONTRACTS_BUCKET).download(state.storagePath);
+      if (!stored) {
+        if (isConfirmedDocumentUploadRejection(error)) throw error;
+        throw new DocumentWriteOutcomeUnknownError("UPLOAD_OUTCOME_UNKNOWN");
+      }
+      if (stored.type !== "application/pdf" || stored.size !== bytes.byteLength ||
+        await contractPdfSha256(await stored.arrayBuffer()) !== seal.p_pdf_sha256) throw new DocumentConflictError();
+    }
+  }
+
+  try {
+    const receipt = await readDocumentRpc(RPC.registerAgreement, client.rpc(RPC.registerAgreement, {
+      ...seal, p_original_filename: file.name, p_data: data,
+    }));
+    if (!isAgreementReceipt(receipt) || receipt.artifact_id !== operation_id ||
+      receipt.document_id !== (document_id ?? operation_id) || receipt.template_id !== state.templateId ||
+      receipt.contract_number !== state.contractNumber ||
+      (data.counterparty_id !== null && receipt.counterparty_id !== data.counterparty_id)) throw new DocumentContractError();
+    return receipt;
+  } catch (error) {
+    if (isConfirmedDocumentRpcRejection(error)) throw error;
+    throw new DocumentWriteOutcomeUnknownError("REGISTRATION_OUTCOME_UNKNOWN");
+  }
+}
+
+function handleAgreementSourceError(error: unknown): never {
+  if (error instanceof DocumentRpcError && error.sqlState === "P0002") throw new DocumentConflictError();
+  throw error;
+}
+
+async function validateAgreement(client: ContractClient, state: ContractUploadState, data: ContractAgreementData) {
+  const source = await readSingleDocumentRpc(RPC.getTemplateConfiguration, client.rpc(RPC.getTemplateConfiguration, {
+    p_template_id: state.templateId, p_mode: state.expectedVersionId === null ? "generator" : "catalog",
+  })).catch(handleAgreementSourceError);
+  const config = source.configuration;
+  if (source.template_id !== state.templateId || source.pdf_sha256 !== state.templateSha256 ||
+    source.configuration_revision !== state.templateRevision || source.status === "staged" ||
+    (state.expectedVersionId === null && source.status !== "active")) throw new DocumentConflictError();
+  if (!isContractConfiguration(config) || getConfigurationIssues(config).length ||
+    !matchesContractValues(data.values, config)) throw new DocumentRequestError();
+  const resolved = resolveContractValues(config, data.values, state.contractNumber);
+  const date = data.contract_date;
+  if (resolved.issues.length || !matchesAgreementDate(config.fields, contractSubmission(resolved), date) ||
+    (state.expectedVersionId === null ? date !== state.contractDate :
+      !matchesContractNumber(state.contractNumber, state.series, date))) throw new DocumentRequestError();
+}
+
 export async function deleteContractTemplate(
   client: ContractClient,
   storageClient: SupabaseClient,
@@ -168,7 +188,7 @@ export async function deleteContractTemplate(
       }),
     );
     if (
-      !isTemplateLocation(target, templateId) ||
+      target.template_id !== templateId || !isTemplateLocation(target) ||
       typeof target.already_deleted !== "boolean"
     ) {
       throw new DocumentContractError();
@@ -204,7 +224,7 @@ export async function getContractDownload(
   storageClient: SupabaseClient,
   artifactType: ContractArtifact,
   artifactId: string,
-): Promise<{ url: string; filename: string }> {
+) {
   const file = await readSingleDocumentRpc(
     RPC.getFile,
     client.rpc(RPC.getFile, {
@@ -214,23 +234,27 @@ export async function getContractDownload(
   );
   const filename = file.download_filename;
   if (typeof filename !== "string") throw new DocumentContractError();
-  if (artifactType === "agreement") {
+  if (artifactType === "agreement" || artifactType === "agreement_version") {
     if (file.bucket_id !== CLIENT_CONTRACTS_BUCKET || typeof file.storage_path !== "string" ||
       !CONTRACT_AGREEMENT_STORAGE_PATH.test(file.storage_path) || !CONTRACT_AGREEMENT_FILENAME.test(filename)) {
       throw new DocumentContractError();
     }
     return await createDocumentDownload(storageClient, file.storage_path, filename);
   }
-  if (!isTemplateLocation(file, artifactId)) throw new DocumentContractError();
+  if (artifactType === "agreement_template") {
+    if (!isTemplateLocation(file) || !isContractNumber(file.contract_number)) throw new DocumentContractError();
+    const download = await createDocumentDownload(storageClient, file.storage_path, safePdfFilename(filename));
+    return {
+      ...download, template_id: file.template_id, pdf_sha256: file.pdf_sha256,
+      size_bytes: file.size_bytes, contract_number: file.contract_number,
+    };
+  }
+  if (file.template_id !== artifactId || !isTemplateLocation(file)) throw new DocumentContractError();
   return await createDocumentDownload(storageClient, file.storage_path, safePdfFilename(filename));
 }
 
-function isTemplateLocation(
-  file: ContractFileLocation,
-  templateId: string,
-): boolean {
-  return file.template_id === templateId &&
-    file.bucket_id === CLIENT_CONTRACTS_BUCKET &&
+function isTemplateLocation(file: ContractFileLocation): boolean {
+  return file.bucket_id === CLIENT_CONTRACTS_BUCKET &&
     typeof file.storage_path === "string" &&
     TEMPLATE_PATH.test(file.storage_path);
 }

@@ -1,11 +1,11 @@
-import { CONTRACT_CONSTANT_SCALE, CONTRACT_NUMERIC_LIMIT, MAX_CONTRACT_DECIMAL_PLACES } from '../../configs/client-contracts.config';
+import { CONTRACT_CONSTANT_SCALE, CONTRACT_NUMERIC_LIMIT, MAX_CONTRACT_DECIMAL_PLACES } from '../../configs/client-contracts.config.ts';
 import type {
   ContractCalculation, ContractCalculationError, ContractField, ContractFieldOption, ContractFieldRules, ContractValue,
   ResolvedContractGroup, ResolvedContractRow,
-} from '../../types/contract-template-configuration';
-import { formatNumber } from '../../utils/number-format';
-import { formatContractValue } from './contract-value-format';
-import { toScaledBigInt, toScaledConstant, toScaledFieldValue } from './contract-decimal';
+} from '../../types/contract-template-configuration.ts';
+import { formatNumber } from '../../utils/number-format.ts';
+import { formatContractValue } from './contract-value-format.ts';
+import { toScaledBigInt, toScaledConstant, toScaledFieldValue } from './contract-decimal.ts';
 
 type Fraction = { numerator: bigint; denominator: bigint; formatted?: () => string | null };
 type Scalar = { value: Exclude<ContractValue, null>; formatted?: () => string | null };

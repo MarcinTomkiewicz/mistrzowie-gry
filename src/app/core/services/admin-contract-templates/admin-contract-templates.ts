@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { defer, forkJoin, map, type Observable, of, switchMap } from 'rxjs';
 
-import { CONTRACT_TEMPLATE_PDF_PATH_PREFIX, GENERATED_CONTRACT_PDF_FILENAME } from '../../configs/admin-contract-templates.config';
+import { CONTRACT_TEMPLATE_PDF_PATH_PREFIX, CONTRACTS_ENDPOINT } from '../../configs/admin-contract-templates.config';
 import {
   isContractFormSections, matchesContractSectionOrder, matchesContractSectionSave, matchesContractSectionTarget,
 } from '../../domain/client-contracts/contract-form-sections';
@@ -19,10 +19,9 @@ import {
   readTemplateDownload,
   readTemplates,
 } from '../../reads/client-contracts/admin-contract-templates.contract';
-import { readAgreementDownload, readAgreementFilename, readAgreementReceipt, readArchivedAgreements, readContractCounterparties } from '../../reads/client-contracts/contract-agreement.contract';
 import { contractFormSectionsReader } from '../../reads/client-contracts/contract-form-sections.contract';
 import { readVerifiedContractPdf } from '../../reads/client-contracts/verified-contract-pdf';
-import type { ContractAgreementMetadata, ContractArtifact } from '../../types/contract-agreement';
+import type { ContractArtifact } from '../../types/contract-agreement';
 import type { ContractFormSection, ContractFormSectionContext, ContractFormSectionsState } from '../../types/contract-form-sections';
 import type {
   ContractConfiguration, ContractFamily, ContractTemplate, ContractFamilyExpectation, ContractFamilyWrite, ContractTemplateUpload,
@@ -33,8 +32,6 @@ import { assertEdgeContract, readEdgeUuid } from '../../utils/edge-contract';
 import { Backend } from '../backend/backend';
 import { DocumentFiles } from '../document-files/document-files';
 import { Platform } from '../platform/platform';
-
-const ENDPOINT = 'admin-client-contracts';
 
 @Injectable({ providedIn: 'root' })
 export class AdminContractTemplates {
@@ -59,8 +56,8 @@ export class AdminContractTemplates {
 
   readCatalog() {
     return forkJoin({
-      templates: this.backend.invokeEdgeData(ENDPOINT, { action: 'listTemplates' }, readTemplates),
-      families: this.backend.invokeEdgeData(ENDPOINT, { action: 'listFamilies' }, readFamilies),
+      templates: this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, { action: 'listTemplates' }, readTemplates),
+      families: this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, { action: 'listFamilies' }, readFamilies),
     }).pipe(map((catalog) => {
       const keys = new Set(catalog.families.map(({ family }) => family));
       const ids = new Set(catalog.families.map(({ family_id }) => family_id));
@@ -83,7 +80,7 @@ export class AdminContractTemplates {
   }
 
   deleteFamily(current: ContractFamily) {
-    return this.backend.invokeEdgeData(ENDPOINT, { action: 'deleteFamily', ...this.familyExpectation(current) }, readDeletedFamily).pipe(map((result) => {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, { action: 'deleteFamily', ...this.familyExpectation(current) }, readDeletedFamily).pipe(map((result) => {
       assertEdgeContract(result.family === current.family && result.family_id === current.family_id,
         'response.data', 'the deleted family instance');
       return result;
@@ -91,7 +88,7 @@ export class AdminContractTemplates {
   }
 
   getConfiguration(templateId: string, mode: ConfigurationMode) {
-    return this.backend.invokeEdgeData(ENDPOINT, { action: 'getTemplateConfiguration', template_id: templateId, mode }, readConfiguration)
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, { action: 'getTemplateConfiguration', template_id: templateId, mode }, readConfiguration)
       .pipe(map((row) => {
         assertEdgeContract(row.template_id === templateId &&
           (mode === 'catalog' || (row.status === 'active' && row.configuration !== null)),
@@ -168,7 +165,7 @@ export class AdminContractTemplates {
   }
 
   reassignTemplate(snapshot: ContractConfiguration, target: ContractFamily) {
-    return this.backend.invokeEdgeData(ENDPOINT, {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, {
       action: 'reassignTemplate',
       ...this.revisionArgs(snapshot),
       expected_family: snapshot.family,
@@ -191,14 +188,14 @@ export class AdminContractTemplates {
     body.append('family', family.family);
     body.append('expected_family_id', family.family_id);
     body.append('file', file);
-    return this.backend.invokeEdgeData(ENDPOINT, body, readStagedTemplate).pipe(map((result) => {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, body, readStagedTemplate).pipe(map((result) => {
       assertEdgeContract(result.family === family.family, 'response.data.family', 'the requested family');
       return result;
     }));
   }
 
   approve(target: ContractConfiguration) {
-    return this.backend.invokeEdgeData(ENDPOINT, {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, {
       action: 'approveTemplate',
       ...this.revisionArgs(target),
       confirm_preview: true,
@@ -210,7 +207,7 @@ export class AdminContractTemplates {
   }
 
   private changeConfiguration(target: ContractConfiguration, request: object) {
-    return this.backend.invokeEdgeData(ENDPOINT, { ...request, ...this.revisionArgs(target) }, readConfiguration).pipe(map((row) => {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, { ...request, ...this.revisionArgs(target) }, readConfiguration).pipe(map((row) => {
       assertEdgeContract(row.template_id === target.template_id && row.family === target.family &&
         row.pdf_sha256 === target.pdf_sha256 && row.status === 'staged' && row.configuration !== null &&
         row.configuration_revision === target.configuration_revision + 1,
@@ -228,7 +225,7 @@ export class AdminContractTemplates {
   }
 
   deleteTemplate(templateId: string, confirmActive: boolean) {
-    return this.backend.invokeEdgeData(ENDPOINT, {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, {
       action: 'deleteTemplate',
       template_id: templateId,
       confirm_active: confirmActive,
@@ -238,41 +235,14 @@ export class AdminContractTemplates {
     }));
   }
 
-  getDownloadUrl(artifactId: string, artifactType: ContractArtifact = 'template') {
-    return this.backend.invokeEdgeData(ENDPOINT, {
-      action: 'getDownloadUrl',
-      artifact_type: artifactType,
-      artifact_id: artifactId,
-    }, artifactType === 'agreement' ? readAgreementDownload : readTemplateDownload);
-  }
-
-  listAgreements() {
-    return this.backend.invokeEdgeData(ENDPOINT, { action: 'listAgreements' }, readArchivedAgreements);
-  }
-
-  listCounterparties() {
-    return this.backend.invokeEdgeData(ENDPOINT, { action: 'listCounterparties' }, readContractCounterparties);
-  }
-
-  getAgreementFilename(partyLabel: string) {
-    return this.backend.invokeEdgeData(ENDPOINT, { action: 'getAgreementFilename', party_label: partyLabel }, readAgreementFilename);
-  }
-
-  saveAgreement(pdf: Blob, metadata: ContractAgreementMetadata) {
-    const body = new FormData();
-    body.append('action', 'saveAgreement');
-    body.append('file', pdf, GENERATED_CONTRACT_PDF_FILENAME);
-    Object.entries(metadata).forEach(([key, value]) => body.append(key, value ?? ''));
-    return this.backend.invokeEdgeData(ENDPOINT, body, readAgreementReceipt).pipe(map((receipt) => {
-      assertEdgeContract(receipt.template_id === metadata.template_id &&
-        (metadata.counterparty_id === null || receipt.counterparty_id === metadata.counterparty_id),
-      'response.data', 'the registered agreement for the requested template and counterparty');
-      return receipt;
-    }));
+  getDownloadUrl(artifactId: string, artifactType: Extract<ContractArtifact, 'template' | 'active_template'> = 'template') {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, {
+      action: 'getDownloadUrl', artifact_type: artifactType, artifact_id: artifactId,
+    }, readTemplateDownload);
   }
 
   private writeFamily(request: ContractFamilyWrite) {
-    return this.backend.invokeEdgeData(ENDPOINT, request, readFamily).pipe(map((result) => {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, request, readFamily).pipe(map((result) => {
       assertEdgeContract(result.family === request.family && result.label === request.label &&
         (request.action === 'createFamily' || result.family_id === request.expected_family_id),
       'response.data', 'the requested family and label');

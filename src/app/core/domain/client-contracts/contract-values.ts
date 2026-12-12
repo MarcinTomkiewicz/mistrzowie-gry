@@ -1,23 +1,24 @@
+import { CONFIGURATION_LIMITS, CONTRACT_NUMERIC_LIMIT, CONTRACT_TEXT_LIMIT } from '../../configs/client-contracts.config.ts';
+import { isValidIsoDate } from '../../utils/date.ts';
 import type {
   ContractCalculation, ContractField, ContractFieldOption, ContractFieldValueError, ContractGroup, ContractGroupValueError, ContractRow,
   ContractTemplateConfiguration, ContractValue, ContractValueIssue, ContractValues, ResolvedContractGroup,
   ResolvedContractRow, ResolvedContractScope, ResolvedContractValues,
-} from '../../types/contract-template-configuration';
-import { exactKeys, isRecord } from '../../utils/is-record';
-import { normalizeText } from '../../utils/normalize-text';
-import { evaluateContractCalculation } from './contract-calculation';
-import { contractScalarError, isTextFieldKind } from './contract-scalar';
+} from '../../types/contract-template-configuration.ts';
+import { exactKeys, isRecord } from '../../utils/is-record.ts';
+import { normalizeText } from '../../utils/normalize-text.ts';
+import { evaluateContractCalculation } from './contract-calculation.ts';
+import { contractScalarError, isTextFieldKind } from './contract-scalar.ts';
 
 type Reference = Extract<ContractCalculation, { kind: 'field' | 'lookup' | 'rowNumber' }>;
 type RawValues = Readonly<Record<string, unknown>>;
-type RawRow = { id: string; values: RawValues };
 const rowUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
 
 export function initialContractFieldValue(field: ContractField): ContractValue {
   return field.defaultValue ?? (field.kind === 'checkbox' ? false : null);
 }
 
-export function resolveContractValues(configuration: ContractTemplateConfiguration, input: RawValues): ResolvedContractValues {
+export function resolveContractValues(configuration: ContractTemplateConfiguration, input: RawValues, contractNumber: string): ResolvedContractValues {
   const global = emptyScope();
   const groups = new Map<string, ResolvedContractGroup>();
   const groupsById = new Map(configuration.groups?.map((group) => [group.id, group]));
@@ -34,6 +35,10 @@ export function resolveContractValues(configuration: ContractTemplateConfigurati
     const currentScope = (id: string) => fields.get(id)?.groupId === undefined ? global : scope;
     if (field.visibleWhen && currentScope(field.visibleWhen.fieldId).values.get(field.visibleWhen.fieldId) !== field.visibleWhen.equals) return;
     scope.visible.push(field);
+    if (field.id === configuration.contractNumberFieldId) {
+      scope.values.set(field.id, contractNumber);
+      return;
+    }
     if (!field.rules.calculation) {
       resolveManualValue(field, raw, scope, groups);
       return;
@@ -123,8 +128,8 @@ function resolveManualValue(
   if (from) scope.options.set(field.id, options);
 
   const entry = Object.hasOwn(raw, field.id) ? raw[field.id] : initialContractFieldValue(field);
-  if (!isScalar(entry) || (from && entry !== null && (typeof entry !== 'string' || !rowUuid.test(entry)))) {
-    scope.errors.set(field.id, 'invalid');
+  if (!isStoredScalar(field, entry) || (from && entry !== null && (typeof entry !== 'string' || !rowUuid.test(entry)))) {
+    scope.errors.set(field.id, typeof entry === 'string' && [...entry].length > CONTRACT_TEXT_LIMIT ? 'text-too-long' : 'invalid');
     return;
   }
   // An otherwise valid row ID can disappear as the administrator edits or removes its row.
@@ -141,21 +146,91 @@ function dynamicOptions(group: ResolvedContractGroup | undefined, labelFieldId: 
   }) : [];
 }
 
-function readRows(value: unknown, group: ContractGroup): RawRow[] | ContractGroupValueError {
-  if (!Array.isArray(value)) return 'invalid-group';
-  if (value.length < group.minRows || value.length > group.maxRows) return 'row-count';
-  const rows: RawRow[] = [];
-  const ids = new Set<string>();
-  for (const entry of value) {
-    if (!isRecord(entry) || !exactKeys(entry, ['id', 'values']) || typeof entry['id'] !== 'string' ||
-        !rowUuid.test(entry['id']) || !isRecord(entry['values'])) return 'invalid-row';
-    const id = entry['id'];
-    const key = id.toLowerCase();
-    if (ids.has(key)) return 'duplicate-row';
-    ids.add(key);
-    rows.push({ id, values: entry['values'] });
+function isContractRow(value: unknown): value is ContractRow {
+  return isRecord(value) && exactKeys(value, ['id', 'values']) && typeof value['id'] === 'string' &&
+    rowUuid.test(value['id']) && isRecord(value['values']) && Object.values(value['values']).every(isScalar);
+}
+
+export function isContractValuesShape(value: unknown): value is ContractValues {
+  return contractValuesError(value) === null;
+}
+
+export function contractValuesError(value: unknown): 'invalidContractValues' | 'contractValuesTooLarge' | null {
+  if (!isRecord(value)) return 'invalidContractValues';
+  for (const item of Object.values(value)) {
+    if (isScalar(item)) continue;
+    const rows = readRows(item);
+    if (typeof rows === 'string' || rows.some(({ id }) => id !== id.toLowerCase())) return 'invalidContractValues';
   }
-  return rows;
+  return jsonbByteLength(value) > CONFIGURATION_LIMITS.bytes ? 'contractValuesTooLarge' : null;
+}
+
+function jsonbByteLength(values: RawValues): number {
+  // jsonb::text inserts a space after each structural colon and comma.
+  let extra = 0;
+  const json = JSON.stringify(values, (_key, value: unknown) => {
+    if (Array.isArray(value)) extra += Math.max(0, value.length - 1);
+    else if (isRecord(value)) extra += Math.max(0, 2 * Object.keys(value).length - 1);
+    else if (typeof value === 'number') extra += decimalExpansion(value);
+    return value;
+  });
+  return new TextEncoder().encode(json).byteLength + extra;
+}
+
+function decimalExpansion(value: number): number {
+  // jsonb prints numeric in decimal notation. The sign has the same length in both formats.
+  const text = String(Math.abs(value));
+  const [mantissa, exponent] = text.split('e');
+  if (exponent === undefined) return 0;
+  const power = Number(exponent);
+  const digits = mantissa.includes('.') ? mantissa.length - 1 : mantissa.length;
+  const length = power < 0 ? 1 - power + digits : power + 1;
+  return length - text.length;
+}
+
+function validRowCount(count: number, group: ContractGroup): boolean {
+  return count >= group.minRows && count <= group.maxRows;
+}
+
+function readRows(value: unknown, group?: ContractGroup): ContractRow[] | ContractGroupValueError {
+  if (!Array.isArray(value)) return 'invalid-group';
+  if (group && !validRowCount(value.length, group)) return 'row-count';
+  if (!value.every(isContractRow)) return 'invalid-row';
+  const ids = new Set(value.map(({ id }) => id.toLowerCase()));
+  return ids.size === value.length ? value : 'duplicate-row';
+}
+
+export function isContractValues(value: unknown, configuration: ContractTemplateConfiguration): value is ContractValues {
+  return isContractValuesShape(value) && matchesContractValues(value, configuration);
+}
+
+export function matchesContractValues(value: ContractValues, configuration: ContractTemplateConfiguration): boolean {
+  const { fields, groups = [], contractNumberFieldId } = configuration;
+  const manual = fields.filter((field) => !field.rules.calculation && field.id !== contractNumberFieldId);
+  const root = manual.filter((field) => field.groupId === undefined);
+  if (!exactKeys(value, [...root.map(({ id }) => id), ...groups.map(({ id }) => id)]) ||
+    !root.every((field) => isStoredScalar(field, value[field.id]))) return false;
+  for (const group of groups) {
+    const rows = value[group.id];
+    if (isScalar(rows) || !validRowCount(rows.length, group)) return false;
+    const members = manual.filter((field) => field.groupId === group.id);
+    const keys = members.map(({ id }) => id);
+    if (!rows.every(({ values }) => exactKeys(values, keys) &&
+      members.every((field) => isStoredScalar(field, values[field.id])))) return false;
+  }
+  return true;
+}
+
+export function isStoredScalar(field: ContractField, value: unknown): value is ContractValue {
+  if (value === null) return true;
+  switch (field.kind) {
+    case 'integer':
+    case 'decimal': return typeof value === 'number' && Math.abs(value) <= CONTRACT_NUMERIC_LIMIT &&
+      (field.kind === 'decimal' || Number.isInteger(value));
+    case 'date': return isValidIsoDate(value);
+    case 'checkbox': return typeof value === 'boolean';
+    default: return typeof value === 'string' && [...value].length <= CONTRACT_TEXT_LIMIT;
+  }
 }
 
 function isScalar(entry: unknown): entry is ContractValue {

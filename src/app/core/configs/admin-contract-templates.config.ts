@@ -1,3 +1,4 @@
+export const CONTRACTS_ENDPOINT = 'admin-client-contracts';
 export const ADMIN_CONTRACTS_ROUTE = 'contracts';
 
 export const CONTRACT_PDF_SIGNED_PREFIX = '/storage/v1/object/sign/client-contracts/';

@@ -16,7 +16,8 @@ import { integerBetween } from '../../../core/domain/client-contracts/contract-s
 import {
   contractCalculationSourceIds, moveContractField, newContractField, nextContractId, updateContractFields,
 } from '../../../core/domain/client-contracts/contract-template-fields';
-import { mapContractGroupForm } from '../../../core/factories/contract-configuration-form.factory';
+import { isContractNumberField } from '../../../core/domain/client-contracts/contract-template-validation';
+import { mapContractConfigurationForm, mapContractGroupForm } from '../../../core/factories/contract-configuration-form.factory';
 import { Platform } from '../../../core/services/platform/platform';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
@@ -26,6 +27,7 @@ import { setControlEnabled } from '../../../core/utils/form-controls';
 import { ReadError } from '../../common/read-error/read-error';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
+import { ContractAgreementSave } from './contract-agreement-save';
 import { ContractConfigurationFacade } from './contract-configuration-facade';
 import {
   collapseContractProperties, contractDependencyLabels, editedContractFormRow, prepareContractFieldEdit,
@@ -46,7 +48,7 @@ import { ContractValuesForm } from './contract-values-form';
     ResponsiveTableCell, ReadError, ReactiveFormsModule, ButtonModule, DialogModule, SelectModule, TableModule, ItemEditorActions, LoadingOverlay,
     ContractConfigurationLayout, ContractFieldEditor, ContractGeneratedPdf, ContractGroupEditor, ContractSectionEditor, ContractValuesForm,
   ],
-  providers: [ContractConfigurationFacade, ContractPreparationFacade, ContractSectionsController],
+  providers: [ContractConfigurationFacade, ContractAgreementSave, ContractPreparationFacade, ContractSectionsController],
   templateUrl: './contract-configuration-editor.html',
 })
 export class ContractConfigurationEditor {
@@ -74,6 +76,11 @@ export class ContractConfigurationEditor {
   protected readonly fieldsById = computed(() => new Map(this.fields().map((field, position) => [
     field.id, { field, position, label: this.i18n.fieldLabel(field.label) },
   ])));
+  protected readonly numberFields = computed(() => {
+    const draft = this.facade.draft();
+    return draft ? draft.fields.filter((field) => field.id === draft.contractNumberFieldId ||
+      isContractNumberField(field, draft.placements)) : [];
+  });
   protected readonly dependencies = computed(() => contractDependencyLabels(this.fieldsById(), this.i18n.values()));
   protected readonly calculationSources = computed(() => contractCalculationSourceIds(this.fields()));
   protected readonly optionLabelSources = computed(() => new Set(this.fields().flatMap(({ optionsFrom }) =>
@@ -151,7 +158,11 @@ export class ContractConfigurationEditor {
       this.facade.rollbackFormEdit(draft, source);
       return;
     }
-    const { fields, groups, placements } = this.facade.form.controls;
+    const { fields, groups, placements, contractNumberFieldId } = this.facade.form.controls;
+    if (source === contractNumberFieldId) {
+      this.facade.applyFormConfiguration(mapContractConfigurationForm(this.facade.form));
+      return;
+    }
     const field = editedContractFormRow(fields, source);
     const group = editedContractFormRow(groups, source);
     const placement = editedContractFormRow(placements, source);

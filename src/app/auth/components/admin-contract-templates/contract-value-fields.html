@@ -4,7 +4,7 @@
       @let inputId = idPrefix() + '-field-' + field.id;
       @let labelId = idPrefix() + '-label-' + field.id;
       @let control = controls()[field.id];
-      @let calculated = !!field.rules.calculation;
+      @let calculated = !!field.rules.calculation || field.id === numberFieldId();
       @let checkbox = !calculated && field.kind === 'checkbox';
       @let issue = scope().errors.get(field.id);
       @let showError = attempted() || (calculated ? edited() && issue !== 'calculation-unavailable' : control.touched);
@@ -28,7 +28,7 @@
               <span class="text-pre-line">{{ result }}</span>
             }
           </output>
-          @if (!error && result !== null) {
+          @if (field.rules.calculation && !error && result !== null) {
             <small class="muted-text">{{ i18n.calculation().readOnly }}</small>
           }
         } @else {

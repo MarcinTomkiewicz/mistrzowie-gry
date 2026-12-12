@@ -37,11 +37,6 @@
       }
     </ul>
   }
-  @case ('filled') {
-    @if (generation.snapshot.revision.status === 'active') {
-      <app-contract-agreement-actions [allowSave]="allowSave()" />
-    }
-  }
 }
 @defer (when facade.preview()) {
   @if (facade.preview(); as preview) {

@@ -10,8 +10,8 @@
 @let templateNames = archive.templateNames();
 @let familiesByKey = archive.familiesByKey();
 
-<section class="mg-card position-relative flex-col-start-stretch gap-md w-100 min-w-0" [aria-busy]="loading">
-  <app-loading-overlay [visible]="loading" [label]="i18n.status().loading" />
+<section class="mg-card position-relative flex-col-start-stretch gap-md w-100 min-w-0" [aria-busy]="loading || downloading">
+  <app-loading-overlay [visible]="loading || downloading" [label]="i18n.status().loading" />
 
   @if (archive.loadError(); as error) {
     <app-read-error [message]="error" [label]="actions.retry" icon="" size="small" (retry)="archive.load()" />
@@ -58,8 +58,9 @@
               <tr class="mg-responsive-table__row">
                 <th scope="row" class="mg-responsive-table__row-heading">
                   <div class="flex-col-start-start gap-xs text-wrap-anywhere">
-                    <strong>{{ row.download_filename }}</strong>
-                    <small>{{ copy.stored }}</small>
+                    <strong>{{ row.contract_number ?? copy.legacy }}</strong>
+                    <small>{{ row.download_filename }}</small>
+                    <small>{{ row.signed_artifact_id ? copy.signed : copy.stored }} - {{ copy.version }} {{ row.version_number }}</small>
                   </div>
                 </th>
                 <td appResponsiveTableCell [label]="agreement.counterparty" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
@@ -80,8 +81,11 @@
                   }
                   <small>{{ row.template_id }}</small>
                 </td>
-                <td appResponsiveTableCell [label]="labels.date">
-                  <time [dateTime]="row.created_at">{{ savedAt(row.created_at) }}</time>
+                <td appResponsiveTableCell [label]="labels.date" valueClass="flex-col-start-start gap-xs">
+                  @if (row.contract_date; as date) {
+                    <time [dateTime]="date">{{ date }}</time>
+                  }
+                  <time [dateTime]="row.version_created_at">{{ savedAt(row.version_created_at) }}</time>
                 </td>
                 <td appResponsiveTableCell [label]="copy.operationalLink" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
                   @if (row.staffing_realization_id; as id) {
@@ -99,10 +103,18 @@
                 </td>
                 <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions"
                   valueClass="flex-row-end-center flex-wrap gap-xs">
+                  @if (row.can_edit) {
+                    <p-button type="button" size="small" severity="secondary" [label]="actions.edit"
+                      [ariaLabel]="actions.edit + ' - ' + row.contract_number" [disabled]="downloading"
+                      (onClick)="editRequested.emit(row.document_id)" />
+                  }
+                  <p-button type="button" size="small" severity="secondary" [label]="actions.preview"
+                    [ariaLabel]="actions.preview + ' - ' + row.download_filename" [disabled]="downloading"
+                    (onClick)="archive.openPdf(row, 'preview')" />
                   <p-button type="button" size="small" severity="secondary" icon="pi pi-missile-swarm"
                     [label]="actions.download" [ariaLabel]="actions.download + ' - ' + row.download_filename"
-                    [loading]="downloading === row.document_id" [disabled]="downloading !== null"
-                    (onClick)="archive.downloadPdf(row)" />
+                    [disabled]="downloading"
+                    (onClick)="archive.openPdf(row, 'download')" />
                 </td>
               </tr>
             }
@@ -119,3 +131,9 @@
     }
   }
 </section>
+
+@defer (when archive.preview()) {
+  @if (archive.preview(); as preview) {
+    <app-pdf-viewer-dialog [preview]="preview" [maximizable]="true" (closed)="archive.closePreview()" />
+  }
+}

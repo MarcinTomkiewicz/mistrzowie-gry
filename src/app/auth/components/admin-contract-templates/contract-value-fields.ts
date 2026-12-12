@@ -24,6 +24,7 @@ import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18
 export class ContractValueFields {
   readonly fields = input.required<readonly ContractField[]>();
   readonly scope = input.required<ResolvedContractScope>();
+  readonly numberFieldId = input<string>();
   readonly controls = input.required<ContractValueControls>();
   readonly idPrefix = input.required<string>();
   readonly edited = input.required<boolean>();

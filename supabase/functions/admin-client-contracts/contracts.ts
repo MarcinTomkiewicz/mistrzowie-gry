@@ -9,8 +9,8 @@ import type {
   ContractTemplateConfiguration,
 } from "../../../src/app/core/types/contract-template-configuration.ts";
 import type {
-  ContractAgreementFilename,
-  ContractAgreementMetadata,
+  ContractAgreementData,
+  ContractUploadState,
   ContractAgreementReceipt,
   ContractArchivedAgreement,
   ContractArtifact,
@@ -35,7 +35,7 @@ export const RPC = {
   deleteTemplate: "delete_admin_contract_template",
   getFile: "get_admin_contract_file",
   listCounterparties: "list_admin_contract_counterparties",
-  getAgreementFilename: "get_admin_client_contract_filename",
+  prepareAgreement: "prepare_admin_client_contract_upload",
   registerAgreement: "register_admin_client_contract",
 } as const;
 
@@ -51,9 +51,7 @@ export type StoredPdfArgs = {
   p_original_filename: string;
 };
 
-type RegisterAgreementArgs = {
-  [Key in keyof ContractAgreementMetadata as `p_${Key}`]: ContractAgreementMetadata[Key];
-};
+type AgreementSeal = Pick<StoredPdfArgs, "p_pdf_sha256" | "p_size_bytes"> & { p_operation_id: string };
 
 type TemplateState = Pick<ContractTemplate, "template_id" | "family" | "status">;
 
@@ -124,8 +122,14 @@ export type ClientContractsDatabase = {
       [RPC.listTemplates]: Rpc<never, ContractTemplate>;
       [RPC.listAgreements]: Rpc<never, ContractArchivedAgreement>;
       [RPC.listCounterparties]: Rpc<never, ContractCounterparty>;
-      [RPC.getAgreementFilename]: Rpc<{ p_party_label: string }, ContractAgreementFilename>;
-      [RPC.registerAgreement]: Rpc<StoredPdfArgs & RegisterAgreementArgs, ContractAgreementReceipt>;
+      [RPC.prepareAgreement]: {
+        Args: AgreementSeal & { p_document_id: string | null; p_expected_version_id: string | null; p_kind: "agreement" };
+        Returns: ContractUploadState;
+      };
+      [RPC.registerAgreement]: {
+        Args: AgreementSeal & { p_original_filename: string; p_data: ContractAgreementData };
+        Returns: ContractAgreementReceipt;
+      };
       [RPC.deleteTemplate]: Rpc<
         { p_template_id: string; p_confirm_active: boolean },
         ContractFileLocation & { already_deleted: boolean }
@@ -135,6 +139,7 @@ export type ClientContractsDatabase = {
         ContractFileLocation & PdfMetadata & {
           original_filename: string;
           download_filename: string;
+          contract_number: string | null;
         }
       >;
     };

@@ -86,6 +86,15 @@
                 [disabled]="!facade.canWrite() || fields().length >= limits.fields" (onClick)="addField()" />
             }
           </div>
+          @if (facade.editable()) {
+            <div class="flex-col-start-stretch gap-xs min-w-0">
+              <label id="contract-number-label" for="contract-number-field">{{ copy.numberField }}</label>
+              <p-select inputId="contract-number-field" ariaLabelledBy="contract-number-label" class="w-100" size="small"
+                [formControl]="facade.form.controls.contractNumberFieldId" [options]="numberFields()" optionLabel="label"
+                optionValue="id" [showClear]="true" [placeholder]="copy.noNumberField" appendTo="body" />
+              <small class="muted-text">{{ copy.numberFieldHint }}</small>
+            </div>
+          }
           @if (fields().length) {
             <div class="w-100 overflow-x-auto">
               <p-table size="small" [value]="fields()" dataKey="id" [rowTrackBy]="trackProperty" tableStyleClass="mg-responsive-table">
@@ -108,6 +117,9 @@
                     (keydown.space)="toggleProperties(row.id, $event)">
                     <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">
                       {{ fieldsById().get(row.id)?.label }}
+                      @if (row.id === draft.contractNumberFieldId) {
+                        <small class="muted-text">{{ copy.numberField }}</small>
+                      }
                       @if (row.groupId) { <small class="muted-text">{{ groupsById().get(row.groupId)?.label }}</small> }
                       @if (row.formOnly) {
                         <small class="tag-badge tag-badge--muted max-w-full">{{ copy.formOnly }}</small>
@@ -181,6 +193,7 @@
         <section class="mg-card flex-col-start-stretch gap-sm">
           <h3 class="mg-section__title mg-section__title--sm m-0">{{ copy.previewValues }}</h3>
           <app-contract-values-form [configuration]="example.configuration" [boundaries]="boundaries"
+            [contractNumber]="facade.generation.contractNumber()"
             [locked]="!facade.canPreview()" [busy]="facade.generation.generating()"
             formId="contract-example-values" (valuesChange)="facade.generation.invalidate()"
             (submitted)="facade.canPreview() && facade.generation.generate(state, $event)" />

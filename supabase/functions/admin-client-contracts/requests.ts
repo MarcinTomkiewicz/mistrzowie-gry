@@ -8,14 +8,14 @@ import {
 } from "../../../src/app/core/domain/client-contracts/contract-template-validation.ts";
 import { exactKeys } from "../../../src/app/core/utils/is-record.ts";
 import { CONFIGURATION_MODES } from "../../../src/app/core/types/contract-template-configuration.ts";
-import { CONTRACT_ARTIFACTS, CONTRACT_PARTY_KINDS, type ContractAgreementMetadata } from "../../../src/app/core/types/contract-agreement.ts";
+import { isAgreementUpload } from "../../../src/app/core/domain/client-contracts/contract-agreement-validation.ts";
+import { CONTRACT_ARTIFACTS } from "../../../src/app/core/types/contract-agreement.ts";
 
 import { DocumentRequestError } from "../_shared/document-api.ts";
 import {
   readEnum,
   readObject,
   readSingleFile,
-  readText,
   readUuid,
 } from "../_shared/document-request.ts";
 
@@ -29,9 +29,6 @@ export function parseJsonRequest(value: unknown) {
     case "listCounterparties":
       requireKeys(source, []);
       return { action } as const;
-    case "getAgreementFilename":
-      requireKeys(source, ["party_label"]);
-      return { action, args: { p_party_label: readChecked(source["party_label"], isContractLabel) } } as const;
     case "createFamily":
       requireKeys(source, ["family", "label"]);
       return {
@@ -138,41 +135,20 @@ export function parseTemplateUploadRequest(form: FormData) {
   };
 }
 
-export function parseAgreementUploadRequest(form: FormData): {
-  file: File;
-  metadata: ContractAgreementMetadata;
-} {
-  const keys = [
-    "action", "file", "template_id", "counterparty_id", "party_kind", "party_label", "party_email",
-    "session_reservation_id", "customer_entitlement_id", "staffing_realization_id",
-  ];
-  if ([...form.keys()].length !== keys.length || keys.some((key) => form.getAll(key).length !== 1)) {
+export function parseAgreementUploadRequest(form: FormData) {
+  const keys = ["action", "file", "operation"];
+  const operation = form.get("operation");
+  const file = readSingleFile(form, "file");
+  if (form.get("action") !== "saveAgreement" || [...form.keys()].length !== keys.length ||
+    keys.some((key) => form.getAll(key).length !== 1) || typeof operation !== "string" ||
+    file.name.trim() !== file.name || /[/\\\p{Cc}]/u.test(file.name)) throw new DocumentRequestError();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(operation);
+  } catch {
     throw new DocumentRequestError();
   }
-  const sessionReservationId = readNullableId(form.get("session_reservation_id"));
-  const customerEntitlementId = readNullableId(form.get("customer_entitlement_id"));
-  const staffingRealizationId = readNullableId(form.get("staffing_realization_id"));
-  if ([sessionReservationId, customerEntitlementId, staffingRealizationId].filter(Boolean).length > 1) {
-    throw new DocumentRequestError();
-  }
-  const email = form.get("party_email");
-  return {
-    file: readSingleFile(form, "file"),
-    metadata: {
-      template_id: readId(form.get("template_id")),
-      counterparty_id: readNullableId(form.get("counterparty_id")),
-      party_kind: readEnum(form.get("party_kind"), CONTRACT_PARTY_KINDS),
-      party_label: readChecked(form.get("party_label"), isContractLabel),
-      party_email: email === "" ? null : readText(email),
-      session_reservation_id: sessionReservationId,
-      customer_entitlement_id: customerEntitlementId,
-      staffing_realization_id: staffingRealizationId,
-    },
-  };
-}
-
-function readNullableId(value: FormDataEntryValue | null): string | null {
-  return value === "" ? null : readId(value);
+  return { file, operation: readChecked(parsed, isAgreementUpload) };
 }
 
 const REVISION_KEYS = [

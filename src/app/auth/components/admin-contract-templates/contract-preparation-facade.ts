@@ -1,24 +1,24 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, defer, EMPTY, filter, forkJoin, map, type Observable, of, switchMap, tap, type Subscription } from 'rxjs';
+import { catchError, forkJoin, map, type Observable, of, switchMap, type Subscription } from 'rxjs';
 
 import { GENERATED_CONTRACT_PDF_FILENAME } from '../../../core/configs/admin-contract-templates.config';
 import { hasCompleteConfiguration, isContractLabel } from '../../../core/domain/client-contracts/contract-template-validation';
 import type { IPdfPreview, IPdfPreviewResult } from '../../../core/interfaces/i-pdf';
 import { AdminStaffingRealizationRead } from '../../../core/reads/staffing/admin-staffing-realization-read';
+import { AdminContractAgreements } from '../../../core/services/admin-contract-templates/admin-contract-agreements';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import { ContractPdfGenerator } from '../../../core/services/admin-contract-templates/contract-pdf-generator';
 import { Platform } from '../../../core/services/platform/platform';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
-import type { ContractAgreementMetadata, ContractPartySnapshot } from '../../../core/types/contract-agreement';
+import type { ContractAgreementDetails, ContractAgreementEdit, ContractSeries } from '../../../core/types/contract-agreement';
 import type { ContractPdfFieldError, ContractPdfFillResult, VerifiedContractTemplate } from '../../../core/types/contract-pdf';
-import type { ContractAgreementSaveState, ContractGenerationState, ContractPreparationLoadState } from '../../../core/types/contract-preparation-state';
+import type { ContractGenerationState, ContractPreparationLoadState } from '../../../core/types/contract-preparation-state';
 import type { ContractTemplate } from '../../../core/types/contract-template';
-import type { ContractTemplateConfiguration, ContractValueIssue, ContractValues } from '../../../core/types/contract-template-configuration';
-import { EdgeFunctionError } from '../../../core/types/edge-function-error';
-import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
+import type { ContractFormSubmission, ContractTemplateConfiguration, ContractValueIssue } from '../../../core/types/contract-template-configuration';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
-import { contractSectionError } from './contract-section-errors';
+import { ContractAgreementSave } from './contract-agreement-save';
+import { contractAccessError, contractSectionError } from './contract-section-errors';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 
 function labelGenerationIssues<T extends ContractValueIssue | ContractPdfFieldError>(
@@ -40,6 +40,8 @@ function labelGenerationIssues<T extends ContractValueIssue | ContractPdfFieldEr
 export class ContractPreparationFacade {
   private readonly catalog = inject(ContractTemplatesFacade);
   private readonly templates = inject(AdminContractTemplates);
+  private readonly api = inject(AdminContractAgreements);
+  readonly save = inject(ContractAgreementSave);
   private readonly generator = inject(ContractPdfGenerator);
   private readonly staffing = inject(AdminStaffingRealizationRead);
   private readonly platform = inject(Platform);
@@ -51,19 +53,23 @@ export class ContractPreparationFacade {
 
   private readonly loadState = signal<ContractPreparationLoadState>({ status: 'idle' });
   private readonly generationState = signal<ContractGenerationState>({ status: 'idle' });
-  private readonly agreementState = signal<ContractAgreementSaveState>({ status: 'idle' });
+  private readonly documentId = signal<string | null>(null);
   private readonly activePreview = signal<IPdfPreview | null>(null);
   private readonly viewerResult = signal<IPdfPreviewResult | null>(null);
 
   readonly template = this.loadState.asReadonly();
   readonly generation = this.generationState.asReadonly();
-  readonly agreement = this.agreementState.asReadonly();
-  readonly contextLocked = computed(() => {
-    const { status } = this.agreement();
-    return status === 'saving' || status === 'unknown';
+  readonly editId = this.documentId.asReadonly();
+  readonly edit = computed(() => {
+    const template = this.template();
+    return template.status === 'ready' ? template.edit : null;
   });
+  readonly contractNumber = computed(() => this.edit()?.contract_number ?? this.i18n.agreement().draftNumber);
+  readonly contextLocked = computed(() => this.save.state().status !== 'idle');
   readonly preview = this.activePreview.asReadonly();
   readonly previewResult = this.viewerResult.asReadonly();
+  readonly previewAccepted = computed(() => this.generation().status === 'filled' &&
+    !this.preview() && this.previewResult()?.status === 'rendered');
   readonly generating = computed(() => this.generation().status === 'generating');
   readonly busy = computed(() => this.template().status === 'loading' || this.generating());
 
@@ -72,7 +78,7 @@ export class ContractPreparationFacade {
   }
 
   load(family: string | null, available: readonly ContractTemplate[] | null): void {
-    if (this.destroyRef.destroyed || !this.platform.isBrowser || this.contextLocked()) return;
+    if (this.destroyRef.destroyed || !this.platform.isBrowser || this.contextLocked() || this.editId()) return;
     this.loadRequest?.unsubscribe();
     this.invalidate();
     if (family === null || available === null) {
@@ -91,35 +97,64 @@ export class ContractPreparationFacade {
     ));
   }
 
+  openEdit(id: string): void {
+    if (!this.platform.isBrowser || this.save.blocksExit()) return;
+    this.reset();
+    this.documentId.set(id);
+    this.startLoad(this.api.readEdit(id).pipe(
+      switchMap(({ snapshot, edit }) => hasCompleteConfiguration(snapshot.revision.configuration, snapshot.pages)
+        ? this.readSections(snapshot, edit)
+        : of<ContractPreparationLoadState>({ status: 'invalid-configuration' })),
+    ));
+  }
+
+  reset(): void {
+    if (this.save.blocksExit()) return;
+    this.loadRequest?.unsubscribe();
+    this.save.reset();
+    this.invalidate();
+    this.documentId.set(null);
+    this.loadState.set({ status: 'idle' });
+  }
+
+  reload(): void {
+    const id = this.editId();
+    if (id) return this.openEdit(id);
+    if (this.save.blocksExit()) return;
+    this.reset();
+    this.catalog.refresh();
+  }
+
   retrySections(): void {
     const current = this.template();
     if (current.status !== 'sections-failed' || this.contextLocked()) return;
     if (current.error === 'concurrentModification' || current.error === 'templateNotFound') {
-      this.catalog.refresh();
+      this.reload();
       return;
     }
     this.loadRequest?.unsubscribe();
-    this.startLoad(this.readSections(current.snapshot));
+    this.startLoad(this.readSections(current.snapshot, current.edit));
   }
 
   private startLoad(request: Observable<ContractPreparationLoadState>): void {
     this.loadState.set({ status: 'loading' });
     this.loadRequest = request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (state) => this.loadState.set(state),
-      error: (error: unknown) => this.loadState.set({ status: 'load-failed', accessError: edgeAccessErrorKey(error) }),
+      error: (error: unknown) => this.loadState.set({ status: 'load-failed', accessError: contractAccessError(error) }),
     });
   }
 
-  private readSections(snapshot: VerifiedContractTemplate): Observable<ContractPreparationLoadState> {
-    return this.templates.getFormSections(snapshot.revision, { mode: 'generator', document_id: null }).pipe(
-      map(({ sections }): ContractPreparationLoadState => ({ status: 'ready', snapshot, sections })),
+  private readSections(snapshot: VerifiedContractTemplate, edit: ContractAgreementEdit | null = null): Observable<ContractPreparationLoadState> {
+    return this.templates.getFormSections(snapshot.revision, edit
+      ? { mode: 'edit', document_id: edit.document_id } : { mode: 'generator', document_id: null }).pipe(
+      map(({ sections }): ContractPreparationLoadState => ({ status: 'ready', snapshot, edit, sections })),
       catchError((error: unknown) => of<ContractPreparationLoadState>({
-        status: 'sections-failed', snapshot, error: contractSectionError(error),
+        status: 'sections-failed', snapshot, edit, error: contractSectionError(error),
       })),
     );
   }
 
-  generate(snapshot: VerifiedContractTemplate, values: ContractValues): void {
+  generate(snapshot: VerifiedContractTemplate, submission: ContractFormSubmission): void {
     if (this.destroyRef.destroyed || !this.platform.isBrowser || this.contextLocked() || this.preview() || this.generating()) return;
     const current = this.generation();
     if (current.status === 'filled' && current.snapshot === snapshot) {
@@ -128,13 +163,13 @@ export class ContractPreparationFacade {
     }
     this.invalidate();
     this.generationState.set({ status: 'generating' });
-    this.generationRequest = this.generator.generate(snapshot, values).subscribe({
-      next: (result) => this.acceptGeneration(result, snapshot),
+    this.generationRequest = this.generator.generate(snapshot, submission.render, this.contractNumber()).subscribe({
+      next: (result) => this.acceptGeneration(result, snapshot, submission),
       error: () => this.failGeneration('generationFailed'),
     });
   }
 
-  private acceptGeneration(result: ContractPdfFillResult, snapshot: VerifiedContractTemplate): void {
+  private acceptGeneration(result: ContractPdfFillResult, snapshot: VerifiedContractTemplate, submission: ContractFormSubmission): void {
     if (result.status === 'missing-data' || result.status === 'invalid-layout') {
       this.generationState.set(result);
       return;
@@ -152,7 +187,7 @@ export class ContractPreparationFacade {
       return;
     }
     const { pdf } = result;
-    this.generationState.set({ status: 'filled', pdf, snapshot });
+    this.generationState.set({ status: 'filled', pdf, snapshot, ...submission });
     this.openPreview(pdf);
   }
 
@@ -161,7 +196,6 @@ export class ContractPreparationFacade {
     this.stopGeneration();
     this.viewerResult.set(null);
     this.generationState.set({ status: 'idle' });
-    this.agreementState.set({ status: 'idle' });
   }
 
   private stopGeneration(): void {
@@ -173,7 +207,8 @@ export class ContractPreparationFacade {
   private openPreview(pdf: Blob): void {
     this.viewerResult.set(null);
     try {
-      this.activePreview.set({ url: URL.createObjectURL(pdf), title: GENERATED_CONTRACT_PDF_FILENAME });
+      const title = this.contractNumber() + ' - ' + GENERATED_CONTRACT_PDF_FILENAME;
+      this.activePreview.set({ url: URL.createObjectURL(pdf), title });
     } catch {
       this.failGeneration('previewFailed');
     }
@@ -197,76 +232,16 @@ export class ContractPreparationFacade {
 
   readAgreementOptions() {
     return forkJoin({
-      counterparties: this.templates.listCounterparties(),
+      counterparties: this.api.listCounterparties(),
       realizations: this.staffing.getList(),
     });
   }
 
-  saveAgreement(metadata: ContractPartySnapshot & Pick<ContractAgreementMetadata, 'counterparty_id' | 'staffing_realization_id'>): void {
+  saveAgreement(details: ContractAgreementDetails, series: ContractSeries): void {
     const result = this.generation();
-    const status = this.agreement().status;
-    if (result.status !== 'filled' || result.snapshot.revision.status !== 'active' ||
-      (status !== 'idle' && status !== 'failed')) return;
-
-    const copy = this.i18n.agreement();
-    const accessErrors = this.i18n.errors();
-    this.agreementState.set({ status: 'saving' });
-    // The Edge invocation may commit after the view is destroyed. Observe its result independently.
-    defer(() => this.templates.saveAgreement(result.pdf, {
-      ...metadata,
-      template_id: result.snapshot.revision.template_id,
-      session_reservation_id: null,
-      customer_entitlement_id: null,
-    })).subscribe({
-      next: ({ download_filename }) => {
-        this.agreementState.set({ status: 'saved', filename: download_filename });
-        this.toast.success({ summary: copy.saved, detail: download_filename });
-      },
-      error: (error: unknown) => {
-        const failure = this.agreementFailure(error, metadata.party_label);
-        this.agreementState.set(failure);
-        if (failure.status === 'unknown') {
-          this.toast.danger({ summary: copy.saveUnknown, detail: failure.requestId ? copy.requestId + ' ' + failure.requestId : undefined });
-        } else {
-          const key = failure.error;
-          this.toast.danger({ summary: key === 'sessionExpired' || key === 'accessDenied' ? accessErrors[key] : copy[key] });
-        }
-      },
-    });
-  }
-
-  acknowledgeUnknownSave(): void {
-    if (this.agreement().status === 'unknown') this.agreementState.set({ status: 'idle' });
-  }
-
-  download(partyLabel: string) {
-    const result = this.generation();
-    if (result.status !== 'filled' || result.snapshot.revision.status !== 'active') return EMPTY;
-    const agreement = this.agreement();
-    const filename = agreement.status === 'saved'
-      ? of(agreement.filename)
-      : this.templates.getAgreementFilename(agreement.status === 'unknown' ? agreement.partyLabel : partyLabel)
-        .pipe(map((row) => row.download_filename));
-    return filename.pipe(
-      filter(() => result === this.generation()),
-      tap((name) => this.platform.downloadBlob(result.pdf, name)),
-    );
-  }
-
-  private agreementFailure(
-    error: unknown,
-    partyLabel: string,
-  ): Extract<ContractAgreementSaveState, { status: 'failed' | 'unknown' }> {
-    const accessError = edgeAccessErrorKey(error);
-    if (accessError) return { status: 'failed', error: accessError };
-    if (error instanceof EdgeFunctionError && (error.code === 'UPLOAD_FAILED' || !isEdgeMutationResultUncertain(error))) {
-      switch (error.code) {
-        case 'CONFLICT': return { status: 'failed', error: 'saveConflict' };
-        case 'NOT_FOUND': return { status: 'failed', error: 'saveNotFound' };
-        case 'VALIDATION_FAILED': return { status: 'failed', error: 'saveInvalid' };
-        case 'UPLOAD_FAILED': return { status: 'failed', error: 'saveFailed' };
-      }
-    }
-    return { status: 'unknown', requestId: error instanceof EdgeFunctionError ? error.reason : null, partyLabel };
+    const template = this.template();
+    if (result.status !== 'filled' || template.status !== 'ready' || template.snapshot !== result.snapshot ||
+      !this.previewAccepted()) return;
+    this.save.start(result, template.edit, details, series);
   }
 }

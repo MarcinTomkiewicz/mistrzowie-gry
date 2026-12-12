@@ -94,6 +94,7 @@ export class ContractConfigurationFacade {
   });
 
   constructor() {
+    effect(() => setControlEnabled(this.form.controls.contractNumberFieldId, this.canWrite()));
     effect(() => setControlEnabled(this.sections.form, this.canEditSections()));
   }
 

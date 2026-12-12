@@ -65,9 +65,13 @@
             </h3>
           }
           <app-contract-value-fields [fields]="section.fields" [scope]="resolved" [controls]="controls.global.controls"
+            [numberFieldId]="configuration().contractNumberFieldId"
             [idPrefix]="formId()" [edited]="edited" [attempted]="attempted" />
         </section>
       }
+    }
+    @if (current.form.hasError('contractValuesTooLarge')) {
+      <p class="m-0 error-text" role="alert">{{ i18n.preparation().valuesTooLarge }}</p>
     }
     @if (submitLabel(); as label) {
       <footer class="flex-row-end-center border-top pt-md">

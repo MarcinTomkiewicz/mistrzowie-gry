@@ -1,11 +1,12 @@
+import type { ContractAgreementEdit, ContractAgreementReceipt } from './contract-agreement';
 import type { ContractFormSection, ContractSectionError } from './contract-form-sections';
 import type { ContractPdfFieldError, ContractPdfFillResult, VerifiedContractTemplate } from './contract-pdf';
-import type { ContractValueIssue } from './contract-template-configuration';
+import type { ContractFormSubmission, ContractValueIssue } from './contract-template-configuration';
 
 export type ContractPreparationLoadState =
   | { status: 'idle' | 'loading' | 'no-active-template' | 'invalid-configuration' }
-  | { status: 'ready'; snapshot: VerifiedContractTemplate; sections: readonly ContractFormSection[] }
-  | { status: 'sections-failed'; snapshot: VerifiedContractTemplate; error: ContractSectionError }
+  | { status: 'ready'; snapshot: VerifiedContractTemplate; edit: ContractAgreementEdit | null; sections: readonly ContractFormSection[] }
+  | { status: 'sections-failed'; snapshot: VerifiedContractTemplate; edit: ContractAgreementEdit | null; error: ContractSectionError }
   | { status: 'load-failed'; accessError: 'sessionExpired' | 'accessDenied' | null };
 
 export type ContractGenerationState =
@@ -14,10 +15,17 @@ export type ContractGenerationState =
   | Extract<ContractPdfFillResult, { status: 'invalid-layout' }>
   | { status: 'invalid-fields'; errors: readonly (ContractPdfFieldError & { label: string })[] }
   | { status: 'invalid-values'; issues: readonly (ContractValueIssue & { label: string })[] }
-  | { status: 'filled'; pdf: Blob; snapshot: VerifiedContractTemplate };
+  | (ContractFormSubmission & { status: 'filled'; pdf: Blob; snapshot: VerifiedContractTemplate });
 
 export type ContractAgreementSaveState =
-  | { status: 'idle' | 'saving' }
-  | { status: 'saved'; filename: string }
-  | { status: 'unknown'; requestId: string | null; partyLabel: string }
-  | { status: 'failed'; error: 'sessionExpired' | 'accessDenied' | 'saveFailed' | 'saveConflict' | 'saveNotFound' | 'saveInvalid' };
+  | { status: 'idle' | 'saving' | 'cancelling' }
+  | { status: 'saved'; receipt: ContractAgreementReceipt; pdf: Blob }
+  | {
+      status: 'failed';
+      error: 'sessionExpired' | 'accessDenied' | 'saveInvalid' | 'resourceMissing' | 'saveRejected' |
+        'reloadRequired' | 'reconcile' | 'renderFailed' | 'uploadFailed' | 'receiptPending';
+      recovery: 'correct' | 'renew' | 'reload' | 'reconcile';
+      retry: boolean;
+      cancel: boolean;
+      cancelError?: 'sessionExpired' | 'accessDenied' | 'cancelFailed';
+    };

@@ -1,17 +1,14 @@
 import { afterNextRender, computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup } from '@angular/forms';
-import { catchError, finalize, map, of, switchMap, tap } from 'rxjs';
+import { catchError, finalize, map, of, switchMap } from 'rxjs';
 
-import { CONTRACT_AGREEMENT_PDF_PATH_PREFIX } from '../../../core/configs/admin-contract-templates.config';
-import { readVerifiedContractPdfBytes } from '../../../core/reads/client-contracts/verified-contract-pdf';
+import type { IPdfPreview } from '../../../core/interfaces/i-pdf';
 import { AdminStaffingRealizationRead } from '../../../core/reads/staffing/admin-staffing-realization-read';
-import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
-import { DocumentFiles } from '../../../core/services/document-files/document-files';
+import { AdminContractAgreements, CurrentAgreementPdfMismatch } from '../../../core/services/admin-contract-templates/admin-contract-agreements';
 import { Platform } from '../../../core/services/platform/platform';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractArchivedAgreement } from '../../../core/types/contract-agreement';
-import { assertEdgeContract } from '../../../core/utils/edge-contract';
 import { edgeAccessErrorKey } from '../../../core/utils/edge-function-error-mapping';
 import { normalizeText } from '../../../core/utils/normalize-text';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
@@ -19,10 +16,9 @@ import { ContractTemplatesFacade } from './contract-templates-facade';
 
 @Injectable()
 export class ContractAgreementArchiveFacade {
-  private readonly api = inject(AdminContractTemplates);
+  private readonly api = inject(AdminContractAgreements);
   private readonly catalog = inject(ContractTemplatesFacade);
   private readonly staffing = inject(AdminStaffingRealizationRead);
-  private readonly files = inject(DocumentFiles);
   private readonly platform = inject(Platform);
   private readonly toast = inject(UiToast);
   private readonly destroyRef = inject(DestroyRef);
@@ -32,8 +28,10 @@ export class ContractAgreementArchiveFacade {
     staffingLabels: ReadonlyMap<string, string> | null;
   } | null>(null);
   private readonly failure = signal<string | null>(null);
-  private readonly download = signal<string | null>(null);
+  private readonly download = signal(false);
 
+  private readonly activePreview = signal<IPdfPreview | null>(null);
+  readonly preview = this.activePreview.asReadonly();
   readonly loadError = this.failure.asReadonly();
   readonly downloading = this.download.asReadonly();
   readonly loading = computed(() => this.archive() === null && this.loadError() === null);
@@ -67,7 +65,7 @@ export class ContractAgreementArchiveFacade {
     for (const row of this.rows()) {
       if (staffingId !== null && row.staffing_realization_id !== staffingId) continue;
       if (query && ![
-        row.party_label, row.party_email, row.download_filename, row.counterparty_id, row.document_id,
+        row.contract_number, row.party_label, row.party_email, row.download_filename, row.counterparty_id, row.document_id,
         row.staffing_realization_id, row.session_reservation_id, row.customer_entitlement_id,
       ].some((value) => value?.toLocaleLowerCase('pl').includes(query))) continue;
       const group = groups.get(row.counterparty_id);
@@ -79,9 +77,11 @@ export class ContractAgreementArchiveFacade {
 
   constructor() {
     afterNextRender(() => this.load());
+    this.destroyRef.onDestroy(() => this.closePreview());
   }
 
-  load(): void {
+  load(previous?: ContractArchivedAgreement): void {
+    this.archive.set(null);
     this.failure.set(null);
     this.api.listAgreements().pipe(
       switchMap((rows) => {
@@ -95,7 +95,17 @@ export class ContractAgreementArchiveFacade {
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: (archive) => this.archive.set(archive),
+      next: (archive) => {
+        this.archive.set(archive);
+        if (!previous) return;
+        const current = archive.rows.find((row) => row.document_id === previous.document_id);
+        const copy = this.i18n.archive();
+        if (current && current.version_id !== previous.version_id) {
+          this.toast.warn({ summary: copy.versionChanged });
+        } else {
+          this.toast.danger({ summary: current ? copy.integrityFailed : copy.downloadFailed });
+        }
+      },
       error: (error: unknown) => {
         const accessError = edgeAccessErrorKey(error);
         this.failure.set(accessError ? this.i18n.errors()[accessError] : this.i18n.archive().loadFailed);
@@ -103,20 +113,30 @@ export class ContractAgreementArchiveFacade {
     });
   }
 
-  downloadPdf(agreement: ContractArchivedAgreement): void {
-    if (!this.platform.isBrowser || this.downloading() !== null) return;
-    this.download.set(agreement.document_id);
-    const request = this.api.getDownloadUrl(agreement.document_id, 'agreement');
-    this.files.readPrivatePdf(request, CONTRACT_AGREEMENT_PDF_PATH_PREFIX).pipe(
-      switchMap(({ blob, filename }) => {
-        assertEdgeContract(filename === agreement.download_filename, 'filename', 'the filename archived for this agreement');
-        return readVerifiedContractPdfBytes(blob, agreement).pipe(tap(() => this.platform.downloadBlob(blob, filename)));
-      }),
+  closePreview(): void {
+    const preview = this.preview();
+    if (preview) URL.revokeObjectURL(preview.url);
+    this.activePreview.set(null);
+  }
+
+  openPdf(agreement: ContractArchivedAgreement, mode: 'preview' | 'download'): void {
+    if (!this.platform.isBrowser || this.downloading() || this.preview()) return;
+    this.download.set(true);
+    this.api.readPdf(agreement.document_id, 'agreement', agreement).pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.download.set(null)),
+      finalize(() => this.download.set(false)),
     ).subscribe({
-      next: () => this.toast.success({ summary: this.i18n.agreement().downloadStarted, detail: agreement.download_filename }),
+      next: (blob) => {
+        const title = agreement.download_filename;
+        if (mode === 'preview') {
+          this.activePreview.set({ url: URL.createObjectURL(blob), title });
+        } else {
+          this.platform.downloadBlob(blob, title);
+          this.toast.success({ summary: this.i18n.agreement().downloadStarted, detail: title });
+        }
+      },
       error: (error: unknown) => {
+        if (error instanceof CurrentAgreementPdfMismatch) return this.load(agreement);
         const accessError = edgeAccessErrorKey(error);
         this.toast.danger({ summary: accessError ? this.i18n.errors()[accessError] : this.i18n.archive().downloadFailed });
       },

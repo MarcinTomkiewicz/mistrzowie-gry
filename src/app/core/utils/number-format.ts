@@ -1,6 +1,6 @@
 import type {
   PluralNumberTranslations,
-} from '../types/number-format';
+} from '../types/number-format.ts';
 
 export function formatNumber(
   value: number,

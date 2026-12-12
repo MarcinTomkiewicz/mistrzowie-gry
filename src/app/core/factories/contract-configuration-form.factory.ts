@@ -15,6 +15,7 @@ const defaultFont: ContractFont = { family: 'regular', sizePt: 11, minSizePt: 8 
 
 export function createContractConfigurationForm() {
   const form = new FormGroup({
+    contractNumberFieldId: control<string | null>(null),
     pages: control<ContractPage[]>([]),
     layout: control<ContractTemplateConfiguration['layout']>(undefined),
     groupsPresent: control(false),
@@ -41,6 +42,8 @@ export function patchContractConfigurationForm(
   form: ContractConfigurationForm, draft: ContractTemplateConfiguration, retainedPlacements?: readonly number[],
 ): void {
   const { pages, layout, groupsPresent, fields, groups, placements } = form.controls;
+  const numberField = form.controls.contractNumberFieldId;
+  if (numberField.value !== (draft.contractNumberFieldId ?? null)) numberField.setValue(draft.contractNumberFieldId ?? null, patchOptions);
   if (!equalJson(pages.value, draft.pages)) pages.setValue(draft.pages, patchOptions);
   if (!equalJson(layout.value, draft.layout)) layout.setValue(draft.layout, patchOptions);
   if (groupsPresent.value !== (draft.groups !== undefined)) groupsPresent.setValue(draft.groups !== undefined, patchOptions);
@@ -69,8 +72,9 @@ export function patchContractConfigurationForm(
 }
 
 export function mapContractConfigurationForm(form: ContractConfigurationForm): ContractTemplateConfiguration {
-  const { pages, layout, groupsPresent, groups, fields, placements } = form.controls;
+  const { pages, layout, groupsPresent, groups, fields, placements, contractNumberFieldId } = form.controls;
   return {
+    ...(contractNumberFieldId.value ? { contractNumberFieldId: contractNumberFieldId.value } : {}),
     pages: pages.value,
     fields: fields.controls.map(mapContractFieldForm),
     placements: placements.controls.map(mapContractPlacementForm),

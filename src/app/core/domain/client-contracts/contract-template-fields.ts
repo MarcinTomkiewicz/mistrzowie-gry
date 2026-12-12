@@ -23,7 +23,8 @@ export function calculationReferences(calculation: ContractCalculation | undefin
 
 export function updateContractFields(draft: ContractTemplateConfiguration, fields: ContractField[], groups = draft.groups) {
   const retainedGroups = new Set(groups?.map(({ id }) => id));
-  if (!hasContiguousContractGroups(fields, groups ?? []) ||
+  if ((draft.contractNumberFieldId && !fields.some((field) => field.id === draft.contractNumberFieldId)) ||
+      !hasContiguousContractGroups(fields, groups ?? []) ||
       fields.some((field, index) => !hasValidFieldReferences(field, contractFieldScope(fields, index), true)) ||
       draft.layout?.pages.some(({ repeat }) => repeat && !retainedGroups.has(repeat.groupId))) return null;
 

@@ -13,10 +13,10 @@ import { resolveContractValues } from './contract-values';
 
 export type RenderableContractPlacement = { placement: ContractPlacement; placementIndex: number; text: string | null };
 
-export function prepareContractPdf(snapshot: VerifiedContractTemplate, values: ContractValues) {
+export function prepareContractPdf(snapshot: VerifiedContractTemplate, values: ContractValues, contractNumber: string) {
   const config = snapshot.revision.configuration;
   if (!hasCompleteConfiguration(config, snapshot.pages)) throw new Error('The PDF configuration cannot be rendered.');
-  const resolved = resolveContractValues(config, values);
+  const resolved = resolveContractValues(config, values, contractNumber);
   if (resolved.issues.length) return { status: 'invalid-values', issues: resolved.issues } as const;
 
   const resolve = contractPlacementResolver(config, resolved);

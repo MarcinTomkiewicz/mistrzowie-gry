@@ -1,6 +1,6 @@
-import type { ContractField, ContractValue } from '../../types/contract-template-configuration';
-import { formatDateLabel, isValidIsoDate } from '../../utils/date';
-import { formatNumber } from '../../utils/number-format';
+import type { ContractField, ContractValue } from '../../types/contract-template-configuration.ts';
+import { formatDateLabel, isValidIsoDate } from '../../utils/date.ts';
+import { formatNumber } from '../../utils/number-format.ts';
 
 export function formatContractValue(field: ContractField, value: Exclude<ContractValue, null>, options = field.options): string | null {
   switch (field.kind) {
