@@ -10,6 +10,9 @@
       [label]="copy.addPrice" [disabled]="!canAddPrice()" (onClick)="add()" />
   </div>
 
+  @if (prices().hasError('catalogReferenceSource')) {
+    <small class="error-text" role="alert">{{ copy.validation.referenceSource }}</small>
+  }
   @if (prices().touched && prices().hasError('catalogTierSequence')) {
     <small class="error-text">{{ copy.validation.tierSequence }}</small>
   }
@@ -41,7 +44,7 @@
                 <span pButtonIcon [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></span>
               </button>
               <div class="flex-col-start-stretch text-wrap-anywhere">
-                <strong>{{ row.name }}</strong>
+                <strong>{{ row.index + 1 }}. {{ row.name }}</strong>
                 @if (row.entry.touched && row.entry.invalid) {
                   <small class="error-text">{{ copy.validation.invalidPrice }}</small>
                 }
@@ -49,7 +52,9 @@
             </div>
           </th>
           <td appResponsiveTableCell [label]="labels.price">
-            @if (row.price; as price) {
+            @if (row.mode === 'reference') {
+              {{ copy.perMeeting }} - {{ row.source || i18n.values().notProvided }}
+            } @else if (row.price; as price) {
               <app-price-value [price]="price" [locale]="locale" [precisePercentage]="true" />
             } @else { {{ i18n.values().notProvided }} }
           </td>
@@ -92,14 +97,15 @@
                   <div class="flex-col-start-stretch gap-xs w-100">
                     <label [for]="key + '-charge'">{{ copy.chargeMode }}</label>
                     <p-select size="small" class="w-100" [inputId]="key + '-charge'" formControlName="chargeMode"
-                      [options]="options().charge" optionLabel="label" optionValue="value" appendTo="body"
+                      [options]="entry.controls.status.value === 'planned' ? options().plannedCharge : options().charge"
+                      optionLabel="label" optionValue="value" appendTo="body"
                       (onChange)="syncFields(entry)" />
                     <small class="muted-text">{{ row.modeHelp }}</small>
                   </div>
                   <div class="flex-col-start-stretch gap-xs w-100">
                     <label [for]="key + '-period'">{{ copy.period }}</label>
                     <p-select size="small" class="w-100" [inputId]="key + '-period'" formControlName="billingPeriod"
-                      [showClear]="!tier" [options]="options().periods" optionLabel="label" optionValue="value" appendTo="body" />
+                      [showClear]="mode === 'selected'" [options]="options().periods" optionLabel="label" optionValue="value" appendTo="body" />
                     <small class="muted-text">{{ copy.periodHelp }}</small>
                   </div>
 
@@ -109,6 +115,16 @@
                       <p-select size="small" class="w-100" [inputId]="key + '-source'" formControlName="tierSource"
                         [options]="options().sources" optionLabel="label" optionValue="value" appendTo="body"
                         (onChange)="syncFields(entry)" />
+                    </div>
+                  } @else if (mode === 'reference') {
+                    <div class="flex-col-start-stretch gap-xs w-100">
+                      <label [for]="key + '-source'">{{ copy.referenceSource }}</label>
+                      <p-select size="small" class="w-100" [inputId]="key + '-source'" formControlName="sourceVariantId"
+                        [options]="sourceOptions()" optionLabel="label" optionValue="value" appendTo="body"
+                        [invalid]="prices().getError('catalogReferenceSource') === id" />
+                      @if (prices().getError('catalogReferenceSource') === id) {
+                        <small class="error-text">{{ copy.validation.referenceSource }}</small>
+                      }
                     </div>
                   } @else {
                     <div class="flex-col-start-stretch gap-xs w-100">
@@ -125,10 +141,10 @@
                     <legend class="font-bold">{{ copy.quantityRange }}</legend>
                     <div class="mg-grid-2 gap-md w-100">
                       <ng-container *ngTemplateOutlet="number; context: {
-                        id: key + '-tier-min', label: labels.from, control: entry.controls.tierMin, min: 1
+                        id: key + '-tier-min', label: labels.from, control: entry.controls.tierMin
                       }" />
                       <ng-container *ngTemplateOutlet="number; context: {
-                        id: key + '-tier-max', label: labels.to, control: entry.controls.tierMax, min: 1
+                        id: key + '-tier-max', label: labels.to, control: entry.controls.tierMax
                       }" />
                     </div>
                     <small class="muted-text">{{ copy.tierHelp }}</small>
@@ -150,56 +166,48 @@
                 }
               </section>
 
-              <app-price-editor class="border-top pt-md" [form]="entry.controls.price" [controlId]="key"
-                [priceTypes]="priceTypes(entry)" [billingUnits]="billingUnits(entry)" [percentageBases]="percentageBases"
-                [precisePercentage]="true" [compact]="true" />
+              @if (mode !== 'reference') {
+                <app-price-editor class="border-top pt-md" [form]="entry.controls.price" [controlId]="key"
+                  [priceTypes]="priceTypes(entry)" [billingUnits]="billingUnits(entry)" [percentageBases]="percentageBases"
+                  [precisePercentage]="true" [compact]="true" />
+              }
 
-              <p-accordion [value]="expandedParameters() === id ? 'parameters' : null" (valueChange)="selectParameters(id, $event)">
-                <p-accordion-panel value="parameters">
-                  <p-accordion-header>
-                    <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
-                      <strong>{{ copy.priceParameters }}</strong>
-                      <div class="flex-row-start-center flex-wrap gap-sm muted-text">
-                        @for (field of optionalFields; track field.key) {
-                          @let value = entry.controls[field.key].value;
-                          @if (value !== null) { <small>{{ copy[field.key] }}: {{ value }}</small> }
-                        }
-                        @if (frequency(entry.controls.frequency); as cadence) {
-                          <small>{{ copy.frequency }}: {{ i18n.frequencyLabel(cadence) }}</small>
-                        }
-                        @if (entry.controls.hasMaxTravelMinutes.value) {
-                          <small>{{ copy.maxTravelMinutes }}: {{ entry.controls.maxTravelMinutes.value ?? copy.noTravelLimit }}</small>
+              @if (mode === 'selected' && row.parameters.length) {
+                <p-accordion [value]="expandedParameters() === id ? 'parameters' : null" (valueChange)="selectParameters(id, $event)">
+                  <p-accordion-panel value="parameters">
+                    <p-accordion-header>
+                      <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+                        <strong>{{ copy.priceParameters }}</strong>
+                        <div class="flex-row-start-center flex-wrap gap-sm muted-text">
+                          @for (param of numericKeys; track param) {
+                            @let value = entry.controls[param].value;
+                            @if (value !== null) { <small>{{ copy[param] }}: {{ value }}</small> }
+                          }
+                          @if (frequency(entry.controls.frequency); as cadence) {
+                            <small>{{ copy.frequency }}: {{ i18n.frequencyLabel(cadence) }}</small>
+                          }
+                        </div>
+                      </div>
+                    </p-accordion-header>
+                    <p-accordion-content>
+                      <div class="flex-col-start-stretch gap-md w-100">
+                        <div class="mg-grid-2 gap-md w-100">
+                          @for (param of numericKeys; track param) {
+                            @if (row.parameters.includes(param)) {
+                              <ng-container *ngTemplateOutlet="number; context: {
+                                id: key + '-' + param, label: copy[param], control: entry.controls[param]
+                              }" />
+                            }
+                          }
+                        </div>
+                        @if (row.parameters.includes('frequency')) {
+                          <app-catalog-frequency-fields [form]="entry.controls.frequency" [controlId]="key + '-frequency'" />
                         }
                       </div>
-                      @if (entry.touched && entry.hasError('catalogParameters')) {
-                        <small class="error-text">{{ copy.validation.parameters }}</small>
-                      }
-                    </div>
-                  </p-accordion-header>
-                  <p-accordion-content>
-                    <div class="flex-col-start-stretch gap-md w-100">
-                      <div class="mg-grid-2 gap-md w-100">
-                        @for (field of optionalFields; track field.key) {
-                          <ng-container *ngTemplateOutlet="number; context: {
-                            id: key + '-' + field.key, label: copy[field.key], control: entry.controls[field.key], min: field.min
-                          }" />
-                        }
-                      </div>
-                      <app-catalog-frequency-fields [form]="entry.controls.frequency" [controlId]="key + '-frequency'" />
-                      <div class="flex-row-start-center gap-xs">
-                        <p-checkbox [inputId]="key + '-has-max-travel'" formControlName="hasMaxTravelMinutes" [binary]="true"
-                          (onChange)="syncFields(entry)" />
-                        <label [for]="key + '-has-max-travel'">{{ copy.hasMaxTravelMinutes }}</label>
-                      </div>
-                      @if (entry.controls.hasMaxTravelMinutes.value) {
-                        <ng-container *ngTemplateOutlet="number; context: {
-                          id: key + '-max-travel', label: copy.maxTravelMinutesInput, control: entry.controls.maxTravelMinutes, min: 1
-                        }" />
-                      }
-                    </div>
-                  </p-accordion-content>
-                </p-accordion-panel>
-              </p-accordion>
+                    </p-accordion-content>
+                  </p-accordion-panel>
+                </p-accordion>
+              }
             </div>
           </td>
         </tr>
@@ -211,10 +219,10 @@
   </div>
 </section>
 
-<ng-template #number let-id="id" let-label="label" let-control="control" let-min="min">
+<ng-template #number let-id="id" let-label="label" let-control="control">
   <div class="flex-col-start-stretch gap-xs w-100">
     <label [for]="id">{{ label }}</label>
     <p-inputnumber size="small" class="w-100" [inputId]="id" [formControl]="control"
-      [maxFractionDigits]="0" [min]="min" [max]="maxInteger" />
+      [maxFractionDigits]="0" [min]="1" [max]="maxInteger" />
   </div>
 </ng-template>

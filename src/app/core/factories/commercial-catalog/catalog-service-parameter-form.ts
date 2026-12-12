@@ -1,6 +1,6 @@
 import { type AbstractControl, FormGroup } from '@angular/forms';
 
-import { requireCatalogServicePreset } from '../../domain/commercial-catalog/catalog-service-presets';
+import { catalogSelectionPreset, defaultCatalogPreset } from '../../domain/commercial-catalog/catalog-service-presets';
 import {
   CATALOG_SERVICE_PRESET_KINDS, type CatalogParameterRange, type CatalogParameterSelection, type CatalogServicePreset,
   type CatalogServicePresetKind, type CatalogServiceValues,
@@ -14,12 +14,12 @@ import {
 } from './catalog-service-form';
 
 function createSelectionControls<T extends AbstractControl>(
-  selection: CatalogParameterSelection<unknown> | undefined, value: T,
+  selection: CatalogParameterSelection<unknown> | undefined, value: T, hasDefault: boolean,
 ) {
-  return new FormGroup({
-    choice: catalogControl(selection?.presetId ?? selection?.mode ?? 'not_applicable'),
-    value,
-  });
+  const choice = catalogControl(selection?.presetId ?? selection?.mode ?? 'not_applicable');
+  choice.addValidators(() => choice.value === 'inherit' && !hasDefault ? { missingCatalogDefault: true } : null);
+  choice.updateValueAndValidity({ emitEvent: false });
+  return new FormGroup({ choice, value });
 }
 
 export function createCatalogServiceParametersForm(
@@ -27,11 +27,11 @@ export function createCatalogServiceParametersForm(
 ) {
   const form = new FormGroup({
     duration: createSelectionControls(data?.duration,
-      createRequiredCatalogNumber(initialValue(presets, 'duration', data?.duration))),
+      createRequiredCatalogNumber(initialValue(presets, 'duration', data?.duration)), !!defaultCatalogPreset(presets, 'duration')),
     participants: createSelectionControls(data?.participants,
-      createCatalogRangeForm(initialValue(presets, 'participants', data?.participants))),
+      createCatalogRangeForm(initialValue(presets, 'participants', data?.participants)), !!defaultCatalogPreset(presets, 'participants')),
     meetings: createSelectionControls(data?.meetings,
-      createCatalogMeetingsForm(initialValue(presets, 'meetings', data?.meetings))),
+      createCatalogMeetingsForm(initialValue(presets, 'meetings', data?.meetings)), !!defaultCatalogPreset(presets, 'meetings')),
     facilitators: createCatalogFacilitatorForm(data?.facilitators ?? null),
   });
   syncCatalogServiceParametersForm(form);
@@ -55,18 +55,17 @@ export function updateCatalogServiceSelection(
   form: CatalogServiceParametersForm, kind: CatalogServicePresetKind, presets: readonly CatalogServicePreset[],
 ): void {
   const choice = form.controls[kind].controls.choice.value;
-  const id = choice === 'custom' || choice === 'not_applicable' ? null : choice;
   switch (kind) {
     case 'duration':
-      form.controls.duration.controls.value.reset(findPresetValue(presets, kind, id), { emitEvent: false });
+      form.controls.duration.controls.value.reset(catalogSelectionPreset(presets, kind, choice)?.data.value ?? null, { emitEvent: false });
       break;
     case 'participants': {
-      const range = findPresetValue(presets, kind, id);
+      const range = catalogSelectionPreset(presets, kind, choice)?.data.value ?? null;
       form.controls.participants.controls.value.reset({ min: range?.min ?? null, max: range?.max ?? null }, { emitEvent: false });
       break;
     }
     case 'meetings':
-      resetCatalogMeetingsForm(form.controls.meetings.controls.value, findPresetValue(presets, kind, id));
+      resetCatalogMeetingsForm(form.controls.meetings.controls.value, catalogSelectionPreset(presets, kind, choice)?.data.value ?? null);
       break;
   }
   syncCatalogServiceSelection(form, kind);
@@ -85,7 +84,8 @@ export function mapCatalogServiceParametersForm(form: CatalogServiceParametersFo
 function mapSelection<T>(choice: string, readCustomValue: () => T): CatalogParameterSelection<T> {
   switch (choice) {
     case 'custom': return { mode: 'custom', presetId: null, value: readCustomValue() };
-    case 'not_applicable': return { mode: 'not_applicable', presetId: null, value: null };
+    case 'inherit':
+    case 'not_applicable': return { mode: choice, presetId: null, value: null };
     default: return { mode: 'preset', presetId: choice, value: null };
   }
 }
@@ -93,13 +93,8 @@ function mapSelection<T>(choice: string, readCustomValue: () => T): CatalogParam
 function initialValue<K extends CatalogServicePresetKind>(
   presets: readonly CatalogServicePreset[], kind: K, selection?: CatalogParameterSelection<CatalogServiceValues[K]>,
 ): CatalogServiceValues[K] | null {
-  return selection?.mode === 'custom' ? selection.value : findPresetValue(presets, kind, selection?.presetId ?? null);
-}
-
-function findPresetValue<K extends CatalogServicePresetKind>(
-  presets: readonly CatalogServicePreset[], kind: K, id: string | null,
-): CatalogServiceValues[K] | null {
-  return id === null ? null : requireCatalogServicePreset(presets, kind, id).data.value;
+  if (!selection || selection.mode === 'custom') return selection?.value ?? null;
+  return catalogSelectionPreset(presets, kind, selection.presetId ?? selection.mode)?.data.value ?? null;
 }
 
 type CatalogFacilitatorMode = 'exact' | 'minimum' | 'maximum' | 'range' | 'unspecified';

@@ -1,7 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, inject, input, output, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
+import { switchMap } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -12,18 +13,19 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { TabsModule } from 'primeng/tabs';
 
+import { catalogQuantitySources, isIncludedVariant } from '../../../core/domain/commercial-catalog/catalog-prices';
 import { compareCatalogSettlementParties } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import {
   createCatalogAddonForm, createCatalogCategoryForm, createCatalogProductForm,
   mapCatalogAddonForm, mapCatalogCategoryForm, mapCatalogProductForm, syncCatalogAddonPolicy,
   type CatalogAddonForm, type CatalogProductForm,
 } from '../../../core/factories/commercial-catalog/catalog-entry-form';
-import { syncCatalogPriceFields } from '../../../core/factories/commercial-catalog/catalog-price-form';
+import { catalogVariantOptions, syncCatalogPriceFields } from '../../../core/factories/commercial-catalog/catalog-price-form';
 import { syncCatalogServiceParametersForm } from '../../../core/factories/commercial-catalog/catalog-service-parameter-form';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import {
-  CATALOG_MAX_INTEGER, type CatalogAddon, type CatalogCategory, type CatalogEntryChange, type CatalogIssue, type CatalogProduct,
+  CATALOG_MAX_INTEGER, CATALOG_VARIANT_PARAMETER_KEYS, type CatalogAddon, type CatalogCategory, type CatalogEntryChange, type CatalogIssue, type CatalogProduct,
 } from '../../../core/types/commercial-catalog';
 import type { CatalogServicePreset } from '../../../core/types/catalog-service-parameters';
 import { CatalogDescriptionsEditor } from './catalog-descriptions-editor';
@@ -69,9 +71,21 @@ export class CommercialCatalogEditor {
   protected readonly maxInteger = CATALOG_MAX_INTEGER;
   protected readonly syncAddonPolicy = syncCatalogAddonPolicy;
   protected readonly taxOptions = computed(() => catalogOptions(this.i18n.copy().tax));
-  protected readonly classificationOptions = computed(() => catalogOptions(this.i18n.copy().addonClassifications));
-  protected readonly availabilityOptions = computed(() => catalogOptions(this.i18n.copy().availability));
-  protected readonly quantityOptions = computed(() => catalogOptions(this.i18n.quantitySources()));
+  protected readonly logistics = computed(() => {
+    const selection = this.selection();
+    return selection.kind === 'addon' && selection.entry.data.classification === 'logistics';
+  });
+  protected readonly classificationOptions = computed(() => catalogOptions(this.i18n.copy().addonClassifications)
+    .filter(({ value }) => (value === 'logistics') === this.logistics()));
+  protected readonly availabilityOptions = computed(() => catalogOptions(this.i18n.copy().availability)
+    .filter(({ value }) => !this.logistics() || value !== 'included'));
+  protected readonly agreementOptions = computed(() => catalogOptions(this.i18n.agreementPeriods()));
+  protected readonly parameterOptions = computed(() => CATALOG_VARIANT_PARAMETER_KEYS
+    .map((value) => ({ value, label: this.i18n.copy()[value] })));
+  protected readonly definitions = computed(() => {
+    const state = this.facade.state();
+    return state.status === 'ready' ? state.value.draft.descriptionDefinitions : [];
+  });
   protected readonly categoryOptions = computed(() => this.categories().filter(({ data }) => !data.archived)
     .map(({ id, data }) => ({ value: id, label: data.name })));
   protected readonly settlementPartyOptions = computed(() => {
@@ -90,6 +104,21 @@ export class CommercialCatalogEditor {
       case 'addon': return { ...selection, form: createCatalogAddonForm(selection.entry, selection.servicePresets) };
     }
   });
+  private readonly formEvents = toSignal(toObservable(this.editor).pipe(switchMap(({ form }) => form.events)));
+  protected readonly quantityOptions = computed(() => {
+    this.formEvents();
+    const editor = this.editor();
+    if (editor.kind !== 'addon') return [];
+    const { classification, addonPolicy } = editor.form.controls;
+    const sources = catalogQuantitySources(classification.value, addonPolicy.controls.availability.value);
+    return sources.map((value) => ({ value, label: this.i18n.quantitySources()[value] }));
+  });
+  protected readonly includedOptions = computed(() => {
+    this.formEvents();
+    const editor = this.editor();
+    return editor.kind === 'addon'
+      ? catalogVariantOptions(editor.form.controls.prices, isIncludedVariant, this.i18n.copy().priceVariant) : [];
+  });
   protected readonly categorySummary = computed(() => {
     const selection = this.selection();
     const snapshot = this.facade.snapshot();
@@ -105,7 +134,7 @@ export class CommercialCatalogEditor {
     const copy = this.i18n.copy();
     const { entry, kind } = this.selection();
     if (kind === 'category') return entry ? copy.editCategory : copy.createCategory;
-    if (kind === 'addon') return `${copy.editAddon} - ${entry.data.name}`;
+    if (kind === 'addon') return `${this.logistics() ? copy.editTariff : copy.editAddon} - ${entry.data.name}`;
     return entry ? `${copy.editProduct} - ${entry.data.name}` : copy.createProduct;
   });
 
@@ -170,9 +199,11 @@ export class CommercialCatalogEditor {
       return name.invalid || descriptions.invalid || (editor.kind === 'product'
         ? editor.form.controls.categoryId.invalid : editor.form.controls.classification.invalid);
     }
-    if (tab === 'prices') return prices.invalid || editor.form.hasError('catalogClientProvidedPrices');
+    if (tab === 'prices') return prices.invalid || editor.form.hasError('catalogClientProvidedPrices') ||
+      editor.form.hasError('catalogVariantPermissions');
     return parameters.invalid || settlementPartyIds.invalid || (editor.kind === 'addon'
-      && (editor.form.controls.addonPolicy.invalid || editor.form.hasError('catalogStandardPaid')));
+      && (editor.form.controls.addonPolicy.invalid || editor.form.hasError('catalogStandardPaid') ||
+        editor.form.hasError('catalogQuantitySource') || editor.form.hasError('catalogIncludedVariant')));
   }
 
   private revealInvalidTab(editor: CatalogItemEditor): void {

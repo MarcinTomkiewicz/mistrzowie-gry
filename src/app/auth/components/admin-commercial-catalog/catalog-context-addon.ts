@@ -26,15 +26,18 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
       </div>
       <div class="flex-row-start-center flex-wrap gap-sm muted-text">
         <small>{{ i18n.quantitySources()[policy.quantitySource] }}</small>
-        @if (policy.availability === 'included') {
-          @if (policy.includedLimit !== null) {
-            <small>{{ copy.includedLimit }} {{ policy.includedLimit }}</small>
-          } @else {
-            <small>{{ copy.noIncludedLimit }}</small>
-          }
+        @if (policy.includedQuantity; as included) {
+          <small>{{ copy.addonPolicy.multiplier }}: {{ included.multiplier }}</small>
+          <small>
+            {{ policy.quantitySource === 'participants_per_facilitator' ? copy.addonPolicy.groupMax : copy.addonPolicy.maxUnits }}:
+            {{ included.maxUnits ?? copy.openTier }}
+          </small>
+          <small>{{ copy.period }}: {{ i18n.agreementPeriods()[included.billingPeriod] }}</small>
+          <small>{{ copy.priceVariant }}: {{ included.priceVariantId
+            ? i18n.variantLabel(prices(), included.priceVariantId) : i18n.values().notApplicable }}</small>
         }
       </div>
-      <app-catalog-context-prices [entries]="item.data.prices" [informational]="policy.availability !== 'paid'" />
+      <app-catalog-context-prices [entries]="prices()" [informational]="policy.availability !== 'paid'" />
       @if (settlementParties().length) {
         <div class="flex-col-start-stretch gap-xs">
           <strong>{{ copy.settlementParties.label }}</strong>
@@ -68,6 +71,10 @@ export class CatalogContextAddon {
   readonly parameters = input.required<CatalogParameterSummary>();
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly badgeClass = STATUS_BADGE_CLASS;
+  protected readonly prices = computed(() => {
+    const item = this.addon();
+    return 'resolvedPrices' in item ? item.resolvedPrices : item.data.prices;
+  });
   protected readonly ruleSources = computed(() => {
     const item = this.addon();
     return 'categoryRuleId' in item ? item : null;

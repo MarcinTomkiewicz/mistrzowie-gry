@@ -9,7 +9,7 @@ import {
 import { createScopedObjectI18n } from '../../../core/translations/scoped.i18n';
 import type {
   CatalogAddon, CatalogCategory, CatalogChargeMode, CatalogIssue,
-  CatalogTierSource, CatalogVersion,
+  CatalogLogisticsPurpose, CatalogPriceEntry, CatalogTierSource, CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import type {
   CatalogCooperationLength, CatalogCooperationUnit, CatalogFrequency, CatalogParameterRange,
@@ -27,7 +27,12 @@ type CatalogCopy = {
     label: string;
     availability: string;
     quantitySource: string;
-    includedLimitHelp: string;
+    multiplier: string;
+    maxUnits: string;
+    groupMax: string;
+    capHelp: string;
+    chooseSource: string;
+    invalidVariant: string;
     standardPaid: string;
     clientProvidedPrices: string;
   };
@@ -54,6 +59,7 @@ type CatalogCopy = {
   editCategory: string;
   editProduct: string;
   editAddon: string;
+  editTariff: string;
   archiveTitle: string;
   archiveConfirm: string;
   taxDisplay: string;
@@ -64,6 +70,9 @@ type CatalogCopy = {
   descriptions: {
     label: string;
     name: string;
+    definition: string;
+    unlinked: string;
+    duplicateDefinition: string;
     add: string;
     empty: string;
     archiveConfirm: string;
@@ -95,6 +104,10 @@ type CatalogCopy = {
     unit: string;
     cooperationCountLabel: string;
     custom: string;
+    inherit: string;
+    defaultPreset: string;
+    missingDefault: string;
+    invalidDefault: string;
     rangeRequired: string;
     meetingsRequired: string;
     example: string;
@@ -127,11 +140,13 @@ type CatalogCopy = {
   tierHelp: string;
   openTier: string;
   quantityRange: string;
-  minTravelMinutes: string;
-  hasMaxTravelMinutes: string;
-  maxTravelMinutesInput: string;
-  maxTravelMinutes: string;
-  noTravelLimit: string;
+  variantPermissions: string;
+  referenceSource: string;
+  perMeeting: string;
+  integerOnly: string;
+  fractional: string;
+  logisticsPurposes: Record<CatalogLogisticsPurpose, string>;
+  deductions: { breakfast: string; lunch: string; dinner: string };
   saved: string;
   categorySaved: string;
   categoryPreview: string;
@@ -144,8 +159,6 @@ type CatalogCopy = {
   contextDetails: string;
   informationalRate: string;
   billingRate: string;
-  includedLimit: string;
-  noIncludedLimit: string;
   defaultSelected: string;
   appliedCategoryRule: string;
   appliedProductRule: string;
@@ -157,7 +170,8 @@ type CatalogCopy = {
     structure: string;
     tier: string;
     tierSequence: string;
-    parameters: string;
+    variantPermissions: string;
+    referenceSource: string;
   };
   versions: Record<CatalogVersion, string>;
   addonClassifications: Record<CatalogAddon['data']['classification'], string>;
@@ -187,6 +201,12 @@ export function createCommercialCatalogI18n() {
     return { day, week, month: price().editor.billingUnits.month, semester, year };
   });
 
+  const billingPeriods = computed(() => {
+    const { session, event } = labels();
+    const { day, week, month, semester, year } = serviceUnits();
+    return { session, day, week, month, semester, package: price().editor.billingUnits.package, event, year };
+  });
+
   return {
     copy,
     actions: createCommonActionsI18n(),
@@ -199,11 +219,12 @@ export function createCommercialCatalogI18n() {
       active: entityStatuses().active.feminine,
       planned: entityStatuses().planned.feminine,
     })),
-    billingPeriods: computed(() => {
-      const { session, event } = labels();
-      const { day, week, month, semester, year } = serviceUnits();
-      return { session, day, week, month, semester, package: price().editor.billingUnits.package, event, year };
-    }),
+    billingPeriods,
+    agreementPeriods: computed(() => ({ ...billingPeriods(), one_time: values().oneTime })),
+    variantLabel: (entries: readonly Pick<CatalogPriceEntry, 'id' | 'label'>[], id: string) => {
+      const index = entries.findIndex((entry) => entry.id === id);
+      return index < 0 ? `${values().notProvided} (${id})` : `${index + 1}. ${entries[index].label || copy().priceVariant}`;
+    },
     tierSources,
     serviceUnits,
     frequencyLabel: ({ count, interval, unit }: CatalogFrequency) => {

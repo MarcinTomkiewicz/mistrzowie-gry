@@ -17,14 +17,15 @@ import { PriceEditor } from '../../../common/price-editor/price-editor';
 import { PriceValue } from '../../../common/price-value/price-value';
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
 import { PRICE_TYPES } from '../../../core/configs/price.config';
+import { isCatalogTier, isReferenceSource, tierUnit } from '../../../core/domain/commercial-catalog/catalog-prices';
 import {
-  createCatalogPriceForm, isCatalogTier, syncCatalogPriceFields, tierUnit, type CatalogPriceForm,
+  catalogVariantOptions, createCatalogPriceForm, hasCatalogParameter, syncCatalogPriceFields, type CatalogPriceForm,
 } from '../../../core/factories/commercial-catalog/catalog-price-form';
 import { type CatalogFrequencyForm, mapCatalogFrequencyForm } from '../../../core/factories/commercial-catalog/catalog-service-form';
 import { mapPriceEditorForm } from '../../../core/factories/price-editor-form.factory';
 import {
   CATALOG_CHARGE_MODES, CATALOG_MAX_INTEGER, CATALOG_MAX_PRICES, CATALOG_NUMERIC_PRICE_PARAMETERS,
-  CATALOG_PRICE_PERCENTAGE_BASES, CATALOG_PRICE_UNITS,
+  CATALOG_PRICE_PERCENTAGE_BASES, CATALOG_PRICE_UNITS, CATALOG_VARIANT_PARAMETER_KEYS, type CatalogVariantParameterKey,
 } from '../../../core/types/commercial-catalog';
 import { moveFormArrayControl } from '../../../core/utils/form-controls';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
@@ -42,6 +43,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
 })
 export class CatalogPricesEditor {
   readonly prices = input.required<FormArray<CatalogPriceForm>>();
+  readonly parameterKeys = input.required<readonly CatalogVariantParameterKey[]>();
   readonly allowAdding = input(true);
 
   private readonly injector = inject(Injector);
@@ -64,13 +66,16 @@ export class CatalogPricesEditor {
   protected readonly syncFields = syncCatalogPriceFields;
   protected readonly frequency = (form: CatalogFrequencyForm) => form.valid ? mapCatalogFrequencyForm(form) : null;
   protected readonly percentageBases = CATALOG_PRICE_PERCENTAGE_BASES;
-  protected readonly optionalFields = CATALOG_NUMERIC_PRICE_PARAMETERS.map((key) => ({
-    key, min: key === 'minTravelMinutes' ? 0 : 1,
-  }));
+  protected readonly numericKeys = CATALOG_NUMERIC_PRICE_PARAMETERS;
+  protected readonly sourceOptions = computed(() => {
+    this.priceEvents();
+    return catalogVariantOptions(this.prices(), isReferenceSource, this.i18n.copy().priceVariant);
+  });
   protected readonly options = computed(() => {
     const copy = this.i18n.copy();
     return {
       charge: CATALOG_CHARGE_MODES.map((value) => ({ value, label: copy.chargeModes[value] })),
+      plannedCharge: [{ value: 'selected', label: copy.chargeModes.selected }],
       periods: catalogOptions(this.i18n.billingPeriods()),
       statuses: catalogOptions(this.i18n.priceStatuses()),
       sources: catalogOptions(this.i18n.tierSources()),
@@ -93,7 +98,10 @@ export class CatalogPricesEditor {
         id: id.value,
         entry,
         name: label.value || copy.priceVariant,
-        price: price.valid ? mapPriceEditorForm(price) : null,
+        price: mode !== 'reference' && price.valid ? mapPriceEditorForm(price) : null,
+        source: mode === 'reference'
+          ? this.sourceOptions().find((option) => option.value === entry.controls.sourceVariantId.value)?.label : null,
+        parameters: CATALOG_VARIANT_PARAMETER_KEYS.filter((key) => this.parameterKeys().includes(key) || hasCatalogParameter(entry, key)),
         period: billingPeriod.value && periods[billingPeriod.value],
         mode,
         modeLabel: copy.chargeModes[mode],
@@ -143,13 +151,15 @@ export class CatalogPricesEditor {
   }
 
   revealInvalidPrice(): void {
-    const index = this.prices().controls.findIndex((price) => price.invalid);
+    const broken = this.prices().getError('catalogReferenceSource');
+    const index = this.prices().controls.findIndex((price) => price.invalid || price.controls.id.value === broken);
     if (index < 0) return;
     const entry = this.prices().at(index);
     const id = entry.controls.id.value;
     this.showRow(index);
-    if (entry.hasError('catalogParameters') || this.optionalFields.some(({ key }) => entry.controls[key].invalid)
-      || entry.controls.frequency.invalid || entry.controls.maxTravelMinutes.invalid) this.expandedParameters.set(id);
+    if (this.numericKeys.some((key) => entry.controls[key].invalid) || entry.controls.frequency.invalid) {
+      this.expandedParameters.set(id);
+    }
   }
 
   protected expand(id: string): void {

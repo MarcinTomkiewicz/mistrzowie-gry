@@ -23,6 +23,7 @@
         <tr class="hide-down-sm">
           <th scope="col" class="small-caps">{{ labels.name }}</th>
           <th scope="col" class="small-caps">{{ parameters.tableParameters }}</th>
+          <th scope="col" class="small-caps">{{ parameters.defaultPreset }}</th>
           <th scope="col" class="small-caps">{{ labels.status }}</th>
           <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
         </tr>
@@ -106,6 +107,12 @@
             }
           </td>
 
+          <td appResponsiveTableCell [label]="parameters.defaultPreset">
+            @if (!archived) {
+              <p-checkbox [formControl]="fields.isDefault" [binary]="true"
+                [ariaLabel]="parameters.defaultPreset + ' - ' + (name || absent)" (onChange)="selectDefault(entries, entry)" />
+            }
+          </td>
           <td appResponsiveTableCell [label]="labels.status">
             <span [class]="'tag-badge ' + badgeClass[status]">{{ statuses[status].masculine }}</span>
           </td>
@@ -129,7 +136,7 @@
           @let fields = row.entry.controls;
           @let id = controlId(row.id);
           <tr class="mg-responsive-table__group-row">
-            <td colspan="4" class="w-100">
+            <td colspan="5" class="w-100">
               <div class="mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100">
                 <ng-template #meetingNameField>
                   <div class="flex-col-start-stretch gap-xs w-100">
@@ -151,11 +158,14 @@
       </ng-template>
 
       <ng-template #emptymessage>
-        <tr><td colspan="4"><p class="m-0 muted-text" role="status">{{ parameters.empty }}</p></td></tr>
+        <tr><td colspan="5"><p class="m-0 muted-text" role="status">{{ parameters.empty }}</p></td></tr>
       </ng-template>
     </p-table>
   </div>
 
+  @if (entries.hasError('invalidCatalogDefault')) {
+    <small class="error-text" role="alert">{{ parameters.invalidDefault }}</small>
+  }
   @if (entries.hasError('duplicateCatalogPresetNames')) {
     <small class="error-text" role="alert">{{ parameters.duplicateName }}</small>
   }

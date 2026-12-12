@@ -2,6 +2,7 @@ import {
   CATALOG_MAX_INTEGER, type CatalogAddon, type CatalogCategory, type CatalogChange, type CatalogDocument,
   type CatalogOrderScope, type CatalogProduct,
 } from '../../types/commercial-catalog';
+import { allowsCatalogParameters, isActiveMealTariff } from './catalog-prices';
 import { hasActiveServicePresetReference } from './catalog-service-presets';
 import { hasActiveSettlementPartyReferences } from './catalog-settlement-parties';
 
@@ -44,7 +45,8 @@ export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange
   const { entry, kind } = change;
   const previous = draft.items.find(({ id }) => id === entry.id);
   if (kind === 'addon') {
-    if (previous?.kind !== 'addon' || previous.data.archived || entry.data.archived) return null;
+    if (previous?.kind !== 'addon' || previous.data.archived || entry.data.archived ||
+      (previous.data.classification === 'logistics') !== (entry.data.classification === 'logistics')) return null;
     return { ...draft, items: replaceEntry(draft.items, entry) };
   }
 
@@ -59,11 +61,27 @@ export function hasActiveCatalogRelations(draft: CatalogDocument, change: Catalo
     return change.entries.some(({ id, data }) => data.archived && hasActiveSettlementPartyReferences(draft, id));
   }
   if (change.kind === 'servicePresets') {
-    return change.entries.some((preset) => preset.data.archived && hasActiveServicePresetReference(draft, preset));
+    const changedKinds = new Set(change.entries.map(({ kind }) => kind));
+    return [...changedKinds].some((kind) => {
+      const presets = draft.servicePresets.filter((entry) => entry.kind === kind);
+      const archivedIds = new Set(presets.filter(({ data }) => data.archived).map(({ id }) => id));
+      const hasDefault = presets.some(({ data }) => data.isDefault && !data.archived);
+      return hasActiveServicePresetReference(draft, kind, archivedIds, hasDefault);
+    });
   }
 
   const { entry, kind } = change;
-  if (kind === 'addon' || !entry.data.archived) return false;
+  if (kind === 'addon') {
+    const { variantParameterKeys } = entry.data;
+    if (draft.logisticsPolicies.some(({ data }) => !data.archived && data.mealBands.some(({ itemId, priceVariantId }) =>
+      itemId === entry.id && !isActiveMealTariff(entry.data, priceVariantId)))) return true;
+    return draft.rules.some(({ data, addonId }) => !data.archived && addonId === entry.id &&
+      data.overrides.prices && !allowsCatalogParameters(variantParameterKeys, data.overrides.prices));
+  }
+  if (!entry.data.archived) return false;
+  const scope = kind === 'category' ? 'category' : 'item';
+  if (draft.descriptionDefinitions.some(({ data }) => !data.archived &&
+    data.requirements.some((requirement) => requirement.scope === scope && requirement.targetId === entry.id))) return true;
   if (kind === 'category' && draft.items.some(
     (item) => item.categoryId === entry.id && !item.data.archived,
   )) return true;

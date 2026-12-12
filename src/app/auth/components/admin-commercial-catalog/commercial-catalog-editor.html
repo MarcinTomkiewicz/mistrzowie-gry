@@ -53,7 +53,7 @@
                     </div>
                   }
                 </div>
-                <app-catalog-descriptions-editor [descriptions]="model.form.controls.descriptions"
+                <app-catalog-descriptions-editor [definitions]="definitions()" [descriptions]="model.form.controls.descriptions"
                   [savedDescriptions]="model.entry ? model.entry.data.descriptions : []" />
                 <ng-container *ngTemplateOutlet="tabError; context: { visible: form.touched && tabInvalid(model, 'data') }" />
               </div>
@@ -74,17 +74,41 @@
                       <div class="flex-col-start-stretch gap-xs w-100">
                         <label for="catalog-addon-quantity">{{ copy.addonPolicy.quantitySource }}</label>
                         <p-select size="small" class="w-100" inputId="catalog-addon-quantity" [formControl]="policy.quantitySource"
-                          [options]="quantityOptions()" optionLabel="label" optionValue="value" appendTo="body" />
-                      </div>
-                      <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full">
-                        <label for="catalog-addon-limit">{{ copy.includedLimit }}</label>
-                        <p-inputnumber size="small" [fluid]="true" inputId="catalog-addon-limit" [formControl]="policy.includedLimit"
-                          [min]="1" [max]="maxInteger" [maxFractionDigits]="0"
-                          [invalid]="policy.includedLimit.touched && policy.includedLimit.invalid" />
-                        @if (policy.availability.value === 'included') {
-                          <small class="muted-text">{{ copy.addonPolicy.includedLimitHelp }}</small>
+                          [options]="quantityOptions()" optionLabel="label" optionValue="value" appendTo="body"
+                          [invalid]="form.hasError('catalogQuantitySource')" />
+                        @if (form.hasError('catalogQuantitySource')) {
+                          <small class="error-text" role="alert">{{ copy.addonPolicy.chooseSource }}</small>
                         }
                       </div>
+                      @if (policy.availability.value === 'included') {
+                        @let included = policy.includedQuantity.controls;
+                        @let perGroup = policy.quantitySource.value === 'participants_per_facilitator';
+                        <div class="flex-col-start-stretch gap-xs w-100">
+                          <label for="catalog-addon-multiplier">{{ copy.addonPolicy.multiplier }}</label>
+                          <p-inputnumber size="small" [fluid]="true" inputId="catalog-addon-multiplier"
+                            [formControl]="included.multiplier" [min]="1" [max]="maxInteger" [maxFractionDigits]="0" />
+                        </div>
+                        <div class="flex-col-start-stretch gap-xs w-100">
+                          <label for="catalog-addon-max">{{ perGroup ? copy.addonPolicy.groupMax : copy.addonPolicy.maxUnits }}</label>
+                          <p-inputnumber size="small" [fluid]="true" inputId="catalog-addon-max" [formControl]="included.maxUnits"
+                            [min]="1" [max]="maxInteger" [maxFractionDigits]="0" />
+                          <small class="muted-text">{{ copy.addonPolicy.capHelp }}</small>
+                        </div>
+                        <div class="flex-col-start-stretch gap-xs w-100">
+                          <label for="catalog-addon-variant">{{ copy.priceVariant }}</label>
+                          <p-select size="small" class="w-100" inputId="catalog-addon-variant" [formControl]="included.priceVariantId"
+                            [options]="includedOptions()" optionLabel="label" optionValue="value" appendTo="body" [showClear]="true"
+                            [placeholder]="i18n.values().notProvided" [invalid]="form.hasError('catalogIncludedVariant')" />
+                        </div>
+                        <div class="flex-col-start-stretch gap-xs w-100">
+                          <label for="catalog-addon-period">{{ copy.period }}</label>
+                          <p-select size="small" class="w-100" inputId="catalog-addon-period" [formControl]="included.billingPeriod"
+                            [options]="agreementOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+                        </div>
+                        @if (form.hasError('catalogIncludedVariant')) {
+                          <small class="error-text" role="alert">{{ copy.addonPolicy.invalidVariant }}</small>
+                        }
+                      }
                       <div class="flex-row-start-center gap-xs">
                         <p-checkbox inputId="catalog-addon-default" [formControl]="policy.defaultSelected" [binary]="true" />
                         <label for="catalog-addon-default">{{ copy.defaultSelected }}</label>
@@ -95,7 +119,9 @@
                     }
                   </section>
                 }
-                <app-catalog-service-parameters [form]="model.form.controls.parameters" [presets]="model.servicePresets" />
+                @if (!logistics()) {
+                  <app-catalog-service-parameters [form]="model.form.controls.parameters" [presets]="model.servicePresets" />
+                }
                 <section class="mg-card flex-col-start-stretch gap-xs p-md min-w-0">
                   <label for="catalog-settlement-parties">{{ copy.settlementParties.label }}</label>
                   <p-multiselect inputId="catalog-settlement-parties" size="small" class="w-100"
@@ -118,7 +144,20 @@
                     {{ copy.addonPolicy.clientProvidedPrices }}
                   </p>
                 }
-                <app-catalog-prices-editor [prices]="model.form.controls.prices" [allowAdding]="allowAdding" />
+                @let permissions = model.form.controls.variantParameterKeys;
+                @if (!logistics()) {
+                  <div class="flex-col-start-stretch gap-xs w-100">
+                    <label for="catalog-variant-permissions">{{ copy.variantPermissions }}</label>
+                    <p-multiselect inputId="catalog-variant-permissions" size="small" class="w-100" [formControl]="permissions"
+                      [options]="parameterOptions()" [filter]="false" [placeholder]="i18n.values().notProvided"
+                      optionLabel="label" optionValue="value" display="chip" appendTo="body" />
+                    @if (form.hasError('catalogVariantPermissions')) {
+                      <small class="error-text" role="alert">{{ copy.validation.variantPermissions }}</small>
+                    }
+                  </div>
+                }
+                <app-catalog-prices-editor [prices]="model.form.controls.prices" [allowAdding]="allowAdding"
+                  [parameterKeys]="permissions.value" />
               </div>
             </p-tabpanel>
           </p-tabpanels>

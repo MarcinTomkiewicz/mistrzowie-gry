@@ -4,6 +4,10 @@
 @let values = summary.values;
 @let names = summary.names;
 
+@for (kind of summary.missing; track kind) {
+  <p class="error-text m-0" role="alert">{{ parameters.presets[kind].label }} - {{ parameters.missingDefault }}</p>
+}
+
 @if (values.duration !== null || values.participants || values.meetings || values.facilitators) {
   <section class="flex-col-start-stretch gap-xs w-100">
     <strong>{{ copy.serviceTab }}</strong>

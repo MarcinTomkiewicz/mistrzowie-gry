@@ -6,6 +6,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InplaceModule } from 'primeng/inplace';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -17,7 +18,7 @@ import { findDuplicateActiveCatalogNameIndex } from '../../../core/domain/commer
 import { hasActiveServicePresetReference } from '../../../core/domain/commercial-catalog/catalog-service-presets';
 import {
   type CatalogServicePresetForm, type CatalogServicePresetsForm, catalogServicePresetValueFields,
-  createCatalogServicePresetForm, syncCatalogServicePresetForm,
+  createCatalogServicePresetForm, selectCatalogDefault, syncCatalogServicePresetForm,
 } from '../../../core/factories/commercial-catalog/catalog-service-preset-form';
 import { type CatalogMeetingsForm, mapCatalogMeetingsForm } from '../../../core/factories/commercial-catalog/catalog-service-form';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
@@ -33,7 +34,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-service-presets',
   imports: [
-    NgTemplateOutlet, ReactiveFormsModule, ButtonModule, InplaceModule, InputNumberModule, InputTextModule,
+    NgTemplateOutlet, ReactiveFormsModule, ButtonModule, CheckboxModule, InplaceModule, InputNumberModule, InputTextModule,
     TableModule, ResponsiveTableCell,
     CatalogMeetingFields, CatalogRangeFields,
   ],
@@ -63,6 +64,7 @@ export class CatalogServicePresets {
   });
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly badgeClass = STATUS_BADGE_CLASS;
+  protected readonly selectDefault = selectCatalogDefault;
   protected readonly maxInteger = CATALOG_MAX_INTEGER;
   protected readonly persisted = computed(() => new Map(this.draft().servicePresets.map((entry) => [entry.id, entry])));
   protected readonly rows = computed(() => {
@@ -175,7 +177,8 @@ export class CatalogServicePresets {
     }
 
     const copy = this.i18n.copy().serviceParameters;
-    if (hasActiveServicePresetReference(this.draft(), saved)) {
+    const hasReplacement = presets.getRawValue().some((row) => row.id !== id && !row.archived && row.isDefault);
+    if (hasActiveServicePresetReference(this.draft(), saved.kind, new Set([id]), hasReplacement)) {
       this.toast.danger({ summary: copy.inUse });
       return;
     }

@@ -8,7 +8,12 @@
       "label": "[PH] Dostępność i ilość",
       "availability": "[PH] Dostępność",
       "quantitySource": "[PH] Sposób ustalania ilości",
-      "includedLimitHelp": "[PH] Puste pole oznacza brak limitu.",
+      "multiplier": "[PH] Mnożnik",
+      "maxUnits": "[PH] Łączny limit jednostek",
+      "groupMax": "[PH] Limit jednostek na grupę prowadzącego",
+      "capHelp": "[PH] Puste pole oznacza brak limitu.",
+      "chooseSource": "[PH] Wybierz sposób ustalania ilości odpowiedni dla tej dostępności.",
+      "invalidVariant": "[PH] Wybierz aktywną stawkę bez procentów i zgodny okres rozliczenia. Tylko standard bez cen może pozostać bez wariantu.",
       "standardPaid": "[PH] Dodatek typu Standard nie może być odpłatny.",
       "clientProvidedPrices": "[PH] Dodatek zapewniany przez klienta nie może mieć wariantów cenowych."
     },
@@ -35,6 +40,7 @@
     "editCategory": "[PH] Edytuj kategorię",
     "editProduct": "[PH] Edytuj produkt",
     "editAddon": "[PH] Edytuj dodatek",
+    "editTariff": "[PH] Edytuj taryfę logistyczną",
     "archiveTitle": "[PH] Archiwizacja pozycji",
     "archiveConfirm": "[PH] Czy przenieść pozycję „{{name}}” do archiwum?",
     "taxDisplay": "[PH] Prezentacja cen",
@@ -45,6 +51,9 @@
     "descriptions": {
       "label": "[PH] Opisy",
       "name": "[PH] Nazwa opisu",
+      "definition": "[PH] Definicja opisu",
+      "unlinked": "[PH] Bez powiązania",
+      "duplicateDefinition": "[PH] Z jedną definicją możesz powiązać tylko jeden aktywny opis.",
       "add": "[PH] Dodaj opis",
       "empty": "[PH] Brak opisów.",
       "archiveConfirm": "[PH] Czy zarchiwizować opis „{{name}}”?",
@@ -76,6 +85,10 @@
       "unit": "[PH] Jednostka czasu",
       "cooperationCountLabel": "[PH] Liczba okresów",
       "custom": "[PH] Własne ustawienia",
+      "inherit": "[PH] Dziedzicz standard domyślny",
+      "defaultPreset": "[PH] Standard domyślny",
+      "missingDefault": "[PH] Brak aktywnego standardu domyślnego. Ustaw go w katalogu lub wybierz inny tryb.",
+      "invalidDefault": "[PH] Wybierz najwyżej jeden aktywny standard domyślny w tej grupie.",
       "rangeRequired": "[PH] Podaj co najmniej jedną granicę. Dolna granica nie może przekraczać górnej.",
       "meetingsRequired": "[PH] Podaj liczbę spotkań, częstotliwość lub długość współpracy.",
       "example": "[PH] Przykład: {{value}}",
@@ -111,7 +124,7 @@
       "empty": "[PH] Brak standardów.",
       "duplicateName": "[PH] Aktywne standardy w tej grupie muszą mieć różne nazwy.",
       "archiveConfirm": "[PH] Czy zarchiwizować standard „{{name}}”?",
-      "inUse": "[PH] Najpierw zmień przypisania tego standardu w aktywnych pozycjach i regułach."
+      "inUse": "[PH] Sprawdź przypisania standardu w aktywnych pozycjach i regułach. Jeśli dziedziczą standard, wybierz inny domyślny w tej grupie."
     },
     "prices": "[PH] Warianty cenowe",
     "noPrices": "[PH] Brak wariantów cenowych.",
@@ -126,7 +139,7 @@
     "billingRules": "[PH] Zasady rozliczenia",
     "chargeHelp": {
       "selected": "[PH] Stawka do wyboru przy rozliczeniu.",
-      "reference": "[PH] Stawka wyłącznie do wglądu.",
+      "reference": "[PH] Serwer wylicza cenę za spotkanie z wybranej stawki pakietowej lub miesięcznej.",
       "volume": "[PH] Jedna stawka za jednostkę dla całego zamówienia.",
       "graduated": "[PH] Stawka za jednostkę zmienia się po przekroczeniu progu.",
       "flat": "[PH] Jedna kwota za całe zamówienie w danym zakresie."
@@ -136,11 +149,20 @@
     "tierHelp": "[PH] Pierwszy próg zacznij od 1. Każdy kolejny zacznij od poprzedniego maksimum + 1. Ostatni zostaw bez górnego limitu.",
     "openTier": "[PH] bez limitu",
     "quantityRange": "[PH] Zakres ilościowy",
-    "minTravelMinutes": "[PH] Minimalny czas dojazdu w minutach",
-    "hasMaxTravelMinutes": "[PH] Określ górny limit dojazdu",
-    "maxTravelMinutesInput": "[PH] Maksymalny czas dojazdu w minutach (puste pole oznacza brak limitu)",
-    "maxTravelMinutes": "[PH] Maksymalny czas dojazdu w minutach",
-    "noTravelLimit": "[PH] Bez górnego limitu",
+    "variantPermissions": "[PH] Parametry, które można zmieniać w wariantach cenowych",
+    "referenceSource": "[PH] Wariant źródłowy",
+    "perMeeting": "[PH] Cena za spotkanie wyliczana z wariantu",
+    "integerOnly": "[PH] Tylko liczby całkowite",
+    "fractional": "[PH] Możliwe ilości ułamkowe",
+    "logisticsPurposes": {
+      "client_charge": "[PH] Opłaty klienta",
+      "personnel_reimbursement": "[PH] Zwrot kosztów personelu"
+    },
+    "deductions": {
+      "breakfast": "[PH] Odliczenie za śniadanie",
+      "lunch": "[PH] Odliczenie za obiad",
+      "dinner": "[PH] Odliczenie za kolację"
+    },
     "saved": "[PH] Zapisano wersję roboczą katalogu.",
     "categorySaved": "[PH] Zapisano kategorię",
     "categoryPreview": "[PH] Podgląd kategorii",
@@ -153,14 +175,12 @@
     "contextDetails": "[PH] Szczegóły dodatku",
     "informationalRate": "[PH] Stawka informacyjna",
     "billingRate": "[PH] Stawka do rozliczenia",
-    "includedLimit": "[PH] Limit w cenie",
-    "noIncludedLimit": "[PH] W cenie bez limitu ilości",
     "defaultSelected": "[PH] Wybierany domyślnie",
     "appliedCategoryRule": "[PH] Zastosowano regułę kategorii",
     "appliedProductRule": "[PH] Zastosowano regułę produktu",
     "errors": {
       "conflict": "[PH] Wersja robocza zmieniła się od początku edycji. Zmiany w formularzu są nadal dostępne. Przed kolejną edycją zamknij formularz i odśwież katalog.",
-      "relations": "[PH] Archiwizacja jest niedostępna, gdy pozycja ma aktywne produkty lub reguły.",
+      "relations": "[PH] Zmiana narusza powiązania z aktywnymi pozycjami, regułami, wymaganiami opisów lub taryfami.",
       "forbidden": "[PH] Brak uprawnień do katalogu handlowego.",
       "invalid": "[PH] Katalog odrzucił operację. Sprawdź dane i relacje pozycji.",
       "unavailable": "[PH] Kategoria jest niedostępna w wybranym stanie katalogu.",
@@ -174,7 +194,8 @@
       "structure": "[PH] W wybranych trybach podaj wymagane liczby. Dolne limity nie mogą przekraczać górnych.",
       "tier": "[PH] Próg wymaga okresu rozliczenia, poprawnego zakresu i ceny stałej z odpowiednią jednostką.",
       "tierSequence": "[PH] Progi muszą zaczynać się od 1, być ciągłe i kończyć się progiem otwartym. Użyj jednej podstawy i okresu. Tryb wolumenowy jest rozłączny z pozostałymi, a przy progach nie można używać cen wybieranych.",
-      "parameters": "[PH] Sprawdź częstotliwość i zakres czasu dojazdu."
+      "variantPermissions": "[PH] Usuń wartości parametru z wariantów lub ponownie zezwól na jego zmianę.",
+      "referenceSource": "[PH] Wskaż aktywną, wybieraną cenę stałą za pakiet lub miesiąc z takim samym okresem rozliczenia."
     },
     "versions": {
       "draft": "[PH] Wersja robocza",

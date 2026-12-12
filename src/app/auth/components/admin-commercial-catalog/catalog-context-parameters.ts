@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-import { requireCatalogServicePreset } from '../../../core/domain/commercial-catalog/catalog-service-presets';
+import { catalogSelectionPreset } from '../../../core/domain/commercial-catalog/catalog-service-presets';
 import type {
   CatalogParameterRange, CatalogParameterSelection, CatalogResolvedParameters, CatalogServicePreset,
   CatalogServicePresetKind, CatalogServiceSelections,
@@ -25,15 +25,25 @@ export class CatalogContextParameters {
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly display = computed(() => {
     const summary = this.summary();
-    if (summary.kind === 'resolved') return { values: summary.values, names: null };
+    if (summary.kind === 'resolved') return { values: summary.values, names: null, missing: [] };
 
     const { duration, participants, meetings, facilitators } = summary.data;
-    const presetFor = <K extends CatalogServicePresetKind>(kind: K, selection: CatalogParameterSelection<unknown>) =>
-      selection.mode === 'preset' ? requireCatalogServicePreset(summary.presets, kind, selection.presetId).data : null;
-    const durationPreset = presetFor('duration', duration);
-    const participantsPreset = presetFor('participants', participants);
-    const meetingsPreset = presetFor('meetings', meetings);
+    const presetFor = <K extends CatalogServicePresetKind>(kind: K) => {
+      const selection = summary.data[kind];
+      return catalogSelectionPreset(summary.presets, kind, selection.presetId ?? selection.mode)?.data;
+    };
+    const durationPreset = presetFor('duration');
+    const participantsPreset = presetFor('participants');
+    const meetingsPreset = presetFor('meetings');
+    const copy = this.i18n.copy().serviceParameters;
+    const label = (mode: CatalogParameterSelection<unknown>['mode'], name?: string) =>
+      mode === 'inherit' && name ? `${copy.inherit} - ${name}` : name;
+    const missing: CatalogServicePresetKind[] = [];
+    if (duration.mode === 'inherit' && !durationPreset) missing.push('duration');
+    if (participants.mode === 'inherit' && !participantsPreset) missing.push('participants');
+    if (meetings.mode === 'inherit' && !meetingsPreset) missing.push('meetings');
     return {
+      missing,
       values: {
         duration: durationPreset?.value ?? duration.value,
         participants: participantsPreset?.value ?? participants.value,
@@ -41,9 +51,9 @@ export class CatalogContextParameters {
         facilitators,
       },
       names: {
-        duration: durationPreset?.name,
-        participants: participantsPreset?.name,
-        meetings: meetingsPreset?.name,
+        duration: label(duration.mode, durationPreset?.name),
+        participants: label(participants.mode, participantsPreset?.name),
+        meetings: label(meetings.mode, meetingsPreset?.name),
       },
     };
   });

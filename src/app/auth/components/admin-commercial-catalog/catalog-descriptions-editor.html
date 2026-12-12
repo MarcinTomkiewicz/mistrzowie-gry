@@ -52,6 +52,9 @@
                 {{ fields.name.invalid ? copy.validation.invalidName : description.duplicateName }}
               </small>
             }
+            @if (row.duplicateDefinition) {
+              <small class="error-text block" role="alert">{{ description.duplicateDefinition }}</small>
+            }
             @if (!expanded && fields.content.touched && fields.content.invalid) {
               <small class="error-text block" role="alert">
                 {{ fields.content.hasError('richContentLink') ? richContent().invalidLink : richContent().invalid }}
@@ -88,6 +91,12 @@
                 <input pInputText pSize="small" class="w-100 min-w-0" [id]="id + '-name'"
                   [formControl]="fields.name" [class.p-invalid]="invalidName" [attr.aria-invalid]="invalidName ? true : null"
                   [attr.aria-describedby]="invalidName ? id + '-name-error' : null" autocomplete="off" />
+              </div>
+              <div class="flex-col-start-stretch gap-xs w-100">
+                <label [for]="id + '-definition'">{{ description.definition }}</label>
+                <p-select size="small" class="w-100" [inputId]="id + '-definition'" [formControl]="fields.definitionId"
+                  [options]="definitionOptions()" [showClear]="true" [placeholder]="description.unlinked"
+                  [invalid]="row.duplicateDefinition" optionLabel="label" optionValue="value" appendTo="body" />
               </div>
               <app-rich-content-editor [control]="fields.content" [controlId]="id"
                 [label]="labels.description" [helpLabel]="copy.descriptionHelp" [singleSection]="true" />

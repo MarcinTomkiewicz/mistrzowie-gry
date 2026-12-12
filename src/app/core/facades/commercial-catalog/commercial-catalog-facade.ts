@@ -52,13 +52,9 @@ export class CommercialCatalogFacade {
         return of<CatalogIssue>({ kind: 'conflict' });
       }
 
-      const { draft } = current.value;
-      if (hasActiveCatalogRelations(draft, change)) {
-        return of<CatalogIssue>({ kind: 'relations' });
-      }
-
-      const document = updateCatalogDraft(draft, change);
+      const document = updateCatalogDraft(current.value.draft, change);
       if (!document) return of<CatalogIssue>({ kind: 'invalid' });
+      if (hasActiveCatalogRelations(document, change)) return of<CatalogIssue>({ kind: 'relations' });
 
       this.writing.set(true);
       this.versionControl.disable({ emitEvent: false });
@@ -100,6 +96,7 @@ function toCatalogIssue(error: unknown): CatalogIssue {
     case '42501': return { kind: 'forbidden' };
     case 'P0002': return { kind: 'unavailable' };
     case '22023':
+    case '55000':
     case '23505':
     case '23514': return { kind: 'invalid', detail: error.message };
     default: return { kind: 'failed' };

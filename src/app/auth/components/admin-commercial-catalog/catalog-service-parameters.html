@@ -13,6 +13,13 @@
         <p-select inputId="catalog-duration-choice" size="small" class="flex-none w-px-250 max-w-full"
           [formControl]="fields.duration.controls.choice"
           [options]="options().duration" optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('duration')" />
+        @if (fields.duration.controls.choice.value === 'inherit') {
+          @if (defaults().duration; as name) {
+            <small class="muted-text text-wrap-anywhere">{{ name }}</small>
+          } @else {
+            <small class="error-text" role="alert">{{ parameters.missingDefault }}</small>
+          }
+        }
       </div>
       <div class="flex-row-start-center flex-wrap gap-xs min-w-0">
         <label class="w-px-50" for="catalog-duration-minutes">{{ durationUnit().minutesShort }}</label>
@@ -27,6 +34,13 @@
         <p-select inputId="catalog-participant-choice" size="small" class="flex-none w-px-250 max-w-full"
           [formControl]="fields.participants.controls.choice"
           [options]="options().participants" optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('participants')" />
+        @if (fields.participants.controls.choice.value === 'inherit') {
+          @if (defaults().participants; as name) {
+            <small class="muted-text text-wrap-anywhere">{{ name }}</small>
+          } @else {
+            <small class="error-text" role="alert">{{ parameters.missingDefault }}</small>
+          }
+        }
       </div>
       <app-catalog-range-fields [form]="fields.participants.controls.value"
         controlId="catalog-participant-range" [inlineLabels]="true" />
@@ -41,6 +55,13 @@
         <p-select inputId="catalog-meetings-choice" size="small" class="flex-none w-px-250 max-w-full"
           [formControl]="fields.meetings.controls.choice" [options]="options().meetings"
           optionLabel="label" optionValue="value" appendTo="body" (onChange)="update('meetings')" />
+        @if (fields.meetings.controls.choice.value === 'inherit') {
+          @if (defaults().meetings; as name) {
+            <small class="muted-text text-wrap-anywhere">{{ name }}</small>
+          } @else {
+            <small class="error-text" role="alert">{{ parameters.missingDefault }}</small>
+          }
+        }
       </div>
     </ng-template>
     <app-catalog-meeting-fields [form]="fields.meetings.controls.value" controlId="catalog-meetings"

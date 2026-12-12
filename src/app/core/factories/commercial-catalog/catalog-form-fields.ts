@@ -16,10 +16,10 @@ export function catalogTextControl(value: string | null, required = false): Form
   });
 }
 
-export function catalogNumberControl(value: number | null, minimum = 1): FormControl<number | null> {
+export function catalogNumberControl(value: number | null): FormControl<number | null> {
   return new FormControl(value, {
     validators: [({ value }) => value === null ||
-      (typeof value === 'number' && Number.isInteger(value) && value >= minimum && value <= CATALOG_MAX_INTEGER)
+      (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CATALOG_MAX_INTEGER)
       ? null : { catalogInteger: true }],
   });
 }

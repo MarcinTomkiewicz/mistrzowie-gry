@@ -5,6 +5,7 @@ import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { switchMap } from 'rxjs';
 
@@ -16,17 +17,18 @@ import {
 } from '../../../core/factories/commercial-catalog/catalog-description-form';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { createCommonRichContentEditorI18n } from '../../../core/translations/common.i18n';
-import type { CatalogDescription } from '../../../core/types/commercial-catalog';
+import type { CatalogDescription, CatalogDescriptionDefinition } from '../../../core/types/commercial-catalog';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
   selector: 'app-catalog-descriptions-editor',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TableModule, ResponsiveTableCell, RichContentEditor],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TableModule, ResponsiveTableCell, RichContentEditor],
   templateUrl: './catalog-descriptions-editor.html',
 })
 export class CatalogDescriptionsEditor {
   readonly descriptions = input.required<FormArray<CatalogDescriptionForm>>();
+  readonly definitions = input.required<readonly CatalogDescriptionDefinition[]>();
   readonly savedDescriptions = input.required<readonly CatalogDescription[]>();
 
   private readonly confirm = inject(UiConfirm);
@@ -44,6 +46,9 @@ export class CatalogDescriptionsEditor {
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly richContent = createCommonRichContentEditorI18n();
   protected readonly badgeClass = STATUS_BADGE_CLASS;
+  protected readonly definitionOptions = computed(() => this.definitions().filter(({ data }) => !data.archived)
+    .sort((a, b) => a.data.position - b.data.position || a.id.localeCompare(b.id))
+    .map(({ id, data }) => ({ label: data.name, value: id })));
   protected readonly savedIds = computed(() => new Set(this.savedDescriptions().map(({ id }) => id)));
   protected readonly rows = computed(() => {
     this.descriptionEvents();
@@ -56,6 +61,7 @@ export class CatalogDescriptionsEditor {
       id: entry.controls.id.value,
       entry,
       duplicateName: index === duplicateIndex,
+      duplicateDefinition: descriptions.getError('duplicateCatalogDefinition') === index,
     }));
   });
   protected readonly trackRow = (_index: number, row: { id: string }) => row.id;
@@ -67,8 +73,8 @@ export class CatalogDescriptionsEditor {
   revealInvalidDescription(): void {
     const rows = this.rows();
     const row = rows.find(({ entry }) => !entry.controls.archived.value && entry.invalid)
-      ?? rows.find(({ duplicateName }) => duplicateName);
-    if (row) this.openAndFocusName(row.id);
+      ?? rows.find(({ duplicateName, duplicateDefinition }) => duplicateName || duplicateDefinition);
+    if (row) this.openAndFocus(row.id, row.duplicateDefinition && row.entry.valid ? 'definition' : 'name');
   }
 
   protected controlId(id: string): string {
@@ -90,7 +96,7 @@ export class CatalogDescriptionsEditor {
     const entry = createCatalogDescriptionForm();
     descriptions.push(entry);
     descriptions.markAsDirty();
-    this.openAndFocusName(entry.controls.id.value);
+    this.openAndFocus(entry.controls.id.value, 'name');
   }
 
   protected withdraw(description: CatalogDescriptionForm): void {
@@ -124,8 +130,8 @@ export class CatalogDescriptionsEditor {
     });
   }
 
-  private openAndFocusName(id: string): void {
+  private openAndFocus(id: string, field: 'name' | 'definition'): void {
     this.expand(id);
-    afterNextRender(() => this.document.getElementById(this.controlId(id) + '-name')?.focus(), { injector: this.injector });
+    afterNextRender(() => this.document.getElementById(this.controlId(id) + '-' + field)?.focus(), { injector: this.injector });
   }
 }

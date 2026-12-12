@@ -6,9 +6,10 @@ import { DialogModule } from 'primeng/dialog';
 
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
+import { createCommonDurationUnitI18n } from '../../../core/translations/common.i18n';
 import type { CatalogServicePreset } from '../../../core/types/catalog-service-parameters';
-import type {
-  CatalogAddon, CatalogContextRequest, CatalogSettlementPartyReference, CatalogVersion,
+import {
+  CATALOG_LOGISTICS_PURPOSES, type CatalogAddon, type CatalogContextRequest, type CatalogSettlementPartyReference, type CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import { CatalogContextAddon } from './catalog-context-addon';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
@@ -39,6 +40,7 @@ export class CommercialCatalogContext implements OnInit, OnDestroy {
   readonly selection = input.required<CatalogPreviewSelection>();
   readonly closed = output<void>();
 
+  protected readonly minutes = createCommonDurationUnitI18n();
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly context = this.facade.context;
   protected readonly title = computed(() => {
@@ -61,6 +63,28 @@ export class CommercialCatalogContext implements OnInit, OnDestroy {
       available: addons.filter(({ data }) => data.addonPolicy.availability !== 'unavailable'),
       unavailable: addons.filter(({ data }) => data.addonPolicy.availability === 'unavailable'),
     };
+  });
+
+  protected readonly logistics = computed(() => {
+    const context = this.context();
+    if (context?.status !== 'ready') return [];
+    const { logistics, logisticsPolicies } = context.value;
+    return CATALOG_LOGISTICS_PURPOSES.map((purpose) => {
+      const tariffs = logistics.filter((tariff) => tariff.logisticsPurpose === purpose);
+      const policies = logisticsPolicies.filter(({ data }) => data.purpose === purpose).map(({ id, data }) => ({
+        id, data,
+        bands: data.mealBands.map((band) => {
+          const tariff = tariffs.find((item) => item.id === band.itemId);
+          if (!tariff) throw new TypeError(`Missing logistics tariff ${band.itemId} for purpose ${purpose}.`);
+          return {
+            ...band,
+            tariff: tariff.data.name,
+            variant: this.i18n.variantLabel(tariff.resolvedPrices, band.priceVariantId),
+          };
+        }),
+      }));
+      return { purpose, tariffs, policies };
+    }).filter(({ tariffs, policies }) => tariffs.length || policies.length);
   });
 
   ngOnInit(): void {

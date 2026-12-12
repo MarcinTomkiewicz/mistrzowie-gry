@@ -4,7 +4,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 
-import { getCatalogServicePresets } from '../../../core/domain/commercial-catalog/catalog-service-presets';
+import { defaultCatalogPreset, getCatalogServicePresets } from '../../../core/domain/commercial-catalog/catalog-service-presets';
 import {
   type CatalogServiceParametersForm, syncCatalogFacilitatorFields, updateCatalogServiceSelection,
 } from '../../../core/factories/commercial-catalog/catalog-service-parameter-form';
@@ -32,6 +32,11 @@ export class CatalogServiceParameters {
     const { exact, minimum, maximum, range, unspecified } = this.i18n.values();
     return catalogOptions({ exact, minimum, maximum, range, unspecified });
   });
+  protected readonly defaults = computed(() => ({
+    duration: defaultCatalogPreset(this.presets(), 'duration')?.data.name,
+    participants: defaultCatalogPreset(this.presets(), 'participants')?.data.name,
+    meetings: defaultCatalogPreset(this.presets(), 'meetings')?.data.name,
+  }));
   protected readonly options = computed(() => ({
     duration: this.presetOptions('duration'),
     participants: this.presetOptions('participants'),
@@ -43,12 +48,14 @@ export class CatalogServiceParameters {
   }
 
   private presetOptions(kind: CatalogServicePresetKind) {
+    const { inherit, custom } = this.i18n.copy().serviceParameters;
     const presets = getCatalogServicePresets(this.presets(), kind)
       .filter(({ data }) => !data.archived)
       .map(({ id, data }) => ({ value: id, label: data.name }));
     return [
+      { value: 'inherit', label: inherit },
       ...presets,
-      { value: 'custom', label: this.i18n.copy().serviceParameters.custom },
+      { value: 'custom', label: custom },
       { value: 'not_applicable', label: this.i18n.values().notApplicable },
     ];
   }

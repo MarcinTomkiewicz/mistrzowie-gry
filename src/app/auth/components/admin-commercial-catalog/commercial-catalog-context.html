@@ -22,6 +22,7 @@
     } @else if (read && read.status === 'error') {
       <section class="mg-card flex-col-start-stretch gap-sm p-md w-100" role="alert">
         <p class="m-0">{{ copy.errors[read.issue.kind] }}</p>
+        @if (read.issue.detail) { <small>{{ read.issue.detail }}</small> }
         <p-button type="button" severity="secondary" icon="pi pi-cycle" [label]="i18n.actions().retry" (onClick)="load()" />
       </section>
     } @else if (read && read.status === 'ready') {
@@ -36,8 +37,8 @@
       @if (result.product; as product) {
         <section class="mg-card flex-col-start-stretch gap-sm w-100">
           <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.productPrices }}</h4>
-          @if (product.data.prices.length) {
-            <app-catalog-context-prices [entries]="product.data.prices" />
+          @if (product.resolvedPrices.length) {
+            <app-catalog-context-prices [entries]="product.resolvedPrices" [quantityOptions]="product.quantityOptions" />
           } @else {
             <p class="m-0 muted-text">{{ copy.noPrices }}</p>
           }
@@ -81,6 +82,33 @@
             </p-accordion-content>
           </p-accordion-panel>
         </p-accordion>
+      }
+
+      @for (group of logistics(); track group.purpose) {
+        <section class="flex-col-start-stretch gap-sm w-100">
+          <h4 class="mg-section__title mg-section__title--xs m-0">
+            {{ copy.addonClassifications.logistics }} - {{ copy.logisticsPurposes[group.purpose] }}
+          </h4>
+          @for (tariff of group.tariffs; track tariff.id) {
+            <app-catalog-context-addon [addon]="tariff" [settlementParties]="tariff.settlementParties"
+              [parameters]="{ kind: 'resolved', values: tariff.resolvedParameters }" />
+          }
+          @for (policy of group.policies; track policy.id) {
+            @let deductions = policy.data.mealDeductions;
+            <article class="mg-card flex-col-start-stretch gap-xs w-100">
+              <strong class="text-wrap-anywhere">{{ policy.data.name }}</strong>
+              @for (band of policy.bands; track band.minMinutes) {
+                <span class="text-wrap-anywhere">
+                  {{ band.minMinutes }} - {{ band.maxMinutes ?? copy.openTier }} {{ minutes().minutesShort }} -
+                  {{ band.tariff }} - {{ band.variant }}
+                </span>
+              }
+              <small>{{ copy.deductions.breakfast }}: {{ deductions.breakfast }}% /
+                {{ copy.deductions.lunch }}: {{ deductions.lunch }}% /
+                {{ copy.deductions.dinner }}: {{ deductions.dinner }}%</small>
+            </article>
+          }
+        </section>
       }
     }
   </div>

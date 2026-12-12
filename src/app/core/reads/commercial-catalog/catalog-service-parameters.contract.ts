@@ -1,17 +1,18 @@
-import { isCatalogName } from '../../domain/commercial-catalog/catalog-names';
 import { isCatalogParameterRange } from '../../domain/commercial-catalog/catalog-service-presets';
 import {
   CATALOG_COOPERATION_MODES, CATALOG_COOPERATION_UNITS, CATALOG_FREQUENCY_UNITS,
-  CATALOG_MAX_SERVICE_PRESET_NAME, CATALOG_PARAMETER_MODES, CATALOG_SERVICE_PRESET_KINDS,
+  CATALOG_PARAMETER_MODES, CATALOG_SERVICE_PRESET_KINDS,
   type CatalogParameterSelection, type CatalogServicePreset, type CatalogServicePresetKind, type CatalogServiceValues,
 } from '../../types/catalog-service-parameters';
 import type { EdgeReader } from '../../types/edge-contract';
 import {
   assertEdgeContract, createEdgeLiteralReader, createEdgeNullableReader, readEdgeBoolean, readEdgeLiteral,
-  readEdgeObject, readEdgeString,
+  readEdgeObject,
 } from '../../utils/edge-contract';
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
-import { readCatalogId, readCatalogNullableCount, readCatalogNullableId, readCatalogPosition, readCatalogPositive } from './catalog-fields';
+import {
+  readCatalogDictionaryName, readCatalogId, readCatalogNullableCount, readCatalogNullableId, readCatalogPosition, readCatalogPositive,
+} from './catalog-fields';
 
 const readRangeShape = createStrictEdgeObjectReader({
   min: readCatalogNullableCount,
@@ -63,6 +64,7 @@ function catalogSelectionReader<T>(readValue: EdgeReader<T>): EdgeReader<Catalog
       case 'custom':
         assertEdgeContract(presetId === null && parameter !== null, path, 'a custom parameter');
         return { mode, presetId, value: parameter };
+      case 'inherit':
       case 'not_applicable':
         assertEdgeContract(presetId === null && parameter === null, path, 'an absent parameter');
         return { mode, presetId, value: null };
@@ -89,13 +91,10 @@ function catalogPresetReader<K extends CatalogServicePresetKind>(kind: K, readVa
     id: readCatalogId,
     kind: createEdgeLiteralReader([kind]),
     data: createStrictEdgeObjectReader({
-      name: (value: unknown, path: string) => {
-        const name = readEdgeString(value, path);
-        assertEdgeContract(isCatalogName(name, CATALOG_MAX_SERVICE_PRESET_NAME), path, 'a service preset name');
-        return name;
-      },
+      name: readCatalogDictionaryName,
       position: readCatalogPosition,
       archived: readEdgeBoolean,
+      isDefault: readEdgeBoolean,
       value: readValue,
     }),
   });

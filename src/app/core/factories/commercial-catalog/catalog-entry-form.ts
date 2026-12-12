@@ -1,12 +1,17 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import type { CatalogAddon, CatalogCategory, CatalogItem, CatalogProduct } from '../../types/commercial-catalog';
+import { catalogQuantitySources, matchesIncludedVariant } from '../../domain/commercial-catalog/catalog-prices';
+import {
+  CATALOG_VARIANT_PARAMETER_KEYS, type CatalogAddon, type CatalogCategory, type CatalogIncludedQuantity,
+  type CatalogItem, type CatalogProduct, type CatalogVariantParameterKey,
+} from '../../types/commercial-catalog';
 import type { CatalogServicePreset } from '../../types/catalog-service-parameters';
 import { setControlEnabled } from '../../utils/form-controls';
 import { createUuidFormControl } from '../form-control.factory';
 import { createCatalogDescriptionsForm, mapCatalogDescriptionsForm } from './catalog-description-form';
 import { catalogControl, catalogNumberControl, catalogTextControl, requireCatalogValue } from './catalog-form-fields';
-import { createCatalogPricesForm, mapCatalogPriceForm } from './catalog-price-form';
+import { createCatalogPricesForm, hasCatalogParameter, mapCatalogPriceForm } from './catalog-price-form';
+import { createRequiredCatalogNumber } from './catalog-service-form';
 import { createCatalogServiceParametersForm, mapCatalogServiceParametersForm } from './catalog-service-parameter-form';
 
 export function createCatalogCategoryForm(category: CatalogCategory | null) {
@@ -35,10 +40,13 @@ export function mapCatalogCategoryForm(form: CatalogCategoryForm, category: Cata
 export function createCatalogProductForm(
   product: CatalogProduct | null, initialCategoryId: string | null | undefined, presets: readonly CatalogServicePreset[],
 ) {
-  return new FormGroup({
+  const form = new FormGroup({
     ...createCatalogItemControls(product, presets),
     categoryId: new FormControl(product?.categoryId ?? initialCategoryId ?? null, { validators: [Validators.required] }),
   });
+  form.addValidators(() => validateVariantPermissions(form.controls));
+  form.updateValueAndValidity({ emitEvent: false });
+  return form;
 }
 
 export type CatalogProductForm = ReturnType<typeof createCatalogProductForm>;
@@ -58,6 +66,7 @@ export function mapCatalogProductForm(form: CatalogProductForm, product: Catalog
 
 export function createCatalogAddonForm(addon: CatalogAddon, presets: readonly CatalogServicePreset[]) {
   const { classification, addonPolicy } = addon.data;
+  const included = addonPolicy.includedQuantity;
   const form = new FormGroup({
     ...createCatalogItemControls(addon, presets),
     classification: catalogControl(classification),
@@ -65,15 +74,31 @@ export function createCatalogAddonForm(addon: CatalogAddon, presets: readonly Ca
       availability: catalogControl(addonPolicy.availability),
       defaultSelected: catalogControl(addonPolicy.defaultSelected),
       quantitySource: catalogControl(addonPolicy.quantitySource),
-      includedLimit: catalogNumberControl(addonPolicy.includedLimit),
+      includedQuantity: new FormGroup({
+        multiplier: createRequiredCatalogNumber(included?.multiplier ?? null),
+        maxUnits: catalogNumberControl(included?.maxUnits ?? null),
+        priceVariantId: new FormControl<string | null>(included?.priceVariantId ?? null),
+        billingPeriod: new FormControl<CatalogIncludedQuantity['billingPeriod'] | null>(
+          included?.billingPeriod ?? null, Validators.required,
+        ),
+      }),
     }),
   });
   form.addValidators(() => {
     const { addonPolicy, classification, prices } = form.controls;
-    const availability = addonPolicy.controls.availability.value;
+    const { availability, quantitySource, includedQuantity } = addonPolicy.getRawValue();
+    if (!catalogQuantitySources(classification.value, availability).includes(quantitySource)) {
+      return { catalogQuantitySource: true };
+    }
+    if (availability === 'included') {
+      const { priceVariantId, billingPeriod } = includedQuantity;
+      if (!matchesIncludedVariant(classification.value, prices.getRawValue(), priceVariantId, billingPeriod)) {
+        return { catalogIncludedVariant: true };
+      }
+    }
     if (classification.value === 'standard' && availability === 'paid') return { catalogStandardPaid: true };
     if (availability === 'client_provided' && prices.length > 0) return { catalogClientProvidedPrices: true };
-    return null;
+    return validateVariantPermissions(form.controls);
   });
   syncCatalogAddonPolicy(form);
   form.updateValueAndValidity({ emitEvent: false });
@@ -83,18 +108,22 @@ export function createCatalogAddonForm(addon: CatalogAddon, presets: readonly Ca
 export type CatalogAddonForm = ReturnType<typeof createCatalogAddonForm>;
 
 export function syncCatalogAddonPolicy(form: CatalogAddonForm): void {
-  const { availability, defaultSelected, includedLimit } = form.controls.addonPolicy.controls;
+  const { classification, parameters, variantParameterKeys, addonPolicy } = form.controls;
+  const { availability, defaultSelected, includedQuantity } = addonPolicy.controls;
   const available = availability.value !== 'unavailable';
-  const included = availability.value === 'included';
-
-  if (!available && defaultSelected.value) defaultSelected.reset(false, { emitEvent: false });
-  if (!included && includedLimit.value !== null) includedLimit.reset(null, { emitEvent: false });
+  if (!available && defaultSelected.value) defaultSelected.setValue(false, { emitEvent: false });
   setControlEnabled(defaultSelected, available);
-  setControlEnabled(includedLimit, included);
+  setControlEnabled(includedQuantity, availability.value === 'included');
+  if (classification.value === 'logistics') {
+    classification.disable({ emitEvent: false });
+    parameters.disable({ emitEvent: false });
+    variantParameterKeys.disable({ emitEvent: false });
+  }
 }
 
 export function mapCatalogAddonForm(form: CatalogAddonForm, addon: CatalogAddon): CatalogAddon {
   const { id, classification, addonPolicy } = form.controls;
+  const { includedQuantity, ...policy } = addonPolicy.getRawValue();
   return {
     id: id.value,
     kind: 'addon',
@@ -102,7 +131,14 @@ export function mapCatalogAddonForm(form: CatalogAddonForm, addon: CatalogAddon)
     data: {
       ...mapCatalogItemData(form.controls, addon.data),
       classification: classification.value,
-      addonPolicy: addonPolicy.getRawValue(),
+      addonPolicy: {
+        ...policy,
+        includedQuantity: policy.availability === 'included' ? {
+          ...includedQuantity,
+          multiplier: requireCatalogValue(includedQuantity.multiplier),
+          billingPeriod: requireCatalogValue(includedQuantity.billingPeriod),
+        } : null,
+      },
     },
   };
 }
@@ -113,10 +149,17 @@ function createCatalogItemControls(item: CatalogItem | null, presets: readonly C
     id: createUuidFormControl(item?.id),
     name: catalogTextControl(data?.name ?? null, true),
     descriptions: createCatalogDescriptionsForm(data?.descriptions ?? []),
+    variantParameterKeys: catalogControl<CatalogVariantParameterKey[]>(data ? [...data.variantParameterKeys] : []),
     prices: createCatalogPricesForm(data?.prices ?? []),
     parameters: createCatalogServiceParametersForm(data, presets),
     settlementPartyIds: catalogControl([...(data?.settlementPartyIds ?? [])]),
   };
+}
+
+function validateVariantPermissions({ prices, variantParameterKeys }: ReturnType<typeof createCatalogItemControls>) {
+  const blocked = CATALOG_VARIANT_PARAMETER_KEYS.some((key) => !variantParameterKeys.value.includes(key) &&
+    prices.controls.some((price) => hasCatalogParameter(price, key)));
+  return blocked ? { catalogVariantPermissions: true } : null;
 }
 
 function mapCatalogItemData(
@@ -128,6 +171,7 @@ function mapCatalogItemData(
     name: name.pristine && previous ? previous.name : name.value.trim(),
     position: previous?.position ?? 0,
     archived: previous?.archived ?? false,
+    variantParameterKeys: controls.variantParameterKeys.getRawValue(),
     descriptions: mapCatalogDescriptionsForm(descriptions, previous?.descriptions ?? []),
     prices: prices.controls.map((entry) => mapCatalogPriceForm(entry, previousPrices.get(entry.controls.id.value))),
     ...mapCatalogServiceParametersForm(parameters),

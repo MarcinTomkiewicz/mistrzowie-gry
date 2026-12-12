@@ -2,7 +2,9 @@ import { Component, input } from '@angular/core';
 
 import { PriceValue } from '../../../common/price-value/price-value';
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
-import { CATALOG_NUMERIC_PRICE_PARAMETERS, type CatalogPriceEntry } from '../../../core/types/commercial-catalog';
+import {
+  CATALOG_NUMERIC_PRICE_PARAMETERS, type CatalogPriceEntry, type CatalogQuantityOption, type CatalogResolvedPriceEntry,
+} from '../../../core/types/commercial-catalog';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
@@ -14,8 +16,12 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
       <ul class="m-0 p-0 flex-col-start-stretch gap-xs">
         @for (entry of entries(); track entry.id) {
           <li class="li--unset">
-            @if (entry.label) { <strong>{{ entry.label }}</strong> }
-            <app-price-value [price]="entry.price" [locale]="locale" [precisePercentage]="true" />
+            <strong>{{ $index + 1 }}. {{ entry.label || copy.priceVariant }}</strong>
+            @if (entry.price; as price) {
+              <app-price-value [price]="price" [locale]="locale" [precisePercentage]="true" />
+            } @else if ('referenceCalculation' in entry) {
+              <span>{{ copy.perMeeting }} - {{ variantLabel(entry.referenceCalculation.sourceVariantId) }}</span>
+            }
             <div class="flex-row-start-center flex-wrap gap-xs muted-text">
               <small>{{ copy.chargeModes[entry.chargeMode] }}</small>
               @if (entry.chargeMode !== 'reference') {
@@ -31,10 +37,6 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
                 @let value = entry.parameters[key];
                 @if (value !== undefined) { <small>{{ copy[key] }}: {{ value }}</small> }
               }
-              @let maxTravel = entry.parameters.maxTravelMinutes;
-              @if (maxTravel !== undefined) {
-                <small>{{ copy.maxTravelMinutes }}: {{ maxTravel ?? copy.noTravelLimit }}</small>
-              }
               @if (entry.parameters.frequency; as frequency) {
                 <small>{{ copy.frequency }}: {{ i18n.frequencyLabel(frequency) }}</small>
               }
@@ -42,13 +44,25 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
           </li>
         }
       </ul>
+      @for (option of quantityOptions(); track option.priceVariantId) {
+        <small>
+          {{ option.priceVariantId === null ? copy.quantityRange : variantLabel(option.priceVariantId) }} -
+          {{ i18n.quantitySources()[option.quantitySource] }} -
+          {{ option.integerOnly ? copy.integerOnly : copy.fractional }}
+        </small>
+      }
     }
   `,
 })
 export class CatalogContextPrices {
-  readonly entries = input.required<readonly CatalogPriceEntry[]>();
+  readonly entries = input.required<readonly (CatalogPriceEntry | CatalogResolvedPriceEntry)[]>();
+  readonly quantityOptions = input<readonly CatalogQuantityOption[]>([]);
   readonly informational = input(false);
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly locale = COMMERCIAL_PAGE_DEFAULT_LOCALE;
   protected readonly numericParameters = CATALOG_NUMERIC_PRICE_PARAMETERS;
+
+  protected variantLabel(id: string): string {
+    return this.i18n.variantLabel(this.entries(), id);
+  }
 }

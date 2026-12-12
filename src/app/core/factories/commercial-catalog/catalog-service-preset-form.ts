@@ -2,9 +2,8 @@ import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 
 import { hasDuplicateActiveCatalogNames, isCatalogName } from '../../domain/commercial-catalog/catalog-names';
 import { getCatalogServicePresets } from '../../domain/commercial-catalog/catalog-service-presets';
-import {
-  CATALOG_MAX_SERVICE_PRESET_NAME, type CatalogServicePreset, type CatalogServicePresetKind,
-} from '../../types/catalog-service-parameters';
+import type { CatalogServicePreset, CatalogServicePresetKind } from '../../types/catalog-service-parameters';
+import { CATALOG_MAX_DICTIONARY_NAME } from '../../types/commercial-catalog';
 import { setControlEnabled } from '../../utils/form-controls';
 import { createUuidFormControl } from '../form-control.factory';
 import { catalogControl, requireCatalogValue } from './catalog-form-fields';
@@ -20,10 +19,11 @@ export function createCatalogServicePresetForm(
     id: createUuidFormControl(entry?.id),
     position: catalogControl(position),
     archived: catalogControl(entry?.data.archived ?? false),
+    isDefault: catalogControl(entry?.data.isDefault ?? false),
     name: new FormControl(entry?.data.name ?? '', {
       nonNullable: true,
       validators: [Validators.required, ({ value }) => typeof value === 'string' &&
-        isCatalogName(value.trim(), CATALOG_MAX_SERVICE_PRESET_NAME) ? null : { catalogPresetName: true }],
+        isCatalogName(value.trim(), CATALOG_MAX_DICTIONARY_NAME) ? null : { catalogPresetName: true }],
     }),
     value: createPresetValueForm(kind, entry),
   });
@@ -55,7 +55,9 @@ function isCatalogMeetingsForm(form: CatalogRangeForm | CatalogMeetingsForm): fo
 }
 
 export function syncCatalogServicePresetForm(form: CatalogServicePresetForm): void {
-  const { archived, name, value } = form.controls;
+  const { archived, isDefault, name, value } = form.controls;
+  if (archived.value && isDefault.value) isDefault.setValue(false, { emitEvent: false });
+  setControlEnabled(isDefault, !archived.value);
   setControlEnabled(name, !archived.value);
   setControlEnabled(value, !archived.value);
   const fields = catalogServicePresetValueFields(form);
@@ -65,17 +67,33 @@ export function syncCatalogServicePresetForm(form: CatalogServicePresetForm): vo
 export function createCatalogServicePresetsForm(kind: CatalogServicePresetKind, entries: readonly CatalogServicePreset[]) {
   const form = new FormArray(getCatalogServicePresets(entries, kind)
     .map((entry) => createCatalogServicePresetForm(kind, entry.data.position, entry)));
-  form.addValidators(() => hasDuplicateActiveCatalogNames(form.getRawValue()) ? { duplicateCatalogPresetNames: true } : null);
+  form.addValidators(() => {
+    const rows = form.getRawValue();
+    if (hasDuplicateActiveCatalogNames(rows)) return { duplicateCatalogPresetNames: true };
+    const defaults = rows.filter(({ isDefault }) => isDefault);
+    return defaults.length > 1 || defaults.some(({ archived }) => archived) ? { invalidCatalogDefault: true } : null;
+  });
   form.updateValueAndValidity({ emitEvent: false });
   return form;
 }
 
 export type CatalogServicePresetsForm = ReturnType<typeof createCatalogServicePresetsForm>;
 
+export function selectCatalogDefault(form: CatalogServicePresetsForm, selected: CatalogServicePresetForm): void {
+  if (!selected.controls.isDefault.value) return;
+  for (const row of form.controls) {
+    const control = row.controls.isDefault;
+    if (row !== selected && control.value) {
+      control.setValue(false);
+      control.markAsDirty();
+    }
+  }
+}
+
 export function mapCatalogServicePresetsForm(form: CatalogServicePresetsForm): CatalogServicePreset[] {
   return form.controls.map((row) => {
-    const { id, name, position, archived } = row.getRawValue();
-    const data = { name: name.trim(), position, archived };
+    const { id, name, position, archived, isDefault } = row.getRawValue();
+    const data = { name: name.trim(), position, archived, isDefault };
     const fields = catalogServicePresetValueFields(row);
     switch (fields.kind) {
       case 'duration': return { id, kind: fields.kind, data: { ...data, value: requireCatalogValue(fields.form.value) } };

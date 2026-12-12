@@ -1,9 +1,10 @@
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 
+import { isCatalogTier, isReferenceSource, tierUnit, validCatalogTierSequence } from '../../domain/commercial-catalog/catalog-prices';
 import {
-  CATALOG_MAX_AMOUNT, CATALOG_MAX_TEXT, CATALOG_NUMERIC_PRICE_PARAMETERS, CATALOG_TIER_MODES,
+  CATALOG_MAX_AMOUNT, CATALOG_MAX_TEXT, CATALOG_NUMERIC_PRICE_PARAMETERS,
   type CatalogBillingPeriod, type CatalogChargeMode, type CatalogPriceEntry,
-  type CatalogPriceParameters, type CatalogPriceStatus, type CatalogTierSource,
+  type CatalogPriceParameters, type CatalogPriceStatus, type CatalogTierSource, type CatalogVariantParameterKey,
 } from '../../types/commercial-catalog';
 import { setControlEnabled } from '../../utils/form-controls';
 import { normalizeText } from '../../utils/normalize-text';
@@ -52,13 +53,14 @@ export function createCatalogPriceForm(entry?: CatalogPriceEntry) {
     durationMinutes: catalogNumberControl(parameters.durationMinutes ?? null),
     meetingCount: catalogNumberControl(parameters.meetingCount ?? null),
     frequency: createCatalogFrequencyForm(parameters.frequency ?? null),
-    minTravelMinutes: catalogNumberControl(parameters.minTravelMinutes ?? null, 0),
-    hasMaxTravelMinutes: catalogControl(Object.hasOwn(parameters, 'maxTravelMinutes')),
-    maxTravelMinutes: catalogNumberControl(parameters.maxTravelMinutes ?? null),
+    sourceVariantId: new FormControl<string | null>(
+      entry?.chargeMode === 'reference' ? entry.referenceCalculation.sourceVariantId : null, Validators.required,
+    ),
     price,
   });
   form.addValidators(() => {
     const value = form.getRawValue();
+    if (value.chargeMode !== 'selected' && value.status !== 'active') return { catalogInactive: true };
     if (isCatalogTier(value.chargeMode)) {
       const { billingPeriod, tierMin, tierMax, tierSource } = value;
       const validTier = billingPeriod && tierMin !== null && catalogRangeIsValid(tierMin, tierMax) &&
@@ -67,8 +69,7 @@ export function createCatalogPriceForm(entry?: CatalogPriceEntry) {
       if (!validTier) return { catalogTier: true };
     }
 
-    return !value.hasMaxTravelMinutes || catalogRangeIsValid(value.minTravelMinutes, value.maxTravelMinutes)
-      ? null : { catalogParameters: true };
+    return null;
   });
   syncCatalogPriceFields(form);
   return form;
@@ -82,9 +83,20 @@ export function syncCatalogPriceFields(form: CatalogPriceForm): void {
   const tier = isCatalogTier(mode);
   const fixedUnit = tier && mode !== 'flat';
   const { type, unit } = fields.price.controls;
+  const reference = mode === 'reference';
+  const selected = mode === 'selected';
+  setControlEnabled(fields.sourceVariantId, reference);
+  if (fields.price.disabled !== reference) setControlEnabled(fields.price, !reference);
+  setControlEnabled(fields.status, selected);
+  setControlEnabled(fields.billingPeriod, !reference);
+  setControlEnabled(fields.primary, !reference && fields.status.value === 'active');
+  if (fields.primary.disabled) fields.primary.setValue(false, { emitEvent: false });
+  if (reference) fields.billingPeriod.setValue('session', { emitEvent: false });
+  for (const control of [fields.tierSource, fields.tierMin, fields.tierMax]) setControlEnabled(control, tier);
+  for (const key of CATALOG_NUMERIC_PRICE_PARAMETERS) setControlEnabled(fields[key], selected);
+  if (fields.frequency.enabled !== selected) setControlEnabled(fields.frequency, selected);
+  if (selected) syncCatalogFrequencyForm(fields.frequency);
   if (tier) {
-    if (fields.status.value !== 'active') fields.status.reset('active');
-
     if (type.value !== 'fixed') {
       type.setValue('fixed');
       type.markAsDirty();
@@ -94,17 +106,12 @@ export function syncCatalogPriceFields(form: CatalogPriceForm): void {
       unit.setValue(requiredUnit);
       unit.markAsDirty();
     }
-  } else {
-    fields.tierSource.reset('facilitators');
-    fields.tierMin.reset();
-    fields.tierMax.reset();
   }
-
-  setControlEnabled(type, !tier);
-  setControlEnabled(unit, !fixedUnit);
-  setControlEnabled(fields.maxTravelMinutes, fields.hasMaxTravelMinutes.value);
-  if (mode === 'reference' || fields.status.value === 'planned') fields.primary.reset(false);
-  syncCatalogFrequencyForm(fields.frequency);
+  if (!reference) {
+    setControlEnabled(type, !tier);
+    setControlEnabled(unit, !fixedUnit);
+  }
+  form.updateValueAndValidity();
 }
 
 function validCatalogMoney(control: FormControl<number | null>): boolean {
@@ -112,32 +119,42 @@ function validCatalogMoney(control: FormControl<number | null>): boolean {
   return value !== null && value <= CATALOG_MAX_AMOUNT && pricePrecisionValidator(control) === null;
 }
 
-export function isCatalogTier(mode: CatalogChargeMode): mode is typeof CATALOG_TIER_MODES[number] {
-  return CATALOG_TIER_MODES.some((tier) => tier === mode);
-}
-
-export function tierUnit(source: CatalogTierSource): 'facilitator' | 'participant' {
-  return source === 'facilitators' ? 'facilitator' : 'participant';
+export function hasCatalogParameter(form: CatalogPriceForm, key: CatalogVariantParameterKey): boolean {
+  const fields = form.controls;
+  return fields.chargeMode.value === 'selected' &&
+    (key === 'frequency' ? fields.frequency.controls.included.value : fields[key].value !== null);
 }
 
 export function mapCatalogPriceForm(form: CatalogPriceForm, previous?: CatalogPriceEntry): CatalogPriceEntry {
   const value = form.getRawValue();
-  const tier = isCatalogTier(value.chargeMode);
-  const parameters: CatalogPriceParameters = {};
-  for (const key of CATALOG_NUMERIC_PRICE_PARAMETERS) {
-    if (value[key] !== null) parameters[key] = value[key];
+  const label = form.controls.label.pristine && previous ? previous.label : normalizeText(value.label);
+  if (value.chargeMode === 'reference') {
+    return {
+      id: value.id, label, chargeMode: 'reference', price: null, status: 'active', primary: false,
+      billingPeriod: 'session', quantityRange: null, parameters: {},
+      referenceCalculation: { sourceVariantId: requireCatalogValue(value.sourceVariantId), method: 'per_meeting' },
+    };
   }
-  const frequency = mapCatalogFrequencyForm(form.controls.frequency);
-  if (frequency !== null) parameters.frequency = frequency;
-  if (value.hasMaxTravelMinutes) parameters.maxTravelMinutes = value.maxTravelMinutes;
 
+  const parameters: CatalogPriceParameters = {};
+  if (value.chargeMode === 'selected') {
+    for (const key of CATALOG_NUMERIC_PRICE_PARAMETERS) {
+      if (value[key] !== null) parameters[key] = value[key];
+    }
+    const frequency = mapCatalogFrequencyForm(form.controls.frequency);
+    if (frequency !== null) parameters.frequency = frequency;
+  }
+  // Tier controls can be dirty even when disabled and excluded from the group's dirty state.
+  const price = form.controls.price;
+  const unchanged = Object.values(price.controls).every((control) => control.pristine);
   return {
     id: value.id,
-    price: form.controls.price.pristine && previous ? previous.price : mapPriceEditorForm(form.controls.price),
-    label: form.controls.label.pristine && previous ? previous.label : normalizeText(value.label),
+    label,
+    price: unchanged && previous?.price ? previous.price : mapPriceEditorForm(price),
     primary: value.primary,
     billingPeriod: value.billingPeriod,
-    quantityRange: tier ? { source: value.tierSource, min: requireCatalogValue(value.tierMin), max: value.tierMax } : null,
+    quantityRange: isCatalogTier(value.chargeMode)
+      ? { source: value.tierSource, min: requireCatalogValue(value.tierMin), max: value.tierMax } : null,
     chargeMode: value.chargeMode,
     status: value.status,
     parameters,
@@ -148,21 +165,22 @@ export function createCatalogPricesForm(entries: CatalogPriceEntry[]) {
   const form = new FormArray(entries.map(createCatalogPriceForm));
   form.addValidators(() => {
     const values = form.getRawValue();
-    const tiers = values.filter(({ chargeMode }) => isCatalogTier(chargeMode))
-      .sort((a, b) => (a.tierMin ?? 0) - (b.tierMin ?? 0));
-    const first = tiers[0];
-    if (!first) return null;
-
-    const valid = first.tierMin === 1 && tiers.at(-1)?.tierMax === null &&
-      values.every(({ chargeMode }) => chargeMode !== 'selected') &&
-      tiers.every((tier, index) => {
-        const previous = tiers[index - 1];
-        return tier.tierSource === first.tierSource && tier.billingPeriod === first.billingPeriod &&
-          (tier.chargeMode === 'volume') === (first.chargeMode === 'volume') &&
-          (!previous || (previous.tierMax !== null && tier.tierMin === previous.tierMax + 1));
-      });
-    return valid ? null : { catalogTierSequence: true };
+    const sources = new Set(values.filter(isReferenceSource).map(({ id }) => id));
+    const broken = values.find(({ chargeMode, sourceVariantId }) =>
+      chargeMode === 'reference' && (sourceVariantId === null || !sources.has(sourceVariantId)));
+    if (broken) return { catalogReferenceSource: broken.id };
+    return validCatalogTierSequence(values) ? null : { catalogTierSequence: true };
   });
   form.updateValueAndValidity({ emitEvent: false });
   return form;
+}
+
+export function catalogVariantOptions(
+  prices: FormArray<CatalogPriceForm>, eligible: typeof isReferenceSource, variantLabel: string,
+) {
+  return prices.controls.flatMap((form, index) => {
+    const variant = form.getRawValue();
+    return eligible(variant) && !form.controls.price.invalid
+      ? [{ value: variant.id, label: `${index + 1}. ${variant.label || variantLabel}` }] : [];
+  });
 }
