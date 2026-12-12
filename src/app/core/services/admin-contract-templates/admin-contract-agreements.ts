@@ -4,13 +4,16 @@ import { catchError, defer, forkJoin, map, of, switchMap } from 'rxjs';
 import {
   CONTRACT_AGREEMENT_PDF_PATH_PREFIX, CONTRACT_TEMPLATE_PDF_PATH_PREFIX, CONTRACTS_ENDPOINT, GENERATED_CONTRACT_PDF_FILENAME,
 } from '../../configs/admin-contract-templates.config';
+import { matchesAgreementReceipt } from '../../domain/client-contracts/contract-agreement-validation';
 import { equalJson } from '../../domain/client-contracts/contract-template-validation';
 import {
   readAgreementDownload, readAgreementEdit, readAgreementReceipt, readAgreementTemplateDownload,
-  readArchivedAgreements, readContractCounterparties, readUploadState,
+  readArchivedAgreements, readContractCounterparties, readSignedAgreementDownload, readUploadState,
 } from '../../reads/client-contracts/contract-agreement.contract';
 import { readVerifiedContractPdf, readVerifiedContractPdfBytes } from '../../reads/client-contracts/verified-contract-pdf';
-import type { ContractAgreementUpload, ContractArchivedAgreement, ContractSeries } from '../../types/contract-agreement';
+import type {
+  ContractAgreementUpload, ContractArchivedAgreement, ContractPdfUpload, ContractSeries, ContractVersionTarget,
+} from '../../types/contract-agreement';
 import type { ContractConfiguration } from '../../types/contract-template';
 import { EdgeFunctionError } from '../../types/edge-function-error';
 import { assertEdgeContract } from '../../utils/edge-contract';
@@ -64,14 +67,31 @@ export class AdminContractAgreements {
   }
 
   saveAgreement(operation: ContractAgreementUpload, pdf: Blob) {
+    return this.registerAgreement({ kind: 'agreement', operation }, pdf, GENERATED_CONTRACT_PDF_FILENAME).pipe(
+      map((receipt) => {
+        assertEdgeContract(receipt.artifact_kind === 'agreement', 'receipt.artifact_kind', 'an unsigned agreement');
+        return receipt;
+      }),
+    );
+  }
+
+  saveSignedAgreement(operation: ContractVersionTarget, file: File, row: ContractArchivedAgreement) {
+    return this.registerAgreement({ kind: 'signed', operation }, file, file.name).pipe(map((receipt) => {
+      assertEdgeContract(receipt.artifact_kind === 'signed' && receipt.document_id === row.document_id &&
+        receipt.version_id === row.version_id && receipt.version_number === row.version_number &&
+        receipt.contract_number === row.contract_number && receipt.template_id === row.template_id &&
+        receipt.counterparty_id === row.counterparty_id, 'receipt', 'the selected agreement and its signed version');
+      return receipt;
+    }));
+  }
+
+  private registerAgreement(upload: ContractPdfUpload, pdf: Blob, filename: string) {
     const form = new FormData();
-    form.set('action', 'saveAgreement');
-    form.set('operation', JSON.stringify(operation));
-    form.set('file', pdf, GENERATED_CONTRACT_PDF_FILENAME);
+    form.set('action', upload.kind === 'signed' ? 'saveSignedAgreement' : 'saveAgreement');
+    form.set('operation', JSON.stringify(upload.operation));
+    form.set('file', pdf, filename);
     return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, form, readAgreementReceipt).pipe(map((receipt) => {
-      assertEdgeContract(receipt.document_id === (operation.document_id ?? operation.operation_id) &&
-        receipt.version_id === operation.operation_id && (operation.data.counterparty_id === null ||
-          operation.data.counterparty_id === receipt.counterparty_id), 'receipt', 'the requested agreement version');
+      assertEdgeContract(matchesAgreementReceipt(receipt, upload), 'receipt', 'the requested artifact and version');
       return receipt;
     }));
   }
@@ -110,19 +130,34 @@ export class AdminContractAgreements {
     const request = this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, {
       action: 'getDownloadUrl', artifact_type: type, artifact_id: id,
     }, readAgreementDownload);
-    return this.files.readPrivatePdf(request, CONTRACT_AGREEMENT_PDF_PATH_PREFIX).pipe(
-      switchMap(({ blob, filename }) => defer(() => {
-        assertEdgeContract(filename === expected.download_filename, 'filename', 'the archived filename');
-        return readVerifiedContractPdfBytes(blob, expected);
-      }).pipe(
-        map(() => blob),
-        catchError((error: unknown) => {
-          if (type === 'agreement' && error instanceof EdgeFunctionError && error.code === 'EDGE_INVALID_SUCCESS_RESPONSE') {
-            throw new CurrentAgreementPdfMismatch(error.message, { cause: error });
-          }
-          throw error;
-        }),
-      )),
+    return request.pipe(switchMap((file) => defer(() => this.verifiedPdf(file, expected.download_filename, expected)).pipe(
+      catchError((error: unknown) => {
+        if (type === 'agreement' && error instanceof EdgeFunctionError && error.code === 'EDGE_INVALID_SUCCESS_RESPONSE') {
+          throw new CurrentAgreementPdfMismatch(error.message, { cause: error });
+        }
+        throw error;
+      }),
+    )));
+  }
+
+  readSignedPdf(row: ContractArchivedAgreement) {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, {
+      action: 'getDownloadUrl', artifact_type: 'signed_agreement', artifact_id: row.document_id,
+    }, readSignedAgreementDownload).pipe(switchMap((file) => {
+      assertEdgeContract(row.signed_artifact_id !== null && row.signed_download_filename !== null &&
+        new URL(file.url).pathname === CONTRACT_AGREEMENT_PDF_PATH_PREFIX + row.signed_artifact_id + '.pdf',
+      'url', 'the registered signed artifact');
+      return this.verifiedPdf(file, row.signed_download_filename, file);
+    }));
+  }
+
+  private verifiedPdf(
+    file: ReturnType<typeof readAgreementDownload>, filename: string,
+    expected: Pick<ContractArchivedAgreement, 'pdf_sha256' | 'size_bytes'>,
+  ) {
+    assertEdgeContract(file.filename === filename, 'filename', 'the archived filename');
+    return this.files.readPrivatePdf(of(file), CONTRACT_AGREEMENT_PDF_PATH_PREFIX).pipe(
+      switchMap(({ blob }) => readVerifiedContractPdfBytes(blob, expected).pipe(map(() => blob))),
     );
   }
 }

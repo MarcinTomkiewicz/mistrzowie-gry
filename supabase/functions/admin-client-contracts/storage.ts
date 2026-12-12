@@ -3,15 +3,18 @@ import {
   CONTRACT_AGREEMENT_FILENAME,
   CONTRACT_AGREEMENT_STORAGE_PATH,
   CONTRACT_FAMILY_KEY,
+  CONTRACT_PDF_SHA256,
+  CONTRACT_SIGNED_AGREEMENT_FILENAME,
   CONTRACT_TEMPLATE_PDF_MAX_BYTES,
 } from "../../../src/app/core/configs/client-contracts.config.ts";
 import {
-  isAgreementReceipt, isContractNumber, isContractUploadState, matchesAgreementDate, matchesContractNumber,
+  isAgreementReceipt, isContractNumber, isContractUploadState, matchesAgreementDate, matchesAgreementReceipt, matchesContractNumber,
 } from "../../../src/app/core/domain/client-contracts/contract-agreement-validation.ts";
 import { contractPdfSha256 } from "../../../src/app/core/domain/client-contracts/contract-pdf-digest.ts";
 import { getConfigurationIssues, isContractConfiguration } from "../../../src/app/core/domain/client-contracts/contract-template-validation.ts";
 import { contractSubmission, matchesContractValues, resolveContractValues } from "../../../src/app/core/domain/client-contracts/contract-values.ts";
-import type { ContractArtifact, ContractUploadState, ContractAgreementData } from "../../../src/app/core/types/contract-agreement.ts";
+import { integerBetween } from "../../../src/app/core/domain/client-contracts/contract-shape.ts";
+import type { ContractAgreementData, ContractAgreementState, ContractArtifact } from "../../../src/app/core/types/contract-agreement.ts";
 
 import {
   DocumentConflictError,
@@ -104,22 +107,24 @@ export async function storeTemplatePdf(
 export async function registerAgreementPdf(
   client: ContractClient,
   storageClient: SupabaseClient,
-  { file, operation }: ReturnType<typeof parseAgreementUploadRequest>,
+  { file, upload }: ReturnType<typeof parseAgreementUploadRequest>,
   requestId: string,
 ) {
   const bytes = await readPdfFile(file);
-  const { operation_id, document_id, expected_version_id, data } = operation;
+  const { operation_id, document_id, expected_version_id } = upload.operation;
   const seal = { p_operation_id: operation_id, p_pdf_sha256: await contractPdfSha256(bytes), p_size_bytes: bytes.byteLength };
   const state = await readDocumentRpc(RPC.prepareAgreement, client.rpc(RPC.prepareAgreement, {
-    ...seal, p_document_id: document_id, p_expected_version_id: expected_version_id, p_kind: "agreement",
+    ...seal, p_document_id: document_id, p_expected_version_id: expected_version_id, p_kind: upload.kind,
   })).catch(handleAgreementSourceError);
   if (!isContractUploadState(state) || (state.status !== "prepared" && state.status !== "registered") ||
-    state.operationId !== operation_id || state.expectedVersionId !== expected_version_id ||
+    state.artifactKind !== upload.kind || state.operationId !== operation_id || state.expectedVersionId !== expected_version_id ||
     state.documentId !== (state.status === "registered" ? document_id ?? operation_id : document_id) ||
     state.pdfSha256 !== seal.p_pdf_sha256 || state.sizeBytes !== seal.p_size_bytes) throw new DocumentContractError();
 
   if (state.status === "prepared") {
-    await validateAgreement(client, state, data);
+    if (upload.kind === "agreement" && state.artifactKind === "agreement") {
+      await validateAgreement(client, state, upload.operation.data);
+    }
     try {
       await uploadPdf(storageClient, state.storagePath, bytes, requestId);
     } catch (error) {
@@ -136,12 +141,10 @@ export async function registerAgreementPdf(
 
   try {
     const receipt = await readDocumentRpc(RPC.registerAgreement, client.rpc(RPC.registerAgreement, {
-      ...seal, p_original_filename: file.name, p_data: data,
+      ...seal, p_original_filename: file.name, p_data: upload.kind === "signed" ? null : upload.operation.data,
     }));
-    if (!isAgreementReceipt(receipt) || receipt.artifact_id !== operation_id ||
-      receipt.document_id !== (document_id ?? operation_id) || receipt.template_id !== state.templateId ||
-      receipt.contract_number !== state.contractNumber ||
-      (data.counterparty_id !== null && receipt.counterparty_id !== data.counterparty_id)) throw new DocumentContractError();
+    if (!isAgreementReceipt(receipt) || !matchesAgreementReceipt(receipt, upload) ||
+      receipt.template_id !== state.templateId || receipt.contract_number !== state.contractNumber) throw new DocumentContractError();
     return receipt;
   } catch (error) {
     if (isConfirmedDocumentRpcRejection(error)) throw error;
@@ -154,7 +157,7 @@ function handleAgreementSourceError(error: unknown): never {
   throw error;
 }
 
-async function validateAgreement(client: ContractClient, state: ContractUploadState, data: ContractAgreementData) {
+async function validateAgreement(client: ContractClient, state: ContractAgreementState, data: ContractAgreementData) {
   const source = await readSingleDocumentRpc(RPC.getTemplateConfiguration, client.rpc(RPC.getTemplateConfiguration, {
     p_template_id: state.templateId, p_mode: state.expectedVersionId === null ? "generator" : "catalog",
   })).catch(handleAgreementSourceError);
@@ -234,12 +237,15 @@ export async function getContractDownload(
   );
   const filename = file.download_filename;
   if (typeof filename !== "string") throw new DocumentContractError();
-  if (artifactType === "agreement" || artifactType === "agreement_version") {
+  if (artifactType === "agreement" || artifactType === "agreement_version" || artifactType === "signed_agreement") {
+    const signed = artifactType === "signed_agreement";
+    const pattern = signed ? CONTRACT_SIGNED_AGREEMENT_FILENAME : CONTRACT_AGREEMENT_FILENAME;
     if (file.bucket_id !== CLIENT_CONTRACTS_BUCKET || typeof file.storage_path !== "string" ||
-      !CONTRACT_AGREEMENT_STORAGE_PATH.test(file.storage_path) || !CONTRACT_AGREEMENT_FILENAME.test(filename)) {
-      throw new DocumentContractError();
-    }
-    return await createDocumentDownload(storageClient, file.storage_path, filename);
+      !CONTRACT_AGREEMENT_STORAGE_PATH.test(file.storage_path) || !pattern.test(filename)) throw new DocumentContractError();
+    if (signed && (typeof file.pdf_sha256 !== "string" || !CONTRACT_PDF_SHA256.test(file.pdf_sha256) ||
+      !integerBetween(file.size_bytes, 1, CONTRACT_TEMPLATE_PDF_MAX_BYTES))) throw new DocumentContractError();
+    const download = await createDocumentDownload(storageClient, file.storage_path, filename);
+    return signed ? { ...download, pdf_sha256: file.pdf_sha256, size_bytes: file.size_bytes } : download;
   }
   if (artifactType === "agreement_template") {
     if (!isTemplateLocation(file) || !isContractNumber(file.contract_number)) throw new DocumentContractError();

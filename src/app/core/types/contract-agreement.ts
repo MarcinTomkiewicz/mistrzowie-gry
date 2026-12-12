@@ -1,6 +1,6 @@
 import type { ContractTemplateConfiguration, ContractValues } from './contract-template-configuration.ts';
 
-export const CONTRACT_ARTIFACTS = ['template', 'active_template', 'agreement', 'agreement_template', 'agreement_version'] as const;
+export const CONTRACT_ARTIFACTS = ['template', 'active_template', 'agreement', 'agreement_template', 'agreement_version', 'signed_agreement'] as const;
 export type ContractArtifact = typeof CONTRACT_ARTIFACTS[number];
 
 export const CONTRACT_PARTY_KINDS = ['individual', 'company', 'institution'] as const;
@@ -35,30 +35,55 @@ export type ContractAgreementData = ContractAgreementDetails & {
   catalog_terms: null;
 };
 
-export type ContractAgreementUpload = {
+export type ContractVersionTarget = {
   operation_id: string;
-  document_id: string | null;
-  expected_version_id: string | null;
-  data: ContractAgreementData;
+  document_id: string;
+  expected_version_id: string;
 };
 
-export type ContractUploadState = {
+export type ContractAgreementUpload = (ContractVersionTarget | {
+  operation_id: string;
+  document_id: null;
+  expected_version_id: null;
+}) & { data: ContractAgreementData };
+
+export type ContractPdfUpload =
+  | { kind: 'agreement'; operation: ContractAgreementUpload }
+  | { kind: 'signed'; operation: ContractVersionTarget };
+
+type UploadIdentity = {
   operationId: string;
-  documentId: string | null;
-  expectedVersionId: string | null;
-  artifactKind: 'agreement';
   templateId: string;
+  storagePath: string;
+  versionId: string | null;
+};
+
+type NumberedSource = {
   templateRevision: number;
   templateSha256: string;
   series: ContractSeries;
   contractDate: string;
   contractNumber: string;
-  storagePath: string;
+};
+
+export type ContractAgreementState = UploadIdentity & NumberedSource & {
+  artifactKind: 'agreement';
+  documentId: string | null;
+  expectedVersionId: string | null;
   pdfSha256: string | null;
   sizeBytes: number | null;
   status: 'allocated' | 'prepared' | 'cancelled' | 'registered';
-  versionId: string | null;
 };
+
+export type ContractUploadState = ContractAgreementState | (UploadIdentity &
+  (NumberedSource | { [Key in keyof NumberedSource]: null }) & {
+    artifactKind: 'signed';
+    documentId: string;
+    expectedVersionId: string;
+    pdfSha256: string;
+    sizeBytes: number;
+    status: 'prepared' | 'registered';
+  });
 
 type ContractVersion = {
   document_id: string;
@@ -73,12 +98,20 @@ type ContractDocument = ContractVersion & {
   download_filename: string;
 };
 
-export type ContractAgreementReceipt = ContractDocument & {
-  contract_number: string;
+type Registration = ContractDocument & {
   artifact_id: string;
-  artifact_kind: 'agreement';
   registered_at: string;
 };
+
+export type ContractAgreementReceipt = Registration & {
+  artifact_kind: 'agreement';
+  contract_number: string;
+};
+
+export type ContractUploadReceipt = ContractAgreementReceipt | (Registration & {
+  artifact_kind: 'signed';
+  contract_number: string | null;
+});
 
 export type ContractAgreementEdit = ContractVersion & ContractPartySnapshot & ContractAgreementLinks & {
   template_revision: number;

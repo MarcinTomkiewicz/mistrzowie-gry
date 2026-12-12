@@ -10,8 +10,9 @@ import type {
 } from "../../../src/app/core/types/contract-template-configuration.ts";
 import type {
   ContractAgreementData,
+  ContractPdfUpload,
+  ContractUploadReceipt,
   ContractUploadState,
-  ContractAgreementReceipt,
   ContractArchivedAgreement,
   ContractArtifact,
   ContractCounterparty,
@@ -123,12 +124,12 @@ export type ClientContractsDatabase = {
       [RPC.listAgreements]: Rpc<never, ContractArchivedAgreement>;
       [RPC.listCounterparties]: Rpc<never, ContractCounterparty>;
       [RPC.prepareAgreement]: {
-        Args: AgreementSeal & { p_document_id: string | null; p_expected_version_id: string | null; p_kind: "agreement" };
+        Args: AgreementSeal & { p_document_id: string | null; p_expected_version_id: string | null; p_kind: ContractPdfUpload["kind"] };
         Returns: ContractUploadState;
       };
       [RPC.registerAgreement]: {
-        Args: AgreementSeal & { p_original_filename: string; p_data: ContractAgreementData };
-        Returns: ContractAgreementReceipt;
+        Args: AgreementSeal & { p_original_filename: string; p_data: ContractAgreementData | null };
+        Returns: ContractUploadReceipt;
       };
       [RPC.deleteTemplate]: Rpc<
         { p_template_id: string; p_confirm_active: boolean },

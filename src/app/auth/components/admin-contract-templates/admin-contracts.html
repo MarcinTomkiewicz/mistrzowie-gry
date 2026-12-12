@@ -17,8 +17,8 @@
 
       <p-tabs #tabs [value]="activeTab()" (valueChange)="selectTab(tabs, $event)" [scrollable]="true" class="w-100 min-w-0">
         <p-tablist>
-          <p-tab value="templates" [disabled]="blocksExit">{{ catalogTitle }}</p-tab>
-          <p-tab value="prepare" [disabled]="catalog.busy() && !blocksExit">{{ preparationTitle }}</p-tab>
+          <p-tab value="templates" [disabled]="blocksExit || archiveLocked()">{{ catalogTitle }}</p-tab>
+          <p-tab value="prepare" [disabled]="archiveLocked() || (catalog.busy() && !blocksExit)">{{ preparationTitle }}</p-tab>
           <p-tab value="archive" [disabled]="blocksExit">{{ archiveTitle }}</p-tab>
         </p-tablist>
         <p-tabpanels>

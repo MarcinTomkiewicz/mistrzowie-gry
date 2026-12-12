@@ -8,8 +8,8 @@ import {
 } from "../../../src/app/core/domain/client-contracts/contract-template-validation.ts";
 import { exactKeys } from "../../../src/app/core/utils/is-record.ts";
 import { CONFIGURATION_MODES } from "../../../src/app/core/types/contract-template-configuration.ts";
-import { isAgreementUpload } from "../../../src/app/core/domain/client-contracts/contract-agreement-validation.ts";
-import { CONTRACT_ARTIFACTS } from "../../../src/app/core/types/contract-agreement.ts";
+import { isAgreementFilename, isAgreementUpload, isSignedAgreementUpload } from "../../../src/app/core/domain/client-contracts/contract-agreement-validation.ts";
+import { CONTRACT_ARTIFACTS, type ContractPdfUpload } from "../../../src/app/core/types/contract-agreement.ts";
 
 import { DocumentRequestError } from "../_shared/document-api.ts";
 import {
@@ -135,20 +135,24 @@ export function parseTemplateUploadRequest(form: FormData) {
   };
 }
 
-export function parseAgreementUploadRequest(form: FormData) {
+export function parseAgreementUploadRequest(form: FormData): { file: File; upload: ContractPdfUpload } {
+  const action = readEnum(form.get("action"), ["saveAgreement", "saveSignedAgreement"]);
   const keys = ["action", "file", "operation"];
   const operation = form.get("operation");
   const file = readSingleFile(form, "file");
-  if (form.get("action") !== "saveAgreement" || [...form.keys()].length !== keys.length ||
+  if ([...form.keys()].length !== keys.length ||
     keys.some((key) => form.getAll(key).length !== 1) || typeof operation !== "string" ||
-    file.name.trim() !== file.name || /[/\\\p{Cc}]/u.test(file.name)) throw new DocumentRequestError();
+    !isAgreementFilename(file.name)) throw new DocumentRequestError();
   let parsed: unknown;
   try {
     parsed = JSON.parse(operation);
   } catch {
     throw new DocumentRequestError();
   }
-  return { file, operation: readChecked(parsed, isAgreementUpload) };
+  const upload: ContractPdfUpload = action === "saveSignedAgreement"
+    ? { kind: "signed", operation: readChecked(parsed, isSignedAgreementUpload) }
+    : { kind: "agreement", operation: readChecked(parsed, isAgreementUpload) };
+  return { file, upload };
 }
 
 const REVISION_KEYS = [

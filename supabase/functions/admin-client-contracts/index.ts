@@ -32,7 +32,7 @@ const authenticatedFetch = withSupabase(
       const contentType = request.headers.get("content-type")?.toLowerCase();
       if (contentType?.startsWith("multipart/form-data")) {
         const form = await readFormData(request, DocumentRequestError);
-        if (form.get("action") === "saveAgreement") {
+        if (form.get("action") !== "uploadTemplate") {
           return successResponse(await registerAgreementPdf(
             client, context.supabaseAdmin, parseAgreementUploadRequest(form), requestId,
           ));

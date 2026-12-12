@@ -1,13 +1,15 @@
 import { CONTRACT_AGREEMENT_PDF_PATH_PREFIX, CONTRACT_PDF_SIGNED_PREFIX } from '../../configs/admin-contract-templates.config';
-import { CONTRACT_AGREEMENT_FILENAME, CONTRACT_AGREEMENT_STORAGE_PATH } from '../../configs/client-contracts.config';
+import {
+  CONTRACT_AGREEMENT_FILENAME, CONTRACT_AGREEMENT_STORAGE_PATH, CONTRACT_SIGNED_AGREEMENT_FILENAME, CONTRACT_TEMPLATE_PDF_MAX_BYTES,
+} from '../../configs/client-contracts.config';
 import {
   isAgreementReceipt, isContractEmail, isContractNumber, isContractUploadState, matchesContractNumber,
 } from '../../domain/client-contracts/contract-agreement-validation';
 import { isContractConfiguration, isContractLabel } from '../../domain/client-contracts/contract-template-validation';
 import { isContractValues } from '../../domain/client-contracts/contract-values';
 import {
-  CONTRACT_PARTY_KINDS, CONTRACT_SERIES, type ContractAgreementEdit, type ContractAgreementReceipt,
-  type ContractArchivedAgreement, type ContractCounterparty, type ContractPartySnapshot, type ContractUploadState,
+  CONTRACT_PARTY_KINDS, CONTRACT_SERIES, type ContractAgreementEdit, type ContractAgreementState,
+  type ContractArchivedAgreement, type ContractCounterparty, type ContractPartySnapshot, type ContractUploadReceipt,
 } from '../../types/contract-agreement';
 import type { EdgeReader } from '../../types/edge-contract';
 import { isValidIsoDate } from '../../utils/date';
@@ -26,6 +28,12 @@ function readCanonicalFilename(value: unknown, path: string): string {
   return name;
 }
 
+function readSignedFilename(value: unknown, path: string): string {
+  const name = readEdgeString(value, path);
+  assertEdgeContract(CONTRACT_SIGNED_AGREEMENT_FILENAME.test(name), path, 'a canonical signed copy filename');
+  return name;
+}
+
 function readNumber(value: unknown, path: string): string {
   assertEdgeContract(isContractNumber(value), path, 'a contract number');
   return value;
@@ -36,13 +44,13 @@ function readDate(value: unknown, path: string): string {
   return value;
 }
 
-export function readUploadState(value: unknown, path: string): ContractUploadState {
-  assertEdgeContract(isContractUploadState(value), path, 'an unsigned agreement upload state');
+export function readUploadState(value: unknown, path: string): ContractAgreementState {
+  assertEdgeContract(isContractUploadState(value) && value.artifactKind === 'agreement', path, 'an unsigned agreement upload state');
   return value;
 }
 
-export function readAgreementReceipt(value: unknown, path: string): ContractAgreementReceipt {
-  assertEdgeContract(isAgreementReceipt(value), path, 'a registered unsigned agreement');
+export function readAgreementReceipt(value: unknown, path: string): ContractUploadReceipt {
+  assertEdgeContract(isAgreementReceipt(value), path, 'a registered agreement artifact');
   return value;
 }
 
@@ -97,7 +105,7 @@ const readArchivedAgreement = createStrictEdgeObjectReader({
   can_edit: readEdgeBoolean,
   signed_artifact_id: readNullableUuid,
   signed_at: readEdgeNullableTimestamp,
-  signed_download_filename: createEdgeNullableReader(readEdgeNonBlankString),
+  signed_download_filename: createEdgeNullableReader(readSignedFilename),
 } satisfies { [Key in keyof ContractArchivedAgreement]: EdgeReader<ContractArchivedAgreement[Key]> });
 
 const readArchive = createEdgeArrayReader((value, path): ContractArchivedAgreement => {
@@ -105,6 +113,7 @@ const readArchive = createEdgeArrayReader((value, path): ContractArchivedAgreeme
   checkLinks(row, path);
   const signed = row.signed_artifact_id !== null;
   assertEdgeContract(signed === (row.signed_at !== null) && signed === (row.signed_download_filename !== null) &&
+    (!signed || (row.signed_artifact_id !== row.document_id && row.signed_artifact_id !== row.version_id)) &&
     (!row.can_edit || (!signed && row.contract_number !== null)), path, 'consistent signing and edit permissions');
   assertEdgeContract(row.contract_number === null ? row.series === null && row.contract_date === null :
     row.series !== null && row.contract_date !== null && matchesContractNumber(row.contract_number, row.series, row.contract_date),
@@ -155,12 +164,25 @@ export const readAgreementTemplateDownload = createStrictEdgeObjectReader({
   size_bytes: readEdgePositiveInteger,
 });
 
+function readAgreementUrl(value: unknown, path: string): string {
+  const url = parsePrivatePdfUrl(readEdgeNonBlankString(value, path), CONTRACT_AGREEMENT_PDF_PATH_PREFIX);
+  assertEdgeContract(url !== null && CONTRACT_AGREEMENT_STORAGE_PATH.test(url.pathname.slice(CONTRACT_PDF_SIGNED_PREFIX.length)),
+    path, 'a private agreement PDF URL');
+  return url.href;
+}
+
 export const readAgreementDownload = createStrictEdgeObjectReader({
-  url: (value: unknown, path: string): string => {
-    const url = parsePrivatePdfUrl(readEdgeNonBlankString(value, path), CONTRACT_AGREEMENT_PDF_PATH_PREFIX);
-    assertEdgeContract(url !== null && CONTRACT_AGREEMENT_STORAGE_PATH.test(url.pathname.slice(CONTRACT_PDF_SIGNED_PREFIX.length)),
-      path, 'a signed agreement PDF URL');
-    return url.href;
-  },
+  url: readAgreementUrl,
   filename: readCanonicalFilename,
+});
+
+export const readSignedAgreementDownload = createStrictEdgeObjectReader({
+  url: readAgreementUrl,
+  filename: readSignedFilename,
+  pdf_sha256: readSha,
+  size_bytes: (value: unknown, path: string) => {
+    const size = readEdgePositiveInteger(value, path);
+    assertEdgeContract(size <= CONTRACT_TEMPLATE_PDF_MAX_BYTES, path, 'a PDF of at most 25 MiB');
+    return size;
+  },
 });

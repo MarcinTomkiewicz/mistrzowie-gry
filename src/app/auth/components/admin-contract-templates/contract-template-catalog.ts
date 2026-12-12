@@ -16,13 +16,14 @@ import { FileUpload } from '../../../common/file-upload/file-upload';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { PdfViewerDialog } from '../../../common/pdf-viewer-dialog/pdf-viewer-dialog';
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
-import { PDF_MIME_TYPE, PDF_UPLOAD_OPTIONS } from '../../../core/configs/pdf-upload.config';
+import { PDF_UPLOAD_OPTIONS } from '../../../core/configs/pdf-upload.config';
 import { CONTRACT_TEMPLATE_PDF_MAX_BYTES } from '../../../core/configs/client-contracts.config';
 import { isContractFamilyLabel, isContractLabel, trimContractFamilyLabel } from '../../../core/domain/client-contracts/contract-template-validation';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import type { ContractFamily, ContractTemplate } from '../../../core/types/contract-template';
 import type { FileUploadOptions } from '../../../core/types/file-upload';
 import { stringToSlug } from '../../../core/utils/normalize-text';
+import { contractPdfValidator } from '../../../core/validators/contract-pdf.validator';
 import { DocumentOperations, documentFileItem } from '../../common/document-operations/document-operations';
 import { ReadError } from '../../common/read-error/read-error';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
@@ -47,13 +48,7 @@ export class ContractTemplateCatalog {
   protected readonly i18n = createAdminContractTemplatesI18n();
   protected readonly uploadForm = new FormGroup({
     family: new FormControl<ContractFamily | null>(null, Validators.required),
-    file: new FormControl<File | null>(null, [Validators.required, (control) => {
-      const file: File | null = control.value;
-      return file === null || (
-        file.size >= 5 && file.size <= CONTRACT_TEMPLATE_PDF_MAX_BYTES &&
-        file.type === PDF_MIME_TYPE && file.name.toLowerCase().endsWith('.pdf')
-      ) ? null : { pdf: true };
-    }]),
+    file: new FormControl<File | null>(null, [Validators.required, contractPdfValidator]),
   });
   private readonly editor = viewChild(ContractConfigurationEditor);
   protected readonly editing = signal<ContractTemplate | null>(null);

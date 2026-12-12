@@ -11,6 +11,7 @@ export const CONTRACT_CALCULATION_CONSTANT = /^-?(0|[1-9][0-9]{0,12})(\.[0-9]{1,
 export const CONTRACT_PDF_SHA256 = /^[a-f0-9]{64}$/;
 export const CONTRACT_AGREEMENT_STORAGE_PATH = /^agreements\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.pdf$/;
 export const CONTRACT_AGREEMENT_FILENAME = /^[^/\\\p{Cc}]+ - umowa - \d{2}\.\d{2}\.\d{4}\.pdf$/u;
+export const CONTRACT_SIGNED_AGREEMENT_FILENAME = /^[^/\\\p{Cc}]+ - umowa-podpisana - \d{2}\.\d{2}\.\d{4}\.pdf$/u;
 export const CONTRACT_TEMPLATE_PDF_MAX_BYTES = 26_214_400;
 export const MAX_CONTRACT_DECIMAL_PLACES = 4;
 export const CONTRACT_CONSTANT_SCALE = 10n ** BigInt(MAX_CONTRACT_DECIMAL_PLACES);

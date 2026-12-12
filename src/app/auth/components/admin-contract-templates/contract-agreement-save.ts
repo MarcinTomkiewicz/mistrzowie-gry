@@ -60,8 +60,9 @@ export class ContractAgreementSave {
     const { configuration, status } = snapshot.revision;
     const operation: ContractAgreementUpload = {
       operation_id: crypto.randomUUID(),
-      document_id: edit?.document_id ?? null,
-      expected_version_id: edit?.version_id ?? null,
+      ...(edit
+        ? { document_id: edit.document_id, expected_version_id: edit.version_id }
+        : { document_id: null, expected_version_id: null }),
       data: { ...details, values, catalog_terms: null },
     };
     if (!configuration || !isAgreementUpload(operation) || !matchesContractValues(values, configuration) ||

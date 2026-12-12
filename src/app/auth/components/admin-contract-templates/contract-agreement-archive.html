@@ -5,6 +5,8 @@
 @let table = i18n.table();
 @let loading = archive.loading();
 @let downloading = archive.downloading();
+@let upload = archive.signedUpload();
+@let busy = downloading || blocksExit();
 @let staffingOptions = archive.staffingOptions();
 @let staffingLabels = archive.staffingLabels();
 @let templateNames = archive.templateNames();
@@ -56,11 +58,16 @@
             </tr>
             @for (row of group; track row.document_id) {
               <tr class="mg-responsive-table__row">
+                @let signed = row.signed_artifact_id !== null;
                 <th scope="row" class="mg-responsive-table__row-heading">
                   <div class="flex-col-start-start gap-xs text-wrap-anywhere">
                     <strong>{{ row.contract_number ?? copy.legacy }}</strong>
                     <small>{{ row.download_filename }}</small>
-                    <small>{{ row.signed_artifact_id ? copy.signed : copy.stored }} - {{ copy.version }} {{ row.version_number }}</small>
+                    <small>{{ signed ? copy.signed : copy.stored }} - {{ copy.version }} {{ row.version_number }}</small>
+                    @if (signed) {
+                      <small>{{ row.signed_download_filename }}</small>
+                      <time [dateTime]="row.signed_at">{{ savedAt(row.signed_at) }}</time>
+                    }
                   </div>
                 </th>
                 <td appResponsiveTableCell [label]="agreement.counterparty" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
@@ -105,16 +112,29 @@
                   valueClass="flex-row-end-center flex-wrap gap-xs">
                   @if (row.can_edit) {
                     <p-button type="button" size="small" severity="secondary" [label]="actions.edit"
-                      [ariaLabel]="actions.edit + ' - ' + row.contract_number" [disabled]="downloading"
+                      [ariaLabel]="actions.edit + ' - ' + row.contract_number" [disabled]="busy"
                       (onClick)="editRequested.emit(row.document_id)" />
                   }
-                  <p-button type="button" size="small" severity="secondary" [label]="actions.preview"
-                    [ariaLabel]="actions.preview + ' - ' + row.download_filename" [disabled]="downloading"
-                    (onClick)="archive.openPdf(row, 'preview')" />
+                  @let preview = signed ? copy.previewOriginal : actions.preview;
+                  @let download = signed ? copy.downloadOriginal : actions.download;
+                  <p-button type="button" size="small" severity="secondary" [label]="preview"
+                    [ariaLabel]="preview + ' - ' + row.download_filename" [disabled]="busy"
+                    (onClick)="archive.openPdf(row, 'agreement', 'preview')" />
                   <p-button type="button" size="small" severity="secondary" icon="pi pi-missile-swarm"
-                    [label]="actions.download" [ariaLabel]="actions.download + ' - ' + row.download_filename"
-                    [disabled]="downloading"
-                    (onClick)="archive.openPdf(row, 'download')" />
+                    [label]="download" [ariaLabel]="download + ' - ' + row.download_filename" [disabled]="busy"
+                    (onClick)="archive.openPdf(row, 'agreement', 'download')" />
+                  @if (signed) {
+                    <p-button type="button" size="small" severity="secondary" [label]="copy.previewSigned"
+                      [ariaLabel]="copy.previewSigned + ' - ' + row.signed_download_filename" [disabled]="busy"
+                      (onClick)="archive.openPdf(row, 'signed_agreement', 'preview')" />
+                    <p-button type="button" size="small" severity="secondary" icon="pi pi-missile-swarm"
+                      [label]="copy.downloadSigned" [ariaLabel]="copy.downloadSigned + ' - ' + row.signed_download_filename"
+                      [disabled]="busy" (onClick)="archive.openPdf(row, 'signed_agreement', 'download')" />
+                  } @else {
+                    <p-button type="button" size="small" severity="success" [label]="copy.uploadSigned"
+                      [ariaLabel]="copy.uploadSigned + ' - ' + row.download_filename" [disabled]="busy"
+                      (onClick)="target.set(row)" />
+                  }
                 </td>
               </tr>
             }
@@ -131,6 +151,54 @@
     }
   }
 </section>
+
+@if (upload?.attempt?.row ?? target(); as row) {
+  <p-dialog [visible]="true" [modal]="true" [header]="copy.uploadSigned" appendTo="body"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--sm" [draggable]="false" [resizable]="false"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
+    [closable]="!upload" [closeOnEscape]="!upload" [closeAriaLabel]="actions.close"
+    (visibleChange)="$event || upload ? null : closeUpload()">
+    <div class="flex-col-start-stretch gap-md min-w-0" [attr.aria-busy]="upload?.status === 'saving'">
+      <div class="flex-col-start-start gap-xs text-wrap-anywhere">
+        <strong>{{ agreement.counterparty }} - {{ row.party_label }}</strong>
+        @if (row.party_email) { <span>{{ row.party_email }}</span> }
+        <small class="muted-text">{{ row.counterparty_id }}</small>
+        <strong>{{ labels.document }} - {{ row.contract_number ?? copy.legacy }}</strong>
+        <span>{{ row.download_filename }}</span>
+        <small class="muted-text">{{ row.document_id }}</small>
+        <strong>{{ copy.version }} {{ row.version_number }} - {{ savedAt(row.version_created_at) }}</strong>
+      </div>
+      @if (upload) {
+        <strong class="text-wrap-anywhere">{{ i18n.pdfUpload().selected }} - {{ upload.attempt.file.name }}</strong>
+        @if (upload.status === 'saving') {
+          <p class="m-0" role="status">{{ i18n.status().saving }}</p>
+        } @else {
+          <p class="m-0 error-text" role="alert">{{ copy.signUncertain }}</p>
+          @if (upload.accessError; as access) {
+            <p class="m-0 error-text">{{ i18n.errors()[access] }} {{ agreement.renewSession }}</p>
+          }
+          <div class="flex-row-end-center">
+            <p-button type="button" size="small" severity="secondary" [label]="actions.retry" (onClick)="archive.retrySigned()" />
+          </div>
+        }
+      } @else {
+        @let file = uploadForm.controls.file;
+        <form class="mg-form flex-col-start-stretch gap-sm" [formGroup]="uploadForm" (ngSubmit)="confirmUpload()" novalidate>
+          <app-file-upload [options]="uploadOptions" [fileControl]="file"
+            [texts]="i18n.fileUploadTexts()" [selectedLabel]="i18n.pdfUpload().selected" />
+          @if (file.touched && file.invalid) {
+            <small class="error-text" role="alert">{{ file.hasError('required') ? i18n.pdfUpload().missingFile : i18n.form().invalid }}</small>
+          }
+          <p class="m-0">{{ copy.signWarning }}</p>
+          <div class="flex-row-end-center flex-wrap gap-sm">
+            <p-button type="button" size="small" severity="secondary" [label]="actions.cancel" (onClick)="closeUpload()" />
+            <p-button type="submit" size="small" severity="success" [label]="copy.confirmSigned" [disabled]="file.invalid" />
+          </div>
+        </form>
+      }
+    </div>
+  </p-dialog>
+}
 
 @defer (when archive.preview()) {
   @if (archive.preview(); as preview) {

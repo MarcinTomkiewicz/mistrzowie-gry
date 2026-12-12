@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { type Tabs, TabsModule } from 'primeng/tabs';
 import { isObservable, of, switchMap } from 'rxjs';
@@ -21,21 +21,28 @@ import { ContractTemplatesFacade } from './contract-templates-facade';
 export class AdminContracts {
   private readonly templates = viewChild(ContractTemplateCatalog);
   private readonly preparationView = viewChild(ContractPreparation);
+  private readonly archiveView = viewChild(ContractAgreementArchive);
+  protected readonly archiveLocked = computed(() => this.archiveView()?.blocksExit() ?? false);
   protected readonly activeTab = signal<'templates' | 'prepare' | 'archive'>('templates');
   protected readonly catalog = inject(ContractTemplatesFacade);
   protected readonly preparation = inject(ContractPreparationFacade);
   protected readonly i18n = createAdminContractTemplatesI18n();
 
   canDeactivate() {
-    if (this.preparation.save.blocksExit()) return false;
+    if (this.preparation.save.blocksExit() || this.archiveLocked()) return false;
     const catalog = this.templates()?.canDeactivate() ?? true;
     return (isObservable(catalog) ? catalog : of(catalog)).pipe(
-      switchMap((accepted) => accepted ? this.preparationView()?.guardUnsavedChanges() ?? of(true) : of(false)),
+      switchMap((accepted) => accepted && !this.archiveLocked()
+        ? this.preparationView()?.guardUnsavedChanges() ?? of(true) : of(false)),
     );
   }
 
   protected selectTab(tabs: Tabs, next: string | number | undefined): void {
     if (next === this.activeTab() || (next !== 'templates' && next !== 'prepare' && next !== 'archive')) return;
+    if (this.archiveLocked()) {
+      tabs.updateValue('archive');
+      return;
+    }
     const view = this.preparationView();
     if (!view) {
       this.activeTab.set(next);
@@ -51,6 +58,7 @@ export class AdminContracts {
   }
 
   protected openEdit(id: string): void {
+    if (this.archiveLocked()) return;
     this.preparation.openEdit(id);
     this.activeTab.set('prepare');
   }
