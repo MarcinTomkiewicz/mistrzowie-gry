@@ -3,7 +3,7 @@ name: mg-codex-ui
 description: Odtwarzaj istniejące wzorce Angular 21 i PrimeNG w interfejsie Mistrzowie Gry, używając wyłącznie typowanych Reactive Forms dla formularzy. Używaj razem z mg-codex-executor lub mg-codex-review-repair przy zmianach stron, tabel, formularzy, dialogów, nawigacji, SCSS lub tekstów widocznych dla użytkownika.
 ---
 
-# Mistrzowie Gry — UI Pattern Reuse
+# Mistrzowie Gry - UI Pattern Reuse
 
 To uzupełnienie wykonawczego skilla Codexa dla **rzeczywistych zadań UI**, nie osobne zlecenie redesignu. Root `AGENTS.md` pozostaje źródłem twardych reguł, w tym istniejącego UI pattern gate, Typed Reactive Forms gate, naming gate oraz copy approval contract.
 
@@ -14,7 +14,7 @@ To uzupełnienie wykonawczego skilla Codexa dla **rzeczywistych zadań UI**, nie
 3. Zapisz dla siebie istniejący wzorzec: rodzic/shell, szerokości i overflow, taby, sekcje, nagłówki, CTA, footer akcji, responsywność, PrimeNG oraz loading/error/empty/retry. Przy formularzu ustal również właściciela typowanego form modelu, strukturę kontrolek, powiązanie wszystkich edytowalnych pól oraz przepływ initialize/update/reset/submit.
 4. Sprawdź komponenty współdzielone, globalne SCSS i utilities **przed** wprowadzeniem nowych wrapperów, klas i selektorów. Pojedyncza podobna klasa nie wystarcza, jeśli cała kompozycja strony różni się od analogicznego widoku.
 
-## Formularze — wyłącznie typed Reactive Forms
+## Formularze - wyłącznie typed Reactive Forms
 
 `Typed Reactive Forms gate` z aktualnego root `AGENTS.md` jest nadrzędny wobec reuse UI, przykładów PrimeNG i kodu legacy. Żadna instrukcja taska ani wcześniejsze zaakceptowanie widoku nie pozwala go ominąć.
 

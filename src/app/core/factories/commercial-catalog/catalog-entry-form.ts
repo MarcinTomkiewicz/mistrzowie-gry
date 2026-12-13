@@ -10,7 +10,9 @@ import { setControlEnabled } from '../../utils/form-controls';
 import { createUuidFormControl } from '../form-control.factory';
 import { createCatalogDescriptionsForm, mapCatalogDescriptionsForm } from './catalog-description-form';
 import { catalogControl, catalogNumberControl, catalogTextControl, requireCatalogValue } from './catalog-form-fields';
-import { createCatalogPricesForm, hasCatalogParameter, mapCatalogPriceForm } from './catalog-price-form';
+import {
+  createCatalogPriceForm, createCatalogPricesForm, hasCatalogParameter, mapCatalogPriceForm, syncCatalogPriceFields,
+} from './catalog-price-form';
 import { createRequiredCatalogNumber } from './catalog-service-form';
 import { createCatalogServiceParametersForm, mapCatalogServiceParametersForm } from './catalog-service-parameter-form';
 
@@ -139,6 +141,40 @@ export function mapCatalogAddonForm(form: CatalogAddonForm, addon: CatalogAddon)
           billingPeriod: requireCatalogValue(includedQuantity.billingPeriod),
         } : null,
       },
+    },
+  };
+}
+
+export function createCatalogMealTariffForm() {
+  const form = new FormGroup(createCatalogItemControls(null, []));
+  const variant = createCatalogPriceForm();
+  variant.controls.billingPeriod.setValue('day');
+  variant.controls.primary.setValue(true);
+  variant.controls.price.controls.unit.setValue('day');
+  form.controls.prices.push(variant);
+  syncCatalogMealTariffForm(form);
+  return form;
+}
+
+export type CatalogMealTariffForm = FormGroup<ReturnType<typeof createCatalogItemControls>>;
+
+export function syncCatalogMealTariffForm(form: CatalogMealTariffForm): void {
+  form.controls.parameters.disable({ emitEvent: false });
+  const variant = form.controls.prices.at(0);
+  syncCatalogPriceFields(variant);
+  variant.controls.price.controls.type.disable({ emitEvent: false });
+}
+
+export function mapCatalogMealTariffForm(form: CatalogMealTariffForm, position: number): CatalogAddon {
+  return {
+    id: form.controls.id.value,
+    kind: 'addon',
+    categoryId: null,
+    data: {
+      ...mapCatalogItemData(form.controls, undefined),
+      position,
+      classification: 'logistics',
+      addonPolicy: { availability: 'paid', defaultSelected: false, quantitySource: 'person_days', includedQuantity: null },
     },
   };
 }

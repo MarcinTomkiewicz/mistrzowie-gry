@@ -1,6 +1,6 @@
 import {
   CATALOG_INCLUDED_SOURCES, CATALOG_LOGISTICS_SOURCES, CATALOG_QUANTITY_SOURCES, CATALOG_TIER_MODES,
-  type CatalogAddon, type CatalogChargeMode, type CatalogIncludedQuantity, type CatalogPolicy,
+  type CatalogAddon, type CatalogChargeMode, type CatalogIncludedQuantity, type CatalogMealCalculation, type CatalogPolicy,
   type CatalogPriceEntry, type CatalogPriceTier, type CatalogPriceVariant, type CatalogTierSource, type CatalogVariantParameterKey,
 } from '../../types/commercial-catalog';
 
@@ -43,9 +43,13 @@ export function isActiveMealTariff(
   if (archived || classification !== 'logistics' || addonPolicy.availability !== 'paid' ||
     addonPolicy.quantitySource !== 'person_days') return false;
   const variant = prices.find(({ id }) => id === priceVariantId);
-  if (!variant) return false;
-  const { chargeMode, status, billingPeriod, price } = variant;
+  return !!variant && isMealPriceVariant(variant);
+}
+
+export function isMealPriceVariant(variant: CatalogPriceEntry): variant is CatalogMealCalculation['selectedVariant'] {
+  const { chargeMode, status, billingPeriod, price, parameters } = variant;
   return chargeMode === 'selected' && status === 'active' && price?.type === 'fixed' &&
+    price.currency === 'PLN' && !Object.keys(parameters).length &&
     (price.unit === 'day' || price.unit === 'half_day') && (billingPeriod === null || billingPeriod === 'day');
 }
 

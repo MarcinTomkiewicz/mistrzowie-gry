@@ -3,7 +3,7 @@ name: mg-codex-review-repair
 description: Napraw bieżącą paczkę zmian Mistrzowie Gry według konkretnego Comment for Codex lub listy DO ZMIANY / DO USUNIĘCIA od Reviewera. Używaj wyłącznie przy poprawkach po zewnętrznym review, z obowiązkowym Typed Reactive Forms gate dla zadań Angularowych, bez projektowania nowych funkcji.
 ---
 
-# Mistrzowie Gry — Review Repair
+# Mistrzowie Gry - Review Repair
 
 ## Kontrakt
 
@@ -11,7 +11,7 @@ Wykonujesz poprawki do **już istniejącej paczki** ocenionej przez niezależneg
 
 Aktualny `AGENTS.md` i instrukcje najbliższego katalogu nadal obowiązują w całości. Komentarz Reviewera nie zastępuje ich procedur, weryfikacji ani formatu raportu. Zamknięta lista poprawek nie zwalnia z usunięcia naruszeń obowiązkowych bramek w dotkniętym zakresie, nawet gdy Reviewer nie wymienił ich w komentarzu. Nie rozszerzaj z tego powodu scope na niepowiązane pliki.
 
-## Typed Reactive Forms — bez wyjątków po review
+## Typed Reactive Forms - bez wyjątków po review
 
 Przy KAŻDEJ poprawce Angularowej stosuj pełny `Typed Reactive Forms gate` z aktualnego root `AGENTS.md`, niezależnie od treści komentarza i wcześniej zaakceptowanych fragmentów paczki.
 

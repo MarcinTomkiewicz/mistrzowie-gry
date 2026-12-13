@@ -3,7 +3,7 @@ import type { CommercialTaxDisplayMode } from './commercial-page';
 import type {
   CatalogFrequency, CatalogParameterRange, CatalogResolvedParameters, CatalogServicePreset, CatalogServiceSelections,
 } from './catalog-service-parameters';
-import type { BillingUnit, Price, PriceType } from './price';
+import type { BillingUnit, FixedPrice, Price, PriceType } from './price';
 import type { RichContentSection } from './rich-content';
 
 export const CATALOG_STATES = ['draft', 'published'] as const;
@@ -30,6 +30,7 @@ export const CATALOG_ADDON_CLASSIFICATIONS = ['addon', 'variant', 'logistics', '
 export const CATALOG_AGREEMENT_PERIODS = [...CATALOG_BILLING_PERIODS, 'one_time'] as const;
 export const CATALOG_INCLUDED_SOURCES = ['one', ...CATALOG_TIER_SOURCES] as const;
 export const CATALOG_LOGISTICS_SOURCES = ['manual', 'person_days', 'kilometers', 'vehicle_kilometers', 'nights'] as const;
+export const CATALOG_MEALS = ['breakfast', 'lunch', 'dinner'] as const;
 export const CATALOG_LOGISTICS_PURPOSES = ['client_charge', 'personnel_reimbursement'] as const;
 
 export const CATALOG_MAX_INTEGER = 2_147_483_647;
@@ -147,7 +148,7 @@ export type CatalogMealBand = {
   priceVariantId: string;
 };
 
-export type CatalogMealDeductions = { breakfast: number; lunch: number; dinner: number };
+export type CatalogMealDeductions = Record<typeof CATALOG_MEALS[number], number>;
 export type CatalogLogisticsPurpose = typeof CATALOG_LOGISTICS_PURPOSES[number];
 export type CatalogLogisticsPolicy = {
   id: string;
@@ -156,6 +157,23 @@ export type CatalogLogisticsPolicy = {
     mealBands: CatalogMealBand[];
     mealDeductions: CatalogMealDeductions;
   };
+};
+
+export type CatalogMealFacts = { travelMinutes: number } & Record<`${keyof CatalogMealDeductions}Provided`, boolean>;
+
+export type CatalogMealRequest = {
+  state: CatalogVersion; purpose: CatalogLogisticsPurpose; policyId: string; facts: CatalogMealFacts;
+};
+
+export type CatalogMealCalculation = {
+  policy: CatalogLogisticsPolicy;
+  band: CatalogMealBand;
+  selectedVariant: CatalogPriceEntry & { price: FixedPrice; chargeMode: 'selected'; status: 'active' };
+  facts: CatalogMealFacts;
+  rate: number;
+  deductionPercent: number;
+  deductionAmount: number;
+  payableAmount: number;
 };
 
 export type CatalogPolicy = {
@@ -233,6 +251,7 @@ export type CatalogChange = CatalogEntryChange
   | { kind: 'order'; scope: CatalogOrderScope; ids: readonly string[] }
   | { kind: 'settlementParties'; entries: CatalogSettlementParty[] }
   | { kind: 'servicePresets'; entries: CatalogServicePreset[] }
+  | { kind: 'logisticsPolicies'; entries: CatalogLogisticsPolicy[]; tariffs: CatalogAddon[] }
   | { kind: 'descriptionDefinitions'; entries: CatalogDescriptionDefinition[] };
 
 export type CatalogIssue = {

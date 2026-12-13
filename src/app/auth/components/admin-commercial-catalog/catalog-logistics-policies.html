@@ -1,0 +1,146 @@
+@let copy = i18n.copy();
+@let policy = copy.logisticsPolicies;
+@let actions = i18n.actions();
+@let labels = i18n.labels();
+@let entries = policies();
+
+<section class="mg-card flex-col-start-stretch gap-sm p-md w-100 min-w-0">
+  <div class="flex-row-between-center flex-wrap gap-xs">
+    <h2 class="mg-section__title mg-section__title--xs m-0">{{ policy.label }}</h2>
+    <p-button type="button" size="small" severity="secondary" icon="pi pi-creation"
+      [label]="policy.add" [disabled]="entries.disabled" (onClick)="add()" />
+  </div>
+
+  <div class="w-100 overflow-x-auto">
+    <p-table size="small" class="w-100" [value]="rows()" dataKey="id" tableStyleClass="mg-responsive-table"
+      [rowTrackBy]="trackRow" rowExpandMode="single" [expandedRowKeys]="expandedRowKeys()"
+      (onRowExpand)="expanded.set($event.data.id)" (onRowCollapse)="collapse($event.data.id)">
+      <ng-template #header>
+        <tr class="hide-down-sm">
+          <th scope="col" class="small-caps">{{ labels.name }}</th>
+          <th scope="col" class="small-caps">{{ policy.purpose }}</th>
+          <th scope="col" class="small-caps">{{ policy.bands }}</th>
+          <th scope="col" class="small-caps">{{ labels.status }}</th>
+          <th scope="col" class="small-caps text-right">{{ i18n.table().actions }}</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-row let-open="expanded">
+        @let fields = row.entry.controls;
+        @let name = fields.name.value;
+        @let archived = fields.archived.value;
+        @let status = archived ? 'archived' : 'active';
+        <tr class="mg-responsive-table__row">
+          <th scope="row" class="mg-responsive-table__row-heading">
+            <div class="flex-row-start-center gap-xs">
+              <button pButton type="button" severity="secondary" size="small" [text]="true" [rounded]="true"
+                [pRowToggler]="row" [disabled]="entries.disabled" [aria-expanded]="open"
+                [aria-label]="(open ? actions.close : archived ? actions.preview : actions.edit) + (name ? ' - ' + name : '')">
+                <span pButtonIcon [class]="open ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></span>
+              </button>
+              @if (name || !open) {
+                <strong class="text-wrap-anywhere">{{ name || i18n.values().notProvided }}</strong>
+              }
+            </div>
+            @if (!open && (row.duplicate || row.reserved || (row.entry.touched && row.entry.invalid))) {
+              <small class="mg-form-error block">{{ row.duplicate ? policy.duplicateName : row.reserved ? policy.reserved : copy.validation.invalid }}</small>
+            }
+          </th>
+          <td appResponsiveTableCell [label]="policy.purpose">{{ row.purposeLabel }}</td>
+          <td appResponsiveTableCell [label]="policy.bands">{{ fields.mealBands.length }}</td>
+          <td appResponsiveTableCell [label]="labels.status">
+            <span [class]="'tag-badge ' + badgeClass[status]">{{ i18n.entityStatuses()[status].feminine }}</span>
+          </td>
+          <td appResponsiveTableCell [label]="i18n.table().actions" valueClass="flex-row-end-center"
+            class="mg-responsive-table__cell--actions" [class.hide-down-sm]="archived">
+            @if (!archived) {
+              @let action = row.saved ? actions.archive : actions.removeItem;
+              <p-button type="button" size="small" severity="secondary" [outlined]="true"
+                [ariaLabel]="name ? action + ' - ' + name : action" [icon]="row.saved ? 'pi pi-warehouse' : 'pi pi-demolish'"
+                [disabled]="entries.disabled" (onClick)="withdraw(row.entry)" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #expandedrow let-row>
+        @let fields = row.entry.controls;
+        @let id = controlId(row.id);
+        @let archived = fields.archived.value;
+        @let deductions = fields.mealDeductions;
+        <tr class="mg-responsive-table__group-row">
+          <td colspan="5" class="w-100">
+            <div class="mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100">
+              @if (!archived) {
+                <div class="mg-grid-2 gap-sm w-100 min-w-0">
+                  @let badName = fields.name.touched && fields.name.invalid;
+                  @let nameError = badName || row.duplicate;
+                  <div class="flex-col-start-stretch gap-xs min-w-0">
+                    <label [for]="id + '-name'">{{ labels.name }}</label>
+                    <input pInputText pSize="small" class="w-100 min-w-0" [id]="id + '-name'" [formControl]="fields.name"
+                      [invalid]="nameError" [attr.aria-invalid]="nameError" autocomplete="off"
+                      [attr.aria-describedby]="nameError ? id + '-name-error' : null" />
+                    @if (nameError) {
+                      <small class="mg-form-error" [id]="id + '-name-error'" role="alert">
+                        @if (fields.name.hasError('policyNamePlaceholder')) {
+                          {{ policy.namePlaceholder }}
+                        } @else {
+                          {{ badName ? copy.validation.invalidName : policy.duplicateName }}
+                        }
+                      </small>
+                    }
+                  </div>
+                  @let missing = fields.purpose.touched && fields.purpose.invalid;
+                  <div class="flex-col-start-stretch gap-xs min-w-0">
+                    <label [for]="id + '-purpose'" [id]="id + '-purpose-label'">{{ policy.purpose }}</label>
+                    <p-select size="small" class="w-100 min-w-0" [inputId]="id + '-purpose'" [formControl]="fields.purpose"
+                      [ariaLabelledBy]="id + '-purpose-label'" [options]="i18n.purposes()" optionLabel="label" optionValue="value"
+                      [pt]="{ label: { 'aria-invalid': missing, 'aria-describedby': missing ? id + '-purpose-error' : undefined } }"
+                      [placeholder]="actions.select" [invalid]="missing" appendTo="body" (onChange)="changePurpose(row.entry)" />
+                    @if (missing) {
+                      <small class="mg-form-error" [id]="id + '-purpose-error'" role="alert">{{ validation().required }}</small>
+                    }
+                  </div>
+                </div>
+              }
+              @let totalError = deductions.touched && deductions.hasError('deductionTotal');
+              <div class="mg-grid-3 gap-sm w-100 min-w-0">
+                @for (key of meals; track key) {
+                  @let control = deductions.controls[key];
+                  @let field = id + '-' + key;
+                  @let invalid = control.touched && control.invalid;
+                  <div class="flex-col-start-stretch gap-xs min-w-0">
+                    @if (archived) {
+                      <span>{{ copy.deductions[key] }}</span>
+                      <strong>{{ i18n.mealPercent(control.value) }}</strong>
+                    } @else {
+                      <label [for]="field">{{ copy.deductions[key] }} (%)</label>
+                      <input pInputText pSize="small" class="w-100" type="number" step="0.0001" min="0" max="100"
+                        [id]="field" [formControl]="control" [invalid]="invalid || totalError" [attr.aria-invalid]="invalid || totalError"
+                        [attr.aria-describedby]="invalid ? field + '-error' : totalError ? id + '-total' : null" />
+                      @if (invalid) {
+                        <small class="mg-form-error" [id]="field + '-error'" role="alert">{{ policy.invalidDeduction }}</small>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+              @if (totalError) {
+                <small class="mg-form-error" [id]="id + '-total'" role="alert">{{ policy.deductionTotal }}</small>
+              }
+              @if (row.reserved) {
+                <small class="mg-form-error" role="alert">{{ entries.getError('tariffName') }} - {{ policy.reserved }}</small>
+              }
+              <app-catalog-meal-bands [bands]="fields.mealBands" [purpose]="fields.purpose.value"
+                [draft]="draft()" [archived]="archived" [controlId]="id" />
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr><td colspan="5"><p class="m-0 muted-text" role="status">{{ policy.empty }}</p></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

@@ -3,7 +3,7 @@ name: mg-codex-executor
 description: Implementuj pojedyncze zadanie, naprawę lub refaktoryzację w repozytorium Mistrzowie Gry. Używaj przy pracy wykonawczej Codexa, z obowiązkowym Typed Reactive Forms gate dla zadań Angularowych; komentarze z zewnętrznego Review Gate obsługuje mg-codex-review-repair.
 ---
 
-# Mistrzowie Gry — Codex Executor
+# Mistrzowie Gry - Codex Executor
 
 ## Rola i pierwszeństwo instrukcji
 
@@ -14,7 +14,7 @@ Jesteś wykonawcą konkretnego zadania w `MarcinTomkiewicz/mistrzowie-gry`, nie 
 - Nie twórz alternatywnego szablonu raportu. Nie wydawaj werdyktu Review Gate ani zgody na commit.
 - Jeżeli użytkownik nie przekazał zadania, przygotuj się do pracy i poczekaj; nie rozpoczynaj samowolnego audytu/refaktoru.
 
-## Typed Reactive Forms — obowiązkowa bramka wykonawcza
+## Typed Reactive Forms - obowiązkowa bramka wykonawcza
 
 Stosuj `Typed Reactive Forms gate` z aktualnego root `AGENTS.md` przy KAŻDYM zadaniu Angularowym, także gdy task nie dotyczy bezpośrednio formularza. To twardy gate repozytorium, nie preferencja architektoniczna.
 
@@ -35,7 +35,7 @@ Stosuj `Typed Reactive Forms gate` z aktualnego root `AGENTS.md` przy KAŻDYM za
 6. **Pełny quality pass.** Przeczytaj wszystkie dotknięte pliki produkcyjne od początku do końca. Sprawdź funkcje, metody, typy, nazewnictwo, ownership, ścieżki sukcesu i błędu, stany asynchroniczne, reużycie, martwy kod i wpływ na bezpośrednich konsumentów. W dotkniętych formularzach zweryfikuj pełne TS i HTML: typowanie kontrolek, wiązania, walidację, disabled, reset, submit i jedno źródło prawdy. Popraw ujawnione naruszenia wewnątrz scope; nie refaktoruj niepowiązanego repozytorium.
 7. **Weryfikacja i raport.** Zastosuj wszystkie właściwe bramki, ograniczenia testów, audyt LOC i dokładnie końcowy format raportu wskazane w aktualnym `AGENTS.md`. Przy każdym zadaniu Angularowym wykonaj końcowe repozytoryjne wyszukanie zabronionych API, obejmujące autorski TS/HTML, także nowe i untracked pliki, zgodnie z Typed Reactive Forms gate. Sprawdź każde trafienie i rzeczywiste implementacje dotkniętych formularzy. Brak trafień nie zastępuje audytu typowania, wiązań i ownership. W `Quality: Reactive Forms gate:` raportuj rzeczywisty wynik; `N/A` wyłącznie dla zadań nieangularowych. Każde nieusunięte naruszenie lub niewykonana kontrola oznacza `BLOCKED`, nawet przy poprawnym buildzie. Zweryfikuj końcowy diff i status drzewa. Nie deklaruj manual smoke wykonanego przez Codexa.
 
-## Prawdziwy blocker — jeden gotowy handoff
+## Prawdziwy blocker - jeden gotowy handoff
 
 Jeśli do poprawnej implementacji brakuje autorytatywnej decyzji UX, kontraktu RPC/read-modelu/generated type, uprawnienia lub wyniku DB:
 

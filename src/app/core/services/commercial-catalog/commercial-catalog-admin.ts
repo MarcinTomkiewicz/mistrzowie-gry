@@ -2,7 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { map } from 'rxjs';
 
 import { readCatalogContext, readCatalogState } from '../../reads/commercial-catalog/commercial-catalog.contract';
-import type { CatalogContextRequest, CatalogDocument } from '../../types/commercial-catalog';
+import { readCatalogMealCalculation } from '../../reads/commercial-catalog/catalog-policies.contract';
+import type { CatalogContextRequest, CatalogDocument, CatalogMealRequest } from '../../types/commercial-catalog';
 import { Backend } from '../backend/backend';
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +21,15 @@ export class CommercialCatalogAdmin {
       p_expected_revision: expectedRevision,
       p_document: draft,
     }).pipe(map((response) => readCatalogState(response, 'catalog')));
+  }
+
+  calculateMealAllowance(request: CatalogMealRequest) {
+    return this.backend.rpc<unknown>('calculate_admin_commercial_catalog_meal_allowance', {
+      p_state: request.state,
+      p_policy_id: request.policyId,
+      p_purpose: request.purpose,
+      p_facts: request.facts,
+    }).pipe(map((response) => readCatalogMealCalculation(response, 'mealCalculation', request)));
   }
 
   resolve(request: CatalogContextRequest) {

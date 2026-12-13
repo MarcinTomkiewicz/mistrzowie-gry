@@ -51,6 +51,8 @@
         @if (current.kind === 'settlement-parties') {
           <app-catalog-settlement-parties
             [parties]="current.form.controls.settlementParties" [draft]="current.snapshot.draft" />
+        } @else if (current.kind === 'logistics-policies') {
+          <app-catalog-logistics-policies [policies]="current.form.controls.policies" [draft]="current.snapshot.draft" />
         } @else if (current.kind === 'description-definitions') {
           <app-catalog-description-definitions
             [definitions]="current.form.controls.definitions" [draft]="current.snapshot.draft" />
@@ -59,7 +61,7 @@
             [presets]="current.form.controls.presets" [draft]="current.snapshot.draft" />
         }
 
-        @let errorClass = current.kind === 'description-definitions' ? 'mg-form-error' : 'error-text';
+        @let errorClass = dictionaryEditor ? 'mg-form-error' : 'error-text';
         @if (current.form.hasError('catalogMapping')) {
           <p class="m-0" [class]="errorClass" role="alert">{{ copy.validation.invalid }}</p>
         }
@@ -77,6 +79,9 @@
           </button>
         </div>
       </form>
+      @if (current.kind === 'logistics-policies') {
+        <app-catalog-meal-allowance [snapshot]="read.value" />
+      }
     }
   }
 </div>

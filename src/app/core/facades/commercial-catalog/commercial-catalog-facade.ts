@@ -1,11 +1,14 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { catchError, defer, finalize, map, of, type Subscription } from 'rxjs';
+import { catchError, defer, finalize, map, type Observable, of, startWith, type Subscription } from 'rxjs';
 
 import { hasActiveCatalogRelations, updateCatalogDraft } from '../../domain/commercial-catalog/catalog-draft';
 import { CommercialCatalogAdmin } from '../../services/commercial-catalog/commercial-catalog-admin';
-import type { CatalogChange, CatalogContext, CatalogContextRequest, CatalogIssue, CatalogState, CatalogVersion } from '../../types/commercial-catalog';
+import type {
+  CatalogChange, CatalogContext, CatalogContextRequest, CatalogIssue, CatalogMealCalculation, CatalogMealRequest,
+  CatalogState, CatalogVersion,
+} from '../../types/commercial-catalog';
 import { EdgeFunctionError } from '../../types/edge-function-error';
 import { RpcError } from '../../types/rpc-error';
 
@@ -70,6 +73,19 @@ export class CommercialCatalogFacade {
         }),
       );
     });
+  }
+
+  calculateMealAllowance(request: CatalogMealRequest): Observable<CatalogRead<CatalogMealCalculation>> {
+    const current = this.catalog();
+    if (current.status !== 'ready' || !current.value[request.state]?.logisticsPolicies.some(({ id, data }) =>
+      id === request.policyId && !data.archived && data.purpose === request.purpose)) {
+      return of({ status: 'error', issue: { kind: 'unavailable' } });
+    }
+    return this.admin.calculateMealAllowance(request).pipe(
+      map((value) => ({ status: 'ready' as const, value })),
+      catchError((error: unknown) => of({ status: 'error' as const, issue: toCatalogIssue(error) })),
+      startWith({ status: 'loading' as const }),
+    );
   }
 
   resolve(request: CatalogContextRequest): void {

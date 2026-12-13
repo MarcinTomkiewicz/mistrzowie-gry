@@ -5,13 +5,13 @@ import { hasDuplicateActiveCatalogNames } from '../../domain/commercial-catalog/
 import type { CatalogDescription } from '../../types/commercial-catalog';
 import { createUuidFormControl } from '../form-control.factory';
 import { createRichContentEditorControl, mapRichContentEditorControl } from '../rich-content-editor-form.factory';
-import { catalogControl, catalogDescriptionNameControl } from './catalog-form-fields';
+import { catalogControl, catalogDictionaryNameControl } from './catalog-form-fields';
 
 export function createCatalogDescriptionForm(entry?: CatalogDescription) {
   return new FormGroup({
     id: createUuidFormControl(entry?.id),
     definitionId: new FormControl<string | null>(entry?.definitionId ?? null),
-    name: catalogDescriptionNameControl(entry?.name),
+    name: catalogDictionaryNameControl(entry?.name),
     content: createRichContentEditorControl(entry ? entry.content : {
       sections: [{ blocks: [{ type: 'paragraph', content: [] }] }],
     }, false),

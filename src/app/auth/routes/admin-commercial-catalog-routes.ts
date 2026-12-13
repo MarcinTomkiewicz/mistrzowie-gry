@@ -24,7 +24,7 @@ export const adminCommercialCatalogRoutes: Routes = [{
       data: { kind: 'settings' },
       children: [
         { path: '', pathMatch: 'full', data: { area: 'overview' }, loadComponent: loadSettings },
-        ...['settlement-parties', ...CATALOG_SERVICE_PRESET_KINDS, 'description-definitions'].map((area) => ({
+        ...['settlement-parties', 'logistics-policies', ...CATALOG_SERVICE_PRESET_KINDS, 'description-definitions'].map((area) => ({
           path: area,
           data: { area },
           loadComponent: loadSettings,

@@ -79,7 +79,7 @@ function readPrice(value: unknown, path: string): Price {
   }
 }
 
-function readAmount(value: unknown, path: string): number {
+export function readAmount(value: unknown, path: string): number {
   assertEdgeContract(
     typeof value === 'number' && value >= 0 && value <= CATALOG_MAX_AMOUNT && Math.round(value * 100) / 100 === value,
     path, 'a catalog amount',
@@ -138,7 +138,7 @@ const readResolvedReference = createStrictEdgeObjectReader({
   },
 });
 
-function readNonReference(value: unknown, path: string) {
+export function readNonReference(value: unknown, path: string) {
   const entry = readPricedEntry(value, path);
   const { chargeMode, price, quantityRange: range, parameters, status, primary, billingPeriod } = entry;
   if (chargeMode === 'selected') {

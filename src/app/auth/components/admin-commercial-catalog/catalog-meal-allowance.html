@@ -1,0 +1,83 @@
+@let copy = i18n.copy();
+@let meal = copy.mealAllowance;
+@let read = result();
+@let loading = read?.status === 'loading';
+@let empty = fields.state.value && fields.purpose.value && !policies().length;
+
+<form class="mg-form mg-form--compact mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100"
+  [formGroup]="form" (ngSubmit)="calculate()" novalidate [aria-busy]="loading">
+  <h2 class="mg-section__title mg-section__title--xs m-0">{{ meal.label }}</h2>
+  <p class="m-0 muted-text">{{ meal.hint }}</p>
+  <div class="mg-grid-3 gap-sm w-100 min-w-0">
+    @for (selector of selectors(); track selector.key) {
+      @let id = 'meal-allowance-' + selector.key;
+      @let invalid = selector.control.touched && selector.control.invalid;
+      <div class="flex-col-start-stretch gap-xs min-w-0">
+        <label [for]="id" [id]="id + '-label'">{{ selector.label }}</label>
+        <p-select size="small" class="w-100 min-w-0" [inputId]="id" [formControl]="selector.control"
+          [ariaLabelledBy]="id + '-label'" [options]="selector.options" optionLabel="label" optionValue="value"
+          [pt]="{ label: { 'aria-invalid': invalid, 'aria-describedby': invalid ? id + '-error' : undefined } }"
+          [placeholder]="i18n.actions().select" [invalid]="invalid" appendTo="body" />
+        @if (invalid) {
+          <small class="mg-form-error" [id]="id + '-error'" role="alert">{{ validation().required }}</small>
+        }
+      </div>
+    }
+  </div>
+  @if (saved() === null || empty) {
+    <p class="m-0 muted-text" role="status">{{ saved() === null ? copy.noPublication : meal.empty }}</p>
+  }
+  <div class="mg-grid-2 gap-sm w-100 min-w-0">
+    <div class="flex-col-start-stretch gap-xs min-w-0">
+      @let invalid = fields.travelMinutes.touched && fields.travelMinutes.invalid;
+      <label for="meal-travel">{{ meal.travelMinutes }}</label>
+      <input pInputText pSize="small" class="w-100" id="meal-travel" type="number" step="1" min="1"
+        [formControl]="fields.travelMinutes" [invalid]="invalid" [attr.aria-invalid]="invalid"
+        [attr.aria-describedby]="invalid ? 'meal-travel-error' : null" />
+      @if (invalid) {
+        <small class="mg-form-error" id="meal-travel-error" role="alert">{{ meal.invalidMinutes }}</small>
+      }
+    </div>
+    <div class="flex-row-start-center flex-wrap gap-sm">
+      @for (provided of meals; track provided.key) {
+        <div class="flex-row-start-center gap-xs">
+          <p-checkbox [inputId]="'meal-' + provided.key" [formControl]="provided.control" [binary]="true" />
+          <label [for]="'meal-' + provided.key">{{ meal.provided[provided.key] }}</label>
+        </div>
+      }
+    </div>
+  </div>
+  <div class="flex-row-end-center">
+    <button pButton type="submit" severity="secondary" [disabled]="saving() || loading || !!empty || saved() === null">
+      <span pButtonLabel>{{ loading ? i18n.status().loading : meal.calculate }}</span>
+    </button>
+  </div>
+  @if (read && read.status === 'error') {
+    <p class="mg-form-error m-0" role="alert">{{ errorMessage(read.issue) }}</p>
+  } @else if (read && read.status === 'ready') {
+    @let result = read.value;
+    @let band = result.band;
+    <section class="mg-grid-3 gap-sm w-100 min-w-0 border-top pt-sm" role="status">
+      <div class="flex-col-start-stretch gap-xs">
+        <span>{{ meal.band }}</span>
+        <strong>{{ i18n.rangeLabel({ min: band.minMinutes, max: band.maxMinutes }) }} {{ i18n.minutes().minutesShort }}</strong>
+      </div>
+      <div class="flex-col-start-stretch gap-xs min-w-0">
+        <span>{{ copy.priceVariant }}</span>
+        <strong class="text-wrap-anywhere">{{ variantLabel(result) }}</strong>
+      </div>
+      <div class="flex-col-start-stretch gap-xs">
+        <span>{{ meal.rate }}</span>
+        <strong>{{ i18n.mealAmount(result.rate) }} / {{ i18n.mealUnits()[result.selectedVariant.price.unit] }}</strong>
+      </div>
+      <div class="flex-col-start-stretch gap-xs">
+        <span>{{ meal.deduction }}</span>
+        <strong>{{ i18n.mealPercent(result.deductionPercent) }} ({{ i18n.mealAmount(result.deductionAmount) }})</strong>
+      </div>
+      <div class="flex-col-start-stretch gap-xs">
+        <span>{{ meal.payable[result.policy.data.purpose] }}</span>
+        <strong>{{ i18n.mealAmount(result.payableAmount) }}</strong>
+      </div>
+    </section>
+  }
+</form>

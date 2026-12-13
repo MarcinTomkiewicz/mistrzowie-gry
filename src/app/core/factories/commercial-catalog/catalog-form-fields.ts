@@ -17,11 +17,11 @@ export function catalogTextControl(value: string | null, required = false): Form
   });
 }
 
-export function catalogDescriptionNameControl(name = ''): FormControl<string> {
+export function catalogDictionaryNameControl(name = ''): FormControl<string> {
   return new FormControl(name, {
     nonNullable: true,
     validators: [({ value }) => typeof value === 'string' && isCatalogName(value.trim(), CATALOG_MAX_DICTIONARY_NAME)
-      ? null : { catalogDescriptionName: true }],
+      ? null : { catalogDictionaryName: true }],
   });
 }
 

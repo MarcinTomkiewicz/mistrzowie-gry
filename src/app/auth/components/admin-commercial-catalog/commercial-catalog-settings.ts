@@ -13,6 +13,10 @@ import {
   hasCatalogDescriptionDefinitionChanges, mapCatalogDescriptionDefinitionsForm, syncCatalogDescriptionDefinitionForm,
 } from '../../../core/factories/commercial-catalog/catalog-description-definition-form';
 import {
+  type CatalogLogisticsPoliciesForm, createCatalogLogisticsPoliciesForm, hasCatalogLogisticsPolicyChanges,
+  mapCatalogLogisticsPoliciesForm, syncCatalogLogisticsPolicyForm,
+} from '../../../core/factories/commercial-catalog/catalog-logistics-policy-form';
+import {
   type CatalogServicePresetsForm, createCatalogServicePresetsForm, mapCatalogServicePresetsForm, syncCatalogServicePresetForm,
 } from '../../../core/factories/commercial-catalog/catalog-service-preset-form';
 import {
@@ -24,6 +28,8 @@ import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import { CATALOG_SERVICE_PRESET_KINDS, type CatalogServicePresetKind } from '../../../core/types/catalog-service-parameters';
 import type { CatalogChange, CatalogIssue, CatalogState } from '../../../core/types/commercial-catalog';
 import { CatalogDescriptionDefinitions } from './catalog-description-definitions';
+import { CatalogLogisticsPolicies } from './catalog-logistics-policies';
+import { CatalogMealAllowance } from './catalog-meal-allowance';
 import { CatalogServicePresets } from './catalog-service-presets';
 import { CatalogSettlementParties } from './catalog-settlement-parties';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
@@ -31,6 +37,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 type CatalogSettingsEdit = { snapshot: CatalogState } & (
   | { kind: 'settlement-parties'; form: FormGroup<{ settlementParties: ReturnType<typeof createCatalogSettlementPartiesForm> }> }
   | { kind: 'description-definitions'; form: FormGroup<{ definitions: CatalogDescriptionDefinitionsForm }> }
+  | { kind: 'logistics-policies'; form: FormGroup<{ policies: CatalogLogisticsPoliciesForm }> }
   | { kind: CatalogServicePresetKind; form: FormGroup<{ presets: CatalogServicePresetsForm }> }
 );
 
@@ -38,7 +45,7 @@ type CatalogSettingsEdit = { snapshot: CatalogState } & (
   selector: 'app-commercial-catalog-settings',
   imports: [
     ReactiveFormsModule, RouterLink, ButtonModule, LoadingOverlay,
-    CatalogSettlementParties, CatalogServicePresets, CatalogDescriptionDefinitions,
+    CatalogSettlementParties, CatalogServicePresets, CatalogDescriptionDefinitions, CatalogLogisticsPolicies, CatalogMealAllowance,
   ],
   templateUrl: './commercial-catalog-settings.html',
 })
@@ -48,6 +55,7 @@ export class CommercialCatalogSettings {
   private readonly toast = inject(UiToast);
   private readonly destroyRef = inject(DestroyRef);
   private readonly definitionsEditor = viewChild(CatalogDescriptionDefinitions);
+  private readonly policiesEditor = viewChild(CatalogLogisticsPolicies);
   private readonly presetsEditor = viewChild(CatalogServicePresets);
 
   protected readonly i18n = createCommercialCatalogI18n();
@@ -56,7 +64,10 @@ export class CommercialCatalogSettings {
     return [
       {
         id: 'catalog-settings-prices', label: copy.pricesAndSettlements,
-        entries: [{ area: 'settlement-parties', item: copy.settlementParties }],
+        entries: [
+          { area: 'settlement-parties', item: copy.settlementParties },
+          { area: 'logistics-policies', item: copy.logisticsPolicies },
+        ],
       },
       {
         id: 'catalog-service-standards', label: copy.serviceParameters.standards,
@@ -72,7 +83,8 @@ export class CommercialCatalogSettings {
   protected readonly state = this.facade.state;
   protected readonly saving = this.facade.saving;
   protected readonly issue = signal<CatalogIssue | null>(null);
-  protected readonly issueDetail = computed(() => this.area === 'description-definitions' ? undefined : this.issue()?.detail);
+  protected readonly dictionaryEditor = this.area === 'description-definitions' || this.area === 'logistics-policies';
+  protected readonly issueDetail = computed(() => this.dictionaryEditor ? undefined : this.issue()?.detail);
   private readonly savedSnapshot = computed(() => {
     const read = this.state();
     return read.status === 'ready' ? read.value : null;
@@ -134,6 +146,7 @@ export class CommercialCatalogSettings {
     if (form.invalid) {
       this.definitionsEditor()?.revealInvalidDefinition();
       this.presetsEditor()?.revealInvalidPreset();
+      this.policiesEditor()?.revealInvalidPolicy();
       return;
     }
 
@@ -156,6 +169,10 @@ export class CommercialCatalogSettings {
         form.enable();
         if (current.kind === 'description-definitions') {
           current.form.controls.definitions.controls.forEach(syncCatalogDescriptionDefinitionForm);
+        } else if (current.kind === 'logistics-policies') {
+          const saved = new Set(snapshot.draft.logisticsPolicies.map(({ id }) => id));
+          current.form.controls.policies.controls.forEach((policy) =>
+            syncCatalogLogisticsPolicyForm(policy, saved.has(policy.controls.id.value)));
         } else if (current.kind !== 'settlement-parties') {
           current.form.controls.presets.controls.forEach(syncCatalogServicePresetForm);
         }
@@ -170,6 +187,9 @@ export class CommercialCatalogSettings {
 
   protected errorMessage(issue: CatalogIssue): string {
     const copy = this.i18n.copy();
+    if (this.area === 'logistics-policies' && (issue.kind === 'invalid' || issue.kind === 'relations')) {
+      return copy.logisticsPolicies[issue.kind];
+    }
     if (this.area === 'description-definitions' && issue.kind === 'invalid') return copy.descriptionDefinitions.invalid;
     if (issue.kind === 'relations') {
       if (this.area === 'description-definitions') return copy.descriptionDefinitions.inUse;
@@ -179,6 +199,9 @@ export class CommercialCatalogSettings {
   }
 
   private hasChanges(current: CatalogSettingsEdit): boolean {
+    if (current.kind === 'logistics-policies') {
+      return !current.form.valid || hasCatalogLogisticsPolicyChanges(current.form.controls.policies, current.snapshot.draft);
+    }
     if (current.form.pristine) return false;
     if (current.kind !== 'description-definitions' || current.form.invalid) return true;
     return hasCatalogDescriptionDefinitionChanges(current.form.controls.definitions, current.snapshot.draft.descriptionDefinitions);
@@ -188,6 +211,8 @@ export class CommercialCatalogSettings {
     switch (current.kind) {
       case 'settlement-parties':
         return { kind: 'settlementParties', entries: mapCatalogSettlementPartiesForm(current.form.controls.settlementParties) };
+      case 'logistics-policies':
+        return mapCatalogLogisticsPoliciesForm(current.form.controls.policies, current.snapshot.draft);
       case 'description-definitions':
         return { kind: 'descriptionDefinitions', entries: mapCatalogDescriptionDefinitionsForm(current.form.controls.definitions) };
       default:
@@ -198,6 +223,9 @@ export class CommercialCatalogSettings {
   private createEditor(snapshot: CatalogState | null): CatalogSettingsEdit | null {
     const kind = this.area;
     if (!snapshot || kind === 'overview') return null;
+    if (kind === 'logistics-policies') {
+      return { kind, snapshot, form: new FormGroup({ policies: createCatalogLogisticsPoliciesForm(snapshot.draft) }) };
+    }
     if (kind === 'description-definitions') {
       return {
         kind,
@@ -227,7 +255,8 @@ export class CommercialCatalogSettings {
   }
 
   private getArea(area: unknown): 'overview' | CatalogSettingsEdit['kind'] {
-    if (area === 'overview' || area === 'settlement-parties' || area === 'description-definitions') return area;
+    if (area === 'overview' || area === 'settlement-parties' || area === 'description-definitions' ||
+      area === 'logistics-policies') return area;
     const kind = CATALOG_SERVICE_PRESET_KINDS.find((presetKind) => presetKind === area);
     if (!kind) throw new TypeError('Unknown catalog settings area.');
     return kind;

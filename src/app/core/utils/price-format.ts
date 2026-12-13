@@ -45,7 +45,7 @@ export function formatPrice(
   }
 }
 
-function formatCurrency(
+export function formatCurrency(
   value: number,
   currency: string,
   locale: string,

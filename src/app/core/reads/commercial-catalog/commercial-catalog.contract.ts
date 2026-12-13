@@ -1,6 +1,7 @@
 import { isCatalogDescriptionItemTarget } from '../../domain/commercial-catalog/catalog-descriptions';
+import { validMealTariffs } from '../../domain/commercial-catalog/catalog-logistics';
 import { hasDuplicateActiveCatalogNames } from '../../domain/commercial-catalog/catalog-names';
-import { allowsCatalogParameters, isActiveMealTariff, isCatalogTier } from '../../domain/commercial-catalog/catalog-prices';
+import { allowsCatalogParameters, isCatalogTier } from '../../domain/commercial-catalog/catalog-prices';
 import { hasDuplicateServicePresetNames } from '../../domain/commercial-catalog/catalog-service-presets';
 import { hasDuplicateActiveSettlementPartyNames } from '../../domain/commercial-catalog/catalog-settlement-parties';
 import { CATALOG_SERVICE_PRESET_KINDS, type CatalogServicePresetKind } from '../../types/catalog-service-parameters';
@@ -145,21 +146,11 @@ function validateTariffs(
   items: ReadonlyMap<string, CatalogItem | CatalogResolvedLogistics>,
   path: string,
 ): void {
-  const purposes = new Map<string, string>();
   for (const purpose of CATALOG_LOGISTICS_PURPOSES) {
     const policies = logisticsPolicies.filter(({ data }) => data.purpose === purpose);
     assertEdgeContract(!hasDuplicateActiveCatalogNames(policies.map(({ data }) => data)), path, 'unique policy names by purpose');
-    for (const { data } of policies) {
-      for (const { itemId, priceVariantId } of data.mealBands) {
-        const tariff = items.get(itemId);
-        assertEdgeContract(tariff?.data.classification === 'logistics' &&
-          (!('logisticsPurpose' in tariff) || tariff.logisticsPurpose === purpose) &&
-          (!purposes.has(itemId) || purposes.get(itemId) === purpose), path, 'a tariff with one purpose');
-        purposes.set(itemId, purpose);
-        assertEdgeContract(data.archived || isActiveMealTariff(tariff.data, priceVariantId), path, 'an active meal tariff');
-      }
-    }
   }
+  assertEdgeContract(validMealTariffs(logisticsPolicies, items), path, 'meal tariffs with one purpose and valid active variants');
 }
 
 const readNullableRevision = createEdgeNullableReader(readCatalogRevision);

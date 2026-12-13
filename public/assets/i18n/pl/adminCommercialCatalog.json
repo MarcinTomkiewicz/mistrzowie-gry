@@ -168,6 +168,51 @@
     "perMeeting": "[PH] Cena za spotkanie wyliczana z wariantu",
     "integerOnly": "[PH] Tylko liczby całkowite",
     "fractional": "[PH] Możliwe ilości ułamkowe",
+    "logisticsPolicies": {
+      "label": "Polityki logistyczne",
+      "description": "[PH] Ustal progi czasowe, taryfy i odliczenia za posiłki. Sprawdź dietę dla jednej osoby i dnia.",
+      "purpose": "[PH] Cel rozliczenia",
+      "add": "[PH] Dodaj politykę",
+      "empty": "[PH] Brak polityk logistycznych.",
+      "duplicateName": "[PH] Wybierz inną nazwę. Aktywna polityka o tej nazwie ma już ten sam cel.",
+      "namePlaceholder": "[PH] Usuń znacznik \"[PH]\" z nazwy polityki.",
+      "archiveConfirm": "[PH] Zarchiwizować politykę \"{{name}}\" w ostatnio zapisanej postaci? Jej taryfy zachowają swój cel.",
+      "invalid": "[PH] Nie udało się zapisać polityk. Sprawdź nazwy, progi, odliczenia i taryfy. Zmiany pozostały w formularzu.",
+      "relations": "[PH] Sprawdź powiązania progów z aktywnymi taryfami dla wybranego celu.",
+      "reserved": "[PH] Taryfa personelu musi pozostać powiązana z co najmniej jedną polityką. Możesz zarchiwizować zapisaną politykę.",
+      "bands": "[PH] Progi czasowe",
+      "addBand": "[PH] Dodaj próg",
+      "invalidBand": "[PH] Podaj pełne minuty. Koniec progu nie może poprzedzać jego początku i musi zostawić miejsce na kolejny próg.",
+      "tariff": "[PH] Taryfa i wariant ceny",
+      "createTariff": "[PH] Utwórz taryfę",
+      "chooseTariff": "[PH] Wybierz zapisaną taryfę",
+      "tariffName": "[PH] Nazwa nowej taryfy",
+      "noTariffs": "[PH] Brak zapisanych taryf dla tego celu. Utwórz taryfę razem z polityką.",
+      "invalidDeduction": "[PH] Wpisz od 0 do 100% z dokładnością do czterech miejsc po przecinku.",
+      "deductionTotal": "[PH] Suma odliczeń nie może przekraczać 100%."
+    },
+    "mealAllowance": {
+      "label": "[PH] Wyliczenie diety",
+      "hint": "[PH] Wyliczenie dotyczy jednej osoby i jednego dnia. Uwzględnia tylko zapisane dane wybranej wersji katalogu.",
+      "policy": "[PH] Polityka logistyczna",
+      "empty": "[PH] W tej wersji nie ma aktywnych polityk dla wybranego celu.",
+      "travelMinutes": "[PH] Czas całej podróży z dojazdami, realizacją i przerwami (min)",
+      "invalidMinutes": "[PH] Podaj dodatnią liczbę pełnych minut.",
+      "provided": {
+        "breakfast": "[PH] Zapewniono śniadanie",
+        "lunch": "[PH] Zapewniono obiad",
+        "dinner": "[PH] Zapewniono kolację"
+      },
+      "calculate": "[PH] Wylicz dietę",
+      "unavailable": "[PH] Polityka jest niedostępna w wybranej wersji. Odśwież katalog.",
+      "band": "[PH] Zastosowany próg",
+      "rate": "[PH] Stawka",
+      "deduction": "[PH] Odliczenie",
+      "payable": {
+        "client_charge": "[PH] Do obciążenia klienta",
+        "personnel_reimbursement": "[PH] Do wypłaty"
+      }
+    },
     "logisticsPurposes": {
       "client_charge": "[PH] Opłaty klienta",
       "personnel_reimbursement": "[PH] Zwrot kosztów personelu"

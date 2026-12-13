@@ -7,7 +7,7 @@ import type {
 } from '../../types/commercial-catalog';
 import { setControlEnabled } from '../../utils/form-controls';
 import { createUuidFormControl } from '../form-control.factory';
-import { catalogControl, catalogDescriptionNameControl, requireCatalogValue } from './catalog-form-fields';
+import { catalogControl, catalogDictionaryNameControl, requireCatalogValue } from './catalog-form-fields';
 
 export function createCatalogDescriptionRequirementForm(
   kind: CatalogDescriptionRequirement['kind'], targets: CatalogDescriptionTarget[] = [], required: boolean | null = null,
@@ -52,7 +52,7 @@ export function createCatalogDescriptionDefinitionForm(position: number, entry?:
     id: createUuidFormControl(entry?.id),
     position: catalogControl(position),
     archived: catalogControl(entry?.data.archived ?? false),
-    name: catalogDescriptionNameControl(entry?.data.name),
+    name: catalogDictionaryNameControl(entry?.data.name),
     requirements: createRequirementsForm(entry?.data.requirements ?? []),
   });
   syncCatalogDescriptionDefinitionForm(form);

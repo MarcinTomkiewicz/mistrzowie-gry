@@ -203,7 +203,7 @@ Do not introduce:
 
 or:
 
-`—` em dash
+`-` em dash
 
 This rule applies to user-visible text including:
 

@@ -2,20 +2,21 @@ import { computed } from '@angular/core';
 
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
 import {
-  createCommonActionsI18n, createCommonCommercialI18n, createCommonEntityStatusesI18n,
+  createCommonActionsI18n, createCommonCommercialI18n, createCommonDurationUnitI18n, createCommonEntityStatusesI18n,
   createCommonLabelsI18n, createCommonPriceI18n,
   createCommonStatusI18n, createCommonTableI18n, createCommonValuesI18n,
 } from '../../../core/translations/common.i18n';
 import { createScopedObjectI18n } from '../../../core/translations/scoped.i18n';
 import type {
   CatalogAddon, CatalogCategory, CatalogChargeMode, CatalogIssue,
-  CatalogLogisticsPurpose, CatalogPolicy, CatalogPriceEntry, CatalogTierSource, CatalogVersion,
+  CatalogLogisticsPurpose, CatalogMealDeductions, CatalogPolicy, CatalogPriceEntry, CatalogTierSource, CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import type {
   CatalogCooperationLength, CatalogCooperationUnit, CatalogFrequency, CatalogParameterRange,
   CatalogServicePresetKind,
 } from '../../../core/types/catalog-service-parameters';
-import { formatOptionalNumberRange, formatPluralNumber } from '../../../core/utils/number-format';
+import { formatNumber, formatOptionalNumberRange, formatPluralNumber } from '../../../core/utils/number-format';
+import { formatCurrency, formatPrice } from '../../../core/utils/price-format';
 
 type CatalogCopy = typeof import('../../../../../public/assets/i18n/pl/adminCommercialCatalog.json')['copy'];
 
@@ -36,6 +37,11 @@ export function createCommercialCatalogI18n() {
     addonClassifications: Record<CatalogAddon['data']['classification'], string>;
     chargeHelp: Record<CatalogChargeMode, string>;
     chargeModes: Record<CatalogChargeMode, string>;
+    deductions: Record<keyof CatalogMealDeductions, string>;
+    mealAllowance: {
+      provided: Record<keyof CatalogMealDeductions, string>;
+      payable: Record<CatalogLogisticsPurpose, string>;
+    };
     errors: Record<CatalogIssue['kind'], string>;
     logisticsPurposes: Record<CatalogLogisticsPurpose, string>;
     serviceParameters: { presets: Record<CatalogServicePresetKind, { label: string; description: string }> };
@@ -57,6 +63,11 @@ export function createCommercialCatalogI18n() {
     return { session, day, week, month, semester, package: price().editor.billingUnits.package, event, year };
   });
 
+  function variantLabel(entries: readonly Pick<CatalogPriceEntry, 'id' | 'label'>[], id: string) {
+    const index = entries.findIndex((entry) => entry.id === id);
+    return index < 0 ? copy().missingVariant : `${index + 1}. ${entries[index].label || copy().priceVariant}`;
+  }
+
   return {
     copy,
     actions: createCommonActionsI18n(),
@@ -69,12 +80,21 @@ export function createCommercialCatalogI18n() {
       active: entityStatuses().active.feminine,
       planned: entityStatuses().planned.feminine,
     })),
+    minutes: createCommonDurationUnitI18n(),
+    purposes: computed(() => catalogOptions(copy().logisticsPurposes)),
+    tariffLabel: (item: CatalogAddon, id: string) => {
+      const variant = item.data.prices.find((entry) => entry.id === id);
+      const label = item.data.name + ' - ' + variantLabel(item.data.prices, id);
+      if (!variant?.price) return label;
+      const rate = formatPrice(variant.price, price().presentation, labels().fromLowercase, COMMERCIAL_PAGE_DEFAULT_LOCALE);
+      return label + ' - ' + rate.value;
+    },
+    mealUnits: computed(() => price().presentation.units),
+    mealAmount: (value: number) => formatCurrency(value, 'PLN', COMMERCIAL_PAGE_DEFAULT_LOCALE),
+    mealPercent: (value: number) => formatNumber(value, COMMERCIAL_PAGE_DEFAULT_LOCALE, { maximumFractionDigits: 4 }) + '%',
     billingPeriods,
     agreementPeriods: computed(() => ({ ...billingPeriods(), one_time: values().oneTime })),
-    variantLabel: (entries: readonly Pick<CatalogPriceEntry, 'id' | 'label'>[], id: string) => {
-      const index = entries.findIndex((entry) => entry.id === id);
-      return index < 0 ? copy().missingVariant : `${index + 1}. ${entries[index].label || copy().priceVariant}`;
-    },
+    variantLabel,
     tierSources,
     serviceUnits,
     frequencyLabel: ({ count, interval, unit }: CatalogFrequency) => {

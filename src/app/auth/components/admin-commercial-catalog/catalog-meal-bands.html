@@ -1,0 +1,90 @@
+@let copy = i18n.copy();
+@let policy = copy.logisticsPolicies;
+@let actions = i18n.actions();
+@let labels = i18n.labels();
+@let unit = i18n.minutes().minutesShort;
+@let entries = bands();
+
+<section class="flex-col-start-stretch gap-sm w-100 min-w-0">
+  <div class="flex-row-between-center flex-wrap gap-xs">
+    <h3 class="mg-section__title mg-section__title--xs m-0">{{ policy.bands }}</h3>
+    @if (!archived()) {
+      <button pButton type="button" size="small" severity="secondary" [outlined]="true"
+        [id]="controlId() + '-add-band'" [disabled]="entries.disabled" (click)="add()">
+        <span pButtonIcon class="pi pi-creation" aria-hidden="true"></span>
+        <span pButtonLabel>{{ policy.addBand }}</span>
+      </button>
+    }
+  </div>
+  @for (row of rows(); track row.entry; let index = $index; let last = $last) {
+    @let fields = row.entry.controls;
+    @let id = row.id;
+    @let from = labels.from + ' ' + (row.minimum ?? i18n.values().notProvided) + ' ' + unit;
+    <div class="flex-col-start-stretch gap-sm border-top pt-sm min-w-0">
+      @if (archived()) {
+        <div class="flex-row-start-center flex-wrap gap-sm">
+          <strong>{{ from }} - {{ last ? copy.openTier : fields.maxMinutes.value + ' ' + unit }}</strong>
+          <span class="text-wrap-anywhere">{{ row.history }}</span>
+        </div>
+      } @else {
+        <div class="flex-row-between-center flex-wrap gap-sm">
+          <div class="flex-row-start-center flex-wrap gap-sm min-w-0">
+            <strong>{{ from }}</strong>
+            @if (last) {
+              <span>{{ copy.openTier }}</span>
+            } @else {
+              <label [for]="id + '-max'">{{ labels.to }} ({{ unit }})</label>
+              <input pInputText pSize="small" class="w-px-150 max-w-full" type="number" step="1" min="1"
+                [formControl]="fields.maxMinutes" [id]="id + '-max'" [invalid]="row.invalid"
+                [attr.aria-invalid]="row.invalid" [attr.aria-describedby]="row.invalid ? id + '-error' : null" />
+            }
+          </div>
+          @if (entries.length > 1) {
+            <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-demolish"
+              [ariaLabel]="actions.removeItem + ' - ' + from" [disabled]="entries.disabled" (onClick)="remove(index)" />
+          }
+        </div>
+        @if (row.invalid) {
+          <small class="mg-form-error" [id]="id + '-error'" role="alert">{{ policy.invalidBand }}</small>
+        }
+        @if (fields.newTariff; as tariff) {
+          @let name = tariff.controls.name;
+          @let invalid = name.touched && name.invalid;
+          <div class="flex-row-between-center flex-wrap gap-xs">
+            <label [for]="id + '-name'">{{ policy.tariffName }}</label>
+            <button pButton type="button" size="small" severity="secondary" [text]="true"
+              [id]="id + '-variant'" [disabled]="entries.disabled" (click)="toggleTariff(index)">
+              <span pButtonLabel>{{ policy.chooseTariff }}</span>
+            </button>
+          </div>
+          <input pInputText pSize="small" class="w-100" [id]="id + '-name'" [formControl]="name" autocomplete="off"
+            [invalid]="invalid" [attr.aria-invalid]="invalid" [attr.aria-describedby]="invalid ? id + '-name-error' : null" />
+          @if (invalid) {
+            <small class="mg-form-error" [id]="id + '-name-error'" role="alert">
+              {{ name.hasError('maxlength') ? validation().invalid : validation().required }}
+            </small>
+          }
+          <app-price-editor [form]="tariff.controls.prices.at(0).controls.price" [controlId]="id"
+            [priceTypes]="['fixed']" [billingUnits]="['day', 'half_day']" [compact]="true" />
+        } @else {
+          @let missing = fields.selection.touched && fields.selection.invalid;
+          <div class="flex-row-between-center flex-wrap gap-xs">
+            <label [id]="id + '-label'" [for]="id + '-variant'">{{ policy.tariff }}</label>
+            <p-button type="button" size="small" severity="secondary" [text]="true" icon="pi pi-creation"
+              [label]="policy.createTariff" [disabled]="entries.disabled || !purpose()" (onClick)="toggleTariff(index)" />
+          </div>
+          <p-select size="small" class="w-100 min-w-0" [inputId]="id + '-variant'" [formControl]="fields.selection"
+            [options]="options()" optionLabel="label" optionValue="value" [ariaLabelledBy]="id + '-label'"
+            [pt]="{ label: { 'aria-invalid': missing, 'aria-describedby': missing ? id + '-variant-error' : undefined } }"
+            [placeholder]="actions.select" [invalid]="missing" appendTo="body" />
+          @if (purpose() && !options().length) {
+            <small class="muted-text">{{ policy.noTariffs }}</small>
+          }
+          @if (missing) {
+            <small class="mg-form-error" [id]="id + '-variant-error'" role="alert">{{ validation().required }}</small>
+          }
+        }
+      }
+    </div>
+  }
+</section>

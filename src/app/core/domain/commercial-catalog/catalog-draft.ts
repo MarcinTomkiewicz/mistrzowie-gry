@@ -3,6 +3,7 @@ import {
   type CatalogOrderScope, type CatalogProduct,
 } from '../../types/commercial-catalog';
 import { hasActiveCatalogDescriptionReference } from './catalog-descriptions';
+import { changedTariffPurpose, validMealTariffs } from './catalog-logistics';
 import { allowsCatalogParameters, isActiveMealTariff } from './catalog-prices';
 import { hasActiveServicePresetReference } from './catalog-service-presets';
 import { hasActiveSettlementPartyReferences } from './catalog-settlement-parties';
@@ -24,6 +25,19 @@ export function getCatalogOrderEntries(draft: CatalogDocument, scope: CatalogOrd
 export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange): CatalogDocument | null {
   if (change.kind === 'settlementParties') return { ...draft, settlementParties: change.entries };
   if (change.kind === 'descriptionDefinitions') return { ...draft, descriptionDefinitions: change.entries };
+  if (change.kind === 'logisticsPolicies') {
+    const policies = new Map(change.entries.map((entry) => [entry.id, entry]));
+    const items = [...draft.items, ...change.tariffs];
+    if (policies.size !== change.entries.length || new Set(items.map(({ id }) => id)).size !== items.length) return null;
+    for (const previous of draft.logisticsPolicies) {
+      const current = policies.get(previous.id);
+      if (!current || current.data.purpose !== previous.data.purpose || current.data.position !== previous.data.position ||
+        (previous.data.archived && !current.data.archived)) return null;
+      if (current.data.archived) policies.set(previous.id, { id: previous.id, data: { ...previous.data, archived: true } });
+    }
+    const logisticsPolicies = [...policies.values()];
+    return changedTariffPurpose(draft, logisticsPolicies) ? null : { ...draft, items, logisticsPolicies };
+  }
   if (change.kind === 'servicePresets') {
     const updated = new Map([...draft.servicePresets, ...change.entries].map((entry) => [entry.id, entry]));
     return { ...draft, servicePresets: [...updated.values()] };
@@ -59,6 +73,12 @@ export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange
 
 export function hasActiveCatalogRelations(draft: CatalogDocument, change: CatalogChange): boolean {
   if (change.kind === 'order') return false;
+  if (change.kind === 'logisticsPolicies') {
+    const items = new Map(draft.items.map((item) => [item.id, item]));
+    const linked = new Set(draft.logisticsPolicies.filter(({ data }) => !data.archived)
+      .flatMap(({ data }) => data.mealBands.map(({ itemId }) => itemId)));
+    return change.tariffs.some(({ id }) => !linked.has(id)) || !validMealTariffs(draft.logisticsPolicies, items);
+  }
   if (change.kind === 'descriptionDefinitions') {
     return change.entries.some(({ id, data }) => data.archived && hasActiveCatalogDescriptionReference(draft, id));
   }
