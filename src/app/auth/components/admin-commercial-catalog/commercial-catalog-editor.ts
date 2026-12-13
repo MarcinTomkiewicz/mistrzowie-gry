@@ -13,7 +13,10 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { TabsModule } from 'primeng/tabs';
 
-import { catalogQuantitySources, isIncludedVariant } from '../../../core/domain/commercial-catalog/catalog-prices';
+import type { CatalogAddonArea } from '../../../core/configs/commercial-catalog.config';
+import {
+  catalogChargeModes, catalogQuantitySources, isIncludedVariant, isMealTariffPolicy,
+} from '../../../core/domain/commercial-catalog/catalog-prices';
 import { compareCatalogSettlementParties } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import {
   createCatalogAddonForm, createCatalogCategoryForm, createCatalogProductForm,
@@ -36,7 +39,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
 export type CatalogSelection = (
   | { kind: 'category'; entry: CatalogCategory | null }
   | { kind: 'product'; entry: CatalogProduct | null; initialCategoryId?: string | null; servicePresets: readonly CatalogServicePreset[] }
-  | { kind: 'addon'; entry: CatalogAddon; servicePresets: readonly CatalogServicePreset[] }
+  | { kind: 'addon'; area: CatalogAddonArea; entry: CatalogAddon | null; servicePresets: readonly CatalogServicePreset[] }
 ) & { revision: number };
 
 type CatalogItemEditor =
@@ -70,13 +73,14 @@ export class CommercialCatalogEditor {
   protected readonly activeTab = signal<ItemTab>('data');
   protected readonly maxInteger = CATALOG_MAX_INTEGER;
   protected readonly syncAddonPolicy = syncCatalogAddonPolicy;
+  protected readonly chargeModes = catalogChargeModes;
   protected readonly taxOptions = computed(() => catalogOptions(this.i18n.copy().tax));
   protected readonly logistics = computed(() => {
     const selection = this.selection();
-    return selection.kind === 'addon' && selection.entry.data.classification === 'logistics';
+    return selection.kind === 'addon' && selection.area === 'logistics';
   });
   protected readonly classificationOptions = computed(() => catalogOptions(this.i18n.copy().addonClassifications)
-    .filter(({ value }) => (value === 'logistics') === this.logistics()));
+    .filter(({ value }) => value !== 'logistics'));
   protected readonly availabilityOptions = computed(() => catalogOptions(this.i18n.copy().availability)
     .filter(({ value }) => !this.logistics() || value !== 'included'));
   protected readonly agreementOptions = computed(() => catalogOptions(this.i18n.agreementPeriods()));
@@ -101,7 +105,8 @@ export class CommercialCatalogEditor {
       case 'category': return { ...selection, form: createCatalogCategoryForm(selection.entry) };
       case 'product':
         return { ...selection, form: createCatalogProductForm(selection.entry, selection.initialCategoryId, selection.servicePresets) };
-      case 'addon': return { ...selection, form: createCatalogAddonForm(selection.entry, selection.servicePresets) };
+      case 'addon':
+        return { ...selection, form: createCatalogAddonForm(selection.entry, selection.area, selection.servicePresets) };
     }
   });
   private readonly formEvents = toSignal(toObservable(this.editor).pipe(switchMap(({ form }) => form.events)));
@@ -110,7 +115,9 @@ export class CommercialCatalogEditor {
     const editor = this.editor();
     if (editor.kind !== 'addon') return [];
     const { classification, addonPolicy } = editor.form.controls;
-    const sources = catalogQuantitySources(classification.value, addonPolicy.controls.availability.value);
+    const availability = addonPolicy.controls.availability.value;
+    if (!classification.value || !availability) return [];
+    const sources = catalogQuantitySources(classification.value, availability);
     return sources.map((value) => ({ value, label: this.i18n.quantitySources()[value] }));
   });
   protected readonly includedOptions = computed(() => {
@@ -132,9 +139,13 @@ export class CommercialCatalogEditor {
   });
   protected readonly title = computed(() => {
     const copy = this.i18n.copy();
-    const { entry, kind } = this.selection();
+    const selection = this.selection();
+    const { entry, kind } = selection;
     if (kind === 'category') return entry ? copy.editCategory : copy.createCategory;
-    if (kind === 'addon') return `${this.logistics() ? copy.editTariff : copy.editAddon} - ${entry.data.name}`;
+    if (kind === 'addon') {
+      if (!entry) return this.i18n.createLabels()[selection.area];
+      return `${this.logistics() ? copy.editTariff : copy.editAddon} - ${entry.data.name}`;
+    }
     return entry ? `${copy.editProduct} - ${entry.data.name}` : copy.createProduct;
   });
 
@@ -178,6 +189,11 @@ export class CommercialCatalogEditor {
           editor.form.controls.prices.controls.forEach(syncCatalogPriceFields);
         }
         if (editor.kind === 'addon') syncCatalogAddonPolicy(editor.form);
+        if (issue.kind === 'requiredDescription') this.activeTab.set('data');
+        if (issue.kind === 'relations' && change.kind === 'addon') {
+          const policyError = this.logistics() && !isMealTariffPolicy(change.entry.data.addonPolicy);
+          this.activeTab.set(policyError ? 'service' : 'prices');
+        }
         this.toast.danger({ summary: this.i18n.copy().errors[issue.kind], detail: issue.detail });
       } else {
         this.saved.emit();
@@ -196,14 +212,16 @@ export class CommercialCatalogEditor {
   protected tabInvalid(editor: CatalogItemEditor, tab: ItemTab): boolean {
     const { name, descriptions, prices, parameters, settlementPartyIds } = editor.form.controls;
     if (tab === 'data') {
-      return name.invalid || descriptions.invalid || (editor.kind === 'product'
-        ? editor.form.controls.categoryId.invalid : editor.form.controls.classification.invalid);
+      if (name.invalid || descriptions.invalid) return true;
+      return editor.kind === 'product' ? editor.form.controls.categoryId.invalid
+        : editor.form.controls.classification.invalid || editor.form.hasError('catalogClassification');
     }
     if (tab === 'prices') return prices.invalid || editor.form.hasError('catalogClientProvidedPrices') ||
-      editor.form.hasError('catalogVariantPermissions');
+      editor.form.hasError('catalogChargeMode') || editor.form.hasError('catalogVariantPermissions');
     return parameters.invalid || settlementPartyIds.invalid || (editor.kind === 'addon'
-      && (editor.form.controls.addonPolicy.invalid || editor.form.hasError('catalogStandardPaid') ||
-        editor.form.hasError('catalogQuantitySource') || editor.form.hasError('catalogIncludedVariant')));
+      && (editor.form.controls.addonPolicy.invalid || editor.form.hasError('catalogAvailability') ||
+        editor.form.hasError('catalogStandardPaid') || editor.form.hasError('catalogQuantitySource') ||
+        editor.form.hasError('catalogIncludedVariant')));
   }
 
   private revealInvalidTab(editor: CatalogItemEditor): void {

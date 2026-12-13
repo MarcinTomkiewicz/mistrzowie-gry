@@ -6,7 +6,6 @@ import { DialogModule } from 'primeng/dialog';
 
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
-import { createCommonDurationUnitI18n } from '../../../core/translations/common.i18n';
 import type { CatalogServicePreset } from '../../../core/types/catalog-service-parameters';
 import {
   CATALOG_LOGISTICS_PURPOSES, type CatalogAddon, type CatalogContextRequest, type CatalogSettlementPartyReference, type CatalogVersion,
@@ -15,6 +14,7 @@ import { CatalogContextAddon } from './catalog-context-addon';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
 import { CatalogContextParameters } from './catalog-context-parameters';
 import { CatalogContextPrices } from './catalog-context-prices';
+import type { CatalogTariffLinks } from './catalog-list-rows';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 export type CatalogPreviewSelection =
@@ -22,6 +22,7 @@ export type CatalogPreviewSelection =
   | {
     kind: 'addon';
     entry: CatalogAddon;
+    tariff: CatalogTariffLinks | null;
     version: CatalogVersion;
     settlementParties: CatalogSettlementPartyReference[];
     servicePresets: readonly CatalogServicePreset[];
@@ -40,14 +41,13 @@ export class CommercialCatalogContext implements OnInit, OnDestroy {
   readonly selection = input.required<CatalogPreviewSelection>();
   readonly closed = output<void>();
 
-  protected readonly minutes = createCommonDurationUnitI18n();
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly context = this.facade.context;
   protected readonly title = computed(() => {
     const selection = this.selection();
     const copy = this.i18n.copy();
     if (selection.kind === 'addon') {
-      return `${copy.addonPreview} - ${copy.versions[selection.version]}`;
+      return `${selection.tariff ? copy.tariffPreview : copy.addonPreview} - ${copy.versions[selection.version]}`;
     }
 
     const context = this.context();

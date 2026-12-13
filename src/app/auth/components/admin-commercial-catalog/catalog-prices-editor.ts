@@ -24,8 +24,9 @@ import {
 import { type CatalogFrequencyForm, mapCatalogFrequencyForm } from '../../../core/factories/commercial-catalog/catalog-service-form';
 import { mapPriceEditorForm } from '../../../core/factories/price-editor-form.factory';
 import {
-  CATALOG_CHARGE_MODES, CATALOG_MAX_INTEGER, CATALOG_MAX_PRICES, CATALOG_NUMERIC_PRICE_PARAMETERS,
-  CATALOG_PRICE_PERCENTAGE_BASES, CATALOG_PRICE_UNITS, CATALOG_VARIANT_PARAMETER_KEYS, type CatalogVariantParameterKey,
+  CATALOG_MAX_INTEGER, CATALOG_MAX_PRICES, CATALOG_NUMERIC_PRICE_PARAMETERS,
+  CATALOG_PRICE_PERCENTAGE_BASES, CATALOG_PRICE_UNITS, CATALOG_VARIANT_PARAMETER_KEYS,
+  type CatalogChargeMode, type CatalogVariantParameterKey,
 } from '../../../core/types/commercial-catalog';
 import { moveFormArrayControl } from '../../../core/utils/form-controls';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
@@ -43,6 +44,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
 })
 export class CatalogPricesEditor {
   readonly prices = input.required<FormArray<CatalogPriceForm>>();
+  readonly chargeModes = input.required<readonly CatalogChargeMode[]>();
   readonly parameterKeys = input.required<readonly CatalogVariantParameterKey[]>();
   readonly allowAdding = input(true);
 
@@ -74,7 +76,7 @@ export class CatalogPricesEditor {
   protected readonly options = computed(() => {
     const copy = this.i18n.copy();
     return {
-      charge: CATALOG_CHARGE_MODES.map((value) => ({ value, label: copy.chargeModes[value] })),
+      charge: this.chargeModes().map((value) => ({ value, label: copy.chargeModes[value] })),
       plannedCharge: [{ value: 'selected', label: copy.chargeModes.selected }],
       periods: catalogOptions(this.i18n.billingPeriods()),
       statuses: catalogOptions(this.i18n.priceStatuses()),
@@ -104,6 +106,7 @@ export class CatalogPricesEditor {
         parameters: CATALOG_VARIANT_PARAMETER_KEYS.filter((key) => this.parameterKeys().includes(key) || hasCatalogParameter(entry, key)),
         period: billingPeriod.value && periods[billingPeriod.value],
         mode,
+        modeAllowed: this.chargeModes().includes(mode),
         modeLabel: copy.chargeModes[mode],
         modeHelp: copy.chargeHelp[mode],
         range: source ? { source, min: tierMin.value, max: tierMax.value } : null,
@@ -152,7 +155,7 @@ export class CatalogPricesEditor {
 
   revealInvalidPrice(): void {
     const broken = this.prices().getError('catalogReferenceSource');
-    const index = this.prices().controls.findIndex((price) => price.invalid || price.controls.id.value === broken);
+    const index = this.rows().findIndex(({ entry, id, modeAllowed }) => entry.invalid || id === broken || !modeAllowed);
     if (index < 0) return;
     const entry = this.prices().at(index);
     const id = entry.controls.id.value;

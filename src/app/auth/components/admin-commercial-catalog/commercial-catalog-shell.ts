@@ -7,7 +7,7 @@ import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { buildSiteUrl } from '../../../core/config/site';
-import { ADMIN_COMMERCIAL_CATALOG_PATH } from '../../../core/configs/commercial-catalog.config';
+import { ADMIN_COMMERCIAL_CATALOG_PATH, readCatalogListView, type CatalogListView } from '../../../core/configs/commercial-catalog.config';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
 import { createCommonNavI18n } from '../../../core/translations/common.i18n';
 import type { RouteTabDefinition } from '../../../core/types/route-tab';
@@ -23,7 +23,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
       [seoTitle]="nav().commercialCatalog" [canonicalUrl]="pageUrl" [tabs]="tabs()">
       @let copy = i18n.copy();
       <div class="flex-col-start-stretch gap-md min-w-0 w-100">
-        @if (activeKind() !== 'settings' && copy.snapshot && state().status !== 'error') {
+        @if (activeView() !== 'settings' && copy.snapshot && state().status !== 'error') {
           <div class="mg-form--compact flex-wrap gap-xs w-100"
             [class]="showVersions() ? 'flex-row-between-center' : 'flex-row-end-center'">
             @if (showVersions()) {
@@ -42,7 +42,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
             </div>
           </div>
         }
-        <router-outlet #outlet="outlet" (activate)="activateTab(outlet.activatedRouteData['kind'])" />
+        <router-outlet #outlet="outlet" (activate)="activateTab(outlet.activatedRouteData['view'])" />
       </div>
     </app-route-tab-shell>
   `,
@@ -56,17 +56,22 @@ export class CommercialCatalogShell {
   protected readonly saving = this.facade.saving;
   protected readonly version = this.facade.version;
   protected readonly versionControl = this.facade.versionControl;
-  protected readonly activeKind = signal<unknown>(null);
-  protected readonly showVersions = computed(() => this.activeKind() === 'product' || this.activeKind() === 'addon');
+  protected readonly activeView = signal<CatalogListView | 'settings' | null>(null);
+  protected readonly showVersions = computed(() => {
+    const view = this.activeView();
+    return view === 'products' || view === 'addons' || view === 'logistics';
+  });
   protected readonly versionOptions = computed(() => catalogOptions(this.i18n.copy().versions));
   protected readonly tabs = computed<readonly RouteTabDefinition[]>(() => {
-    const { categories, addons, settings } = this.i18n.copy();
+    const { categories, addons, addonClassifications, settings } = this.i18n.copy();
+    const logistics = addonClassifications?.logistics;
     const { products } = this.i18n.labels();
-    if (!categories || !products || !addons || !settings) return [];
+    if (!categories || !products || !addons || !logistics || !settings) return [];
     return [
       { id: 'categories', label: categories, icon: 'pi pi-lockers', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/categories` },
       { id: 'products', label: products, icon: 'pi pi-shop-bag', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/products` },
       { id: 'addons', label: addons, icon: 'pi pi-chest', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/addons` },
+      { id: 'logistics', label: logistics, icon: 'pi pi-trireme', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/logistics` },
       { id: 'settings', label: settings, icon: 'pi pi-settings', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/settings` },
     ];
   });
@@ -75,9 +80,9 @@ export class CommercialCatalogShell {
     this.load();
   }
 
-  protected activateTab(kind: unknown): void {
-    this.activeKind.set(kind);
-    if ((kind === 'category' || kind === 'settings') && this.versionControl.value !== 'draft') {
+  protected activateTab(view: unknown): void {
+    this.activeView.set(view === 'settings' ? view : readCatalogListView(view));
+    if ((view === 'categories' || view === 'settings') && this.versionControl.value !== 'draft') {
       this.versionControl.setValue('draft');
     }
   }

@@ -9,12 +9,13 @@
     @if (current.kind === 'addon') {
       @let data = current.entry.data;
       <div class="flex-row-start-center flex-wrap gap-sm">
-        <span>{{ copy.addonClassifications[data.classification] }}</span>
+        <span>{{ current.tariff ? copy.logisticsPurposes[current.tariff.purpose] : copy.addonClassifications[data.classification] }}</span>
         <span class="tag-badge">
-          {{ i18n.entityStatuses()[data.archived ? 'archived' : 'active'].masculine }}
+          {{ i18n.entityStatuses()[data.archived ? 'archived' : 'active'][current.tariff ? 'feminine' : 'masculine'] }}
         </span>
       </div>
-      <app-catalog-context-addon [addon]="current.entry" [settlementParties]="current.settlementParties"
+      <app-catalog-context-addon [addon]="current.entry" [policies]="current.tariff?.policies ?? []"
+        [settlementParties]="current.settlementParties"
         [parameters]="{ kind: 'definition', data, presets: current.servicePresets }" />
     } @else if (read?.status === 'loading') {
       <p class="m-0" role="status">{{ i18n.status().loading }}</p>
@@ -99,7 +100,7 @@
               <strong class="text-wrap-anywhere">{{ policy.data.name }}</strong>
               @for (band of policy.bands; track band.minMinutes) {
                 <span class="text-wrap-anywhere">
-                  {{ band.minMinutes }} - {{ band.maxMinutes ?? copy.openTier }} {{ minutes().minutesShort }} -
+                  {{ band.minMinutes }} - {{ band.maxMinutes ?? copy.openTier }} {{ i18n.minutes().minutesShort }} -
                   {{ band.tariff }} - {{ band.variant }}
                 </span>
               }

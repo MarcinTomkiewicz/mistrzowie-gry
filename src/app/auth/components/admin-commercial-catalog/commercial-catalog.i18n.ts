@@ -1,5 +1,6 @@
 import { computed } from '@angular/core';
 
+import type { CatalogListView } from '../../../core/configs/commercial-catalog.config';
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
 import {
   createCommonActionsI18n, createCommonCommercialI18n, createCommonDurationUnitI18n, createCommonEntityStatusesI18n,
@@ -9,7 +10,7 @@ import {
 import { createScopedObjectI18n } from '../../../core/translations/scoped.i18n';
 import type {
   CatalogAddon, CatalogCategory, CatalogChargeMode, CatalogIssue,
-  CatalogLogisticsPurpose, CatalogMealDeductions, CatalogPolicy, CatalogPriceEntry, CatalogTierSource, CatalogVersion,
+  CatalogLogisticsPolicy, CatalogLogisticsPurpose, CatalogMealDeductions, CatalogPolicy, CatalogPriceEntry, CatalogTierSource, CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import type {
   CatalogCooperationLength, CatalogCooperationUnit, CatalogFrequency, CatalogParameterRange,
@@ -70,6 +71,10 @@ export function createCommercialCatalogI18n() {
 
   return {
     copy,
+    createLabels: computed<Record<CatalogListView, string>>(() => ({
+      categories: copy().createCategory, products: copy().createProduct,
+      addons: copy().createAddon, logistics: copy().createTariff,
+    })),
     actions: createCommonActionsI18n(),
     labels,
     status: createCommonStatusI18n(),
@@ -82,6 +87,8 @@ export function createCommercialCatalogI18n() {
     })),
     minutes: createCommonDurationUnitI18n(),
     purposes: computed(() => catalogOptions(copy().logisticsPurposes)),
+    policyLabel: ({ data }: CatalogLogisticsPolicy) => data.archived
+      ? `${data.name} (${entityStatuses().archived.feminine})` : data.name,
     tariffLabel: (item: CatalogAddon, id: string) => {
       const variant = item.data.prices.find((entry) => entry.id === id);
       const label = item.data.name + ' - ' + variantLabel(item.data.prices, id);

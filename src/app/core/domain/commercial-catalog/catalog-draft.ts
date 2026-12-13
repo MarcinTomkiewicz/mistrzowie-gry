@@ -16,6 +16,15 @@ export function compareCatalogEntries(a: PositionedEntry, b: PositionedEntry): n
   return a.data.position - b.data.position || a.data.name.localeCompare(b.data.name, 'pl') || a.id.localeCompare(b.id);
 }
 
+export function archiveCatalogEntry<T extends PositionedEntry>(entry: T): T {
+  return { ...entry, data: { ...entry.data, archived: true } };
+}
+
+export function nextCatalogItemPosition(draft: CatalogDocument): number {
+  const last = draft.items.reduce((max, entry) => Math.max(max, entry.data.position), -1);
+  return Math.min(last + 1, CATALOG_MAX_INTEGER);
+}
+
 export function getCatalogOrderEntries(draft: CatalogDocument, scope: CatalogOrderScope): OrderedEntry[] {
   const entries = scope.kind === 'category' ? draft.categories
     : draft.items.filter((item): item is CatalogProduct => item.kind === 'product' && item.categoryId === scope.categoryId);
@@ -60,12 +69,22 @@ export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange
 
   const { entry, kind } = change;
   const previous = draft.items.find(({ id }) => id === entry.id);
+  if (entry.kind !== kind || previous?.data.archived) return null;
   if (kind === 'addon') {
-    if (previous?.kind !== 'addon' || previous.data.archived || entry.data.archived ||
+    if (!previous) {
+      if (entry.data.archived) return null;
+      const data = { ...entry.data, position: nextCatalogItemPosition(draft) };
+      return { ...draft, items: [...draft.items, { ...entry, data }] };
+    }
+    if (previous.kind !== 'addon' ||
       (previous.data.classification === 'logistics') !== (entry.data.classification === 'logistics')) return null;
-    return { ...draft, items: replaceEntry(draft.items, entry) };
+    const updated = entry.data.archived
+      ? archiveCatalogEntry(previous)
+      : { ...entry, data: { ...entry.data, position: previous.data.position } };
+    return { ...draft, items: replaceEntry(draft.items, updated) };
   }
 
+  if (previous?.kind === 'addon') return null;
   const updated = { ...draft, items: replaceEntry(draft.items, entry) };
   return previous?.categoryId === entry.categoryId ? updated
     : appendToOrder(draft, updated, { kind: 'product', categoryId: entry.categoryId }, entry.id);
@@ -100,8 +119,10 @@ export function hasActiveCatalogRelations(draft: CatalogDocument, change: Catalo
     const { variantParameterKeys } = entry.data;
     if (draft.logisticsPolicies.some(({ data }) => !data.archived && data.mealBands.some(({ itemId, priceVariantId }) =>
       itemId === entry.id && !isActiveMealTariff(entry.data, priceVariantId)))) return true;
-    return draft.rules.some(({ data, addonId }) => !data.archived && addonId === entry.id &&
-      data.overrides.prices && !allowsCatalogParameters(variantParameterKeys, data.overrides.prices));
+    if (!entry.data.archived) {
+      return draft.rules.some(({ data, addonId }) => !data.archived && addonId === entry.id &&
+        data.overrides.prices && !allowsCatalogParameters(variantParameterKeys, data.overrides.prices));
+    }
   }
   if (!entry.data.archived) return false;
   const scope = kind === 'category' ? 'category' : 'item';
@@ -112,7 +133,7 @@ export function hasActiveCatalogRelations(draft: CatalogDocument, change: Catalo
   )) return true;
 
   return draft.rules.some((rule) => !rule.data.archived &&
-    (kind === 'category' ? rule.categoryId === entry.id : rule.productId === entry.id));
+    (kind === 'category' ? rule.categoryId : kind === 'addon' ? rule.addonId : rule.productId) === entry.id);
 }
 
 function appendToOrder(before: CatalogDocument, after: CatalogDocument, scope: CatalogOrderScope, id: string): CatalogDocument | null {

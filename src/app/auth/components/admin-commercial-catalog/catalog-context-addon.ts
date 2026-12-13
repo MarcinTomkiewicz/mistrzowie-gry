@@ -3,7 +3,7 @@ import { Component, computed, input } from '@angular/core';
 import { AccordionModule } from 'primeng/accordion';
 
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
-import type { CatalogAddon, CatalogContext, CatalogSettlementPartyReference } from '../../../core/types/commercial-catalog';
+import type { CatalogAddon, CatalogContext, CatalogLogisticsPolicy, CatalogSettlementPartyReference } from '../../../core/types/commercial-catalog';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
 import { CatalogContextParameters, type CatalogParameterSummary } from './catalog-context-parameters';
 import { CatalogContextPrices } from './catalog-context-prices';
@@ -49,7 +49,15 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
         </div>
       }
       <app-catalog-context-descriptions [descriptions]="item.data.descriptions" />
-      <app-catalog-context-parameters [summary]="parameters()" />
+      @if (item.data.classification !== 'logistics') {
+        <app-catalog-context-parameters [summary]="parameters()" />
+      }
+      @if (policies().length) {
+        <strong>{{ copy.logisticsPolicies.label }}</strong>
+        @for (linked of policies(); track linked.id) {
+          <span class="text-wrap-anywhere">{{ i18n.policyLabel(linked) }}</span>
+        }
+      }
       @if (policy.defaultSelected || rules?.categoryRuleId || rules?.productRuleId) {
         <p-accordion>
           <p-accordion-panel value="details">
@@ -68,6 +76,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 export class CatalogContextAddon {
   readonly addon = input.required<CatalogAddon | CatalogContext['addons'][number]>();
   readonly settlementParties = input.required<readonly CatalogSettlementPartyReference[]>();
+  readonly policies = input<readonly CatalogLogisticsPolicy[]>([]);
   readonly parameters = input.required<CatalogParameterSummary>();
   protected readonly i18n = createCommercialCatalogI18n();
   protected readonly badgeClass = STATUS_BADGE_CLASS;

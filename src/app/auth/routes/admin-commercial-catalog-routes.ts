@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { CATALOG_LIST_VIEWS } from '../../core/configs/commercial-catalog.config';
 import { CATALOG_SERVICE_PRESET_KINDS } from '../../core/types/catalog-service-parameters';
 import type { CommercialCatalogList } from '../components/admin-commercial-catalog/commercial-catalog-list';
 import type { CommercialCatalogSettings } from '../components/admin-commercial-catalog/commercial-catalog-settings';
@@ -16,12 +17,12 @@ export const adminCommercialCatalogRoutes: Routes = [{
     import('../components/admin-commercial-catalog/commercial-catalog-shell').then((m) => m.CommercialCatalogShell),
   children: [
     { path: '', pathMatch: 'full', redirectTo: 'categories' },
-    { path: 'categories', data: { kind: 'category' }, loadComponent: loadList, canDeactivate: [canLeaveList] },
-    { path: 'products', data: { kind: 'product' }, loadComponent: loadList, canDeactivate: [canLeaveList] },
-    { path: 'addons', data: { kind: 'addon' }, loadComponent: loadList, canDeactivate: [canLeaveList] },
+    ...CATALOG_LIST_VIEWS.map((view) => ({
+      path: view, data: { view }, loadComponent: loadList, canDeactivate: [canLeaveList],
+    })),
     {
       path: 'settings',
-      data: { kind: 'settings' },
+      data: { view: 'settings' },
       children: [
         { path: '', pathMatch: 'full', data: { area: 'overview' }, loadComponent: loadSettings },
         ...['settlement-parties', 'logistics-policies', ...CATALOG_SERVICE_PRESET_KINDS, 'description-definitions'].map((area) => ({

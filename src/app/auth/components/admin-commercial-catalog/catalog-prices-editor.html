@@ -98,6 +98,7 @@
                     <label [for]="key + '-charge'">{{ copy.chargeMode }}</label>
                     <p-select size="small" class="w-100" [inputId]="key + '-charge'" formControlName="chargeMode"
                       [options]="entry.controls.status.value === 'planned' ? options().plannedCharge : options().charge"
+                      [invalid]="!row.modeAllowed" [placeholder]="row.modeAllowed ? undefined : row.modeLabel"
                       optionLabel="label" optionValue="value" appendTo="body"
                       (onChange)="syncFields(entry)" />
                     <small class="muted-text">{{ row.modeHelp }}</small>

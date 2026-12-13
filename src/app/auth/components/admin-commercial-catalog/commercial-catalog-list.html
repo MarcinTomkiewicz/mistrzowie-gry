@@ -18,7 +18,7 @@
       <form [formGroup]="filterForm" novalidate class="mg-form--compact flex-row-start-center flex-wrap gap-xs">
         <input pInputText pSize="small" type="search" class="w-px-250 max-w-full w-100-sm" formControlName="search"
           [placeholder]="copy.search" [aria-label]="copy.search" />
-        @if (kind === 'product') {
+        @if (view === 'products') {
           <p-select size="small" class="w-px-250 max-w-full w-100-sm" formControlName="category"
             [options]="categoryOptions()" optionLabel="label" optionValue="value" [showClear]="true"
             [placeholder]="copy.allCategories" [ariaLabel]="labels.category" appendTo="body" />
@@ -31,11 +31,11 @@
 
       @if (canCreate()) {
         <p-button type="button" size="small" severity="success" icon="pi pi-creation"
-          [label]="kind === 'product' ? copy.createProduct : copy.createCategory" [disabled]="saving()" (onClick)="edit()" />
+          [label]="i18n.createLabels()[view]" [disabled]="saving()" (onClick)="edit()" />
       }
     </div>
 
-    @if (kind === 'product' && version() === 'draft' && !canCreate()) {
+    @if (view === 'products' && version() === 'draft' && !canCreate()) {
       <p class="m-0 muted-text">{{ copy.categoryRequired }}</p>
     }
 
@@ -59,6 +59,9 @@
             <tr class="hide-down-sm">
               <th scope="col" class="small-caps">{{ labels.name }}</th>
               <th scope="col" class="small-caps">{{ detailHeading() }}</th>
+              @if (view === 'logistics') {
+                <th scope="col" class="small-caps">{{ copy.logisticsPolicies.purpose }}</th>
+              }
               <th scope="col" class="small-caps">{{ labels.status }}</th>
               <th scope="col" class="small-caps text-right">{{ i18n.table().actions }}</th>
             </tr>
@@ -68,12 +71,16 @@
             <tr class="mg-responsive-table__row">
               <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">{{ row.entry.data.name }}</th>
               <td appResponsiveTableCell [label]="detailHeading()" valueClass="text-wrap-anywhere">
-                @switch (row.kind) {
-                  @case ('category') { {{ row.taxLabel }} }
-                  @case ('product') { {{ row.categoryName }} }
-                  @case ('addon') { {{ row.classificationLabel }} }
-                }
+                {{ row.detail }}
               </td>
+              @if (view === 'logistics') {
+                <td appResponsiveTableCell [label]="copy.logisticsPolicies.purpose" valueClass="flex-col-start-stretch gap-xs text-wrap-anywhere">
+                  {{ row.purpose }}
+                  @for (policy of row.tariff.policies; track policy.id) {
+                    <small class="muted-text">{{ i18n.policyLabel(policy) }}</small>
+                  }
+                </td>
+              }
               <td appResponsiveTableCell [label]="labels.status">
                 <span [class]="'tag-badge ' + (archived ? badgeClass.archived : badgeClass.active)">
                   {{ i18n.entityStatuses()[archived ? 'archived' : 'active'][statusGender] }}
@@ -95,7 +102,9 @@
             </tr>
           </ng-template>
           <ng-template #emptymessage>
-            <tr><td colspan="4"><p class="m-0 muted-text" role="status">{{ copy.noResults }}</p></td></tr>
+            <tr><td [attr.colspan]="view === 'logistics' ? 5 : 4">
+              <p class="m-0 muted-text" role="status">{{ copy.noResults }}</p>
+            </td></tr>
           </ng-template>
         </p-table>
       </div>

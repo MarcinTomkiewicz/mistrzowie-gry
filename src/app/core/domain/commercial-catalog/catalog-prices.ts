@@ -1,8 +1,15 @@
 import {
-  CATALOG_INCLUDED_SOURCES, CATALOG_LOGISTICS_SOURCES, CATALOG_QUANTITY_SOURCES, CATALOG_TIER_MODES,
-  type CatalogAddon, type CatalogChargeMode, type CatalogIncludedQuantity, type CatalogMealCalculation, type CatalogPolicy,
-  type CatalogPriceEntry, type CatalogPriceTier, type CatalogPriceVariant, type CatalogTierSource, type CatalogVariantParameterKey,
+  CATALOG_CHARGE_MODES, CATALOG_INCLUDED_SOURCES, CATALOG_LOGISTICS_SOURCES, CATALOG_QUANTITY_SOURCES, CATALOG_TIER_MODES,
+  type CatalogAddon, type CatalogChargeMode, type CatalogIncludedQuantity, type CatalogItem, type CatalogMealCalculation,
+  type CatalogPolicy, type CatalogPriceEntry, type CatalogPriceTier, type CatalogPriceVariant, type CatalogTierSource,
+  type CatalogVariantParameterKey,
 } from '../../types/commercial-catalog';
+
+const LOGISTICS_CHARGE_MODES = CATALOG_CHARGE_MODES.filter((mode) => mode !== 'reference');
+
+export function catalogChargeModes(classification: CatalogItem['data']['classification'] | null): readonly CatalogChargeMode[] {
+  return classification === 'logistics' ? LOGISTICS_CHARGE_MODES : CATALOG_CHARGE_MODES;
+}
 
 export function catalogQuantitySources(
   classification: CatalogAddon['data']['classification'], availability: CatalogPolicy['availability'],
@@ -37,11 +44,14 @@ export function matchesIncludedVariant(
     (variant.billingPeriod === null || variant.billingPeriod === billingPeriod));
 }
 
+export function isMealTariffPolicy(policy: CatalogPolicy): boolean {
+  return policy.availability === 'paid' && policy.quantitySource === 'person_days';
+}
+
 export function isActiveMealTariff(
   { classification, archived, addonPolicy, prices }: CatalogAddon['data'], priceVariantId: string,
 ): boolean {
-  if (archived || classification !== 'logistics' || addonPolicy.availability !== 'paid' ||
-    addonPolicy.quantitySource !== 'person_days') return false;
+  if (archived || classification !== 'logistics' || !isMealTariffPolicy(addonPolicy)) return false;
   const variant = prices.find(({ id }) => id === priceVariantId);
   return !!variant && isMealPriceVariant(variant);
 }

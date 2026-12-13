@@ -14,24 +14,20 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
-import { compareCatalogEntries, getCatalogOrderEntries } from '../../../core/domain/commercial-catalog/catalog-draft';
+import { readCatalogListView } from '../../../core/configs/commercial-catalog.config';
+import { archiveCatalogEntry, compareCatalogEntries, getCatalogOrderEntries } from '../../../core/domain/commercial-catalog/catalog-draft';
 import { getCatalogSettlementPartyReferences } from '../../../core/domain/commercial-catalog/catalog-settlement-parties';
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
-import type {
-  CatalogAddon, CatalogCategory, CatalogEntryChange, CatalogIssue, CatalogOrderScope, CatalogProduct,
-} from '../../../core/types/commercial-catalog';
+import type { CatalogEntryChange, CatalogIssue, CatalogOrderScope } from '../../../core/types/commercial-catalog';
 import { DocumentOperations } from '../../common/document-operations/document-operations';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
+import { catalogListRows, type CatalogRow } from './catalog-list-rows';
 import { CommercialCatalogContext, type CatalogPreviewSelection } from './commercial-catalog-context';
 import { CommercialCatalogEditor, type CatalogSelection } from './commercial-catalog-editor';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
-type CatalogRow =
-  | { kind: 'category'; entry: CatalogCategory; taxLabel: string }
-  | { kind: 'product'; entry: CatalogProduct; categoryName: string }
-  | { kind: 'addon'; entry: CatalogAddon; classificationLabel: string };
 type CatalogCategoryOrProductRow = Exclude<CatalogRow, { kind: 'addon' }>;
 
 @Component({
@@ -52,8 +48,8 @@ export class CommercialCatalogList {
   private readonly moveActions = viewChildren(ItemEditorActions);
 
   protected readonly i18n = createCommercialCatalogI18n();
-  private readonly routeKind: unknown = inject(ActivatedRoute).snapshot.data['kind'];
-  protected readonly kind = this.routeKind === 'product' || this.routeKind === 'addon' ? this.routeKind : 'category';
+  protected readonly view = readCatalogListView(inject(ActivatedRoute).snapshot.data['view']);
+  private readonly addonArea = this.view === 'addons' || this.view === 'logistics' ? this.view : null;
   protected readonly state = this.facade.state;
   protected readonly version = this.facade.version;
   protected readonly document = this.facade.snapshot;
@@ -74,10 +70,15 @@ export class CommercialCatalogList {
     this.filterForm.valueChanges.pipe(map(() => this.filterForm.getRawValue())),
     { initialValue: this.filterForm.getRawValue() },
   );
-  protected readonly statusGender = this.kind === 'category' ? 'feminine' : 'masculine';
+  protected readonly statusGender = this.view === 'categories' || this.view === 'logistics' ? 'feminine' : 'masculine';
   protected readonly detailHeading = computed(() => {
-    if (this.kind === 'product') return this.i18n.labels().category;
-    return this.kind === 'addon' ? this.i18n.copy().addonType : this.i18n.copy().taxDisplay;
+    const copy = this.i18n.copy();
+    switch (this.view) {
+      case 'categories': return copy.taxDisplay;
+      case 'products': return this.i18n.labels().category;
+      case 'addons': return copy.addonType;
+      case 'logistics': return copy.billingRules;
+    }
   });
   protected readonly categories = computed(() => [...(this.document()?.categories ?? [])].sort(compareCatalogEntries));
   protected readonly categoryOptions = computed(() => {
@@ -85,17 +86,17 @@ export class CommercialCatalogList {
     return this.categories().filter(({ data }) => !data.archived || showArchived)
       .map(({ id, data }) => ({ value: id, label: data.name }));
   });
-  protected readonly canCreate = computed(() => this.version() === 'draft' && this.kind !== 'addon' &&
-    (this.kind === 'category' || this.categories().some(({ data }) => !data.archived)));
+  protected readonly canCreate = computed(() => this.version() === 'draft' &&
+    (this.view !== 'products' || this.categories().some(({ data }) => !data.archived)));
   private readonly selectedCategory = computed(() =>
     this.categories().find(({ id }) => id === this.filters().category),
   );
   private readonly orderPositions = computed(() => {
     const positions = new Map<string, { index: number; count: number }>();
     const snapshot = this.document();
-    if (!snapshot || this.version() !== 'draft' || this.kind === 'addon') return positions;
+    if (!snapshot || this.version() !== 'draft' || this.addonArea) return positions;
 
-    const scopes: CatalogOrderScope[] = this.kind === 'category'
+    const scopes: CatalogOrderScope[] = this.view === 'categories'
       ? [{ kind: 'category' }] : snapshot.categories.map(({ id }) => ({ kind: 'product', categoryId: id }));
     for (const scope of scopes) {
       const entries = getCatalogOrderEntries(snapshot, scope);
@@ -103,40 +104,21 @@ export class CommercialCatalogList {
     }
     return positions;
   });
-  protected readonly hasEntries = computed(() => this.kind === 'category'
-    ? this.categories().length > 0
-    : !!this.document()?.items.some(({ kind }) => kind === this.kind));
-  private readonly rows = computed<CatalogRow[]>(() => {
+  private readonly entries = computed(() => {
     const snapshot = this.document();
-    if (!snapshot) return [];
-    const copy = this.i18n.copy();
-    if (this.kind === 'category') {
-      return this.categories()
-        .filter((entry) => this.matchesFilters(entry))
-        .map((entry) => ({ kind: 'category', entry, taxLabel: copy.tax[entry.data.taxDisplayMode] }));
-    }
-
-    if (this.kind === 'addon') {
-      return snapshot.items.filter((item) => item.kind === 'addon')
-        .filter((entry) => this.matchesFilters(entry))
-        .sort(compareCatalogEntries)
-        .map((entry) => ({ kind: 'addon', entry, classificationLabel: copy.addonClassifications[entry.data.classification] }));
-    }
-
-    const productsByCategory = new Map<string, CatalogProduct[]>();
-    for (const entry of snapshot.items) {
-      if (entry.kind !== 'product' || !this.matchesFilters(entry)) continue;
-      const products = productsByCategory.get(entry.categoryId);
-      if (products) products.push(entry);
-      else productsByCategory.set(entry.categoryId, [entry]);
-    }
-
-    return this.categories().flatMap(({ id, data }) => (productsByCategory.get(id) ?? [])
-      .sort(compareCatalogEntries)
-      .map((entry) => ({ kind: 'product', entry, categoryName: data.name })));
+    return snapshot ? catalogListRows(this.view, snapshot, this.categories()) : [];
+  });
+  protected readonly hasEntries = computed(() => this.entries().length > 0);
+  private readonly rows = computed(() => {
+    const { category, showArchived, search } = this.filters();
+    const query = search.trim().toLocaleLowerCase('pl');
+    return this.entries().filter(({ kind, entry }) => (showArchived || !entry.data.archived) &&
+      (kind !== 'product' || category === null || entry.categoryId === category) &&
+      entry.data.name.toLocaleLowerCase('pl').includes(query));
   });
   protected readonly rowVms = computed(() => this.rows().map((row) => ({
-    ...row, position: this.orderPositions().get(row.entry.id), menu: this.rowActions(row),
+    ...row, detail: this.rowDetail(row), position: this.orderPositions().get(row.entry.id), menu: this.rowActions(row),
+    purpose: row.kind === 'addon' && row.tariff ? this.i18n.copy().logisticsPurposes[row.tariff.purpose] : null,
   })));
 
   constructor() {
@@ -173,17 +155,19 @@ export class CommercialCatalogList {
     const state = this.state();
     if (state.status !== 'ready' || this.version() !== 'draft' || row?.entry.data.archived || this.saving()) return;
     const { draftRevision: revision, draft: { servicePresets } } = state.value;
-    if (row?.kind === 'product') this.selection.set({ kind: row.kind, entry: row.entry, revision, servicePresets });
-    else if (row?.kind === 'addon') this.selection.set({ kind: row.kind, entry: row.entry, revision, servicePresets });
-    else if (row?.kind === 'category') this.selection.set({ kind: row.kind, entry: row.entry, revision });
-    else if (this.canCreate() && this.kind === 'product') {
+    if (!row && !this.canCreate()) return;
+    if (this.addonArea) {
+      if (row && row.kind !== 'addon') return;
+      this.selection.set({ kind: 'addon', area: this.addonArea, entry: row?.entry ?? null, revision, servicePresets });
+    } else if (this.view === 'products') {
+      if (row && row.kind !== 'product') return;
       const selected = this.selectedCategory();
       this.selection.set({
-        kind: 'product', entry: null, revision, servicePresets,
+        kind: 'product', entry: row?.entry ?? null, revision, servicePresets,
         initialCategoryId: selected && !selected.data.archived ? selected.id : null,
       });
-    } else if (this.canCreate()) {
-      this.selection.set({ kind: 'category', entry: null, revision });
+    } else if (!row || row.kind === 'category') {
+      this.selection.set({ kind: 'category', entry: row?.entry ?? null, revision });
     }
   }
 
@@ -231,16 +215,16 @@ export class CommercialCatalogList {
     });
   }
 
-  private archive(row: CatalogCategoryOrProductRow): void {
+  private archive(row: CatalogRow): void {
     const state = this.state();
     if (state.status !== 'ready' || this.version() !== 'draft' || row.entry.data.archived || this.saving()) return;
 
     const copy = this.i18n.copy();
     const actions = this.i18n.actions();
     const revision = state.value.draftRevision;
-    const change: CatalogEntryChange = row.kind === 'category'
-      ? { kind: 'category', entry: { ...row.entry, data: { ...row.entry.data, archived: true } } }
-      : { kind: 'product', entry: { ...row.entry, data: { ...row.entry.data, archived: true } } };
+    const entry = archiveCatalogEntry(row.entry);
+    const request: CatalogEntryChange = !('kind' in entry) ? { kind: 'category', entry }
+      : entry.kind === 'addon' ? { kind: 'addon', entry } : { kind: 'product', entry };
 
     this.confirm.modalDecision({
       header: copy.archiveTitle,
@@ -251,7 +235,7 @@ export class CommercialCatalogList {
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((accepted) => {
       if (!accepted || this.version() !== 'draft') return;
 
-      this.facade.save(revision, change).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((issue) => {
+      this.facade.save(revision, request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((issue) => {
         if (issue) this.toast.danger({ summary: copy.errors[issue.kind], detail: issue.detail });
         else {
           this.first.set(0);
@@ -266,7 +250,10 @@ export class CommercialCatalogList {
       const snapshot = this.document();
       if (!snapshot) return;
       const settlementParties = getCatalogSettlementPartyReferences(snapshot.settlementParties, row.entry.data.settlementPartyIds);
-      this.preview.set({ kind: 'addon', entry: row.entry, version: this.version(), settlementParties, servicePresets: snapshot.servicePresets });
+      this.preview.set({
+        kind: 'addon', entry: row.entry, version: this.version(), tariff: row.tariff,
+        settlementParties, servicePresets: snapshot.servicePresets,
+      });
       return;
     }
     if (row.entry.data.archived) return;
@@ -284,17 +271,18 @@ export class CommercialCatalogList {
     const preview = { label: actions.preview, icon: 'pi pi-horus', command: () => this.openContext(row) };
     if (row.entry.data.archived || this.version() === 'published') return [preview];
     const edit = { label: actions.edit, icon: 'pi pi-scroll-quill', command: () => this.edit(row) };
-    if (row.kind === 'addon') return [edit, preview];
     return [
       edit, preview,
       { label: actions.archive, icon: 'pi pi-warehouse', command: () => this.archive(row) },
     ];
   }
 
-  private matchesFilters(entry: CatalogCategory | CatalogProduct | CatalogAddon): boolean {
-    const { category, showArchived, search } = this.filters();
-    return (!entry.data.archived || showArchived) &&
-      (this.kind !== 'product' || category === null || ('categoryId' in entry && category === entry.categoryId)) &&
-      entry.data.name.toLocaleLowerCase('pl').includes(search.trim().toLocaleLowerCase('pl'));
+  private rowDetail(row: CatalogRow): string {
+    const copy = this.i18n.copy();
+    if (row.kind === 'category') return copy.tax[row.entry.data.taxDisplayMode];
+    if (row.kind === 'product') return row.categoryName;
+    if (!row.tariff) return copy.addonClassifications[row.entry.data.classification];
+    const { availability, quantitySource } = row.entry.data.addonPolicy;
+    return copy.availability[availability] + ' - ' + this.i18n.quantitySources()[quantitySource];
   }
 }

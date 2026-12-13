@@ -1,5 +1,6 @@
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 
+import { nextCatalogItemPosition } from '../../domain/commercial-catalog/catalog-draft';
 import {
   changedTariffPurpose, hasPolicyNamePlaceholder, invalidMealBandIndex, isMealDeduction, sameMealBand,
   validMealDeductionTotal,
@@ -166,11 +167,11 @@ function mapPolicy(row: CatalogLogisticsPolicyForm): CatalogLogisticsPolicy {
 export function mapCatalogLogisticsPoliciesForm(
   form: CatalogLogisticsPoliciesForm, draft: CatalogDocument,
 ): Extract<CatalogChange, { kind: 'logisticsPolicies' }> {
-  let position = draft.items.reduce((max, entry) => Math.max(max, entry.data.position), -1);
+  const position = nextCatalogItemPosition(draft);
   const tariffs: CatalogAddon[] = [];
   for (const row of form.controls) {
     for (const { controls: { newTariff } } of row.controls.mealBands.controls) {
-      if (newTariff) tariffs.push(mapCatalogMealTariffForm(newTariff, Math.min(++position, CATALOG_MAX_INTEGER)));
+      if (newTariff) tariffs.push(mapCatalogMealTariffForm(newTariff, Math.min(position + tariffs.length, CATALOG_MAX_INTEGER)));
     }
   }
   return { kind: 'logisticsPolicies', entries: form.controls.map(mapPolicy), tariffs };

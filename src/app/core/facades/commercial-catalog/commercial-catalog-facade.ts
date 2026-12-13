@@ -6,7 +6,7 @@ import { catchError, defer, finalize, map, type Observable, of, startWith, type 
 import { hasActiveCatalogRelations, updateCatalogDraft } from '../../domain/commercial-catalog/catalog-draft';
 import { CommercialCatalogAdmin } from '../../services/commercial-catalog/commercial-catalog-admin';
 import type {
-  CatalogChange, CatalogContext, CatalogContextRequest, CatalogIssue, CatalogMealCalculation, CatalogMealRequest,
+  CatalogChange, CatalogContext, CatalogContextRequest, CatalogDocument, CatalogIssue, CatalogMealCalculation, CatalogMealRequest,
   CatalogState, CatalogVersion,
 } from '../../types/commercial-catalog';
 import { EdgeFunctionError } from '../../types/edge-function-error';
@@ -66,7 +66,7 @@ export class CommercialCatalogFacade {
           this.catalog.set({ status: 'ready', value });
           return null;
         }),
-        catchError((error: unknown) => of(toCatalogIssue(error))),
+        catchError((error: unknown) => of(toCatalogIssue(error, document))),
         finalize(() => {
           this.versionControl.enable({ emitEvent: false });
           this.writing.set(false);
@@ -103,9 +103,15 @@ export class CommercialCatalogFacade {
   }
 }
 
-function toCatalogIssue(error: unknown): CatalogIssue {
+function toCatalogIssue(error: unknown, document?: CatalogDocument): CatalogIssue {
   if (error instanceof EdgeFunctionError) return { kind: 'contract' };
   if (!(error instanceof RpcError)) return { kind: 'failed' };
+
+  if (error.code === '23514' && error.message.startsWith('Required catalog description missing: ')) {
+    const definitionId = error.message.split(' / ')[1];
+    const definition = document?.descriptionDefinitions.find(({ id }) => id === definitionId);
+    return { kind: 'requiredDescription', detail: definition?.data.name };
+  }
 
   switch (error.code) {
     case '40001': return { kind: 'conflict' };

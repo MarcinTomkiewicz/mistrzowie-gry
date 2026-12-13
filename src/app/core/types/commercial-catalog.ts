@@ -255,7 +255,7 @@ export type CatalogChange = CatalogEntryChange
   | { kind: 'descriptionDefinitions'; entries: CatalogDescriptionDefinition[] };
 
 export type CatalogIssue = {
-  kind: 'conflict' | 'relations' | 'forbidden' | 'invalid' | 'unavailable' | 'contract' | 'failed';
+  kind: 'conflict' | 'relations' | 'forbidden' | 'invalid' | 'requiredDescription' | 'unavailable' | 'contract' | 'failed';
   detail?: string;
 };
 

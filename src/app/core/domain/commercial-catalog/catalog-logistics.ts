@@ -60,13 +60,19 @@ export function changedTariffPurpose(draft: CatalogDocument, policies: readonly 
   return draft.items.find(({ id }) => before.has(id) !== after.has(id));
 }
 
+export function catalogTariffs(document: CatalogDocument) {
+  const personnel = personnelTariffIds(document.logisticsPolicies);
+  return document.items.filter((item) => item.kind === 'addon')
+    .filter(({ data }) => data.classification === 'logistics')
+    .map((item) => {
+      const purpose: CatalogLogisticsPurpose = personnel.has(item.id) ? 'personnel_reimbursement' : 'client_charge';
+      return { item, purpose };
+    });
+}
+
 export function catalogMealTariffs(draft: CatalogDocument) {
-  const personnel = personnelTariffIds(draft.logisticsPolicies);
-  return draft.items.flatMap((item) => {
-    if (item.kind !== 'addon' || item.data.classification !== 'logistics') return [];
-    const purpose: CatalogLogisticsPurpose = personnel.has(item.id) ? 'personnel_reimbursement' : 'client_charge';
-    return item.data.prices.filter(({ id }) => isActiveMealTariff(item.data, id)).map((variant) => ({
+  return catalogTariffs(draft).flatMap(({ item, purpose }) =>
+    item.data.prices.filter(({ id }) => isActiveMealTariff(item.data, id)).map((variant) => ({
       item, purpose, value: { itemId: item.id, priceVariantId: variant.id },
-    }));
-  });
+    })));
 }

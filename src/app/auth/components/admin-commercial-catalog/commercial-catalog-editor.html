@@ -28,9 +28,11 @@
         <p-tabs [value]="activeTab()" (valueChange)="selectTab($event)" [scrollable]="true" class="w-100 min-w-0">
           <p-tablist>
             <p-tab value="data" [class.error-text]="form.touched && tabInvalid(model, 'data')">
-              {{ model.kind === 'addon' ? copy.addonDataTab : copy.productDataTab }}
+              {{ model.kind === 'product' ? copy.productDataTab : logistics() ? copy.tariffDataTab : copy.addonDataTab }}
             </p-tab>
-            <p-tab value="service" [class.error-text]="form.touched && tabInvalid(model, 'service')">{{ copy.serviceTab }}</p-tab>
+            <p-tab value="service" [class.error-text]="form.touched && tabInvalid(model, 'service')">
+              {{ logistics() ? copy.billingRules : copy.serviceTab }}
+            </p-tab>
             <p-tab value="prices" [class.error-text]="form.touched && tabInvalid(model, 'prices')">{{ copy.pricesAndSettlements }}</p-tab>
           </p-tablist>
           <p-tabpanels>
@@ -44,11 +46,15 @@
                       <p-select size="small" class="w-100" inputId="catalog-editor-category" [formControl]="model.form.controls.categoryId"
                         [options]="categoryOptions()" optionLabel="label" optionValue="value" appendTo="body" />
                     </div>
+                  } @else if (logistics()) {
+                    @if (!model.entry) { <p class="muted-text m-0">{{ copy.clientTariffHint }}</p> }
                   } @else {
                     <div class="flex-col-start-stretch gap-xs w-100">
                       <label for="catalog-editor-addon-type">{{ copy.addonType }}</label>
                       <p-select size="small" class="w-100" inputId="catalog-editor-addon-type"
                         [formControl]="model.form.controls.classification" [options]="classificationOptions()"
+                        [placeholder]="i18n.actions().select" (onChange)="syncAddonPolicy(model.form)"
+                        [invalid]="form.touched && model.form.controls.classification.invalid"
                         optionLabel="label" optionValue="value" appendTo="body" />
                     </div>
                   }
@@ -69,18 +75,20 @@
                         <label for="catalog-addon-availability">{{ copy.addonPolicy.availability }}</label>
                         <p-select size="small" class="w-100" inputId="catalog-addon-availability" [formControl]="policy.availability"
                           [options]="availabilityOptions()" optionLabel="label" optionValue="value" appendTo="body"
-                          [invalid]="form.hasError('catalogStandardPaid')" (onChange)="syncAddonPolicy(model.form)" />
+                          [placeholder]="i18n.actions().select" (onChange)="syncAddonPolicy(model.form)"
+                          [invalid]="(policy.availability.touched && policy.availability.invalid) || form.hasError('catalogStandardPaid')" />
                       </div>
                       <div class="flex-col-start-stretch gap-xs w-100">
                         <label for="catalog-addon-quantity">{{ copy.addonPolicy.quantitySource }}</label>
                         <p-select size="small" class="w-100" inputId="catalog-addon-quantity" [formControl]="policy.quantitySource"
                           [options]="quantityOptions()" optionLabel="label" optionValue="value" appendTo="body"
-                          [invalid]="form.hasError('catalogQuantitySource')" />
+                          [placeholder]="i18n.actions().select"
+                          [invalid]="(policy.quantitySource.touched && policy.quantitySource.invalid) || form.hasError('catalogQuantitySource')" />
                         @if (form.hasError('catalogQuantitySource')) {
                           <small class="error-text" role="alert">{{ copy.addonPolicy.chooseSource }}</small>
                         }
                       </div>
-                      @if (policy.availability.value === 'included') {
+                      @if (!logistics() && policy.availability.value === 'included') {
                         @let included = policy.includedQuantity.controls;
                         @let perGroup = policy.quantitySource.value === 'participants_per_facilitator';
                         <div class="flex-col-start-stretch gap-xs w-100">
@@ -156,7 +164,11 @@
                     }
                   </div>
                 }
+                @if (form.hasError('catalogChargeMode')) {
+                  <small class="error-text" role="alert">{{ copy.validation.logisticsReference }}</small>
+                }
                 <app-catalog-prices-editor [prices]="model.form.controls.prices" [allowAdding]="allowAdding"
+                  [chargeModes]="chargeModes(model.kind === 'product' ? 'product' : model.form.controls.classification.value)"
                   [parameterKeys]="permissions.value" />
               </div>
             </p-tabpanel>

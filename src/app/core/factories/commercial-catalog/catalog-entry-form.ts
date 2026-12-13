@@ -1,9 +1,10 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { catalogQuantitySources, matchesIncludedVariant } from '../../domain/commercial-catalog/catalog-prices';
+import type { CatalogAddonArea } from '../../configs/commercial-catalog.config';
+import { catalogChargeModes, catalogQuantitySources, matchesIncludedVariant } from '../../domain/commercial-catalog/catalog-prices';
 import {
   CATALOG_VARIANT_PARAMETER_KEYS, type CatalogAddon, type CatalogCategory, type CatalogIncludedQuantity,
-  type CatalogItem, type CatalogProduct, type CatalogVariantParameterKey,
+  type CatalogItem, type CatalogPolicy, type CatalogProduct, type CatalogVariantParameterKey,
 } from '../../types/commercial-catalog';
 import type { CatalogServicePreset } from '../../types/catalog-service-parameters';
 import { setControlEnabled } from '../../utils/form-controls';
@@ -66,16 +67,21 @@ export function mapCatalogProductForm(form: CatalogProductForm, product: Catalog
   };
 }
 
-export function createCatalogAddonForm(addon: CatalogAddon, presets: readonly CatalogServicePreset[]) {
-  const { classification, addonPolicy } = addon.data;
-  const included = addonPolicy.includedQuantity;
+export function createCatalogAddonForm(
+  addon: CatalogAddon | null, area: CatalogAddonArea, presets: readonly CatalogServicePreset[],
+) {
+  const logistics = area === 'logistics';
+  const policy = addon?.data.addonPolicy;
+  const included = policy?.includedQuantity;
   const form = new FormGroup({
     ...createCatalogItemControls(addon, presets),
-    classification: catalogControl(classification),
+    classification: new FormControl<CatalogAddon['data']['classification'] | null>(
+      addon?.data.classification ?? (logistics ? 'logistics' : null), Validators.required,
+    ),
     addonPolicy: new FormGroup({
-      availability: catalogControl(addonPolicy.availability),
-      defaultSelected: catalogControl(addonPolicy.defaultSelected),
-      quantitySource: catalogControl(addonPolicy.quantitySource),
+      availability: new FormControl<CatalogPolicy['availability'] | null>(policy?.availability ?? null, Validators.required),
+      defaultSelected: catalogControl(policy?.defaultSelected ?? false),
+      quantitySource: new FormControl<CatalogPolicy['quantitySource'] | null>(policy?.quantitySource ?? null, Validators.required),
       includedQuantity: new FormGroup({
         multiplier: createRequiredCatalogNumber(included?.multiplier ?? null),
         maxUnits: catalogNumberControl(included?.maxUnits ?? null),
@@ -87,9 +93,18 @@ export function createCatalogAddonForm(addon: CatalogAddon, presets: readonly Ca
     }),
   });
   form.addValidators(() => {
+    const { classification, prices } = form.controls;
+    const modes = catalogChargeModes(classification.value);
+    return prices.controls.some(({ controls }) => !modes.includes(controls.chargeMode.value))
+      ? { catalogChargeMode: true } : null;
+  });
+  form.addValidators(() => {
     const { addonPolicy, classification, prices } = form.controls;
     const { availability, quantitySource, includedQuantity } = addonPolicy.getRawValue();
-    if (!catalogQuantitySources(classification.value, availability).includes(quantitySource)) {
+    if (!classification.value || !availability) return null;
+    if (logistics !== (classification.value === 'logistics')) return { catalogClassification: true };
+    if (logistics && availability === 'included') return { catalogAvailability: true };
+    if (quantitySource && !catalogQuantitySources(classification.value, availability).includes(quantitySource)) {
       return { catalogQuantitySource: true };
     }
     if (availability === 'included') {
@@ -111,31 +126,35 @@ export type CatalogAddonForm = ReturnType<typeof createCatalogAddonForm>;
 
 export function syncCatalogAddonPolicy(form: CatalogAddonForm): void {
   const { classification, parameters, variantParameterKeys, addonPolicy } = form.controls;
-  const { availability, defaultSelected, includedQuantity } = addonPolicy.controls;
-  const available = availability.value !== 'unavailable';
+  const { availability, defaultSelected, includedQuantity, quantitySource } = addonPolicy.controls;
+  const logistics = classification.value === 'logistics';
+  const available = availability.value !== null && availability.value !== 'unavailable';
+  setControlEnabled(quantitySource, classification.value !== null && availability.value !== null);
   if (!available && defaultSelected.value) defaultSelected.setValue(false, { emitEvent: false });
   setControlEnabled(defaultSelected, available);
-  setControlEnabled(includedQuantity, availability.value === 'included');
-  if (classification.value === 'logistics') {
+  setControlEnabled(includedQuantity, !logistics && availability.value === 'included');
+  if (logistics) {
     classification.disable({ emitEvent: false });
     parameters.disable({ emitEvent: false });
     variantParameterKeys.disable({ emitEvent: false });
   }
 }
 
-export function mapCatalogAddonForm(form: CatalogAddonForm, addon: CatalogAddon): CatalogAddon {
+export function mapCatalogAddonForm(form: CatalogAddonForm, addon: CatalogAddon | null): CatalogAddon {
   const { id, classification, addonPolicy } = form.controls;
-  const { includedQuantity, ...policy } = addonPolicy.getRawValue();
+  const { availability, defaultSelected, quantitySource, includedQuantity } = addonPolicy.getRawValue();
   return {
     id: id.value,
     kind: 'addon',
     categoryId: null,
     data: {
-      ...mapCatalogItemData(form.controls, addon.data),
-      classification: classification.value,
+      ...mapCatalogItemData(form.controls, addon?.data),
+      classification: requireCatalogValue(classification.value),
       addonPolicy: {
-        ...policy,
-        includedQuantity: policy.availability === 'included' ? {
+        availability: requireCatalogValue(availability),
+        defaultSelected,
+        quantitySource: requireCatalogValue(quantitySource),
+        includedQuantity: availability === 'included' ? {
           ...includedQuantity,
           multiplier: requireCatalogValue(includedQuantity.multiplier),
           billingPeriod: requireCatalogValue(includedQuantity.billingPeriod),
