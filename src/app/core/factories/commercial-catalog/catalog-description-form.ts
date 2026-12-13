@@ -1,21 +1,17 @@
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 
 import { duplicateCatalogDefinitionIndex, isCatalogDescriptionContent } from '../../domain/commercial-catalog/catalog-descriptions';
-import { hasDuplicateActiveCatalogNames, isCatalogName } from '../../domain/commercial-catalog/catalog-names';
-import { CATALOG_MAX_DICTIONARY_NAME, type CatalogDescription } from '../../types/commercial-catalog';
+import { hasDuplicateActiveCatalogNames } from '../../domain/commercial-catalog/catalog-names';
+import type { CatalogDescription } from '../../types/commercial-catalog';
 import { createUuidFormControl } from '../form-control.factory';
 import { createRichContentEditorControl, mapRichContentEditorControl } from '../rich-content-editor-form.factory';
-import { catalogControl } from './catalog-form-fields';
+import { catalogControl, catalogDescriptionNameControl } from './catalog-form-fields';
 
 export function createCatalogDescriptionForm(entry?: CatalogDescription) {
   return new FormGroup({
     id: createUuidFormControl(entry?.id),
     definitionId: new FormControl<string | null>(entry?.definitionId ?? null),
-    name: new FormControl(entry?.name ?? '', {
-      nonNullable: true,
-      validators: [({ value }) => typeof value === 'string' && isCatalogName(value.trim(), CATALOG_MAX_DICTIONARY_NAME)
-        ? null : { catalogDescriptionName: true }],
-    }),
+    name: catalogDescriptionNameControl(entry?.name),
     content: createRichContentEditorControl(entry ? entry.content : {
       sections: [{ blocks: [{ type: 'paragraph', content: [] }] }],
     }, false),

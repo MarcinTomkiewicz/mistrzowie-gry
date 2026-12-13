@@ -1,5 +1,7 @@
+import { catalogDescriptionRequirementKey, hasValidCatalogDescriptionScope } from '../../domain/commercial-catalog/catalog-descriptions';
 import {
-  CATALOG_LOGISTICS_PURPOSES, type CatalogDescriptionRequirement, type CatalogLogisticsPolicy,
+  CATALOG_DESCRIPTION_REQUIREMENT_KINDS, CATALOG_LOGISTICS_PURPOSES,
+  type CatalogDescriptionRequirement, type CatalogLogisticsPolicy,
 } from '../../types/commercial-catalog';
 import {
   assertEdgeContract, createEdgeArrayReader, createEdgeLiteralReader, readEdgeBoolean, readEdgeObject,
@@ -11,15 +13,21 @@ import {
 } from './catalog-fields';
 
 const requirement = {
-  kind: createEdgeLiteralReader(['product', 'addon']),
+  kind: createEdgeLiteralReader(CATALOG_DESCRIPTION_REQUIREMENT_KINDS),
   required: readEdgeBoolean,
 };
 const readGlobal = createStrictEdgeObjectReader({
   ...requirement, scope: createEdgeLiteralReader(['catalog']), targetId: readCatalogNull,
 });
-const readTargeted = createStrictEdgeObjectReader({
+const readTargetedShape = createStrictEdgeObjectReader({
   ...requirement, scope: createEdgeLiteralReader(['category', 'item']), targetId: readCatalogId,
 });
+
+function readTargeted(value: unknown, path: string): CatalogDescriptionRequirement {
+  const entry = readTargetedShape(value, path);
+  assertEdgeContract(hasValidCatalogDescriptionScope(entry), path, 'an item or a product category requirement');
+  return entry;
+}
 
 export const readDescriptionDefinitions = catalogUniqueArray(createStrictEdgeObjectReader({
   id: readCatalogId,
@@ -29,7 +37,7 @@ export const readDescriptionDefinitions = catalogUniqueArray(createStrictEdgeObj
     archived: readEdgeBoolean,
     requirements: catalogUniqueArray((value, path): CatalogDescriptionRequirement =>
       readEdgeObject(value, path)['scope'] === 'catalog' ? readGlobal(value, path) : readTargeted(value, path),
-    ({ kind, scope, targetId }) => `${kind}:${scope}:${targetId}`),
+    (entry) => catalogDescriptionRequirementKey(entry.kind, entry)),
   }),
 }), ({ id }) => id);
 

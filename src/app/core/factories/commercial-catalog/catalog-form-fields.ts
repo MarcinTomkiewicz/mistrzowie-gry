@@ -1,6 +1,7 @@
 import { FormControl, type ValidatorFn } from '@angular/forms';
 
-import { CATALOG_MAX_INTEGER, CATALOG_MAX_TEXT } from '../../types/commercial-catalog';
+import { isCatalogName } from '../../domain/commercial-catalog/catalog-names';
+import { CATALOG_MAX_DICTIONARY_NAME, CATALOG_MAX_INTEGER, CATALOG_MAX_TEXT } from '../../types/commercial-catalog';
 import { normalizeText } from '../../utils/normalize-text';
 import { requiredTrimmedValidator } from '../../validators/required-trimmed.validator';
 
@@ -13,6 +14,14 @@ export function catalogTextControl(value: string | null, required = false): Form
   return new FormControl(value ?? '', {
     nonNullable: true,
     validators: required ? [requiredTrimmedValidator(), catalogTextLength] : [catalogTextLength],
+  });
+}
+
+export function catalogDescriptionNameControl(name = ''): FormControl<string> {
+  return new FormControl(name, {
+    nonNullable: true,
+    validators: [({ value }) => typeof value === 'string' && isCatalogName(value.trim(), CATALOG_MAX_DICTIONARY_NAME)
+      ? null : { catalogDescriptionName: true }],
   });
 }
 

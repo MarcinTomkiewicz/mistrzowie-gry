@@ -2,6 +2,7 @@ import {
   CATALOG_MAX_INTEGER, type CatalogAddon, type CatalogCategory, type CatalogChange, type CatalogDocument,
   type CatalogOrderScope, type CatalogProduct,
 } from '../../types/commercial-catalog';
+import { hasActiveCatalogDescriptionReference } from './catalog-descriptions';
 import { allowsCatalogParameters, isActiveMealTariff } from './catalog-prices';
 import { hasActiveServicePresetReference } from './catalog-service-presets';
 import { hasActiveSettlementPartyReferences } from './catalog-settlement-parties';
@@ -22,6 +23,7 @@ export function getCatalogOrderEntries(draft: CatalogDocument, scope: CatalogOrd
 
 export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange): CatalogDocument | null {
   if (change.kind === 'settlementParties') return { ...draft, settlementParties: change.entries };
+  if (change.kind === 'descriptionDefinitions') return { ...draft, descriptionDefinitions: change.entries };
   if (change.kind === 'servicePresets') {
     const updated = new Map([...draft.servicePresets, ...change.entries].map((entry) => [entry.id, entry]));
     return { ...draft, servicePresets: [...updated.values()] };
@@ -57,6 +59,9 @@ export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange
 
 export function hasActiveCatalogRelations(draft: CatalogDocument, change: CatalogChange): boolean {
   if (change.kind === 'order') return false;
+  if (change.kind === 'descriptionDefinitions') {
+    return change.entries.some(({ id, data }) => data.archived && hasActiveCatalogDescriptionReference(draft, id));
+  }
   if (change.kind === 'settlementParties') {
     return change.entries.some(({ id, data }) => data.archived && hasActiveSettlementPartyReferences(draft, id));
   }

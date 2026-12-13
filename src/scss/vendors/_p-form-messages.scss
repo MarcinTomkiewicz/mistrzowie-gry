@@ -1,7 +1,14 @@
 @use "sass:map";
 @use "../abstracts/variables" as v;
 
+$error: light-dark(var(--mg-form-error), color-mix(in srgb, var(--mg-form-error) 42%, var(--mg-form-text)));
+
 :where(.mg-form, form, .mg-card form) {
+  .mg-form-error {
+    color: $error;
+    line-height: 1.35;
+  }
+
   .mg-contact-error {
     color: var(--mg-form-error);
     font-size: map.get(v.$font-sizes, "sm");

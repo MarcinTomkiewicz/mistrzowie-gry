@@ -25,8 +25,7 @@
       "backToOverview": "[PH] Wróć do ustawień",
       "conflict": "[PH] Wersja robocza zmieniła się od początku edycji. Aby wczytać aktualne ustawienia, odśwież katalog i potwierdź odrzucenie zmian.",
       "discardTitle": "[PH] Odrzucić zmiany?",
-      "discardMessage": "[PH] Niezapisane zmiany w ustawieniach katalogu zostaną utracone.",
-      "discard": "[PH] Odrzuć zmiany"
+      "discardMessage": "[PH] Niezapisane zmiany w ustawieniach katalogu zostaną utracone."
     },
     "noPublication": "[PH] Katalog nie został jeszcze opublikowany.",
     "publishCatalog": "[PH] Opublikuj katalog",
@@ -58,6 +57,28 @@
       "empty": "[PH] Brak opisów.",
       "archiveConfirm": "[PH] Czy zarchiwizować opis „{{name}}”?",
       "duplicateName": "[PH] Aktywne opisy muszą mieć różne nazwy."
+    },
+    "productContent": "[PH] Treści produktowe",
+    "descriptionDefinitions": {
+      "label": "[PH] Definicje opisów",
+      "description": "[PH] Określ, które opisy są wymagane dla produktów i dodatków.",
+      "add": "[PH] Dodaj definicję",
+      "empty": "[PH] Brak definicji opisów.",
+      "duplicateName": "[PH] Aktywne definicje muszą mieć różne nazwy.",
+      "archiveConfirm": "[PH] Czy zarchiwizować definicję „{{name}}”? Archiwizacja usunie wszystkie jej wymagania.",
+      "inUse": "[PH] Nie można zarchiwizować definicji. Korzysta z niej aktywny opis w aktywnej pozycji lub regule.",
+      "invalid": "[PH] Odrzucono zapis. Zmiany pozostały w formularzu. Sprawdź nazwy, zakresy i powiązania.",
+      "scopeCount": "[PH] Liczba zakresów",
+      "requirements": "[PH] Wymagalność opisu",
+      "precedence": "[PH] Brak wpisu oznacza dziedziczenie. Wybierz „Niewymagany”, aby dodać wyjątek. Usuń wpis, aby przywrócić dziedziczenie.",
+      "productHint": "[PH] Reguła produktu ma pierwszeństwo przed regułą kategorii, a reguła kategorii przed regułą całego katalogu. Wymagane opisy produktów są sprawdzane przy kontroli kompletności.",
+      "addonHint": "[PH] Reguła konkretnego dodatku ma pierwszeństwo przed regułą wszystkich dodatków. Przy zapisie nowego lub zmienionego aktywnego dodatku poza logistyką wymagany opis bazowy musi być kompletny, nawet jeśli dodatek nie występuje w żadnej ofercie. Lokalne nadpisanie w ofercie jest opcjonalne. Nie zastępuje wymaganego opisu bazowego i nie musi go powtarzać.",
+      "addRequirement": "[PH] Dodaj regułę",
+      "catalog": "[PH] Cały katalog",
+      "allAddons": "[PH] Wszystkie dodatki",
+      "required": "[PH] Wymagany",
+      "optional": "[PH] Niewymagany",
+      "duplicateRequirement": "[PH] Jeden z wybranych zakresów powtarza się w tej definicji."
     },
     "serviceTab": "[PH] Parametry usługi",
     "pricesAndSettlements": "[PH] Ceny i rozliczenia",
@@ -96,14 +117,6 @@
         "single": "{{meetings}} {{period}}",
         "recurring": "{{meetings}} co {{period}}"
       },
-      "meetingForms": { "one": "spotkanie", "few": "spotkania", "many": "spotkań", "other": "spotkania" },
-      "periodForms": {
-        "day": { "one": "dzień", "few": "dni", "many": "dni", "other": "dnia" },
-        "week": { "one": "tydzień", "few": "tygodnie", "many": "tygodni", "other": "tygodnia" },
-        "month": { "one": "miesiąc", "few": "miesiące", "many": "miesięcy", "other": "miesiąca" },
-        "semester": { "one": "semestr", "few": "semestry", "many": "semestrów", "other": "semestru" },
-        "year": { "one": "rok", "few": "lata", "many": "lat", "other": "roku" }
-      },
       "standards": "[PH] Standardy świadczeń",
       "tableParameters": "[PH] Parametry",
       "presets": {
@@ -130,6 +143,7 @@
     "noPrices": "[PH] Brak wariantów cenowych.",
     "addPrice": "[PH] Dodaj wariant ceny",
     "priceVariant": "[PH] Wariant ceny",
+    "missingVariant": "[PH] Brak powiązania z wariantem ceny",
     "priceLabel": "[PH] Nazwa wariantu",
     "primary": "[PH] Cena główna",
     "primaryHelp": "[PH] Wyróżnia tę stawkę jako główną cenę pozycji katalogowej.",
@@ -139,7 +153,7 @@
     "billingRules": "[PH] Zasady rozliczenia",
     "chargeHelp": {
       "selected": "[PH] Stawka do wyboru przy rozliczeniu.",
-      "reference": "[PH] Serwer wylicza cenę za spotkanie z wybranej stawki pakietowej lub miesięcznej.",
+      "reference": "[PH] Cena za jedno spotkanie jest wyliczana z wybranej ceny pakietu lub stawki miesięcznej.",
       "volume": "[PH] Jedna stawka za jednostkę dla całego zamówienia.",
       "graduated": "[PH] Stawka za jednostkę zmienia się po przekroczeniu progu.",
       "flat": "[PH] Jedna kwota za całe zamówienie w danym zakresie."
@@ -173,7 +187,7 @@
     "noAvailableAddons": "[PH] Brak dostępnych dodatków.",
     "unavailableAddons": "[PH] Niedostępne dodatki",
     "contextDetails": "[PH] Szczegóły dodatku",
-    "informationalRate": "[PH] Stawka informacyjna",
+    "informationalRate": "[PH] Poza rozliczeniem",
     "billingRate": "[PH] Stawka do rozliczenia",
     "defaultSelected": "[PH] Wybierany domyślnie",
     "appliedCategoryRule": "[PH] Zastosowano regułę kategorii",
@@ -207,25 +221,12 @@
       "logistics": "[PH] Logistyka",
       "standard": "[PH] Standard"
     },
-    "tax": {
-      "gross": "[PH] Brutto",
-      "net": "[PH] Netto"
-    },
     "chargeModes": {
       "selected": "[PH] Wybrana stawka",
-      "reference": "[PH] Stawka informacyjna",
+      "reference": "[PH] Cena referencyjna za spotkanie",
       "volume": "[PH] Jedna stawka dla całej ilości",
       "graduated": "[PH] Kolejne jednostki według progów",
       "flat": "[PH] Ryczałt dla zakresu"
-    },
-    "tierSources": {
-      "participants_per_facilitator": "[PH] Uczestnicy na jedną osobę prowadzącą"
-    },
-    "availability": {
-      "paid": "[PH] Odpłatny",
-      "included": "[PH] W cenie",
-      "unavailable": "[PH] Niedostępny",
-      "client_provided": "[PH] Zapewnia klient"
     },
     "quantitySources": {
       "one": "[PH] Jedna sztuka",
@@ -233,10 +234,10 @@
       "sessions": "[PH] Sesje",
       "facilitator_hours": "[PH] Godziny pracy prowadzących",
       "days": "[PH] Dni",
-      "person_days": "[PH] Osobodni",
+      "person_days": "[PH] Łączna liczba dni wszystkich osób",
       "nights": "[PH] Noclegi",
-      "kilometers": "[PH] Kilometry",
-      "vehicle_kilometers": "[PH] Kilometry pojazdu"
+      "kilometers": "[PH] Długość trasy (km)",
+      "vehicle_kilometers": "[PH] Suma kilometrów przejechanych przez wszystkie pojazdy"
     }
   }
 }

@@ -415,6 +415,10 @@
   },
 
   "price": {
+    "tax": {
+      "gross": "[PH] Brutto",
+      "net": "[PH] Netto"
+    },
     "footnotes": {
       "net": "Podane ceny są cenami netto. Należy doliczyć do nich podatek VAT 23%.",
       "gross": "Podane ceny są cenami brutto i zawierają podatek VAT w wysokości 23%.",
@@ -539,6 +543,20 @@
   },
 
   "commercial": {
+    "addonAvailability": {
+      "paid": "[PH] Dodatkowo płatny",
+      "included": "[PH] W cenie",
+      "unavailable": "[PH] Niedostępny",
+      "client_provided": "[PH] Zapewnia klient"
+    },
+    "meetingForms": { "one": "spotkanie", "few": "spotkania", "many": "spotkań", "other": "spotkania" },
+    "periodForms": {
+      "day": { "one": "dzień", "few": "dni", "many": "dni", "other": "dnia" },
+      "week": { "one": "tydzień", "few": "tygodnie", "many": "tygodni", "other": "tygodnia" },
+      "month": { "one": "miesiąc", "few": "miesiące", "many": "miesięcy", "other": "miesiąca" },
+      "semester": { "one": "semestr", "few": "semestry", "many": "semestrów", "other": "semestru" },
+      "year": { "one": "rok", "few": "lata", "many": "lat", "other": "roku" }
+    },
     "validation": {
       "required": "Brakuje wymaganej wartości.",
       "invalidSlug": "Slug jest niepoprawny.",

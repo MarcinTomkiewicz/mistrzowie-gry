@@ -1,3 +1,4 @@
+import { isCatalogDescriptionItemTarget } from '../../domain/commercial-catalog/catalog-descriptions';
 import { hasDuplicateActiveCatalogNames } from '../../domain/commercial-catalog/catalog-names';
 import { allowsCatalogParameters, isActiveMealTariff, isCatalogTier } from '../../domain/commercial-catalog/catalog-prices';
 import { hasDuplicateServicePresetNames } from '../../domain/commercial-catalog/catalog-service-presets';
@@ -91,9 +92,8 @@ function readDocument(value: unknown, path: string): CatalogDocument {
     document.descriptionDefinitions.every(({ data }) => data.archived ? !data.requirements.length :
       data.requirements.every(({ kind, scope, targetId }) => {
         if (scope === 'catalog') return true;
-        if (scope === 'category') return categories.get(targetId)?.archived === false;
-        const item = items.get(targetId);
-        return item?.kind === kind && !item.data.archived;
+        if (scope === 'category') return kind === 'product' && categories.get(targetId)?.archived === false;
+        return isCatalogDescriptionItemTarget(items.get(targetId), kind);
       })), `${path}.descriptionDefinitions`, 'unique names and valid requirement targets');
 
   function validLinks(

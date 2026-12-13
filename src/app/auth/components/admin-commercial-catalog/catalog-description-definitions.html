@@ -1,0 +1,128 @@
+@let copy = i18n.copy();
+@let definition = copy.descriptionDefinitions;
+@let actions = i18n.actions();
+@let labels = i18n.labels();
+@let table = i18n.table();
+@let statuses = i18n.entityStatuses();
+@let entries = definitions();
+@let persisted = savedIds();
+
+<section class="mg-card flex-col-start-stretch gap-sm p-md w-100 min-w-0">
+  <div class="flex-row-between-center flex-wrap gap-xs">
+    <h2 class="mg-section__title mg-section__title--xs m-0">{{ definition.label }}</h2>
+    <p-button type="button" size="small" severity="secondary" icon="pi pi-creation"
+      [label]="definition.add" [disabled]="entries.disabled" (onClick)="add()" />
+  </div>
+
+  <div class="w-100 overflow-x-auto">
+    <p-table size="small" class="w-100" [value]="rows()" dataKey="id" tableStyleClass="mg-responsive-table"
+      [rowTrackBy]="trackRow" rowExpandMode="single" [expandedRowKeys]="expandedRowKeys()"
+      (onRowExpand)="expanded.set($event.data.id)" (onRowCollapse)="collapse($event.data.id)">
+      <ng-template #header>
+        <tr class="hide-down-sm">
+          <th scope="col" class="small-caps">{{ labels.name }}</th>
+          <th scope="col" class="small-caps">{{ definition.scopeCount }}</th>
+          <th scope="col" class="small-caps">{{ labels.status }}</th>
+          <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-row let-open="expanded">
+        @let entry = row.entry;
+        @let fields = entry.controls;
+        @let name = fields.name.value;
+        @let archived = fields.archived.value;
+        @let status = archived ? 'archived' : 'active';
+        <tr class="mg-responsive-table__row">
+          <th scope="row" class="mg-responsive-table__row-heading">
+            <div class="flex-row-start-center gap-xs">
+              @if (!archived) {
+                <button pButton type="button" severity="secondary" size="small" [text]="true" [rounded]="true"
+                  [pRowToggler]="row" [disabled]="entries.disabled" [aria-expanded]="open"
+                  [aria-label]="(open ? actions.close : actions.edit) + (name ? ' - ' + name : '')">
+                  <span pButtonIcon [class]="open ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></span>
+                </button>
+              }
+              @if (name || !open) {
+                <strong class="text-wrap-anywhere">{{ name || i18n.values().notProvided }}</strong>
+              }
+            </div>
+            @if (!open && nameError(fields.name, row.duplicateName); as error) {
+              <small class="mg-form-error block" [id]="controlId(row.id) + '-name-error'" role="alert">{{ error }}</small>
+            }
+          </th>
+          <td appResponsiveTableCell [label]="definition.scopeCount">
+            {{ row.scopeCount }}
+            @if (!open && fields.requirements.touched && fields.requirements.invalid) {
+              <small class="mg-form-error block">{{ copy.validation.invalid }}</small>
+            }
+          </td>
+          <td appResponsiveTableCell [label]="labels.status">
+            <span [class]="'tag-badge ' + badgeClass[status]">{{ statuses[status].feminine }}</span>
+          </td>
+          <td appResponsiveTableCell [label]="table.actions" valueClass="flex-row-end-center"
+            class="mg-responsive-table__cell--actions" [class.hide-down-sm]="archived">
+            @if (!archived) {
+              @let saved = persisted.has(row.id);
+              @let action = saved ? actions.archive : actions.removeItem;
+              <p-button type="button" size="small" severity="secondary" [outlined]="true"
+                [ariaLabel]="name ? action + ' - ' + name : action"
+                [icon]="saved ? 'pi pi-warehouse' : 'pi pi-demolish'"
+                [disabled]="entries.disabled || (saved && fields.name.invalid)" (onClick)="withdraw(entry)" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #expandedrow let-row>
+        @let fields = row.entry.controls;
+        @let id = controlId(row.id);
+        @let error = nameError(fields.name, row.duplicateName);
+        @let requirements = fields.requirements;
+        <tr class="mg-responsive-table__group-row">
+          <td colspan="4" class="w-100">
+            <div class="mg-card flex-col-start-stretch gap-md p-md min-w-0 w-100">
+              <div class="flex-col-start-stretch gap-xs w-100">
+                <label [for]="id + '-name'">{{ labels.name }}</label>
+                <input pInputText pSize="small" class="w-100 min-w-0" [id]="id + '-name'" [formControl]="fields.name"
+                  [invalid]="!!error" [attr.aria-invalid]="!!error"
+                  [attr.aria-describedby]="error ? id + '-name-error' : null" autocomplete="off" />
+                @if (error) {
+                  <small class="mg-form-error" [id]="id + '-name-error'" role="alert">{{ error }}</small>
+                }
+              </div>
+              <p class="m-0 muted-text">{{ definition.precedence }}</p>
+              @for (kind of kinds; track kind) {
+                @let group = kind === 'product' ? labels.products : copy.addons;
+                @let groupId = id + '-' + kind;
+                <section class="flex-col-start-stretch gap-sm min-w-0" [aria-labelledby]="groupId">
+                  <div class="flex-row-between-center flex-wrap gap-xs">
+                    <h3 [id]="groupId" class="mg-section__title mg-section__title--xs m-0">{{ group }}</h3>
+                    <button pButton type="button" size="small" severity="secondary" [outlined]="true"
+                      [id]="groupId + '-add'" [aria-label]="definition.addRequirement + ' - ' + group"
+                      [disabled]="requirements.disabled" (click)="addRequirement(row.entry, kind)">
+                      <span pButtonIcon class="pi pi-creation" aria-hidden="true"></span>
+                      <span pButtonLabel>{{ definition.addRequirement }}</span>
+                    </button>
+                  </div>
+                  <p class="m-0 muted-text">{{ kind === 'product' ? definition.productHint : definition.addonHint }}</p>
+                  @for (rule of requirements.controls; track rule; let index = $index) {
+                    @if (rule.controls.kind.value === kind) {
+                      <app-catalog-description-requirement-fields [form]="rule" [draft]="draft()"
+                        [controlId]="id + '-' + index" [duplicate]="requirements.getError('duplicateRequirement') === index"
+                        (remove)="removeRequirement(row.entry, rule)" />
+                    }
+                  }
+                </section>
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr><td colspan="4"><p class="m-0 muted-text" role="status">{{ definition.empty }}</p></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

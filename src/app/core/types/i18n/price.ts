@@ -46,6 +46,7 @@ export type PriceFootnotesTranslations = {
 };
 
 export type PriceTranslations = {
+  tax: Record<'gross' | 'net', string>;
   presentation: PricePresentationTranslations;
   editor: PriceEditorTranslations;
   footnotes: PriceFootnotesTranslations;

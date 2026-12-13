@@ -1,6 +1,32 @@
-import type { CatalogDescription } from '../../types/commercial-catalog';
+import type {
+  CatalogDescription, CatalogDescriptionRequirement, CatalogDescriptionTarget, CatalogDocument, CatalogItem,
+} from '../../types/commercial-catalog';
 import { exactKeys, isRecord } from '../../utils/is-record';
 import { isRichContent } from '../rich-content/rich-content.guard';
+
+export function hasValidCatalogDescriptionScope(
+  entry: CatalogDescriptionTarget & Pick<CatalogDescriptionRequirement, 'kind' | 'required'>,
+): entry is CatalogDescriptionRequirement {
+  return entry.kind === 'product' || entry.scope !== 'category';
+}
+
+export function catalogDescriptionRequirementKey(
+  kind: CatalogDescriptionRequirement['kind'], { scope, targetId }: CatalogDescriptionTarget,
+): string {
+  return `${kind}:${scope}:${targetId}`;
+}
+
+export function isCatalogDescriptionItemTarget(
+  item: CatalogItem | undefined, kind: CatalogDescriptionRequirement['kind'],
+): boolean {
+  return item?.kind === kind && !item.data.archived && item.data.classification !== 'logistics';
+}
+
+export function hasActiveCatalogDescriptionReference(draft: Readonly<CatalogDocument>, id: string): boolean {
+  const linked = (description: CatalogDescription) => !description.archived && description.definitionId === id;
+  return draft.items.some(({ data }) => !data.archived && data.descriptions.some(linked)) ||
+    draft.rules.some(({ data }) => !data.archived && data.overrides.descriptions?.some(linked));
+}
 
 export function duplicateCatalogDefinitionIndex(
   entries: readonly Pick<CatalogDescription, 'archived' | 'definitionId'>[],

@@ -1,5 +1,8 @@
-import { Signal } from '@angular/core';
-import { IMenu } from '../../interfaces/i-menu';
+import type { Signal } from '@angular/core';
+import type { IMenu } from '../../interfaces/i-menu';
+import type { CatalogCooperationUnit } from '../catalog-service-parameters';
+import type { CatalogPolicy } from '../commercial-catalog';
+import type { PluralNumberTranslations } from '../number-format';
 
 export type CommonCtaTranslations = {
   checkDetails: string;
@@ -210,6 +213,12 @@ export type CommonLabelsTranslations = {
   third: string;
   fourth: string;
   last: string;
+};
+
+export type CommonCommercialTranslations = {
+  addonAvailability: Record<CatalogPolicy['availability'], string>;
+  meetingForms: PluralNumberTranslations;
+  periodForms: Record<CatalogCooperationUnit, PluralNumberTranslations>;
 };
 
 export type CommonDurationUnitTranslations = {

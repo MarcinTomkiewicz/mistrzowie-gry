@@ -25,6 +25,7 @@ export const CATALOG_QUANTITY_SOURCES = [
   'facilitators', 'hours', 'facilitator_hours', 'days', 'person_days', 'nights',
   'kilometers', 'vehicle_kilometers',
 ] as const;
+export const CATALOG_DESCRIPTION_REQUIREMENT_KINDS = ['product', 'addon'] as const;
 export const CATALOG_ADDON_CLASSIFICATIONS = ['addon', 'variant', 'logistics', 'standard'] as const;
 export const CATALOG_AGREEMENT_PERIODS = [...CATALOG_BILLING_PERIODS, 'one_time'] as const;
 export const CATALOG_INCLUDED_SOURCES = ['one', ...CATALOG_TIER_SOURCES] as const;
@@ -66,10 +67,15 @@ export type CatalogDescription = {
   archived: boolean;
 };
 
-export type CatalogDescriptionRequirement = {
-  kind: 'product' | 'addon';
-  required: boolean;
-} & ({ scope: 'catalog'; targetId: null } | { scope: 'category' | 'item'; targetId: string });
+export type CatalogDescriptionTarget =
+  | { scope: 'catalog'; targetId: null }
+  | { scope: 'category'; targetId: string }
+  | { scope: 'item'; targetId: string };
+
+export type CatalogDescriptionRequirement = { required: boolean } & (
+  | ({ kind: 'product' } & CatalogDescriptionTarget)
+  | ({ kind: 'addon' } & Exclude<CatalogDescriptionTarget, { scope: 'category' }>)
+);
 
 export type CatalogDescriptionDefinition = {
   id: string;
@@ -226,7 +232,8 @@ export type CatalogEntryChange =
 export type CatalogChange = CatalogEntryChange
   | { kind: 'order'; scope: CatalogOrderScope; ids: readonly string[] }
   | { kind: 'settlementParties'; entries: CatalogSettlementParty[] }
-  | { kind: 'servicePresets'; entries: CatalogServicePreset[] };
+  | { kind: 'servicePresets'; entries: CatalogServicePreset[] }
+  | { kind: 'descriptionDefinitions'; entries: CatalogDescriptionDefinition[] };
 
 export type CatalogIssue = {
   kind: 'conflict' | 'relations' | 'forbidden' | 'invalid' | 'unavailable' | 'contract' | 'failed';

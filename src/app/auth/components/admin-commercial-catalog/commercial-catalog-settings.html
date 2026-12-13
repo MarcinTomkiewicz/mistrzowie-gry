@@ -28,64 +28,51 @@
     </section>
   } @else if (copyReady && read.status === 'ready') {
     @if (area === 'overview') {
-      <section class="flex-col-start-stretch gap-sm w-100 min-w-0" aria-labelledby="catalog-settings-prices">
-        <h2 id="catalog-settings-prices" class="mg-section__title mg-section__title--sm m-0">
-          {{ copy.pricesAndSettlements }}
-        </h2>
-        <div class="mg-card flex-row-between-center flex-col-start-stretch-sm flex-wrap gap-sm p-md w-100 min-w-0">
-          <div class="flex-col-start-stretch gap-xs min-w-0">
-            <h3 class="mg-section__title mg-section__title--xs m-0">{{ copy.settlementParties.label }}</h3>
-            <p class="m-0 muted-text">{{ copy.settlementParties.description }}</p>
-          </div>
-          <div class="flex-row-end-center">
-            <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-auto-repair"
-              [label]="actions.configure" [ariaLabel]="actions.configure + ' - ' + copy.settlementParties.label"
-              routerLink="settlement-parties" />
-          </div>
-        </div>
-      </section>
-      <section class="flex-col-start-stretch gap-sm w-100 min-w-0" aria-labelledby="catalog-service-standards">
-        <h2 id="catalog-service-standards" class="mg-section__title mg-section__title--sm m-0">
-          {{ copy.serviceParameters.standards }}
-        </h2>
-        @for (kind of presetKinds; track kind) {
-          @let preset = copy.serviceParameters.presets[kind];
-          <div class="mg-card flex-row-between-center flex-col-start-stretch-sm flex-wrap gap-sm p-md w-100 min-w-0">
-            <div class="flex-col-start-stretch gap-xs min-w-0">
-              <h3 class="mg-section__title mg-section__title--xs m-0">{{ preset.label }}</h3>
-              <p class="m-0 muted-text">{{ preset.description }}</p>
+      @for (group of groups(); track group.id) {
+        <section class="flex-col-start-stretch gap-sm w-100 min-w-0" [aria-labelledby]="group.id">
+          <h2 [id]="group.id" class="mg-section__title mg-section__title--sm m-0">{{ group.label }}</h2>
+          @for (entry of group.entries; track entry.area) {
+            <div class="mg-card flex-row-between-center flex-col-start-stretch-sm flex-wrap gap-sm p-md w-100 min-w-0">
+              <div class="flex-col-start-stretch gap-xs min-w-0">
+                <h3 class="mg-section__title mg-section__title--xs m-0">{{ entry.item.label }}</h3>
+                <p class="m-0 muted-text">{{ entry.item.description }}</p>
+              </div>
+              <div class="flex-row-end-center">
+                <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-auto-repair"
+                  [label]="actions.configure" [ariaLabel]="actions.configure + ' - ' + entry.item.label" [routerLink]="entry.area" />
+              </div>
             </div>
-            <div class="flex-row-end-center">
-              <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-auto-repair"
-                [label]="actions.configure" [ariaLabel]="actions.configure + ' - ' + preset.label" [routerLink]="kind" />
-            </div>
-          </div>
-        }
-      </section>
+          }
+        </section>
+      }
     } @else if (editor(); as current) {
       <form class="mg-form mg-form--compact flex-col-start-stretch gap-md min-w-0"
         [formGroup]="current.form" (ngSubmit)="save()" novalidate>
         @if (current.kind === 'settlement-parties') {
           <app-catalog-settlement-parties
             [parties]="current.form.controls.settlementParties" [draft]="current.snapshot.draft" />
+        } @else if (current.kind === 'description-definitions') {
+          <app-catalog-description-definitions
+            [definitions]="current.form.controls.definitions" [draft]="current.snapshot.draft" />
         } @else {
           <app-catalog-service-presets [kind]="current.kind"
             [presets]="current.form.controls.presets" [draft]="current.snapshot.draft" />
         }
 
+        @let errorClass = current.kind === 'description-definitions' ? 'mg-form-error' : 'error-text';
         @if (current.form.hasError('catalogMapping')) {
-          <p class="error-text m-0" role="alert">{{ copy.validation.invalid }}</p>
+          <p class="m-0" [class]="errorClass" role="alert">{{ copy.validation.invalid }}</p>
         }
         @if (issue(); as currentIssue) {
-          <div class="error-text" role="alert">
+          <div [class]="errorClass" role="alert">
             <p class="m-0">{{ errorMessage(currentIssue) }}</p>
-            @if (currentIssue.detail) { <small>{{ currentIssue.detail }}</small> }
+            @if (issueDetail(); as detail) { <small>{{ detail }}</small> }
           </div>
         }
 
         <div class="flex-row-end-center flex-wrap gap-sm w-100">
           <button pButton type="submit" severity="success"
-            [disabled]="current.form.pristine || saving() || issue()?.kind === 'conflict'">
+            [disabled]="!hasUnsavedChanges() || saving() || issue()?.kind === 'conflict'">
             <span pButtonLabel>{{ saving() ? i18n.status().saving : actions.saveDraft }}</span>
           </button>
         </div>

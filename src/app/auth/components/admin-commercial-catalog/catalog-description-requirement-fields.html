@@ -1,0 +1,45 @@
+@let fields = form().controls;
+@let targetId = controlId() + '-target';
+@let requiredId = controlId() + '-required';
+@let actions = i18n.actions();
+@let copy = i18n.copy().descriptionDefinitions;
+@let tree = targets();
+@let selection = selectedLabel(fields.targets.value);
+@let missingTarget = fields.targets.touched && fields.targets.invalid;
+@let invalidTargets = missingTarget || duplicate();
+@let range = i18n.values().range;
+@let missingChoice = fields.required.touched && fields.required.invalid;
+
+<div class="mg-grid-2 gap-sm w-100 min-w-0">
+  <div class="flex-col-start-stretch gap-xs min-w-0">
+    <label [for]="targetId">{{ range }}</label>
+    <p-treeselect size="small" class="w-100 min-w-0" [inputId]="targetId" [formControl]="tree.control"
+      [appCatalogDescriptionTargets]="tree" [options]="tree.options" selectionMode="checkbox"
+      [propagateSelectionUp]="true" [propagateSelectionDown]="true" [metaKeySelection]="false"
+      appendTo="body" [placeholder]="actions.select" [invalid]="invalidTargets" [ariaLabel]="range + ' - ' + selection"
+      [pt]="{ hiddenInput: { 'aria-invalid': invalidTargets, 'aria-describedby': invalidTargets ? targetId + '-error' : undefined } }">
+      <ng-template #value>{{ selection }}</ng-template>
+    </p-treeselect>
+    @if (invalidTargets) {
+      <small class="mg-form-error" [id]="targetId + '-error'" role="alert">
+        {{ missingTarget ? validation().required : copy.duplicateRequirement }}
+      </small>
+    }
+  </div>
+  <div class="flex-col-start-stretch gap-xs min-w-0">
+    <label [id]="requiredId + '-label'" [for]="requiredId">{{ copy.requirements }}</label>
+    <div class="flex-row-start-center gap-xs min-w-0">
+      <p-select size="small" class="w-100 min-w-0" [inputId]="requiredId" [formControl]="fields.required"
+        [ariaLabelledBy]="requiredId + '-label'"
+        [pt]="{ label: { 'aria-invalid': missingChoice, 'aria-describedby': missingChoice ? requiredId + '-error' : undefined } }"
+        [options]="choices()" optionLabel="label" optionValue="value" [placeholder]="actions.select"
+        [invalid]="missingChoice" appendTo="body" />
+      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-demolish"
+        [ariaLabel]="fields.targets.value.length ? actions.removeItem + ' - ' + selection : actions.removeItem"
+        [disabled]="form().disabled" (onClick)="remove.emit()" />
+    </div>
+    @if (missingChoice) {
+      <small class="mg-form-error" [id]="requiredId + '-error'" role="alert">{{ validation().required }}</small>
+    }
+  </div>
+</div>

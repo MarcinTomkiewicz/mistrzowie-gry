@@ -1,8 +1,9 @@
-import { computed } from '@angular/core';
+import { computed, type Signal } from '@angular/core';
 
-import {
+import type {
   CommonAccessibilityTranslations,
   CommonActionsTranslations,
+  CommonCommercialTranslations,
   CommonCtaTranslations,
   CommonDurationUnitTranslations,
   CommonEmptyTranslations,
@@ -23,8 +24,10 @@ import {
 import type { CommonEntityStatusesTranslations, CommonStatusPhrasesTranslations } from '../types/i18n/entity-statuses';
 import type { RichContentEditorTranslations } from '../types/i18n/rich-content-editor';
 import type { PriceTranslations } from '../types/i18n/price';
-import { AppRoleLabels } from '../types/app-role';
+import type { AppRoleLabels } from '../types/app-role';
 import { createScopedObjectI18n } from './scoped.i18n';
+
+type CommonCopy = typeof import('../../../../public/assets/i18n/pl/common.json');
 
 function createCommonScopeSignal<T>(key: string) {
   return createScopedObjectI18n<T>('common', key);
@@ -40,6 +43,10 @@ export function createCommonActionsI18n() {
 
 export function createCommonAppRolesI18n() {
   return createCommonScopeSignal<AppRoleLabels>('appRoles');
+}
+
+export function createCommonCommercialI18n(): Signal<CommonCommercialTranslations> {
+  return createCommonScopeSignal<CommonCopy['commercial']>('commercial');
 }
 
 export function createCommonCtaI18n() {
@@ -104,8 +111,8 @@ export function createCommonLabelsI18n() {
   return createCommonScopeSignal<CommonLabelsTranslations>('labels');
 }
 
-export function createCommonPriceI18n() {
-  return createCommonScopeSignal<PriceTranslations>('price');
+export function createCommonPriceI18n(): Signal<PriceTranslations> {
+  return createCommonScopeSignal<CommonCopy['price']>('price');
 }
 
 export function createCommonRichContentEditorI18n() {
