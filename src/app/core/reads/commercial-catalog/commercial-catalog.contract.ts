@@ -2,12 +2,12 @@ import { isCatalogDescriptionItemTarget } from '../../domain/commercial-catalog/
 import { validMealTariffs } from '../../domain/commercial-catalog/catalog-logistics';
 import { hasDuplicateActiveCatalogNames } from '../../domain/commercial-catalog/catalog-names';
 import { allowsCatalogParameters, isCatalogTier } from '../../domain/commercial-catalog/catalog-prices';
+import { catalogReferenceCheck } from '../../domain/commercial-catalog/catalog-references';
 import { hasDuplicateServicePresetNames } from '../../domain/commercial-catalog/catalog-service-presets';
 import { hasDuplicateActiveSettlementPartyNames } from '../../domain/commercial-catalog/catalog-settlement-parties';
-import { CATALOG_SERVICE_PRESET_KINDS, type CatalogServicePresetKind } from '../../types/catalog-service-parameters';
 import {
   CATALOG_LOGISTICS_PURPOSES, CATALOG_STATES, CATALOG_TAX_MODES, type CatalogContext, type CatalogDocument,
-  type CatalogItem, type CatalogOverrides, type CatalogResolvedLogistics, type CatalogRule, type CatalogState,
+  type CatalogItem, type CatalogResolvedLogistics, type CatalogRule, type CatalogState,
 } from '../../types/commercial-catalog';
 import {
   assertEdgeContract, createEdgeLiteralReader, createEdgeNullableReader,
@@ -78,9 +78,7 @@ function readDocument(value: unknown, path: string): CatalogDocument {
   const document = readDocumentShape(value, path);
   const categories = new Map(document.categories.map(({ id, data }) => [id, data]));
   const items = new Map(document.items.map((item) => [item.id, item]));
-  const parties = new Map(document.settlementParties.map(({ id, data }) => [id, data]));
-  const presets = new Map(document.servicePresets.map((preset) => [preset.id, preset]));
-  const definitions = new Map(document.descriptionDefinitions.map(({ id, data }) => [id, data]));
+  const validLinks = catalogReferenceCheck(document);
   assertEdgeContract(!hasDuplicateActiveSettlementPartyNames(document.settlementParties),
     `${path}.settlementParties`, 'unique active settlement party names');
   const defaults = document.servicePresets.filter(({ data }) => data.isDefault);
@@ -89,31 +87,13 @@ function readDocument(value: unknown, path: string): CatalogDocument {
     defaults.every(({ data }) => !data.archived) && defaultKinds.size === defaults.length,
     `${path}.servicePresets`, 'unique active names and at most one active default per kind');
 
-  assertEdgeContract(!hasDuplicateActiveCatalogNames([...definitions.values()]) &&
+  assertEdgeContract(!hasDuplicateActiveCatalogNames(document.descriptionDefinitions.map(({ data }) => data)) &&
     document.descriptionDefinitions.every(({ data }) => data.archived ? !data.requirements.length :
       data.requirements.every(({ kind, scope, targetId }) => {
         if (scope === 'catalog') return true;
         if (scope === 'category') return kind === 'product' && categories.get(targetId)?.archived === false;
         return isCatalogDescriptionItemTarget(items.get(targetId), kind);
       })), `${path}.descriptionDefinitions`, 'unique names and valid requirement targets');
-
-  function validLinks(
-    fields: Pick<CatalogOverrides, 'settlementPartyIds' | 'descriptions' | CatalogServicePresetKind>, archived: boolean,
-  ): boolean {
-    if (fields.settlementPartyIds?.some((id) => !parties.has(id) || (!archived && parties.get(id)?.archived))) return false;
-    if (fields.descriptions?.some(({ definitionId, archived: descriptionArchived }) => {
-      if (definitionId === null) return false;
-      const definition = definitions.get(definitionId);
-      return !definition || (!archived && !descriptionArchived && definition.archived);
-    })) return false;
-    return CATALOG_SERVICE_PRESET_KINDS.every((kind) => {
-      const selection = fields[kind];
-      if (selection?.mode === 'inherit') return defaultKinds.has(kind);
-      if (selection?.mode !== 'preset') return true;
-      const preset = presets.get(selection.presetId);
-      return preset?.kind === kind && (archived || !preset.data.archived);
-    });
-  }
 
   for (const item of document.items) {
     if (item.kind === 'product') {

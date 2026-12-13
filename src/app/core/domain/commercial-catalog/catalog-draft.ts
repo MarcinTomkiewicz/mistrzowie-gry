@@ -5,6 +5,7 @@ import {
 import { hasActiveCatalogDescriptionReference } from './catalog-descriptions';
 import { changedTariffPurpose, validMealTariffs } from './catalog-logistics';
 import { allowsCatalogParameters, isActiveMealTariff } from './catalog-prices';
+import { catalogRuleUpdate, hasInvalidCatalogRuleLinks } from './catalog-rules';
 import { hasActiveServicePresetReference } from './catalog-service-presets';
 import { hasActiveSettlementPartyReferences } from './catalog-settlement-parties';
 
@@ -32,6 +33,10 @@ export function getCatalogOrderEntries(draft: CatalogDocument, scope: CatalogOrd
 }
 
 export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange): CatalogDocument | null {
+  if (change.kind === 'rule') {
+    const rule = catalogRuleUpdate(draft, change.entry);
+    return rule ? { ...draft, rules: replaceEntry(draft.rules, rule) } : null;
+  }
   if (change.kind === 'settlementParties') return { ...draft, settlementParties: change.entries };
   if (change.kind === 'descriptionDefinitions') return { ...draft, descriptionDefinitions: change.entries };
   if (change.kind === 'logisticsPolicies') {
@@ -92,6 +97,7 @@ export function updateCatalogDraft(draft: CatalogDocument, change: CatalogChange
 
 export function hasActiveCatalogRelations(draft: CatalogDocument, change: CatalogChange): boolean {
   if (change.kind === 'order') return false;
+  if (change.kind === 'rule') return hasInvalidCatalogRuleLinks(draft, change.entry);
   if (change.kind === 'logisticsPolicies') {
     const items = new Map(draft.items.map((item) => [item.id, item]));
     const linked = new Set(draft.logisticsPolicies.filter(({ data }) => !data.archived)

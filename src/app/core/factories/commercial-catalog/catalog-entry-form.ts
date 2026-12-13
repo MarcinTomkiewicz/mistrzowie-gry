@@ -70,6 +70,14 @@ export function mapCatalogProductForm(form: CatalogProductForm, product: Catalog
 export function createCatalogAddonForm(
   addon: CatalogAddon | null, area: CatalogAddonArea, presets: readonly CatalogServicePreset[],
 ) {
+  const form = createCatalogAddonFields(addon, area, presets);
+  syncCatalogAddonPolicy(form);
+  return form;
+}
+
+export function createCatalogAddonFields(
+  addon: CatalogAddon | null, area: CatalogAddonArea, presets: readonly CatalogServicePreset[],
+) {
   const logistics = area === 'logistics';
   const policy = addon?.data.addonPolicy;
   const included = policy?.includedQuantity;
@@ -117,7 +125,6 @@ export function createCatalogAddonForm(
     if (availability === 'client_provided' && prices.length > 0) return { catalogClientProvidedPrices: true };
     return validateVariantPermissions(form.controls);
   });
-  syncCatalogAddonPolicy(form);
   form.updateValueAndValidity({ emitEvent: false });
   return form;
 }

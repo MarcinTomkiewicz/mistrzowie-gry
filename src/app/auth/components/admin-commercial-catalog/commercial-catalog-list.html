@@ -118,6 +118,11 @@
       <app-commercial-catalog-editor [selection]="current" [categories]="categories()"
         (closed)="selection.set(null)" (saved)="onSaved()" />
     }
+    @if (rulesAddon(); as addon) {
+      @if (document(); as snapshot) {
+        <app-catalog-addon-rules [addon]="addon" [document]="snapshot" (closed)="rulesAddon.set(null)" />
+      }
+    }
     @if (preview(); as current) {
       <app-commercial-catalog-context [selection]="current" (closed)="preview.set(null)" />
     }

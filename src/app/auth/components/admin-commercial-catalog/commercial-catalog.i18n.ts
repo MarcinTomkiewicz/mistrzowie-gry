@@ -2,6 +2,7 @@ import { computed } from '@angular/core';
 
 import type { CatalogListView } from '../../../core/configs/commercial-catalog.config';
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
+import type { CatalogRuleField } from '../../../core/factories/commercial-catalog/catalog-rule-form';
 import {
   createCommonActionsI18n, createCommonCommercialI18n, createCommonDurationUnitI18n, createCommonEntityStatusesI18n,
   createCommonLabelsI18n, createCommonPriceI18n,
@@ -71,6 +72,14 @@ export function createCommercialCatalogI18n() {
 
   return {
     copy,
+    ruleFields: computed<Record<CatalogRuleField, string>>(() => ({
+      name: labels().name, descriptions: copy().descriptions.label, prices: copy().prices,
+      duration: labels().duration, participants: copy().serviceParameters.participants,
+      meetings: copy().meetingsAndCooperation, facilitators: labels().facilitatorCount,
+      settlementPartyIds: copy().settlementParties.label, availability: copy().addonPolicy.availability,
+      quantitySource: copy().addonPolicy.quantitySource, defaultSelected: copy().defaultSelected,
+      includedQuantity: copy().rules.includedQuantity,
+    })),
     createLabels: computed<Record<CatalogListView, string>>(() => ({
       categories: copy().createCategory, products: copy().createProduct,
       addons: copy().createAddon, logistics: copy().createTariff,

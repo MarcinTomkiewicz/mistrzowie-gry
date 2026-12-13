@@ -248,6 +248,7 @@ export type CatalogEntryChange =
   | { kind: 'addon'; entry: CatalogAddon };
 
 export type CatalogChange = CatalogEntryChange
+  | { kind: 'rule'; entry: CatalogRule }
   | { kind: 'order'; scope: CatalogOrderScope; ids: readonly string[] }
   | { kind: 'settlementParties'; entries: CatalogSettlementParty[] }
   | { kind: 'servicePresets'; entries: CatalogServicePreset[] }

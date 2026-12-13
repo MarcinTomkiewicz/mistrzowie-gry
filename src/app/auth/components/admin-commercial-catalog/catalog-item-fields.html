@@ -1,0 +1,207 @@
+@let copy = i18n.copy();
+@let labels = i18n.labels();
+@let model = editor();
+@let form = model.form;
+@let overrides = rule();
+<p-tabs [value]="activeTab()" (valueChange)="selectTab($event)" [scrollable]="true" class="w-100 min-w-0">
+  <p-tablist>
+    <p-tab value="data" [class.error-text]="form.touched && tabInvalid(model, 'data')">
+      {{ model.kind === 'product' ? copy.productDataTab : logistics() ? copy.tariffDataTab : copy.addonDataTab }}
+    </p-tab>
+    <p-tab value="service" [class.error-text]="form.touched && tabInvalid(model, 'service')">
+      {{ logistics() ? copy.billingRules : copy.serviceTab }}
+    </p-tab>
+    <p-tab value="prices" [class.error-text]="form.touched && tabInvalid(model, 'prices')">{{ copy.pricesAndSettlements }}</p-tab>
+  </p-tablist>
+  <p-tabpanels>
+    <p-tabpanel value="data">
+      <div class="flex-col-start-stretch gap-md w-100">
+        <div class="mg-grid-2 gap-md w-100">
+          <ng-container *ngTemplateOutlet="nameField" />
+          @if (model.kind === 'product') {
+            <div class="flex-col-start-stretch gap-xs w-100">
+              <label for="catalog-editor-category">{{ labels.category }}</label>
+              <p-select size="small" class="w-100" inputId="catalog-editor-category" [formControl]="model.form.controls.categoryId"
+                [options]="categoryOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+            </div>
+          } @else if (logistics()) {
+            @if (!model.entry) { <p class="muted-text m-0">{{ copy.clientTariffHint }}</p> }
+          } @else if (!overrides) {
+            <div class="flex-col-start-stretch gap-xs w-100">
+              <label for="catalog-editor-addon-type">{{ copy.addonType }}</label>
+              <p-select size="small" class="w-100" inputId="catalog-editor-addon-type"
+                [formControl]="model.form.controls.classification" [options]="classificationOptions()"
+                [placeholder]="i18n.actions().select" (onChange)="syncAddonPolicy(model.form)"
+                [invalid]="form.touched && model.form.controls.classification.invalid"
+                optionLabel="label" optionValue="value" appendTo="body" />
+            </div>
+          }
+        </div>
+        @if (overrides && !overrides.selected('descriptions')) {
+          <strong>{{ copy.descriptions.label }}</strong>
+          @if (hasInheritedDescriptions()) {
+            <app-catalog-context-descriptions [descriptions]="overrides.inherited.descriptions" />
+          } @else {
+            <p class="m-0 muted-text">{{ copy.descriptions.empty }}</p>
+          }
+        } @else {
+          @if (overrides && model.form.controls.descriptions.length) {
+            <div class="flex-row-end-center">
+              <p-button type="button" size="small" severity="secondary" [outlined]="true"
+                [label]="copy.rules.clearDescriptions" [disabled]="form.disabled" (onClick)="clearDescriptions()" />
+            </div>
+          }
+          <app-catalog-descriptions-editor [definitions]="definitions()" [descriptions]="model.form.controls.descriptions"
+            [savedDescriptions]="overrides ? overrides.savedDescriptions : model.entry ? model.entry.data.descriptions : []" />
+        }
+        <ng-container *ngTemplateOutlet="tabError; context: { visible: form.touched && tabInvalid(model, 'data') }" />
+      </div>
+    </p-tabpanel>
+    <p-tabpanel value="service">
+      <div class="flex-col-start-stretch gap-md w-100">
+        @if (model.kind === 'addon') {
+          @let policy = model.form.controls.addonPolicy.controls;
+          <section class="mg-card flex-col-start-stretch gap-sm p-md min-w-0">
+            <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.addonPolicy.label }}</h4>
+            <div class="mg-grid-2 gap-md w-100">
+              <div class="flex-col-start-stretch gap-xs w-100">
+                <label for="catalog-addon-availability">{{ copy.addonPolicy.availability }}</label>
+                <p-select size="small" class="w-100" inputId="catalog-addon-availability" [formControl]="policy.availability"
+                  [options]="availabilityOptions()" optionLabel="label" optionValue="value" appendTo="body"
+                  [placeholder]="i18n.actions().select" (onChange)="!overrides && syncAddonPolicy(model.form)"
+                  [invalid]="(policy.availability.touched && policy.availability.invalid) || form.hasError('catalogStandardPaid')" />
+              </div>
+              <div class="flex-col-start-stretch gap-xs w-100">
+                <label for="catalog-addon-quantity">{{ copy.addonPolicy.quantitySource }}</label>
+                <p-select size="small" class="w-100" inputId="catalog-addon-quantity" [formControl]="policy.quantitySource"
+                  [options]="quantityOptions()" optionLabel="label" optionValue="value" appendTo="body"
+                  [placeholder]="i18n.actions().select"
+                  [invalid]="(policy.quantitySource.touched && policy.quantitySource.invalid) || form.hasError('catalogQuantitySource')" />
+                @if (form.hasError('catalogQuantitySource')) {
+                  <small class="error-text" role="alert">{{ copy.addonPolicy.chooseSource }}</small>
+                }
+              </div>
+              @if (overrides) {
+                <div class="flex-row-start-center gap-xs">
+                  <p-checkbox inputId="catalog-rule-included" [formControl]="overrides.form.controls.included" [binary]="true"
+                    (onChange)="overrides.syncIncluded()" />
+                  <label for="catalog-rule-included">{{ copy.rules.includedQuantity }}</label>
+                </div>
+              }
+              @if (!logistics() && (overrides ? overrides.form.controls.included.value : policy.availability.value === 'included')) {
+                @let included = policy.includedQuantity.controls;
+                @let perGroup = policy.quantitySource.value === 'participants_per_facilitator';
+                <div class="flex-col-start-stretch gap-xs w-100">
+                  <label for="catalog-addon-multiplier">{{ copy.addonPolicy.multiplier }}</label>
+                  <p-inputnumber size="small" [fluid]="true" inputId="catalog-addon-multiplier"
+                    [formControl]="included.multiplier" [min]="1" [max]="maxInteger" [maxFractionDigits]="0" />
+                </div>
+                <div class="flex-col-start-stretch gap-xs w-100">
+                  <label for="catalog-addon-max">{{ perGroup ? copy.addonPolicy.groupMax : copy.addonPolicy.maxUnits }}</label>
+                  <p-inputnumber size="small" [fluid]="true" inputId="catalog-addon-max" [formControl]="included.maxUnits"
+                    [min]="1" [max]="maxInteger" [maxFractionDigits]="0" />
+                  <small class="muted-text">{{ copy.addonPolicy.capHelp }}</small>
+                </div>
+                <div class="flex-col-start-stretch gap-xs w-100">
+                  <label for="catalog-addon-variant">{{ copy.priceVariant }}</label>
+                  <p-select size="small" class="w-100" inputId="catalog-addon-variant" [formControl]="included.priceVariantId"
+                    [options]="includedOptions()" optionLabel="label" optionValue="value" appendTo="body" [showClear]="true"
+                    [placeholder]="i18n.values().notProvided" [invalid]="form.hasError('catalogIncludedVariant')" />
+                </div>
+                <div class="flex-col-start-stretch gap-xs w-100">
+                  <label for="catalog-addon-period">{{ copy.period }}</label>
+                  <p-select size="small" class="w-100" inputId="catalog-addon-period" [formControl]="included.billingPeriod"
+                    [options]="agreementOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+                </div>
+                @if (form.hasError('catalogIncludedVariant')) {
+                  <small class="error-text" role="alert">{{ copy.addonPolicy.invalidVariant }}</small>
+                }
+              }
+              <div class="flex-row-start-center gap-xs">
+                <p-checkbox inputId="catalog-addon-default" [formControl]="policy.defaultSelected" [binary]="true" />
+                <label for="catalog-addon-default">{{ copy.defaultSelected }}</label>
+              </div>
+            </div>
+            @if (overrides) {
+              <small class="muted-text">{{ copy.rules.includedHelp }}</small>
+              <small class="muted-text">{{ copy.rules.limitHelp }}</small>
+              @if (overrides.form.hasError('catalogIncludedQuantity')) {
+                <small class="mg-form-error" role="alert">{{ copy.rules.quantityMismatch }}</small>
+              }
+              @if (overrides.form.hasError('catalogUnavailableDefault')) {
+                <small class="mg-form-error" role="alert">{{ copy.rules.unavailableDefault }}</small>
+              }
+            }
+            @if (form.hasError('catalogStandardPaid')) {
+              <small class="error-text" role="alert">{{ copy.addonPolicy.standardPaid }}</small>
+            }
+          </section>
+        }
+        @if (!logistics()) {
+          <app-catalog-service-parameters [form]="model.form.controls.parameters" [presets]="model.servicePresets" />
+        }
+        <section class="mg-card flex-col-start-stretch gap-xs p-md min-w-0">
+          <label for="catalog-settlement-parties">{{ copy.settlementParties.label }}</label>
+          <p-multiselect inputId="catalog-settlement-parties" size="small" class="w-100"
+            [formControl]="model.form.controls.settlementPartyIds" [options]="settlementPartyOptions()"
+            [placeholder]="i18n.values().notProvided" [filterPlaceHolder]="copy.search" [ariaFilterLabel]="copy.search"
+            optionLabel="name" optionValue="id" display="chip" appendTo="body" />
+        </section>
+        <ng-container *ngTemplateOutlet="tabError; context: {
+          visible: form.touched && tabInvalid(model, 'service') && !form.hasError('catalogStandardPaid')
+        }" />
+      </div>
+    </p-tabpanel>
+    <p-tabpanel value="prices">
+      @let availability = model.kind === 'addon' ? model.form.controls.addonPolicy.controls.availability.value : null;
+      @let allowAdding = availability !== 'client_provided';
+      <div class="flex-col-start-stretch gap-sm w-100">
+        @if (!allowAdding) {
+          @let invalid = form.hasError('catalogClientProvidedPrices');
+          <p class="m-0" [class.error-text]="invalid" [class.muted-text]="!invalid" [attr.role]="invalid ? 'alert' : null">
+            {{ copy.addonPolicy.clientProvidedPrices }}
+          </p>
+        }
+        @let permissions = model.form.controls.variantParameterKeys;
+        @if (!logistics() && !overrides) {
+          <div class="flex-col-start-stretch gap-xs w-100">
+            <label for="catalog-variant-permissions">{{ copy.variantPermissions }}</label>
+            <p-multiselect inputId="catalog-variant-permissions" size="small" class="w-100" [formControl]="permissions"
+              [options]="parameterOptions()" [filter]="false" [placeholder]="i18n.values().notProvided"
+              optionLabel="label" optionValue="value" display="chip" appendTo="body" />
+            @if (form.hasError('catalogVariantPermissions')) {
+              <small class="error-text" role="alert">{{ copy.validation.variantPermissions }}</small>
+            }
+          </div>
+        }
+        @if (form.hasError('catalogChargeMode')) {
+          <small class="error-text" role="alert">{{ copy.validation.logisticsReference }}</small>
+        }
+        @if (overrides && !overrides.selected('prices')) {
+          <strong>{{ copy.prices }}</strong>
+          @if (overrides.inherited.prices.length) {
+            <app-catalog-context-prices [entries]="overrides.inherited.prices"
+              [informational]="availability !== 'paid'" />
+          } @else {
+            <p class="m-0 muted-text">{{ copy.noPrices }}</p>
+          }
+        } @else {
+          <app-catalog-prices-editor [prices]="model.form.controls.prices" [allowAdding]="allowAdding"
+            [chargeModes]="chargeModes(model.kind === 'product' ? 'product' : model.form.controls.classification.value)"
+            [parameterKeys]="permissions.value" />
+        }
+      </div>
+    </p-tabpanel>
+  </p-tabpanels>
+</p-tabs>
+
+<ng-template #nameField>
+  <div class="flex-col-start-stretch gap-xs w-100">
+    <label for="catalog-editor-name">{{ labels.name }}</label>
+    <input pInputText pSize="small" class="w-100" id="catalog-editor-name" [formControl]="form.controls.name" autocomplete="off" />
+  </div>
+</ng-template>
+
+<ng-template #tabError let-visible="visible">
+  @if (visible) { <p class="error-text m-0" role="alert">{{ copy.validation.invalid }}</p> }
+</ng-template>

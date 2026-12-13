@@ -20,9 +20,10 @@ import { getCatalogSettlementPartyReferences } from '../../../core/domain/commer
 import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalog/commercial-catalog-facade';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
-import type { CatalogEntryChange, CatalogIssue, CatalogOrderScope } from '../../../core/types/commercial-catalog';
+import type { CatalogAddon, CatalogEntryChange, CatalogIssue, CatalogOrderScope } from '../../../core/types/commercial-catalog';
 import { DocumentOperations } from '../../common/document-operations/document-operations';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
+import { CatalogAddonRules } from './catalog-addon-rules';
 import { catalogListRows, type CatalogRow } from './catalog-list-rows';
 import { CommercialCatalogContext, type CatalogPreviewSelection } from './commercial-catalog-context';
 import { CommercialCatalogEditor, type CatalogSelection } from './commercial-catalog-editor';
@@ -35,7 +36,7 @@ type CatalogCategoryOrProductRow = Exclude<CatalogRow, { kind: 'addon' }>;
   imports: [
     ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TableModule, ToggleSwitchModule,
     LoadingOverlay, ResponsiveTableCell, DocumentOperations, ItemEditorActions,
-    CommercialCatalogEditor, CommercialCatalogContext,
+    CommercialCatalogEditor, CommercialCatalogContext, CatalogAddonRules,
   ],
   templateUrl: './commercial-catalog-list.html',
 })
@@ -57,6 +58,7 @@ export class CommercialCatalogList {
   protected readonly badgeClass = STATUS_BADGE_CLASS;
   protected readonly selection = signal<CatalogSelection | null>(null);
   protected readonly orderIssue = signal<CatalogIssue | null>(null);
+  protected readonly rulesAddon = signal<CatalogAddon | null>(null);
   protected readonly preview = signal<CatalogPreviewSelection | null>(null);
   protected readonly first = signal(0);
   protected readonly pageSize = signal(10);
@@ -269,10 +271,16 @@ export class CommercialCatalogList {
     if (row.kind !== 'addon' && row.entry.data.archived) return [];
     const actions = this.i18n.actions();
     const preview = { label: actions.preview, icon: 'pi pi-horus', command: () => this.openContext(row) };
-    if (row.entry.data.archived || this.version() === 'published') return [preview];
+    const readActions: MenuItem[] = [preview];
+    if (row.kind === 'addon' && !row.tariff) {
+      readActions.push({
+        label: this.i18n.copy().rules.label, icon: 'pi pi-direction-sign', command: () => this.rulesAddon.set(row.entry),
+      });
+    }
+    if (row.entry.data.archived || this.version() === 'published') return readActions;
     const edit = { label: actions.edit, icon: 'pi pi-scroll-quill', command: () => this.edit(row) };
     return [
-      edit, preview,
+      edit, ...readActions,
       { label: actions.archive, icon: 'pi pi-warehouse', command: () => this.archive(row) },
     ];
   }

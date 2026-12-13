@@ -63,6 +63,7 @@ export class CommercialCatalogFacade {
       this.versionControl.disable({ emitEvent: false });
       return this.admin.save(expectedRevision, document).pipe(
         map((value) => {
+          if (change.kind === 'rule') this.clearContext();
           this.catalog.set({ status: 'ready', value });
           return null;
         }),
