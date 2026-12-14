@@ -4,7 +4,6 @@ import { RouterOutlet } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { TooltipModule } from 'primeng/tooltip';
 
 import { buildSiteUrl } from '../../../core/config/site';
 import { ADMIN_COMMERCIAL_CATALOG_PATH, readCatalogListView, type CatalogListView } from '../../../core/configs/commercial-catalog.config';
@@ -12,11 +11,12 @@ import { CommercialCatalogFacade } from '../../../core/facades/commercial-catalo
 import { createCommonNavI18n } from '../../../core/translations/common.i18n';
 import type { RouteTabDefinition } from '../../../core/types/route-tab';
 import { RouteTabShell } from '../../common/route-tab-shell/route-tab-shell';
+import { CatalogPublication } from './catalog-publication';
 import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
   selector: 'app-commercial-catalog-shell',
-  imports: [ReactiveFormsModule, RouterOutlet, RouteTabShell, ButtonModule, SelectModule, TooltipModule],
+  imports: [ReactiveFormsModule, RouterOutlet, RouteTabShell, ButtonModule, SelectModule, CatalogPublication],
   providers: [provideTranslocoScope('adminCommercialCatalog', 'common'), CommercialCatalogFacade],
   template: `
     <app-route-tab-shell [heading]="nav().commercialCatalog"
@@ -34,10 +34,8 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
               <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
                 [label]="i18n.actions().refresh" [disabled]="saving() || state().status === 'loading'" (onClick)="load()" />
               @if (showVersions() && state().status === 'ready' && version() === 'draft') {
-                <span role="group" tabindex="0" [aria-label]="copy.publishCatalog"
-                  [pTooltip]="copy.publicationUnavailable" tooltipEvent="both" tooltipPosition="top">
-                  <p-button type="button" size="small" severity="success" [label]="copy.publishCatalog" [disabled]="true" />
-                </span>
+                <p-button type="button" size="small" severity="success" icon="pi pi-send" [label]="copy.publishCatalog"
+                  [disabled]="saving()" (onClick)="publicationOpen.set(true)" />
               }
             </div>
           </div>
@@ -45,6 +43,9 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
         <router-outlet #outlet="outlet" (activate)="activateTab(outlet.activatedRouteData['view'])" />
       </div>
     </app-route-tab-shell>
+    @if (publicationOpen()) {
+      <app-catalog-publication (closed)="publicationOpen.set(false)" />
+    }
   `,
 })
 export class CommercialCatalogShell {
@@ -56,6 +57,7 @@ export class CommercialCatalogShell {
   protected readonly saving = this.facade.saving;
   protected readonly version = this.facade.version;
   protected readonly versionControl = this.facade.versionControl;
+  protected readonly publicationOpen = signal(false);
   protected readonly activeView = signal<CatalogListView | 'settings' | null>(null);
   protected readonly showVersions = computed(() => {
     const view = this.activeView();

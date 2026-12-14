@@ -58,17 +58,21 @@ const readMealBand = createStrictEdgeObjectReader({
   priceVariantId: readCatalogId,
 });
 
+export const mealPolicyFields = {
+  name: readCatalogDictionaryName,
+  mealBands: createEdgeArrayReader(readMealBand),
+  mealDeductions: createStrictEdgeObjectReader({
+    breakfast: readDeduction, lunch: readDeduction, dinner: readDeduction,
+  }),
+};
+
 const readPolicyShape = createStrictEdgeObjectReader({
   id: readCatalogId,
   data: createStrictEdgeObjectReader({
-    name: readCatalogDictionaryName,
+    ...mealPolicyFields,
     position: readCatalogPosition,
     archived: readEdgeBoolean,
     purpose: createEdgeLiteralReader(CATALOG_LOGISTICS_PURPOSES),
-    mealBands: createEdgeArrayReader(readMealBand),
-    mealDeductions: createStrictEdgeObjectReader({
-      breakfast: readDeduction, lunch: readDeduction, dinner: readDeduction,
-    }),
   }),
 });
 

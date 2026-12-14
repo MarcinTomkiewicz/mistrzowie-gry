@@ -71,9 +71,11 @@ const productFields = {
 };
 const readCatalogProduct = createStrictEdgeObjectReader(productFields) satisfies (value: unknown, path: string) => CatalogProduct;
 
+export const readCatalogPolicy = createStrictEdgeObjectReader(policyFields);
+
 const readAddonData = createStrictEdgeObjectReader({
   ...itemFields,
-  addonPolicy: createStrictEdgeObjectReader(policyFields),
+  addonPolicy: readCatalogPolicy,
   classification: createEdgeLiteralReader(CATALOG_ADDON_CLASSIFICATIONS),
 });
 
@@ -106,13 +108,15 @@ const readCatalogAddon = createStrictEdgeObjectReader({
   categoryId: readCatalogNull,
 }) satisfies (value: unknown, path: string) => CatalogAddon;
 
+export const readSettlementPartyReferences = catalogUniqueArray(createStrictEdgeObjectReader({
+  id: readCatalogId,
+  name: readCatalogSettlementPartyName,
+}), ({ id }) => id);
+
 const resolvedFields = {
   resolvedPrices: readResolvedCatalogPrices,
   resolvedParameters: readResolvedCatalogParameters,
-  settlementParties: catalogUniqueArray(createStrictEdgeObjectReader({
-    id: readCatalogId,
-    name: readCatalogSettlementPartyName,
-  }), ({ id }) => id),
+  settlementParties: readSettlementPartyReferences,
 };
 export const readCatalogResolvedProduct = createStrictEdgeObjectReader({
   ...productFields,

@@ -1,0 +1,142 @@
+@let copy = i18n.copy().publication;
+@let labels = i18n.labels();
+@let actions = i18n.actions();
+@let values = i18n.values();
+@let current = catalog();
+@let previewPlan = plan();
+
+<p-dialog styleClass="mg-dialog mg-dialog--work mg-dialog--xl" position="top"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
+  [modal]="true" [visible]="true" [header]="copy.title" [draggable]="false"
+  [closable]="!busy()" [closeOnEscape]="!busy()" (visibleChange)="closed.emit()">
+  <div class="position-relative flex-col-start-stretch gap-md min-w-0 w-100" [aria-busy]="busy()">
+    <app-loading-overlay [visible]="busy()" [label]="loading() ? i18n.status().loading : i18n.status().saving" />
+    @if (result(); as published) {
+      <section class="mg-card flex-col-start-stretch gap-sm p-md" role="status">
+        <h2 class="mg-section__title mg-section__title--xs m-0">{{ copy.success }}</h2>
+        <span>{{ labels.version }} {{ published.revision }}</span>
+        <strong>{{ copy.result }} ({{ published.affectedDocumentIds.length }})</strong>
+        @for (id of published.affectedDocumentIds; track id) {
+          <code class="text-wrap-anywhere">{{ id }}</code>
+        }
+      </section>
+    } @else {
+      @if (issue(); as error) {
+        <section class="mg-card flex-col-start-stretch gap-xs p-md" role="alert">
+          <strong class="error-text">{{ i18n.publicationErrors()[error.kind] }}</strong>
+          @if (error.detail) { <span class="text-wrap-anywhere">{{ error.detail }}</span> }
+          @if (error.diagnostic; as detail) {
+            @if ('issues' in detail) {
+              @if (detail.documentId) { <code class="text-wrap-anywhere">{{ detail.documentId }}</code> }
+              <app-catalog-impact-issues [issues]="detail.issues" />
+            } @else {
+              @for (id of detail.blockedDocumentIds; track id) { <code class="text-wrap-anywhere">{{ id }}</code> }
+            }
+          }
+          <small>{{ copy.refresh }}</small>
+        </section>
+      }
+      @if (previewPlan) {
+        <app-catalog-impact [plan]="previewPlan" />
+      }
+      @if (current) {
+        <form id="catalog-publication" class="mg-form mg-form--compact flex-col-start-stretch gap-sm w-100 min-w-0"
+          [formGroup]="form" [inert]="busy()" (ngSubmit)="preview()" novalidate>
+          <div class="flex-row-between-center flex-wrap gap-xs">
+            <h2 class="mg-section__title mg-section__title--xs m-0">{{ copy.pages }}</h2>
+            <div class="flex-row-start-center flex-wrap gap-sm muted-text">
+              <small>{{ i18n.copy().versions.draft }} {{ current.draftRevision }}</small>
+              <small>{{ i18n.copy().versions.published }} {{ current.publishedRevision ?? values.notAvailable }}</small>
+            </div>
+          </div>
+          <p class="m-0">{{ copy.help }}</p>
+          <small class="muted-text">{{ copy.dateHelp }}</small>
+          @if (rows().length) {
+            <div class="w-100 overflow-x-auto">
+              <p-table size="small" class="w-100" [value]="rows()" dataKey="documentId" [rowTrackBy]="trackRow"
+                tableStyleClass="mg-responsive-table">
+                <ng-template #header>
+                  <tr class="hide-down-sm">
+                    <th scope="col" class="small-caps">{{ labels.page }}</th>
+                    <th scope="col" class="small-caps">{{ i18n.copy().versions.draft }}</th>
+                    <th scope="col" class="small-caps">{{ labels.publication }}</th>
+                    <th scope="col" class="small-caps">{{ copy.effectiveFrom }}</th>
+                  </tr>
+                </ng-template>
+                <ng-template #body let-item>
+                  @let page = item.page;
+                  @let row = item.row;
+                  @let selected = row.controls.selected;
+                  @let date = row.controls.effectiveFrom;
+                  @let id = 'publication-' + page.documentId;
+                  <tr class="mg-responsive-table__row">
+                    <th scope="row" class="mg-responsive-table__row-heading">
+                      <div class="flex-row-start-center gap-xs">
+                        <p-checkbox [inputId]="id" [formControl]="selected" [binary]="true" (onChange)="selectionChanged(row)" />
+                        <label [for]="id" class="text-wrap-anywhere">{{ page.navigationLabel }} ({{ page.locale }})</label>
+                      </div>
+                      <small class="d-block muted-text text-wrap-anywhere">{{ page.slug }}</small>
+                      @if (row.hasError('missingPage')) {
+                        <small class="mg-form-error d-block" role="alert">{{ copy.missingPage }}</small>
+                      }
+                    </th>
+                    <td appResponsiveTableCell [label]="i18n.copy().versions.draft">
+                      <strong>{{ labels.version }} {{ page.draftRevision }}</strong>
+                      <span class="d-block">{{ page.hasDraftChanges ? copy.changes : copy.unchanged }}</span>
+                      <small class="muted-text">{{ copy.updated }} {{ item.updated }}</small>
+                    </td>
+                    <td appResponsiveTableCell [label]="labels.publication">
+                      <span>{{ item.published ?? copy.unpublished }}</span>
+                      @if (item.effectiveFrom) {
+                        <small class="d-block muted-text">{{ copy.effectiveFrom }} {{ item.effectiveFrom }}</small>
+                      }
+                    </td>
+                    <td appResponsiveTableCell [label]="copy.effectiveFrom">
+                      @if (selected.value) {
+                        <p-datepicker ngSkipHydration size="small" class="w-px-250 max-w-full w-100-sm"
+                          [inputId]="id + '-date'" [ariaLabel]="copy.effectiveFrom + ' - ' + page.navigationLabel"
+                          [formControl]="date" [showIcon]="true" [showButtonBar]="true" [readonlyInput]="true"
+                          [invalid]="date.touched && date.invalid" appendTo="body" />
+                        @if (date.touched && date.invalid) {
+                          <small class="mg-form-error d-block" role="alert">{{ copy.dateRequired }}</small>
+                        }
+                      } @else {
+                        <span class="muted-text">{{ values.notApplicable }}</span>
+                      }
+                    </td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            </div>
+          } @else if (!loading() && !issue()) {
+            <p class="m-0 muted-text">{{ copy.noPages }}</p>
+          }
+          @if (form.controls.pages.hasError('duplicateDocument')) {
+            <small class="mg-form-error" role="alert">{{ copy.duplicate }}</small>
+          }
+          @if (noChanges() && !loading() && !issue()) {
+            <p class="m-0 muted-text" role="status">{{ copy.noChanges }}</p>
+          }
+        </form>
+      }
+    }
+  </div>
+  <ng-template #footer>
+    <div class="flex-row-end-center flex-wrap gap-sm w-100">
+      <p-button type="button" severity="secondary" [outlined]="true" [label]="actions.close"
+        [disabled]="busy()" (onClick)="closed.emit()" />
+      @if (!result()) {
+        <p-button type="button" severity="secondary" icon="pi pi-cycle" [outlined]="true"
+          [label]="actions.refresh" [disabled]="busy()" (onClick)="refresh()" />
+        @if (previewPlan?.canPublish) {
+          <p-button type="button" severity="success" icon="pi pi-send" [label]="actions.publish"
+            [disabled]="busy()" (onClick)="confirmPublication()" />
+        } @else if (!previewPlan && !issue()) {
+          <button pButton type="submit" form="catalog-publication" severity="success" [disabled]="!canPreview()">
+            <span pButtonLabel>{{ copy.preview }}</span>
+          </button>
+        }
+      }
+    </div>
+  </ng-template>
+</p-dialog>

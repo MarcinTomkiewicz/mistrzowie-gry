@@ -1,0 +1,215 @@
+@let doc = document();
+@let copy = i18n.copy();
+@let publication = copy.publication;
+@let labels = i18n.labels();
+@let values = i18n.values();
+@let collection = editor.productCollection();
+
+@if (doc.heading) { <strong>{{ doc.heading }}</strong> }
+@if (doc.lead) { <p class="m-0">{{ doc.lead }}</p> }
+<small>{{ copy.taxDisplay }}: {{ i18n.publicationTax()[doc.taxDisplayMode] }}</small>
+@if ('sections' in doc) {
+  <small>{{ labels.slug }}: {{ doc.slug }}</small>
+  @if (doc.menuLabel) { <small>{{ editor.metadata().menuLabel }}: {{ doc.menuLabel }}</small> }
+  @if (doc.seo.title) { <small>{{ labels.seoTitle }}: {{ doc.seo.title }}</small> }
+  @if (doc.seo.description) { <small>{{ labels.seoDescription }}: {{ doc.seo.description }}</small> }
+  @if (doc.seo.ogTitle) { <small>{{ editor.seo().ogTitle }}: {{ doc.seo.ogTitle }}</small> }
+  @if (doc.seo.ogDescription) { <small>{{ editor.seo().ogDescription }}: {{ doc.seo.ogDescription }}</small> }
+
+  <strong>{{ publication.sections }} ({{ doc.sections.length }})</strong>
+  @for (section of doc.sections; track section.id) {
+    <section class="mg-card flex-col-start-stretch gap-sm p-sm min-w-0">
+      <strong>{{ section.heading ?? labels.section + ' ' + ($index + 1) }}</strong>
+      @if (section.lead) { <span>{{ section.lead }}</span> }
+      <small class="muted-text">
+        {{ editor.section().surface }}: {{ editor.sectionSurface()[section.presentation.surface] }} -
+        {{ editor.section().textAlign }}: {{ editor.textAlign()[section.presentation.textAlign] }}
+      </small>
+      @for (block of section.blocks; track block.id) {
+        <div class="flex-col-start-stretch gap-xs min-w-0">
+          <strong>{{ $index + 1 }}. {{ blockLabels()[block.type] }}</strong>
+          @switch (block.type) {
+            @case ('rich_text') {
+              <app-rich-content [content]="block.content" />
+            }
+            @case ('buttons') {
+              @let buttons = editor.buttons();
+              <small>
+                {{ buttons.layout }}: {{ editor.buttonLayout()[block.presentation.layout] }} -
+                {{ buttons.align }}: {{ editor.textAlign()[block.presentation.align] }}
+              </small>
+              @for (button of block.buttons; track button.id) {
+                <div class="flex-col-start-stretch gap-xs">
+                  <strong>{{ button.label }}</strong>
+                  <small>{{ buttons.route }}: <code>{{ button.route }}</code></small>
+                  <small>{{ buttons.appearance }}: {{ editor.actionAppearance()[button.appearance] }} -
+                    {{ buttons.iconKey }}:
+                    @if (button.iconKey) {
+                      <i [class]="'pi pi-' + button.iconKey" aria-hidden="true"></i> {{ button.iconKey }}
+                    } @else {
+                      {{ buttons.noIcon }}
+                    }
+                  </small>
+                </div>
+              }
+            }
+            @case ('table') {
+              <div class="w-100 overflow-x-auto"><app-commercial-table-block [block]="block" /></div>
+            }
+            @case ('faq') {
+              @for (entry of block.items; track entry.id) {
+                <strong><app-rich-content-inline [nodes]="entry.question" /></strong>
+                <app-rich-content [content]="entry.answer" />
+              }
+            }
+            @case ('cards') {
+              <small>{{ cardLayout(block.presentation) }}</small>
+              @for (card of block.items; track card.id) {
+                @if ('catalogId' in card) {
+                  <ng-container *ngTemplateOutlet="reference; context: { $implicit: card }" />
+                } @else {
+                  <strong>{{ card.title }}</strong>
+                  @if (card.body) { <app-rich-content [content]="card.body" /> }
+                }
+              }
+            }
+            @case ('product_collection') {
+              @let presentation = block.presentation;
+              <small>{{ collection.presentation }}: {{ presentation.type === 'comparison_table'
+                ? editor.collectionPresentation().comparison_table : blockLabels()[presentation.type] }}</small>
+              @if (presentation.type === 'cards') {
+                <small>{{ cardLayout(presentation) }}</small>
+              }
+              <strong>{{ collection.products }}</strong>
+              @for (id of block.productIds; track id) {
+                <span>{{ $index + 1 }}. {{ productLabel(id) }}</span>
+              }
+              <strong>{{ collection.fields }}</strong>
+              @for (field of block.fields; track field.id) {
+                <div class="flex-col-start-stretch gap-xs">
+                  <span>{{ $index + 1 }}. {{ fieldLabel(field) }} <code>({{ field.id }})</code></span>
+                  @if (field.label !== null) { <small>{{ collection.fieldLabel }}: {{ field.label }}</small> }
+                  <small>{{ collection.visibleProducts }}:
+                    @if (field.productIds === null) {
+                      {{ publication.allProducts }}
+                    } @else {
+                      @for (id of field.productIds; track id) {
+                        {{ productLabel(id) }}@if (!$last) {, }
+                      } @empty { {{ values.notAvailable }} }
+                    }
+                  </small>
+                  @for (override of field.labelOverrides; track override.productId) {
+                    <small>{{ collection.overrideLabel }} - {{ productLabel(override.productId) }}: {{ override.label }}</small>
+                  }
+                  @for (link of field.descriptionRefs; track link.productId) {
+                    <small>{{ labels.description }} - {{ productLabel(link.productId) }}:
+                      {{ descriptionLabel(products().get(link.productId), link.descriptionId) }}</small>
+                  }
+                </div>
+              }
+              @if (presentation.type === 'comparison_table') {
+                <strong>{{ collection.comparison }}</strong>
+                @for (group of presentation.sections; track group.id) {
+                  <strong>{{ group.heading ?? labels.section + ' ' + ($index + 1) }}</strong>
+                  @for (row of group.rows; track row.id) {
+                    <span>{{ row.label }}:
+                      @for (fieldId of row.fieldIds; track fieldId) {
+                        {{ comparisonField(block.fields, fieldId) }}@if (!$last) {, }
+                      }
+                    </span>
+                  }
+                }
+              }
+            }
+          }
+        </div>
+      }
+    </section>
+  }
+  @if (doc.products.length) {
+    <strong>{{ labels.products }}</strong>
+    @for (product of doc.products; track product.id) {
+      <ng-container *ngTemplateOutlet="reference; context: { $implicit: product }" />
+    }
+  }
+} @else {
+  @if (doc.standardSessionDurationMinutes !== undefined) {
+    <span>{{ copy.durationMinutes }}: {{ doc.standardSessionDurationMinutes }}</span>
+  }
+  @for (item of doc.items; track item.id) {
+    @if ('catalogId' in item) {
+      <ng-container *ngTemplateOutlet="reference; context: { $implicit: item }" />
+    } @else {
+      <article class="mg-card flex-col-start-stretch gap-xs p-sm min-w-0">
+        <strong>{{ item.title }}</strong>
+        @if (item.body) { <span>{{ item.body }}</span> }
+        <strong>{{ publication.capacity }}</strong>
+        @for (line of sharedValues(item.capacity); track $index) { <span class="text-pre-line">{{ line }}</span> }
+        <strong>{{ labels.schedule }}</strong>
+        @for (line of sharedValues(item.schedule); track $index) { <span class="text-pre-line">{{ line }}</span> }
+      </article>
+    }
+  }
+}
+
+@if (doc.constants.length) {
+  <strong>{{ publication.constants }}</strong>
+  @for (constant of doc.constants; track constant.token) {
+    <span>{{ constant.token }} - {{ constant.value }}</span>
+  }
+}
+<details class="w-100 min-w-0">
+  <summary>{{ publication.details }}</summary>
+  <pre class="m-0 overflow-x-auto">{{ content() | json }}</pre>
+</details>
+
+<ng-template #reference let-source>
+  @let detail = referenceDetails(source);
+  @let item = detail.item;
+  @let data = item.data;
+  <article class="mg-card flex-col-start-stretch gap-xs p-sm w-100 min-w-0">
+    <strong>{{ item.presentationName }} <code>({{ item.id }})</code></strong>
+    @if (item.taxDisplayMode !== doc.taxDisplayMode) {
+      <small>{{ copy.taxDisplay }}: {{ detail.tax }}</small>
+    }
+    @if (detail.variant) { <small>{{ publication.selectedVariant }} - {{ detail.variant }}</small> }
+    @if (detail.description) { <small>{{ labels.description }}: {{ detail.description }}</small> }
+    @if (data.addonPolicy; as policy) {
+      @for (line of policyDetails(policy, data.prices); track $index) { <small>{{ line }}</small> }
+    }
+    <app-catalog-context-prices [entries]="data.prices"
+      [informational]="data.addonPolicy !== null && data.addonPolicy.availability !== 'paid'" />
+    <app-catalog-context-parameters [summary]="{ kind: 'resolved', values: data }" />
+    <app-catalog-context-descriptions [descriptions]="data.descriptions" />
+    @if (data.settlement) { <small>{{ copy.settlementParties.label }}: {{ data.settlement }}</small> }
+    @if (item.includedAddons.length) {
+      <strong>{{ publication.included }}</strong>
+      @for (addon of item.includedAddons; track addon.id) {
+        <strong>{{ addon.name }}</strong>
+        @let prices = addon.priceVariant ? [addon.priceVariant] : [];
+        @for (line of policyDetails(addon.policy, prices); track $index) { <small>{{ line }}</small> }
+        <small>{{ publication.unitDuration }}:
+          @if (addon.unitDurationMinutes !== null) {
+            {{ addon.unitDurationMinutes }} {{ i18n.minutes().minutesShort }}
+          } @else {
+            {{ values.notProvided }}
+          }
+        </small>
+        <app-catalog-context-prices [entries]="prices" [informational]="true" />
+      }
+    }
+    @for (policy of item.mealPolicies; track policy.id) {
+      <strong>{{ copy.mealAllowance.policy }} - {{ policy.name }}</strong>
+      <span>{{ copy.logisticsPolicies.bands }}</span>
+      @for (band of policy.mealBands; track band.minMinutes) {
+        <div class="flex-col-start-stretch gap-xs">
+          <span>{{ i18n.rangeLabel({ min: band.minMinutes, max: band.maxMinutes }) }} {{ i18n.minutes().minutesShort }}</span>
+          <small>{{ copy.logisticsPolicies.tariff }}: {{ tariffLabel(band) }}</small>
+        </div>
+      }
+      @for (meal of meals; track meal) {
+        <small>{{ copy.deductions[meal] }}: {{ i18n.mealPercent(policy.mealDeductions[meal]) }}</small>
+      }
+    }
+  </article>
+</ng-template>

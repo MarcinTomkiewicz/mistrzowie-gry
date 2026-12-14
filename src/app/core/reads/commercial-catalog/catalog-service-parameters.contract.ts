@@ -79,12 +79,13 @@ export const catalogParameterFields = {
   facilitators: createEdgeNullableReader(readRange),
 };
 
-export const readResolvedCatalogParameters = createStrictEdgeObjectReader({
+export const resolvedParameterFields = {
   duration: createEdgeNullableReader(readCatalogPositive),
   participants: createEdgeNullableReader(readRange),
   meetings: createEdgeNullableReader(readMeetings),
   facilitators: createEdgeNullableReader(readRange),
-});
+};
+export const readResolvedCatalogParameters = createStrictEdgeObjectReader(resolvedParameterFields);
 
 function catalogPresetReader<K extends CatalogServicePresetKind>(kind: K, readValue: EdgeReader<CatalogServiceValues[K]>) {
   return createStrictEdgeObjectReader({

@@ -11,12 +11,12 @@ import {
 } from '../../types/commercial-catalog';
 import {
   assertEdgeContract, createEdgeLiteralReader, createEdgeNullableReader,
-  readEdgeBoolean, readEdgeNullableTimestamp, readEdgeObject, readEdgeString,
+  readEdgeBoolean, readEdgeNullableTimestamp, readEdgeObject,
 } from '../../utils/edge-contract';
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
 import {
   catalogUniqueArray, readCatalogId, readCatalogNullableId, readCatalogPosition, readCatalogRevision,
-  readCatalogSettlementPartyName, readCatalogText,
+  readCatalogSettlementPartyName, readCatalogText, readNullableFingerprint,
 } from './catalog-fields';
 import {
   readArchivedCatalogOverrides, readCatalogItem, readCatalogOverrides, readCatalogResolvedAddon,
@@ -74,7 +74,7 @@ const readDocumentShape = createStrictEdgeObjectReader({
   logisticsPolicies: readLogisticsPolicies,
 });
 
-function readDocument(value: unknown, path: string): CatalogDocument {
+export function readCatalogDocument(value: unknown, path: string): CatalogDocument {
   const document = readDocumentShape(value, path);
   const categories = new Map(document.categories.map(({ id, data }) => [id, data]));
   const items = new Map(document.items.map((item) => [item.id, item]));
@@ -139,14 +139,10 @@ export const readCatalogState = createStrictEdgeObjectReader({
   draftRevision: readCatalogRevision,
   publishedRevision: readNullableRevision,
   previewedRevision: readNullableRevision,
-  previewFingerprint: createEdgeNullableReader((value, path) => {
-    const fingerprint = readEdgeString(value, path);
-    assertEdgeContract(/^[0-9a-f]{32}$/.test(fingerprint), path, 'a catalog fingerprint');
-    return fingerprint;
-  }),
+  previewFingerprint: readNullableFingerprint,
   publishedAt: readEdgeNullableTimestamp,
-  draft: readDocument,
-  published: createEdgeNullableReader(readDocument),
+  draft: readCatalogDocument,
+  published: createEdgeNullableReader(readCatalogDocument),
 }) satisfies (value: unknown, path: string) => CatalogState;
 
 const readCatalogContextShape = createStrictEdgeObjectReader({

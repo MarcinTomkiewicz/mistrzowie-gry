@@ -9,6 +9,7 @@ import {
   createCommonStatusI18n, createCommonTableI18n, createCommonValuesI18n,
 } from '../../../core/translations/common.i18n';
 import { createScopedObjectI18n } from '../../../core/translations/scoped.i18n';
+import type { CatalogPublicationError } from '../../../core/types/catalog-publication';
 import type {
   CatalogAddon, CatalogCategory, CatalogChargeMode, CatalogIssue,
   CatalogLogisticsPolicy, CatalogLogisticsPurpose, CatalogMealDeductions, CatalogPolicy, CatalogPriceEntry, CatalogTierSource, CatalogVersion,
@@ -72,6 +73,11 @@ export function createCommercialCatalogI18n() {
 
   return {
     copy,
+    publicationTax: computed(() => ({ ...copy().tax, audience_dependent: copy().publication.audienceTax })),
+    publicationErrors: computed<Record<CatalogPublicationError['kind'], string>>(() => ({
+      ...copy().publication.errors,
+      forbidden: copy().errors.forbidden, contract: copy().errors.contract, failed: copy().errors.failed,
+    })),
     ruleFields: computed<Record<CatalogRuleField, string>>(() => ({
       name: labels().name, descriptions: copy().descriptions.label, prices: copy().prices,
       duration: labels().duration, participants: copy().serviceParameters.participants,

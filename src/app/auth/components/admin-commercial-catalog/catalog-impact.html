@@ -1,0 +1,93 @@
+@let current = plan();
+@let copy = i18n.copy().publication;
+@let labels = i18n.labels();
+@let values = i18n.values();
+
+<section class="mg-card flex-col-start-stretch gap-sm p-md w-100 min-w-0">
+  <div class="flex-row-between-center flex-wrap gap-xs">
+    <h2 class="mg-section__title mg-section__title--xs m-0">{{ copy.impact }}</h2>
+    <div class="flex-row-start-center flex-wrap gap-sm">
+      <small>{{ copy.selected }}: {{ current.selection.length }}</small>
+      <small>{{ copy.affected }}: {{ affected() }}</small>
+      <strong [class.error-text]="!current.canPublish">{{ copy.blocked }}: {{ current.blockedDocumentIds.length }}</strong>
+    </div>
+  </div>
+  <p class="m-0" role="status" [class.error-text]="!current.canPublish">
+    {{ current.canPublish ? copy.ready : copy.blockedPlan }}
+  </p>
+
+  <div class="w-100 overflow-x-auto">
+    <p-table size="small" class="w-100" [value]="rows()" dataKey="documentId" [rowTrackBy]="trackRow"
+      tableStyleClass="mg-responsive-table" rowExpandMode="single">
+      <ng-template #header>
+        <tr class="hide-down-sm">
+          <th scope="col" class="small-caps">{{ labels.document }}</th>
+          <th scope="col" class="small-caps">{{ copy.selected }}</th>
+          <th scope="col" class="small-caps">{{ copy.affected }}</th>
+          <th scope="col" class="small-caps">{{ copy.blocked }}</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row let-open="expanded">
+        @let item = row.item;
+        <tr class="mg-responsive-table__row">
+          <th scope="row" class="mg-responsive-table__row-heading">
+            <div class="flex-row-start-center gap-xs">
+              <button pButton type="button" severity="secondary" size="small" [text]="true" [rounded]="true"
+                [pRowToggler]="row" [aria-expanded]="open" [aria-label]="(open ? cta().showLess : cta().showMore) + ' - ' + row.title">
+                <span pButtonIcon [class]="open ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></span>
+              </button>
+              <div class="flex-col-start-stretch text-wrap-anywhere">
+                <strong>{{ row.title }}</strong>
+                <small class="muted-text">{{ item.sourceKind === 'page' ? labels.page : copy.shared }} - {{ item.sourceKey }}</small>
+              </div>
+            </div>
+          </th>
+          <td appResponsiveTableCell [label]="copy.selected">
+            {{ item.selected ? values.yes : values.no }}
+            @if (row.effectiveFrom) { <small class="d-block">{{ copy.effectiveFrom }} {{ row.effectiveFrom }}</small> }
+          </td>
+          <td appResponsiveTableCell [label]="copy.affected">{{ item.affected ? values.yes : values.no }}</td>
+          <td appResponsiveTableCell [label]="copy.blocked">
+            @if (item.issues.length) {
+              <strong class="error-text">{{ values.yes }} ({{ item.issues.length }})</strong>
+            } @else {
+              {{ values.no }}
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #expandedrow let-row>
+        @let item = row.item;
+        <tr class="mg-responsive-table__group-row">
+          <td colspan="4">
+            <div class="flex-col-start-stretch gap-sm w-100 min-w-0">
+              <code class="text-wrap-anywhere">{{ item.documentId }}</code>
+              @if (item.issues.length) { <app-catalog-impact-issues [issues]="item.issues" /> }
+              <div class="mg-grid-2 gap-sm w-100 min-w-0">
+                <section class="mg-card flex-col-start-stretch gap-sm p-md min-w-0">
+                  <h3 class="mg-section__title mg-section__title--xs m-0">{{ copy.before }}</h3>
+                  @if (item.before) {
+                    <app-catalog-impact-content [content]="item.before" />
+                  } @else {
+                    <span class="muted-text">{{ copy.new }}</span>
+                  }
+                </section>
+                <section class="mg-card flex-col-start-stretch gap-sm p-md min-w-0">
+                  <h3 class="mg-section__title mg-section__title--xs m-0">{{ copy.after }}</h3>
+                  @if (item.after) {
+                    <app-catalog-impact-content [content]="item.after" />
+                  } @else {
+                    <span class="error-text">{{ copy.noAfter }}</span>
+                  }
+                </section>
+              </div>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="4"><p class="m-0 muted-text" role="status">{{ copy.noDocuments }}</p></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

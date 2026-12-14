@@ -1,3 +1,4 @@
+import type { MaterializedTaxMode } from './commercial-materialized';
 import type { CommercialPageIdentity } from './commercial-page';
 import type {
   CommercialPageBuilderDocument,
@@ -9,12 +10,22 @@ type CommercialPageAdminPage = CommercialPageIdentity & {
   publishedSlug: string;
 };
 
-export type CommercialPageAdminListItem = CommercialPageAdminPage & {
-  heading: string;
+export type CommercialPageAdminListItem = Pick<CommercialPageIdentity, 'id' | 'locale' | 'kind' | 'navigationLabel'> & {
+  documentId: string;
+  key: string;
+  slug: string;
+  publishedSlug: string | null;
+  categoryId: string | null;
+  taxDisplayMode: MaterializedTaxMode | null;
+  heading: string | null;
   hasDraftChanges: boolean;
   draftRevision: number;
   previewedRevision: number | null;
+  previewedDependencyFingerprint: string | null;
+  previewedAt: string | null;
+  previewedBy: string | null;
   draftUpdatedAt: string;
+  draftUpdatedBy: string | null;
   publishedAt: string | null;
   effectiveFrom: string | null;
   publishedBy: string | null;

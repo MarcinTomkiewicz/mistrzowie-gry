@@ -1,10 +1,11 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import {
   COMMERCIAL_PAGE_DEFAULT_LOCALE,
   COMMERCIAL_PAGE_RPC,
 } from '../../configs/commercial-pages.config';
+import { readCommercialPageList } from '../../reads/commercial-pages/commercial-page-list.contract';
 import type {
   CommercialPageAdminDetail,
   CommercialPageAdminListItem,
@@ -24,8 +25,8 @@ export class CommercialPageAdmin {
   private readonly backend = inject(Backend);
 
   getList(): Observable<CommercialPageAdminListItem[]> {
-    return this.backend.rpc<CommercialPageAdminListItem[]>(
-      COMMERCIAL_PAGE_RPC.getAdminList,
+    return this.backend.rpc<unknown>(COMMERCIAL_PAGE_RPC.getAdminList).pipe(
+      map((value) => readCommercialPageList(value, 'pages')),
     );
   }
 

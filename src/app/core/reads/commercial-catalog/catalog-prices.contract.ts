@@ -93,7 +93,7 @@ function readPercentage(value: unknown, path: string): number {
 }
 
 const identity = { id: readCatalogId, label: readCatalogNullableText };
-const readPricedEntry = createStrictEdgeObjectReader({
+const pricedFields = {
   ...identity,
   price: readPrice,
   primary: readEdgeBoolean,
@@ -110,6 +110,15 @@ const readPricedEntry = createStrictEdgeObjectReader({
     meetingCount: readCatalogPositive,
     frequency: readCatalogFrequency,
   }),
+};
+const readPricedEntry = createStrictEdgeObjectReader(pricedFields);
+const readPlannedWithoutAmount = createStrictEdgeObjectReader({
+  ...pricedFields,
+  price: readCatalogNull,
+  chargeMode: createEdgeLiteralReader(['selected']),
+  primary: createEdgeLiteralReader([false]),
+  status: createEdgeLiteralReader(['planned']),
+  quantityRange: readCatalogNull,
 });
 
 const referenceFields = {
@@ -155,9 +164,18 @@ const readRawEntries = catalogUniqueArray((value, path): CatalogPriceEntry =>
   readEdgeObject(value, path)['chargeMode'] === 'reference'
     ? readReference(value, path) : readNonReference(value, path), ({ id }) => id);
 
-const readResolvedEntries = catalogUniqueArray((value, path): CatalogResolvedPriceEntry =>
-  readEdgeObject(value, path)['chargeMode'] === 'reference'
-    ? readResolvedReference(value, path) : readNonReference(value, path), ({ id }) => id);
+function readResolvedEntry(value: unknown, path: string): CatalogResolvedPriceEntry {
+  return readEdgeObject(value, path)['chargeMode'] === 'reference'
+    ? readResolvedReference(value, path) : readNonReference(value, path);
+}
+
+const readResolvedEntries = catalogUniqueArray(readResolvedEntry, ({ id }) => id);
+
+export const readMaterializedPrices = catalogUniqueArray(
+  (value, path) => readEdgeObject(value, path)['price'] === null
+    ? readPlannedWithoutAmount(value, path) : readResolvedEntry(value, path),
+  ({ id }) => id,
+);
 
 export function readCatalogPrices(value: unknown, path: string): CatalogPriceEntry[] {
   const prices = readRawEntries(value, path);

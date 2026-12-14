@@ -23,6 +23,6 @@ import type { CatalogDescription } from '../../../core/types/commercial-catalog'
   `,
 })
 export class CatalogContextDescriptions {
-  readonly descriptions = input.required<readonly CatalogDescription[]>();
+  readonly descriptions = input.required<readonly Pick<CatalogDescription, 'id' | 'name' | 'content' | 'archived'>[]>();
   protected readonly activeDescriptions = computed(() => this.descriptions().filter(({ archived }) => !archived));
 }

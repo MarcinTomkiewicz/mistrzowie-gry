@@ -3,6 +3,8 @@ import { map } from 'rxjs';
 
 import { readCatalogContext, readCatalogState } from '../../reads/commercial-catalog/commercial-catalog.contract';
 import { readCatalogMealCalculation } from '../../reads/commercial-catalog/catalog-policies.contract';
+import { readPublicationPlan, readPublicationResult } from '../../reads/commercial-catalog/catalog-publication.contract';
+import type { CatalogPublicationPage } from '../../types/catalog-publication';
 import type { CatalogContextRequest, CatalogDocument, CatalogMealRequest } from '../../types/commercial-catalog';
 import { Backend } from '../backend/backend';
 
@@ -21,6 +23,21 @@ export class CommercialCatalogAdmin {
       p_expected_revision: expectedRevision,
       p_document: draft,
     }).pipe(map((response) => readCatalogState(response, 'catalog')));
+  }
+
+  preview(expectedRevision: number, selection: CatalogPublicationPage[]) {
+    return this.backend.rpc<unknown>('preview_admin_commercial_catalog', {
+      p_expected_revision: expectedRevision,
+      p_selection: selection,
+    }).pipe(map((response) => readPublicationPlan(response, expectedRevision, selection)));
+  }
+
+  publish(expectedRevision: number, selection: CatalogPublicationPage[], expectedFingerprint: string) {
+    return this.backend.rpc<unknown>('publish_admin_commercial_catalog', {
+      p_expected_revision: expectedRevision,
+      p_selection: selection,
+      p_expected_fingerprint: expectedFingerprint,
+    }).pipe(map((response) => readPublicationResult(response, expectedRevision, selection)));
   }
 
   calculateMealAllowance(request: CatalogMealRequest) {

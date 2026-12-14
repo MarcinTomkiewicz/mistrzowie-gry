@@ -55,6 +55,12 @@ export function readCatalogSettlementPartyName(value: unknown, path: string): st
   return name;
 }
 
+export const readNullableFingerprint = createEdgeNullableReader((value, path) => {
+  const fingerprint = readEdgeString(value, path);
+  assertEdgeContract(/^[0-9a-f]{32}$/.test(fingerprint), path, 'a catalog fingerprint');
+  return fingerprint;
+});
+
 export function readCatalogRevision(value: unknown, path: string): number {
   const revision = readEdgeNonNegativeInteger(value, path);
   assertEdgeContract(Number.isSafeInteger(revision), path, 'a safe integer revision');
@@ -94,15 +100,18 @@ export function readCatalogDictionaryName(value: unknown, path: string): string 
   return name;
 }
 
-const readDescriptions = catalogUniqueArray(createStrictEdgeObjectReader({
+const descriptionFields = {
   id: readCatalogId,
-  definitionId: readCatalogNullableId,
   name: readCatalogDictionaryName,
   content: (value: unknown, path: string) => {
     assertEdgeContract(isCatalogDescriptionContent(value), path, 'RichContent with exactly one untitled section');
     return value;
   },
   archived: readEdgeBoolean,
+};
+export const readMaterializedDescriptions = catalogUniqueArray(createStrictEdgeObjectReader(descriptionFields), ({ id }) => id);
+const readDescriptions = catalogUniqueArray(createStrictEdgeObjectReader({
+  ...descriptionFields, definitionId: readCatalogNullableId,
 }), ({ id }) => id);
 
 export function readCatalogDescriptions(value: unknown, path: string): CatalogDescription[] {

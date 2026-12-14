@@ -3,8 +3,9 @@ import { Component, input } from '@angular/core';
 import { PriceValue } from '../../../common/price-value/price-value';
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
 import {
-  CATALOG_NUMERIC_PRICE_PARAMETERS, type CatalogPriceEntry, type CatalogQuantityOption, type CatalogResolvedPriceEntry,
+  CATALOG_NUMERIC_PRICE_PARAMETERS, type CatalogPriceEntry, type CatalogQuantityOption,
 } from '../../../core/types/commercial-catalog';
+import type { MaterializedPrice } from '../../../core/types/commercial-materialized';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({
@@ -21,6 +22,8 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
               <app-price-value [price]="price" [locale]="locale" [precisePercentage]="true" />
             } @else if ('referenceCalculation' in entry) {
               <span>{{ copy.perMeeting }} - {{ variantLabel(entry.referenceCalculation.sourceVariantId) }}</span>
+            } @else {
+              <span>{{ i18n.values().notAvailable }}</span>
             }
             <div class="flex-row-start-center flex-wrap gap-xs muted-text">
               <small>{{ copy.chargeModes[entry.chargeMode] }}</small>
@@ -55,7 +58,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
   `,
 })
 export class CatalogContextPrices {
-  readonly entries = input.required<readonly (CatalogPriceEntry | CatalogResolvedPriceEntry)[]>();
+  readonly entries = input.required<readonly (CatalogPriceEntry | MaterializedPrice)[]>();
   readonly quantityOptions = input<readonly CatalogQuantityOption[]>([]);
   readonly informational = input(false);
   protected readonly i18n = createCommercialCatalogI18n();

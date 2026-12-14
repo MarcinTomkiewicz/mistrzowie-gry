@@ -2,6 +2,7 @@ import { LEGAL_DIALOGS } from '../../configs/legal-dialogs.config';
 import type {
   RichContent,
   RichContentBlock,
+  RichContentInlineNode,
   RichContentSection,
 } from '../../types/rich-content';
 import { isRecord } from '../../utils/is-record';
@@ -49,7 +50,7 @@ function isOptionalInlineNodes(value: unknown): boolean {
     (Array.isArray(value) && value.every(isRichContentInlineNode));
 }
 
-function isRichContentInlineNode(value: unknown): boolean {
+export function isRichContentInlineNode(value: unknown): value is RichContentInlineNode {
   if (!isRecord(value) || typeof value['text'] !== 'string') return false;
 
   switch (value['type']) {
