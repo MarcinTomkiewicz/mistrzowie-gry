@@ -18,6 +18,11 @@ export type AdminCommercialConstantsTableTranslations = {
   usage: string;
   draftUsage: string;
   publishedUsage: string;
+  used: string;
+  draftSharedUsage: string;
+  publishedSharedUsage: string;
+  catalogDraftUsage: string;
+  catalogPublishedUsage: string;
   updatedAt: string;
   updatedBy: string;
 };
@@ -42,10 +47,20 @@ export type AdminCommercialConstantsStatusTranslations = {
   unpublished: string;
   draftChanged: string;
   draftCurrent: string;
+  noChanges: string;
+  changedConstants: string;
+  affectedDocuments: string;
+  documentIds: string;
 };
 
 export type AdminCommercialConstantsToastTranslations = {
   loadFailedDetail: string;
+  invalidResponse: string;
+  invalidInput: string;
+  invalidSelection: string;
+  duplicateToken: string;
+  invalidPublication: string;
+  invalidCandidate: string;
   saveSuccessSummary: string;
   saveSuccessDetail: string;
   saveFailedSummary: string;

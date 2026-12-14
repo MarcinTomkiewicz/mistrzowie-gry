@@ -1,4 +1,5 @@
 import { Component, computed, effect, input, output } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
@@ -7,16 +8,21 @@ import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 
-import { COMMERCIAL_CONSTANT_VALUE_TYPES } from '../../../../core/configs/commercial-pages.config';
 import {
   changeCommercialConstantDurationUnit,
   changeCommercialConstantValueType,
   createCommercialConstantEditorForm,
   mapCommercialConstantEditorForm,
   resetCommercialConstantEditorForm,
+  setCommercialConstantEditorAccess,
 } from '../../../../core/factories/commercial-constant-editor-form.factory';
-import type { CommercialConstantAdminItem } from '../../../../core/types/commercial-constant-admin';
+import type { ISelectOption } from '../../../../core/interfaces/i-select-option';
+import {
+  COMMERCIAL_CONSTANT_VALUE_TYPES,
+  type CommercialConstantAdminItem,
+} from '../../../../core/types/commercial-constant-admin';
 import type {
   CommercialConstantDurationUnit,
   CommercialConstantEditorSave,
@@ -33,6 +39,7 @@ import { createAdminCommercialConstantsI18n } from '../admin-commercial-constant
     InputNumberModule,
     InputTextModule,
     SelectModule,
+    SelectButtonModule,
   ],
   templateUrl: './commercial-constant-editor.html',
 })
@@ -40,6 +47,7 @@ export class CommercialConstantEditor {
   readonly visible = input(false);
   readonly constant = input<CommercialConstantAdminItem | null>(null);
   readonly saving = input(false);
+  readonly errorDetail = input<string | null>(null);
 
   readonly visibleChange = output<boolean>();
   readonly save = output<CommercialConstantEditorSave>();
@@ -59,29 +67,37 @@ export class CommercialConstantEditor {
     }));
   });
 
+  protected readonly durationUnits = computed(() => {
+    const { hours, minutes } = this.i18n.durationUnit();
+    return [
+      { value: 'hours', label: hours },
+      { value: 'minutes', label: minutes },
+    ] satisfies ISelectOption<CommercialConstantDurationUnit>[];
+  });
+
   constructor() {
+    this.form.controls.valueType.valueChanges.pipe(takeUntilDestroyed()).subscribe(() =>
+      changeCommercialConstantValueType(this.form),
+    );
+    this.form.controls.durationUnit.valueChanges.pipe(takeUntilDestroyed()).subscribe(unit =>
+      changeCommercialConstantDurationUnit(this.form, unit),
+    );
+
     effect(() => {
-      this.visible();
-      resetCommercialConstantEditorForm(this.form, this.constant());
+      if (this.visible()) resetCommercialConstantEditorForm(this.form, this.constant());
     });
+    effect(() => setCommercialConstantEditorAccess(this.form, this.constant(), this.saving()));
   }
 
   protected onVisibleChange(visible: boolean): void {
-    if (!this.saving()) {
-      this.visibleChange.emit(visible);
+    if (!visible && !this.saving()) {
+      this.visibleChange.emit(false);
     }
   }
 
-  protected changeValueType(): void {
-    changeCommercialConstantValueType(this.form);
-  }
-
-  protected setDurationUnit(unit: CommercialConstantDurationUnit): void {
-    changeCommercialConstantDurationUnit(this.form, unit);
-  }
-
   protected submit(): void {
-    if (this.form.invalid) {
+    if (this.saving()) return;
+    if (!this.form.valid) {
       this.form.markAllAsTouched();
       return;
     }

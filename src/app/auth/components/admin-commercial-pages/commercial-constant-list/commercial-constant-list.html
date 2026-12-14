@@ -1,3 +1,7 @@
+@let action = activeAction();
+@let table = i18n.table();
+@let values = i18n.commonValues();
+
 <section class="mg-section mg-section--full">
   <div class="mg-container position-relative flex-col-start-stretch gap-md">
     <header class="mg-section__header w-100">
@@ -22,14 +26,14 @@
           icon="pi pi-send"
           [label]="i18n.page().publishAll"
           [disabled]="!draftConstants().length || isBusy()"
-          [loading]="activeAction()?.startsWith('publish:') ?? false"
-          (onClick)="publishAll()"
+          [loading]="action?.kind === 'publish' && action?.id === null"
+          (onClick)="publish()"
         />
         <p-button
           icon="pi pi-plus"
           [label]="i18n.page().create"
           [disabled]="isBusy()"
-          (onClick)="openCreate()"
+          (onClick)="openEditor(null)"
         />
       </div>
     </div>
@@ -38,6 +42,29 @@
       [visible]="isBusy()"
       [label]="isLoading() ? i18n.commonStatus().loading : i18n.commonStatus().saving"
     />
+
+    @if (publicationResult(); as result) {
+      <section class="mg-card flex-col-start-stretch gap-xs p-md w-100" role="status">
+        @if (result.changed) {
+          <strong>{{ i18n.status().changedConstants }} ({{ result.changedConstantIds.length }})</strong>
+          <span>{{ i18n.status().affectedDocuments }} ({{ result.affectedDocumentIds.length }})</span>
+          @if (result.affectedDocumentIds.length) {
+            <details class="w-100 min-w-0">
+              <summary>{{ i18n.status().documentIds }}</summary>
+              @for (id of result.affectedDocumentIds; track id) {
+                <code class="d-block text-wrap-anywhere">{{ id }}</code>
+              }
+            </details>
+          }
+        } @else {
+          <span>{{ i18n.status().noChanges }}</span>
+        }
+      </section>
+    }
+
+    @if (!editorVisible() && errorDetail()) {
+      <p class="mg-form-error m-0" role="alert">{{ errorDetail() }}</p>
+    }
 
     @if (hasLoadError() && !isLoading()) {
       <section class="mg-card flex-col-start-stretch gap-sm p-md w-100">
@@ -55,25 +82,28 @@
       <div class="w-100 overflow-x-auto">
         <p-table
           [value]="rowVms()"
-          class="w-100 min-w-900"
+          dataKey="constant.id"
+          class="w-100"
+          tableStyleClass="mg-responsive-table"
         >
           <ng-template #header>
-            <tr>
-              <th class="small-caps">{{ i18n.table().constant }}</th>
-              <th class="small-caps">{{ i18n.table().type }}</th>
-              <th class="small-caps">{{ i18n.table().draft }}</th>
-              <th class="small-caps">{{ i18n.table().published }}</th>
-              <th class="small-caps">{{ i18n.commonLabels().status }}</th>
-              <th class="small-caps">{{ i18n.table().usage }}</th>
-              <th class="small-caps text-right">
+            <tr class="hide-down-sm">
+              <th scope="col" class="small-caps">{{ table.constant }}</th>
+              <th scope="col" class="small-caps">{{ table.type }}</th>
+              <th scope="col" class="small-caps">{{ table.draft }}</th>
+              <th scope="col" class="small-caps">{{ table.published }}</th>
+              <th scope="col" class="small-caps">{{ i18n.commonLabels().status }}</th>
+              <th scope="col" class="small-caps">{{ table.usage }}</th>
+              <th scope="col" class="small-caps text-right">
                 {{ i18n.commonTable().actions }}
               </th>
             </tr>
           </ng-template>
 
           <ng-template #body let-row>
-            <tr>
-              <td>
+            @let usage = row.constant.usage;
+            <tr class="mg-responsive-table__row">
+              <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">
                 <div class="flex-col-start-start gap-xs">
                   <strong>{{ row.constant.label }}</strong>
                   <code>{{ row.constant.syntax }}</code>
@@ -86,89 +116,86 @@
                     (onClick)="copyToken(row.constant)"
                   />
                 </div>
+              </th>
+              <td appResponsiveTableCell [label]="table.type">{{ row.typeLabel }}</td>
+              <td appResponsiveTableCell [label]="table.draft" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
+                <strong>{{ row.draftValueLabel }}</strong>
+                <small>
+                  {{ table.updatedAt }}:
+                  {{ row.draftUpdatedAtLabel }}
+                </small>
+                <small>
+                  {{ table.updatedBy }}:
+                  {{ row.draftUpdatedByLabel }}
+                </small>
               </td>
-              <td>{{ row.typeLabel }}</td>
-              <td>
-                <div class="flex-col-start-start gap-xs">
-                  <strong>{{ row.draftValueLabel }}</strong>
-                  <small>
-                    {{ i18n.table().updatedAt }}:
-                    {{ row.draftUpdatedAtLabel }}
-                  </small>
-                  <small>
-                    {{ i18n.table().updatedBy }}:
-                    {{ row.draftUpdatedByLabel }}
-                  </small>
-                </div>
+              <td appResponsiveTableCell [label]="table.published" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
+                <strong>{{ row.publishedValueLabel }}</strong>
+                <small>
+                  {{ i18n.commonLabels().publishedAt }}:
+                  {{ row.publishedAtLabel }}
+                </small>
+                <small>
+                  {{ i18n.commonLabels().publishedBy }}:
+                  {{ row.publishedByLabel }}
+                </small>
               </td>
-              <td>
-                <div class="flex-col-start-start gap-xs">
-                  <strong>{{ row.publishedValueLabel }}</strong>
-                  <small>
-                    {{ i18n.commonLabels().publishedAt }}:
-                    {{ row.publishedAtLabel }}
-                  </small>
-                  <small>
-                    {{ i18n.commonLabels().publishedBy }}:
-                    {{ row.publishedByLabel }}
-                  </small>
-                </div>
+              <td appResponsiveTableCell [label]="i18n.commonLabels().status" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
+                <span [class]="row.publicationClass">
+                  {{ row.publicationLabel }}
+                </span>
+                <span [class]="row.draftClass">{{ row.draftLabel }}</span>
               </td>
-              <td>
-                <div class="flex-col-start-start gap-xs">
-                  <span [class]="row.publicationClass">
-                    {{ row.publicationLabel }}
-                  </span>
-                  <span [class]="row.draftClass">{{ row.draftLabel }}</span>
-                </div>
+              <td appResponsiveTableCell [label]="table.usage" valueClass="flex-col-start-start gap-xs">
+                <small>{{ table.used }}: {{ usage.used ? values.yes : values.no }}</small>
+                <small>{{ table.draftUsage }}: {{ usage.draftPageCount }}</small>
+                <small>{{ table.publishedUsage }}: {{ usage.publishedPageCount }}</small>
+                <small>{{ table.draftSharedUsage }}: {{ usage.draftSharedCount }}</small>
+                <small>{{ table.publishedSharedUsage }}: {{ usage.publishedSharedCount }}</small>
+                <small>{{ table.catalogDraftUsage }}: {{ usage.catalogDraftUsed ? values.yes : values.no }}</small>
+                <small>{{ table.catalogPublishedUsage }}: {{ usage.catalogPublishedUsed ? values.yes : values.no }}</small>
               </td>
-              <td>
-                <div class="flex-col-start-start gap-xs">
-                  <small>
-                    {{ i18n.table().draftUsage }}:
-                    {{ row.constant.usage.draftPageCount }}
-                  </small>
-                  <small>
-                    {{ i18n.table().publishedUsage }}:
-                    {{ row.constant.usage.publishedPageCount }}
-                  </small>
-                </div>
-              </td>
-              <td class="text-right">
-                <div class="flex-row-end-center flex-wrap gap-xs">
-                  <p-button
-                    size="small"
-                    severity="secondary"
-                    icon="pi pi-scroll-quill"
-                    [label]="i18n.commonActions().edit"
-                    [disabled]="isBusy()"
-                    (onClick)="openEdit(row.constant)"
-                  />
-                  <p-button
-                    size="small"
-                    severity="success"
-                    icon="pi pi-send"
-                    [label]="i18n.commonActions().publish"
-                    [disabled]="!row.constant.hasDraftChanges || isBusy()"
-                    [loading]="activeAction() === 'publish:' + row.constant.id"
-                    (onClick)="publishOne(row.constant)"
-                  />
-                  <p-button
-                    size="small"
-                    severity="danger"
-                    [outlined]="true"
-                    icon="pi pi-trash"
-                    [label]="i18n.commonActions().delete"
-                    [disabled]="!row.constant.canDelete || isBusy()"
-                    [title]="
-                      row.constant.canDelete
-                        ? i18n.commonActions().delete
-                        : i18n.actions().deleteUnavailable
-                    "
-                    [loading]="activeAction() === 'delete:' + row.constant.id"
-                    (onClick)="confirmDelete($event, row.constant)"
-                  />
-                </div>
+              <td
+                appResponsiveTableCell
+                [label]="i18n.commonTable().actions"
+                class="mg-responsive-table__cell--actions"
+                valueClass="flex-row-end-center flex-wrap flex-col-start-stretch-sm gap-xs"
+              >
+                <p-button
+                  size="small"
+                  styleClass="w-100-sm"
+                  severity="secondary"
+                  icon="pi pi-scroll-quill"
+                  [label]="i18n.commonActions().edit"
+                  [disabled]="isBusy()"
+                  (onClick)="openEditor(row.constant)"
+                />
+                <p-button
+                  size="small"
+                  styleClass="w-100-sm"
+                  severity="success"
+                  icon="pi pi-send"
+                  [label]="i18n.commonActions().publish"
+                  [disabled]="!row.constant.hasDraftChanges || isBusy()"
+                  [loading]="action?.kind === 'publish' && action?.id === row.constant.id"
+                  (onClick)="publish(row.constant)"
+                />
+                <p-button
+                  size="small"
+                  styleClass="w-100-sm"
+                  severity="danger"
+                  [outlined]="true"
+                  icon="pi pi-trash"
+                  [label]="i18n.commonActions().delete"
+                  [disabled]="!row.constant.canDelete || isBusy()"
+                  [title]="
+                    row.constant.canDelete
+                      ? i18n.commonActions().delete
+                      : i18n.actions().deleteUnavailable
+                  "
+                  [loading]="action?.kind === 'delete' && action?.id === row.constant.id"
+                  (onClick)="confirmDelete($event, row.constant)"
+                />
               </td>
             </tr>
           </ng-template>
@@ -189,6 +216,7 @@
   [visible]="editorVisible()"
   [constant]="selectedConstant()"
   [saving]="isSaving()"
-  (visibleChange)="onEditorVisibleChange($event)"
+  [errorDetail]="errorDetail()"
+  (visibleChange)="closeEditor()"
   (save)="saveConstant($event)"
 />

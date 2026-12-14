@@ -1,16 +1,16 @@
 import {
-  AbstractControl,
   FormControl,
   FormGroup,
-  ValidationErrors,
   ValidatorFn,
   Validators,
 } from '@angular/forms';
 
-import type {
-  CommercialConstantAdminItem,
-  CommercialConstantSavePayload,
-  CommercialConstantValueType,
+import {
+  COMMERCIAL_CONSTANT_TOKEN_PATTERN,
+  COMMERCIAL_NESTED_TOKEN_PATTERN,
+  type CommercialConstantAdminItem,
+  type CommercialConstantSavePayload,
+  type CommercialConstantValueType,
 } from '../types/commercial-constant-admin';
 import type {
   CommercialConstantDurationUnit,
@@ -20,19 +20,20 @@ import { setControlEnabled } from '../utils/form-controls';
 import { integerValidator } from '../validators/form-value.validator';
 import { requiredTrimmedValidator } from '../validators/required-trimmed.validator';
 
-const TOKEN_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
-const NESTED_TOKEN_PATTERN = /\[[a-z][a-z0-9]*(-[a-z0-9]+)*\]/;
 const requiredTextValidators = [
   Validators.required,
   requiredTrimmedValidator(),
 ];
 
-export function createCommercialConstantEditorForm(
-): CommercialConstantEditorForm {
+export function createCommercialConstantEditorForm(): CommercialConstantEditorForm {
   const form = new FormGroup({
     token: new FormControl('', {
       nonNullable: true,
-      validators: [...requiredTextValidators, Validators.pattern(TOKEN_PATTERN)],
+      validators: [
+        ...requiredTextValidators,
+        control => COMMERCIAL_CONSTANT_TOKEN_PATTERN.test(String(control.value).trim())
+          ? null : { pattern: true },
+      ],
     }),
     label: new FormControl('', {
       nonNullable: true,
@@ -40,6 +41,7 @@ export function createCommercialConstantEditorForm(
     }),
     valueType: new FormControl<CommercialConstantValueType>('duration', {
       nonNullable: true,
+      validators: Validators.required,
     }),
     numericValue: new FormControl<number | null>(null),
     textValue: new FormControl('', { nonNullable: true }),
@@ -70,14 +72,20 @@ export function resetCommercialConstantEditorForm(
     { emitEvent: false },
   );
 
-  setControlEnabled(form.controls.token, constant?.canChangeIdentity ?? true);
-  setControlEnabled(
-    form.controls.valueType,
-    constant?.canChangeIdentity ?? true,
-  );
   syncCommercialConstantValueValidators(form);
-  form.markAsPristine();
-  form.markAsUntouched();
+}
+
+export function setCommercialConstantEditorAccess(
+  form: CommercialConstantEditorForm,
+  constant: CommercialConstantAdminItem | null,
+  saving: boolean,
+): void {
+  if (form.disabled !== saving) {
+    setControlEnabled(form, !saving);
+  }
+  const editable = !saving && (constant?.canChangeIdentity ?? true);
+  setControlEnabled(form.controls.token, editable);
+  setControlEnabled(form.controls.valueType, editable);
 }
 
 export function changeCommercialConstantValueType(
@@ -85,7 +93,7 @@ export function changeCommercialConstantValueType(
 ): void {
   form.controls.numericValue.reset(null);
   form.controls.textValue.reset('');
-  form.controls.durationUnit.setValue('minutes');
+  form.controls.durationUnit.reset('minutes', { emitEvent: false });
   syncCommercialConstantValueValidators(form);
 }
 
@@ -93,20 +101,10 @@ export function changeCommercialConstantDurationUnit(
   form: CommercialConstantEditorForm,
   unit: CommercialConstantDurationUnit,
 ): void {
-  const currentUnit = form.controls.durationUnit.value;
-  const currentValue = form.controls.numericValue.value;
-
-  if (currentUnit === unit) {
-    return;
+  const numeric = form.controls.numericValue;
+  if (numeric.value !== null) {
+    numeric.setValue(unit === 'hours' ? numeric.value / 60 : hoursToMinutes(numeric.value));
   }
-
-  form.controls.durationUnit.setValue(unit);
-  if (currentValue !== null) {
-    form.controls.numericValue.setValue(
-      unit === 'hours' ? currentValue / 60 : currentValue * 60,
-    );
-  }
-  syncCommercialConstantValueValidators(form);
 }
 
 export function mapCommercialConstantEditorForm(
@@ -118,91 +116,52 @@ export function mapCommercialConstantEditorForm(
     label: value.label.trim(),
   };
 
-  switch (value.valueType) {
-    case 'duration':
-      return {
-        ...base,
-        valueType: value.valueType,
-        draftValue: requireNumericValue(
-          value.numericValue,
-          value.durationUnit,
-        ),
-      };
-    case 'integer':
-      return {
-        ...base,
-        valueType: value.valueType,
-        draftValue: requireNumericValue(value.numericValue),
-      };
-    case 'text':
-      return {
-        ...base,
-        valueType: value.valueType,
-        draftValue: value.textValue.trim(),
-      };
+  if (value.valueType === 'text') {
+    return { ...base, valueType: 'text', value: value.textValue.trim() };
   }
-}
-
-export function syncCommercialConstantValueValidators(
-  form: CommercialConstantEditorForm,
-): void {
-  const valueType = form.controls.valueType.getRawValue();
-  const numericValidators = getNumericValidators(
-    valueType,
-    () => form.controls.durationUnit.getRawValue(),
-  );
-
-  form.controls.numericValue.setValidators(numericValidators);
-  form.controls.textValue.setValidators(
-    valueType === 'text'
-      ? [...requiredTextValidators, noNestedTokenValidator()]
-      : [],
-  );
-  form.controls.numericValue.updateValueAndValidity({ emitEvent: false });
-  form.controls.textValue.updateValueAndValidity({ emitEvent: false });
-}
-
-function getNumericValidators(
-  valueType: CommercialConstantValueType,
-  getDurationUnit: () => CommercialConstantDurationUnit,
-): ValidatorFn[] {
-  if (valueType === 'text') {
-    return [];
+  if (value.numericValue === null) {
+    throw new TypeError('A commercial constant requires a numeric value.');
   }
 
-  if (valueType === 'integer') {
-    return [Validators.required, integerValidator(), Validators.min(0)];
-  }
-
-  return [
-    Validators.required,
-    Validators.min(1 / 60),
-    canonicalDurationValidator(getDurationUnit),
-  ];
-}
-
-function canonicalDurationValidator(
-  getUnit: () => CommercialConstantDurationUnit,
-): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    const value = control.value;
-
-    if (value === null || value === '') {
-      return null;
-    }
-
-    const minutes = getUnit() === 'hours' ? value * 60 : value;
-    return Number.isInteger(minutes) && minutes > 0
-      ? null
-      : { canonicalDuration: true };
+  return {
+    ...base,
+    valueType: value.valueType,
+    value: value.valueType === 'duration' && value.durationUnit === 'hours'
+      ? hoursToMinutes(value.numericValue)
+      : value.numericValue,
   };
 }
 
-function noNestedTokenValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null =>
-    NESTED_TOKEN_PATTERN.test(String(control.value))
-      ? { nestedToken: true }
-      : null;
+function syncCommercialConstantValueValidators(form: CommercialConstantEditorForm): void {
+  const { valueType, numericValue, textValue, durationUnit } = form.controls;
+  const numericValidators: ValidatorFn[] = [];
+  const textValidators: ValidatorFn[] = [];
+  if (valueType.value === 'integer') {
+    numericValidators.push(Validators.required, integerValidator(), Validators.min(0));
+  } else if (valueType.value === 'duration') {
+    numericValidators.push(Validators.required, () => {
+      const value = numericValue.value;
+      if (value === null) return null;
+      const minutes = durationUnit.value === 'hours' ? hoursToMinutes(value) : value;
+      return Number.isInteger(minutes) && minutes > 0 ? null : { canonicalDuration: true };
+    });
+  } else {
+    textValidators.push(...requiredTextValidators, () =>
+      COMMERCIAL_NESTED_TOKEN_PATTERN.test(textValue.value) ? { nestedToken: true } : null,
+    );
+  }
+
+  numericValue.setValidators(numericValidators);
+  textValue.setValidators(textValidators);
+  numericValue.updateValueAndValidity({ emitEvent: false });
+  textValue.updateValueAndValidity({ emitEvent: false });
+}
+
+function hoursToMinutes(hours: number): number {
+  const minutes = hours * 60;
+  // Correct floating-point drift only for hours representing a whole number of minutes.
+  const whole = Math.round(minutes);
+  return whole / 60 === hours ? whole : minutes;
 }
 
 function getInitialDurationUnit(
@@ -224,15 +183,4 @@ function getInitialNumericValue(
   return constant.valueType === 'duration' && durationUnit === 'hours'
     ? constant.draftValue / 60
     : constant.draftValue;
-}
-
-function requireNumericValue(
-  value: number | null,
-  durationUnit?: CommercialConstantDurationUnit,
-): number {
-  if (value === null) {
-    throw new TypeError('A commercial constant requires a numeric value.');
-  }
-
-  return durationUnit === 'hours' ? value * 60 : value;
 }

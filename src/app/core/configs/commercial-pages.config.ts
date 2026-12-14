@@ -2,7 +2,6 @@ import type {
   CommercialActionAppearance,
   CommercialPageKey,
 } from '../types/commercial-page';
-import type { CommercialConstantValueType } from '../types/commercial-constant-admin';
 import type {
   CommercialBlockType,
   CommercialButtonLayout,
@@ -45,12 +44,6 @@ export const COMMERCIAL_CONSTANT_RPC = {
   deleteAdmin: 'delete_admin_commercial_constant',
   publishAdmin: 'publish_admin_commercial_constants',
 } as const;
-
-export const COMMERCIAL_CONSTANT_VALUE_TYPES = [
-  'duration',
-  'integer',
-  'text',
-] as const satisfies readonly CommercialConstantValueType[];
 
 export const COMMERCIAL_PAGE_NAVIGATION_LABEL_KEYS = {
   'individual-offer': 'individualOffer',

@@ -1,10 +1,19 @@
-export type CommercialConstantValueType = 'duration' | 'integer' | 'text';
+const constantToken = '[a-z][a-z0-9]*(-[a-z0-9]+)*';
+export const COMMERCIAL_CONSTANT_TOKEN_PATTERN = new RegExp(`^${constantToken}$`);
+export const COMMERCIAL_NESTED_TOKEN_PATTERN = new RegExp(`\\[${constantToken}\\]`);
+
+export const COMMERCIAL_CONSTANT_VALUE_TYPES = ['duration', 'integer', 'text'] as const;
+export type CommercialConstantValueType = typeof COMMERCIAL_CONSTANT_VALUE_TYPES[number];
 export type CommercialConstantValue = string | number;
 
 export type CommercialConstantUsage = {
-  used: boolean;
   draftPageCount: number;
   publishedPageCount: number;
+  draftSharedCount: number;
+  publishedSharedCount: number;
+  catalogDraftUsed: boolean;
+  catalogPublishedUsed: boolean;
+  used: boolean;
 };
 
 type CommercialConstantAdminItemBase<
@@ -34,19 +43,25 @@ export type CommercialConstantAdminItem =
   | CommercialConstantAdminItemBase<'integer', number>
   | CommercialConstantAdminItemBase<'text', string>;
 
-export type CommercialConstantSavePayload =
-  | {
-      token: string;
-      label: string;
-      valueType: 'duration' | 'integer';
-      draftValue: number;
-    }
-  | {
-      token: string;
-      label: string;
-      valueType: 'text';
-      draftValue: string;
-    };
+export type CommercialConstantSavePayload = {
+  token: string;
+  label: string;
+} & (
+  | { valueType: 'duration' | 'integer'; value: number }
+  | { valueType: 'text'; value: string }
+);
+
+export type CommercialConstantDeleteResult = {
+  deleted: true;
+  id: string;
+  token: string;
+};
+
+export type CommercialConstantsPublishResult = {
+  changed: boolean;
+  changedConstantIds: string[];
+  affectedDocumentIds: string[];
+};
 
 export type CommercialConstantSaveRpcPayload = {
   p_constant_id: string | null;

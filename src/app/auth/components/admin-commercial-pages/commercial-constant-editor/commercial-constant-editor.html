@@ -64,7 +64,6 @@
         optionValue="value"
         appendTo="body"
         formControlName="valueType"
-        (onChange)="changeValueType()"
       />
       <label for="commercial-constant-type">
         {{ i18n.editor().type }}
@@ -74,31 +73,15 @@
     @switch (form.controls.valueType.getRawValue()) {
       @case ('duration') {
         <div class="flex-col-start-stretch gap-sm w-100">
-          <span>{{ i18n.editor().durationUnit }}</span>
-          <div class="flex-row-start-center gap-xs">
-            <p-button
-              type="button"
-              [severity]="
-                form.controls.durationUnit.value === 'hours'
-                  ? 'primary'
-                  : 'secondary'
-              "
-              [outlined]="form.controls.durationUnit.value !== 'hours'"
-              [label]="i18n.durationUnit().hours"
-              (onClick)="setDurationUnit('hours')"
-            />
-            <p-button
-              type="button"
-              [severity]="
-                form.controls.durationUnit.value === 'minutes'
-                  ? 'primary'
-                  : 'secondary'
-              "
-              [outlined]="form.controls.durationUnit.value !== 'minutes'"
-              [label]="i18n.durationUnit().minutes"
-              (onClick)="setDurationUnit('minutes')"
-            />
-          </div>
+          <span id="commercial-constant-duration-unit">{{ i18n.editor().durationUnit }}</span>
+          <p-selectbutton
+            formControlName="durationUnit"
+            ariaLabelledBy="commercial-constant-duration-unit"
+            [options]="durationUnits()"
+            optionLabel="label"
+            optionValue="value"
+            [allowEmpty]="false"
+          />
         </div>
 
         <p-iftalabel class="w-100">
@@ -170,6 +153,10 @@
           <small class="mg-contact-error">{{ i18n.validation().text }}</small>
         }
       }
+    }
+
+    @if (errorDetail(); as detail) {
+      <p class="mg-form-error m-0" role="alert">{{ detail }}</p>
     }
 
     <div class="p-dialog-footer flex-row-end-center gap-sm w-100 p-md">

@@ -19,7 +19,7 @@ export function readEffectiveDate(value: unknown, path: string): string {
   return value;
 }
 
-function readPageTimestamp(value: unknown, path: string): string {
+export function readPageTimestamp(value: unknown, path: string): string {
   const timestamp = readEdgeTimestamp(value, path);
   assertEdgeContract(isValidIsoDate(timestamp.slice(0, 10)) && timestamp[10] === 'T', path, 'an ISO timestamp');
   return timestamp;

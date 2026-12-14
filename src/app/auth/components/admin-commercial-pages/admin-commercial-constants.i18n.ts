@@ -2,6 +2,7 @@ import {
   createCommonActionsI18n,
   createCommonDurationUnitI18n,
   createCommonEntityStatusesI18n,
+  createCommonErrorsI18n,
   createCommonFormI18n,
   createCommonLabelsI18n,
   createCommonStatusI18n,
@@ -20,6 +21,8 @@ import type {
   AdminCommercialConstantsValidationTranslations,
   AdminCommercialConstantsValueTypeTranslations,
 } from '../../../core/types/i18n/admin-commercial-constants';
+import { EdgeFunctionError } from '../../../core/types/edge-function-error';
+import { RpcError } from '../../../core/types/rpc-error';
 import { createAdminCommercialPagesNavigationI18n } from './admin-commercial-pages.i18n';
 
 export function createAdminCommercialConstantsI18n() {
@@ -45,8 +48,26 @@ export function createAdminCommercialConstantsI18n() {
     valueType: 'constants.valueType',
   });
 
+  const errors = createCommonErrorsI18n();
+
   return {
     ...translations,
+    failureDetail(action: 'load' | 'save' | 'delete' | 'publish', error: unknown): string {
+      const toast = translations.toast();
+      if (error instanceof EdgeFunctionError) return toast.invalidResponse;
+      if (error instanceof RpcError) {
+        switch (error.code) {
+          case '42501': return errors().accessDenied;
+          case '22023': return action === 'publish' ? toast.invalidSelection : toast.invalidInput;
+          case '23505': return toast.duplicateToken;
+          case 'P0002': return errors().notFound;
+          case '55000': return action === 'delete' ? translations.actions().deleteUnavailable : toast.invalidPublication;
+          case '23514': return toast.invalidCandidate;
+          case '40001': return errors().concurrentModification;
+        }
+      }
+      return toast[`${action}FailedDetail`];
+    },
     navigation: createAdminCommercialPagesNavigationI18n(),
     commonActions: createCommonActionsI18n(),
     commonEntityStatuses: createCommonEntityStatusesI18n(),

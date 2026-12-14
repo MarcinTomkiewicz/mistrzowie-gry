@@ -22,7 +22,7 @@
   "constants": {
     "page": {
       "title": "Stałe globalne",
-      "subtitle": "[PH] Zarządzaj wspólnymi wartościami używanymi w treściach stron ofertowych.",
+      "subtitle": "[PH] Zarządzaj stałymi używanymi na stronach, w dokumentach wspólnych i w katalogu.",
       "create": "Dodaj stałą",
       "publishAll": "Opublikuj wszystkie zmiany",
       "emptyTitle": "Brak stałych globalnych",
@@ -37,6 +37,11 @@
       "usage": "Użycie",
       "draftUsage": "Drafty stron",
       "publishedUsage": "Opublikowane strony",
+      "used": "[PH] Używana",
+      "draftSharedUsage": "[PH] Wersje robocze dokumentów wspólnych",
+      "publishedSharedUsage": "[PH] Opublikowane dokumenty wspólne",
+      "catalogDraftUsage": "[PH] Katalog roboczy",
+      "catalogPublishedUsage": "[PH] Opublikowany katalog",
       "updatedAt": "Zaktualizowano",
       "updatedBy": "Zaktualizował"
     },
@@ -57,10 +62,20 @@
     "status": {
       "unpublished": "Nieopublikowana",
       "draftChanged": "Draft zmieniony",
-      "draftCurrent": "Draft zgodny z publikacją"
+      "draftCurrent": "Draft zgodny z publikacją",
+      "noChanges": "[PH] Wybrane stałe nie mają zmian do opublikowania.",
+      "changedConstants": "[PH] Opublikowane stałe",
+      "affectedDocuments": "[PH] Dokumenty objęte zmianą",
+      "documentIds": "[PH] Identyfikatory dokumentów"
     },
     "toast": {
       "loadFailedDetail": "Lista stałych globalnych nie została pobrana.",
+      "invalidResponse": "[PH] Serwer zwrócił nieprawidłowe dane stałych.",
+      "invalidInput": "[PH] Sprawdź dane stałej. Zmiana typu wymaga zgodności z opublikowaną wartością. Używana stała musi zachować token i typ.",
+      "invalidSelection": "[PH] Wybierz co najmniej jedną stałą. Każdą stałą można wskazać tylko raz.",
+      "duplicateToken": "[PH] Ten token jest już zajęty. Wpisz inny token.",
+      "invalidPublication": "[PH] Publikację blokują błędy w opublikowanym katalogu lub dokumentach.",
+      "invalidCandidate": "[PH] Po zmianie stałych katalog lub dokumenty nie spełniałyby wymagań publikacji.",
       "saveSuccessSummary": "Zapisano draft stałej",
       "saveSuccessDetail": "Wersja robocza stałej została zapisana.",
       "saveFailedSummary": "Nie udało się zapisać stałej",
