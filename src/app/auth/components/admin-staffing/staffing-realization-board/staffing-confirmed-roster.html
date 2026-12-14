@@ -9,7 +9,7 @@
         <tr class="hide-down-sm">
           <th scope="col" class="small-caps">{{ i18n.commonAppRoles().gm }}</th>
           <th scope="col" class="small-caps">{{ fields.scope }}</th>
-          <th scope="col" class="small-caps">{{ fields.availability }}</th>
+          <th scope="col" class="small-caps">{{ i18n.commonLabels().availability }}</th>
           <th scope="col" class="small-caps text-right w-px-0 text-nowrap">{{ i18n.commonTable().actions }}</th>
         </tr>
       </ng-template>
@@ -36,7 +36,7 @@
             </div>
           </td>
           <td class="mg-responsive-table__cell">
-            <span class="mg-responsive-table__label small-caps font-bold">{{ fields.availability }}</span>
+            <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonLabels().availability }}</span>
             <div class="mg-responsive-table__value flex-col-start-start gap-xs">
               @if (row.gm; as gm) {
                 <span [class]="'tag-badge ' + row.availabilityBadgeClass">{{ row.availabilityLabel }}</span>

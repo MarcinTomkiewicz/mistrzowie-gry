@@ -1,3 +1,5 @@
+import { computed } from '@angular/core';
+
 import {
   createCommonActionsI18n,
   createCommonErrorsI18n,
@@ -79,13 +81,16 @@ export function createAdminCommercialPagesI18n() {
     productKind: 'productKind',
     actionAppearance: 'actionAppearance',
   });
+  const commonLabels = createCommonLabelsI18n();
+
   return {
     ...translations,
+    productKind: computed(() => ({ ...translations.productKind(), addon: commonLabels().addon })),
     navigation: createAdminCommercialPagesNavigationI18n(),
     commonActions: createCommonActionsI18n(),
     commonErrors: createCommonErrorsI18n(),
     commonForm: createCommonFormI18n(),
-    commonLabels: createCommonLabelsI18n(),
+    commonLabels,
     commonNav: createCommonNavI18n(),
     commonStatus: createCommonStatusI18n(),
     commonTable: createCommonTableI18n(),

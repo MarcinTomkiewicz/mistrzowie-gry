@@ -13,8 +13,6 @@ export type AdminCommercialConstantsPageTranslations = {
 export type AdminCommercialConstantsTableTranslations = {
   constant: string;
   type: string;
-  draft: string;
-  published: string;
   usage: string;
   draftUsage: string;
   publishedUsage: string;
@@ -44,7 +42,6 @@ export type AdminCommercialConstantsActionTranslations = {
 };
 
 export type AdminCommercialConstantsStatusTranslations = {
-  unpublished: string;
   draftChanged: string;
   draftCurrent: string;
   noChanges: string;

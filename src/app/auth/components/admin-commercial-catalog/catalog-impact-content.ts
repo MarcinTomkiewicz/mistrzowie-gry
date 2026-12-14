@@ -17,7 +17,7 @@ import { formatNumber } from '../../../core/utils/number-format';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages/admin-commercial-pages.i18n';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
 import { CatalogContextParameters } from './catalog-context-parameters';
-import { CatalogContextPrices } from '../../../common/commercial-page/catalog-context-prices';
+import { CatalogContextPrices } from './catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 type Block = MaterializedPageSection['blocks'][number];

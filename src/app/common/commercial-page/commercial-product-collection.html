@@ -2,18 +2,22 @@
   <app-commercial-product-collection-cards
     [block]="cards"
     [products]="selectedProducts()"
+    [mixedTax]="taxModes().length > 1"
     [locale]="locale()"
   />
 } @else if (tableBlock(); as table) {
   <app-commercial-product-collection-table
     [block]="table"
     [products]="selectedProducts()"
+    [mixedTax]="taxModes().length > 1"
     [locale]="locale()"
   />
 } @else if (comparisonTableBlock(); as comparisonTable) {
   <app-commercial-product-comparison-table
     [block]="comparisonTable"
     [products]="selectedProducts()"
+    [mixedTax]="taxModes().length > 1"
     [locale]="locale()"
   />
 }
+<app-commercial-price-footnotes [modes]="taxModes()" />

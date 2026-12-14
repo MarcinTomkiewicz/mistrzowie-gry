@@ -19,22 +19,22 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
     @let group = form().controls;
     @let value = group.value.controls;
     @let id = controlId();
-    @let copy = i18n.copy();
+    @let labels = i18n.labels();
     @let periods = i18n.serviceUnits();
     <div class="mg-grid-2 gap-md w-100">
       <div class="flex-row-start-center gap-xs">
         <p-checkbox [inputId]="id" [binary]="true" [formControl]="group.included" (onChange)="sync(form())" />
-        <label [for]="id">{{ copy.frequency }}</label>
+        <label [for]="id">{{ labels.frequency }}</label>
       </div>
       <div class="flex-col-start-stretch gap-xs min-w-0">
         <div class="flex-row-start-end flex-wrap gap-xs min-w-0">
           <div class="flex-col-start-stretch gap-xs w-px-150 max-w-full">
-            <label [for]="id + '-count'">{{ copy.frequencyCount }}</label>
+            <label [for]="id + '-count'">{{ labels.meetingCount }}</label>
             <p-inputnumber size="small" [fluid]="true" [inputId]="id + '-count'" [formControl]="value.count"
               [maxFractionDigits]="0" [min]="1" [max]="maxInteger" [invalid]="value.count.touched && value.count.invalid" />
           </div>
           <div class="flex-col-start-stretch gap-xs w-px-100 max-w-full">
-            <label [for]="id + '-interval'">{{ i18n.labels().every }}</label>
+            <label [for]="id + '-interval'">{{ labels.every }}</label>
             <p-inputnumber size="small" [fluid]="true" [inputId]="id + '-interval'" [formControl]="value.interval"
               [maxFractionDigits]="0" [min]="1" [max]="maxInteger"
               [invalid]="value.interval.touched && value.interval.invalid" />
@@ -50,7 +50,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
           @if (cadence(); as frequency) {
             {{ i18n.frequencyLabel(frequency) }}
           } @else if (group.included.enabled && group.included.value) {
-            {{ copy.serviceParameters.example.replace('{{value}}', i18n.frequencyLabel(example)) }}
+            {{ i18n.copy().serviceParameters.example.replace('{{value}}', i18n.frequencyLabel(example)) }}
           }
         </small>
       </div>

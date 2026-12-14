@@ -1,5 +1,5 @@
 const I18N_SCOPE_PATTERN =
-  /\b(?:about|auth|chaoticThursdays|common|contact|contentArticles|cta|empty|errors|eventSignup|footer|footnotes|hero|home|joinTheParty|legal|nav|ourTeam|page|seo|sessions|status)(?:\.[A-Za-z0-9_-]+)+\b/g;
+  /\b(?:about|auth|chaoticThursdays|commercialPages|common|contact|contentArticles|cta|empty|errors|eventSignup|footer|footnotes|hero|home|joinTheParty|legal|nav|ourTeam|page|seo|sessions|status)(?:\.[A-Za-z0-9_-]+)+\b/g;
 
 export function parsePublicSeoHtml(html) {
   const title = getElementTexts(html, 'title')[0] ?? null;
@@ -30,10 +30,9 @@ export function parsePublicSeoHtml(html) {
     shellMarkers: {
       appRoot: /<app-root(?:\s|>)/i.test(html),
       completeHtml: /<\/html>/i.test(html),
-      unresolved: [
-        ...(visibleText.includes('undefined') ? ['undefined'] : []),
-        ...(visibleText.includes('[object Object]') ? ['[object Object]'] : []),
-      ],
+      unresolved: ['undefined', '[object Object]', '[PH]'].filter((marker) =>
+        visibleText.includes(marker),
+      ),
     },
     i18nKeys: [...new Set(visibleText.match(I18N_SCOPE_PATTERN) ?? [])].sort(),
     cloudflareChallenge:

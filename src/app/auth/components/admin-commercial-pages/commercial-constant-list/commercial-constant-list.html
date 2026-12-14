@@ -1,5 +1,6 @@
 @let action = activeAction();
 @let table = i18n.table();
+@let labels = i18n.commonLabels();
 @let values = i18n.commonValues();
 
 <section class="mg-section mg-section--full">
@@ -90,9 +91,9 @@
             <tr class="hide-down-sm">
               <th scope="col" class="small-caps">{{ table.constant }}</th>
               <th scope="col" class="small-caps">{{ table.type }}</th>
-              <th scope="col" class="small-caps">{{ table.draft }}</th>
-              <th scope="col" class="small-caps">{{ table.published }}</th>
-              <th scope="col" class="small-caps">{{ i18n.commonLabels().status }}</th>
+              <th scope="col" class="small-caps">{{ labels.draftVersion }}</th>
+              <th scope="col" class="small-caps">{{ labels.publishedVersion }}</th>
+              <th scope="col" class="small-caps">{{ labels.status }}</th>
               <th scope="col" class="small-caps">{{ table.usage }}</th>
               <th scope="col" class="small-caps text-right">
                 {{ i18n.commonTable().actions }}
@@ -118,7 +119,7 @@
                 </div>
               </th>
               <td appResponsiveTableCell [label]="table.type">{{ row.typeLabel }}</td>
-              <td appResponsiveTableCell [label]="table.draft" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
+              <td appResponsiveTableCell [label]="labels.draftVersion" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
                 <strong>{{ row.draftValueLabel }}</strong>
                 <small>
                   {{ table.updatedAt }}:
@@ -129,18 +130,18 @@
                   {{ row.draftUpdatedByLabel }}
                 </small>
               </td>
-              <td appResponsiveTableCell [label]="table.published" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
+              <td appResponsiveTableCell [label]="labels.publishedVersion" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
                 <strong>{{ row.publishedValueLabel }}</strong>
                 <small>
-                  {{ i18n.commonLabels().publishedAt }}:
+                  {{ labels.publishedAt }}:
                   {{ row.publishedAtLabel }}
                 </small>
                 <small>
-                  {{ i18n.commonLabels().publishedBy }}:
+                  {{ labels.publishedBy }}:
                   {{ row.publishedByLabel }}
                 </small>
               </td>
-              <td appResponsiveTableCell [label]="i18n.commonLabels().status" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
+              <td appResponsiveTableCell [label]="labels.status" valueClass="flex-col-start-start gap-xs text-wrap-anywhere">
                 <span [class]="row.publicationClass">
                   {{ row.publicationLabel }}
                 </span>

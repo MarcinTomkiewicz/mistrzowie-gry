@@ -44,7 +44,7 @@
           </th>
           <td appResponsiveTableCell [label]="copy.selected">
             {{ item.selected ? values.yes : values.no }}
-            @if (row.effectiveFrom) { <small class="d-block">{{ copy.effectiveFrom }} {{ row.effectiveFrom }}</small> }
+            @if (row.effectiveFrom) { <small class="d-block">{{ labels.effectiveFrom }} {{ row.effectiveFrom }}</small> }
           </td>
           <td appResponsiveTableCell [label]="copy.affected">{{ item.affected ? values.yes : values.no }}</td>
           <td appResponsiveTableCell [label]="copy.blocked">

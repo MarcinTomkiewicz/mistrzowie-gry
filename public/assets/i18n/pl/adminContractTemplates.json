@@ -133,7 +133,6 @@
     "partyKind": "Rodzaj klienta",
     "partyLabel": "Imię i nazwisko lub nazwa",
     "staffing": "Powiązane zlecenie",
-    "noStaffing": "Bez powiązania",
     "staffingUnavailable": "Wybrane zlecenie nie jest już dostępne. Wybierz inne albo pozostaw umowę bez powiązania ze zleceniem.",
     "optionsFailed": "Nie udało się wczytać listy klientów i zleceń. Spróbuj ponownie.",
     "downloadStarted": "Rozpoczęto pobieranie umowy.",

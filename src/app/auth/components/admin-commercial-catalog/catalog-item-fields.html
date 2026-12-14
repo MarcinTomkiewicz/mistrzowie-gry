@@ -65,7 +65,7 @@
             <h4 class="mg-section__title mg-section__title--xs m-0">{{ copy.addonPolicy.label }}</h4>
             <div class="mg-grid-2 gap-md w-100">
               <div class="flex-col-start-stretch gap-xs w-100">
-                <label for="catalog-addon-availability">{{ copy.addonPolicy.availability }}</label>
+                <label for="catalog-addon-availability">{{ labels.availability }}</label>
                 <p-select size="small" class="w-100" inputId="catalog-addon-availability" [formControl]="policy.availability"
                   [options]="availabilityOptions()" optionLabel="label" optionValue="value" appendTo="body"
                   [placeholder]="i18n.actions().select" (onChange)="!overrides && syncAddonPolicy(model.form)"

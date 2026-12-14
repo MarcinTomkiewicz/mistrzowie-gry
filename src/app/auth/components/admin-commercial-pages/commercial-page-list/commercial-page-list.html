@@ -1,3 +1,5 @@
+@let labels = i18n.commonLabels();
+
 <div class="position-relative flex-col-start-stretch gap-md w-100">
   <header class="mg-section__header w-100">
     <h2 class="mg-section__title mg-section__title--md">{{ i18n.listPage().title }}</h2>
@@ -44,15 +46,15 @@
       >
         <ng-template #header>
           <tr class="hide-down-sm">
-            <th scope="col" class="small-caps">{{ i18n.listTable().page }}</th>
+            <th scope="col" class="small-caps">{{ labels.page }}</th>
             <th scope="col" class="small-caps">
-              {{ i18n.commonLabels().status }}
+              {{ labels.status }}
             </th>
             <th scope="col" class="small-caps">
               {{ i18n.listTable().draftUpdatedAt }}
             </th>
             <th scope="col" class="small-caps">
-              {{ i18n.commonLabels().publication }}
+              {{ labels.publication }}
             </th>
             <th scope="col" class="small-caps text-right min-w-250">
               {{ i18n.commonTable().actions }}
@@ -67,7 +69,7 @@
             </th>
             <td class="mg-responsive-table__cell">
               <span class="mg-responsive-table__label small-caps font-bold">
-                {{ i18n.commonLabels().status }}
+                {{ labels.status }}
               </span>
               <span class="mg-responsive-table__value">
                 <span [class]="row.draftStatusClass">
@@ -85,16 +87,16 @@
             </td>
             <td class="mg-responsive-table__cell">
               <span class="mg-responsive-table__label small-caps font-bold">
-                {{ i18n.commonLabels().publication }}
+                {{ labels.publication }}
               </span>
               <div class="mg-responsive-table__value flex-col-start-start gap-xs">
                 <span>{{ row.publishedAtLabel }}</span>
                 <small>
-                  {{ i18n.listTable().effectiveFrom }}:
+                  {{ labels.effectiveFrom }}:
                   {{ row.effectiveFromLabel }}
                 </small>
                 <small>
-                  {{ i18n.commonLabels().publishedBy }}:
+                  {{ labels.publishedBy }}:
                   {{ row.publishedByLabel }}
                 </small>
               </div>

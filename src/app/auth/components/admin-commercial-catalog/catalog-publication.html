@@ -45,8 +45,8 @@
           <div class="flex-row-between-center flex-wrap gap-xs">
             <h2 class="mg-section__title mg-section__title--xs m-0">{{ copy.pages }}</h2>
             <div class="flex-row-start-center flex-wrap gap-sm muted-text">
-              <small>{{ i18n.copy().versions.draft }} {{ current.draftRevision }}</small>
-              <small>{{ i18n.copy().versions.published }} {{ current.publishedRevision ?? values.notAvailable }}</small>
+              <small>{{ labels.draftVersion }} {{ current.draftRevision }}</small>
+              <small>{{ labels.publishedVersion }} {{ current.publishedRevision ?? values.notAvailable }}</small>
             </div>
           </div>
           <p class="m-0">{{ copy.help }}</p>
@@ -58,9 +58,9 @@
                 <ng-template #header>
                   <tr class="hide-down-sm">
                     <th scope="col" class="small-caps">{{ labels.page }}</th>
-                    <th scope="col" class="small-caps">{{ i18n.copy().versions.draft }}</th>
+                    <th scope="col" class="small-caps">{{ labels.draftVersion }}</th>
                     <th scope="col" class="small-caps">{{ labels.publication }}</th>
-                    <th scope="col" class="small-caps">{{ copy.effectiveFrom }}</th>
+                    <th scope="col" class="small-caps">{{ labels.effectiveFrom }}</th>
                   </tr>
                 </ng-template>
                 <ng-template #body let-item>
@@ -80,21 +80,21 @@
                         <small class="mg-form-error d-block" role="alert">{{ copy.missingPage }}</small>
                       }
                     </th>
-                    <td appResponsiveTableCell [label]="i18n.copy().versions.draft">
+                    <td appResponsiveTableCell [label]="labels.draftVersion">
                       <strong>{{ labels.version }} {{ page.draftRevision }}</strong>
                       <span class="d-block">{{ page.hasDraftChanges ? copy.changes : copy.unchanged }}</span>
                       <small class="muted-text">{{ copy.updated }} {{ item.updated }}</small>
                     </td>
                     <td appResponsiveTableCell [label]="labels.publication">
-                      <span>{{ item.published ?? copy.unpublished }}</span>
+                      <span>{{ item.published ?? labels.unpublished }}</span>
                       @if (item.effectiveFrom) {
-                        <small class="d-block muted-text">{{ copy.effectiveFrom }} {{ item.effectiveFrom }}</small>
+                        <small class="d-block muted-text">{{ labels.effectiveFrom }} {{ item.effectiveFrom }}</small>
                       }
                     </td>
-                    <td appResponsiveTableCell [label]="copy.effectiveFrom">
+                    <td appResponsiveTableCell [label]="labels.effectiveFrom">
                       @if (selected.value) {
                         <p-datepicker ngSkipHydration size="small" class="w-px-250 max-w-full w-100-sm"
-                          [inputId]="id + '-date'" [ariaLabel]="copy.effectiveFrom + ' - ' + page.navigationLabel"
+                          [inputId]="id + '-date'" [ariaLabel]="labels.effectiveFrom + ' - ' + page.navigationLabel"
                           [formControl]="date" [showIcon]="true" [showButtonBar]="true" [readonlyInput]="true"
                           [invalid]="date.touched && date.invalid" appendTo="body" />
                         @if (date.touched && date.invalid) {

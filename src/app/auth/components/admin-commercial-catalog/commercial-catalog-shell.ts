@@ -67,9 +67,9 @@ export class CommercialCatalogShell {
   });
   protected readonly versionOptions = computed(() => catalogOptions(this.i18n.copy().versions));
   protected readonly tabs = computed<readonly RouteTabDefinition[]>(() => {
-    const { categories, addons, addonClassifications, settings } = this.i18n.copy();
-    const logistics = addonClassifications?.logistics;
-    const { products } = this.i18n.labels();
+    const { categories, addonClassifications, settings } = this.i18n.copy();
+    const { logistics } = addonClassifications;
+    const { products, addons } = this.i18n.labels();
     if (!categories || !products || !addons || !logistics || !settings) return [];
     return [
       { id: 'categories', label: categories, icon: 'pi pi-lockers', path: `${ADMIN_COMMERCIAL_CATALOG_PATH}/categories` },

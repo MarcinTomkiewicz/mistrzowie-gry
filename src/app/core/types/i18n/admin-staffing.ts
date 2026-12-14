@@ -1,6 +1,7 @@
-import type { StaffingAvailabilityStatus, StaffingRealizationType } from '../staffing-realization';
 import type { AdminStaffingRealizationListItem } from '../../interfaces/admin-staffing-realization';
-import type { StaffingSessionSelectionMode, StaffingStationaryScopePolicy } from '../staffing-realization';
+import type {
+  StaffingAvailabilityStatus, StaffingRealizationType, StaffingSessionSelectionMode, StaffingStationaryScopePolicy,
+} from '../staffing-realization';
 import type { StaffingRecruitmentPolicyDraft } from '../staffing-recruitment-policy-form';
 import type { StaffingRealizationTravelTermsDraft } from '../staffing-realization-editor-draft';
 
@@ -256,7 +257,6 @@ export type AdminStaffingBoardCopy = {
     gmDecision: string;
     adminDecision: string;
     participation: string;
-    availability: string;
     slot: string;
   };
   availability: {

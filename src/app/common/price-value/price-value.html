@@ -1,7 +1,7 @@
 @let data = formatted();
 
 @if (data.value) {
-  <strong [class.heading-color]="accent()">{{ data.value }}</strong>
+  <strong [class.heading-color]="accent()">{{ data.value }}</strong><ng-content />
 }
 
 @if (data.note) {

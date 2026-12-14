@@ -121,7 +121,7 @@
             <label id="agreement-staffing-label" for="agreement-staffing">{{ copy.staffing }}</label>
             <p-select inputId="agreement-staffing" ariaLabelledBy="agreement-staffing-label" class="w-100"
               size="small" formControlName="staffingRealizationId" [options]="realizations()" optionLabel="label" optionValue="value"
-              [filter]="true" [placeholder]="staleStaffing ? actions.select : copy.noStaffing"
+              [filter]="true" [placeholder]="staleStaffing ? actions.select : i18n.values().unlinked"
               [invalid]="staleStaffing" appendTo="body" />
             @if (staleStaffing) {
               <small class="error-text" role="alert">{{ copy.staffingUnavailable }}</small>

@@ -1,5 +1,5 @@
 @if (visibleFields().length) {
-  <div class="flex-col-start-stretch gap-sm w-100">
+  <div class="flex-col-start-stretch gap-xs w-100">
     @for (field of visibleFields(); track field.id) {
       <div class="flex-col-start-stretch gap-xs w-100">
         @if (showLabel(field)) {
@@ -8,6 +8,7 @@
         <app-commercial-product-field-value
           [product]="product()"
           [field]="field"
+          [mixedTax]="mixedTax()"
           [locale]="locale()"
         />
       </div>

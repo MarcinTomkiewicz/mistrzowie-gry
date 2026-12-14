@@ -15,9 +15,7 @@ import type {
   CatalogAddon, CatalogCategory, CatalogChargeMode, CatalogIssue,
   CatalogLogisticsPolicy, CatalogLogisticsPurpose, CatalogMealDeductions, CatalogPolicy, CatalogVersion,
 } from '../../../core/types/commercial-catalog';
-import type {
-  CatalogServicePresetKind,
-} from '../../../core/types/catalog-service-parameters';
+import type { CatalogServicePresetKind } from '../../../core/types/catalog-service-parameters';
 import { formatCurrency, formatPrice } from '../../../core/utils/price-format';
 
 type CatalogCopy = typeof import('../../../../../public/assets/i18n/pl/adminCommercialCatalog.json')['copy'];
@@ -39,19 +37,24 @@ export function createCommercialCatalogI18n() {
   const pricing = createCommercialPricingI18n();
   const { labels, entityStatuses, price, commercial, variantLabel } = pricing;
   const copy = computed(() => {
+    const catalog = local();
+    const rates = pricing.copy();
+    const { addon, draftVersion, publishedVersion } = labels();
     const result = {
-      ...local(),
-      ...pricing.copy(),
+      ...catalog,
+      ...rates,
+      versions: { draft: draftVersion, published: publishedVersion },
+      addonClassifications: { addon, ...catalog.addonClassifications },
       meetingsAndCooperation: page.productFieldLabel('meetings'),
-      serviceParameters: { ...local().serviceParameters, participants: pricing.copy().participants },
+      serviceParameters: { ...catalog.serviceParameters, participants: rates.participants },
       addonPolicy: {
-        ...local().addonPolicy, multiplier: pricing.copy().multiplier,
-        maxUnits: pricing.copy().maxUnits, groupMax: pricing.copy().groupMax,
+        ...catalog.addonPolicy, multiplier: rates.multiplier,
+        maxUnits: rates.maxUnits, groupMax: rates.groupMax,
       },
       publication: {
-        ...local().publication, unitDuration: pricing.copy().unitDuration, selectedVariant: pricing.copy().selectedVariant,
+        ...catalog.publication, unitDuration: rates.unitDuration, selectedVariant: rates.selectedVariant,
       },
-      logisticsPolicies: { ...local().logisticsPolicies, bands: pricing.copy().bands },
+      logisticsPolicies: { ...catalog.logisticsPolicies, bands: rates.bands },
       tax: price().tax,
       availability: commercial().addonAvailability,
     };
@@ -73,16 +76,37 @@ export function createCommercialCatalogI18n() {
     };
   });
 
+  function policyDetails(policy: CatalogPolicy, variantName: (id: string) => string): string[] {
+    const labels = pricing.copy();
+    const common = pricing.values();
+    const { availability, defaultSelected, quantitySource, includedQuantity } = policy;
+    const lines = [
+      `${commercial().addonAvailability[availability]} - ${pricing.quantitySources()[quantitySource]}`,
+      `${labels.defaultSelected}: ${defaultSelected ? common.yes : common.no}`,
+    ];
+    if (includedQuantity) {
+      const { billingPeriod, multiplier, maxUnits, priceVariantId } = includedQuantity;
+      const limit = quantitySource === 'participants_per_facilitator' ? labels.groupMax : labels.maxUnits;
+      const variant = priceVariantId ? variantName(priceVariantId) : common.notApplicable;
+      lines.push(
+        `${labels.period}: ${pricing.agreementPeriods()[billingPeriod]}`,
+        `${labels.multiplier}: ${multiplier} - ${limit}: ${maxUnits ?? labels.openTier}`,
+        `${labels.priceVariant}: ${variant}`,
+      );
+    }
+    return lines;
+  }
+
   return {
     ...pricing,
+    policyDetails,
     copy,
-    publicationTax: computed(() => ({ ...copy().tax, audience_dependent: copy().publication.audienceTax })),
     publicationErrors: createCommercialPublicationErrorsI18n(),
     ruleFields: computed<Record<CatalogRuleField, string>>(() => ({
       name: labels().name, descriptions: copy().descriptions.label, prices: copy().prices,
       duration: labels().duration, participants: copy().serviceParameters.participants,
       meetings: copy().meetingsAndCooperation, facilitators: labels().facilitatorCount,
-      settlementPartyIds: copy().settlementParties.label, availability: copy().addonPolicy.availability,
+      settlementPartyIds: copy().settlementParties.label, availability: labels().availability,
       quantitySource: copy().addonPolicy.quantitySource, defaultSelected: copy().defaultSelected,
       includedQuantity: copy().rules.includedQuantity,
     })),

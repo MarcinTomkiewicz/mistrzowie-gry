@@ -8,9 +8,7 @@
       "loadErrorTitle": "Nie udało się załadować stron ofertowych"
     },
     "table": {
-      "page": "Strona",
-      "draftUpdatedAt": "Data aktualizacji",
-      "effectiveFrom": "Obowiązuje od"
+      "draftUpdatedAt": "Data aktualizacji"
     },
     "toast": {
       "loadFailedDetail": "Lista stron ofertowych nie została pobrana."
@@ -32,8 +30,6 @@
     "table": {
       "constant": "Stała",
       "type": "Typ",
-      "draft": "Wersja robocza",
-      "published": "Wersja opublikowana",
       "usage": "Użycie",
       "draftUsage": "Drafty stron",
       "publishedUsage": "Opublikowane strony",
@@ -60,7 +56,6 @@
       "deleteUnavailable": "Używanej stałej nie można usunąć."
     },
     "status": {
-      "unpublished": "Nieopublikowana",
       "draftChanged": "Draft zmieniony",
       "draftCurrent": "Draft zgodny z publikacją",
       "noChanges": "[PH] Wybrane stałe nie mają zmian do opublikowania.",
@@ -156,30 +151,7 @@
       "sectionTitle": "Produkty i dodatki",
       "empty": "Strona nie zawiera produktów ani dodatków.",
       "product": "Produkt lub dodatek",
-      "saveProduct": "Zapisz pozycję",
-      "addons": "Dodatki"
-    },
-    "product": {
-      "kind": "Rodzaj pozycji",
-      "name": "Nazwa pozycji",
-      "description": "Opis pozycji",
-      "prices": "Ceny",
-      "emptyPrices": "Brak pozycji cenowych.",
-      "priceLabel": "Etykieta ceny",
-      "primaryPrice": "Cena główna dla jednostki rozliczeniowej",
-      "durationMode": "Tryb czasu trwania",
-      "durationMinutes": "Czas trwania w minutach",
-      "participantsMode": "Tryb liczby uczestników",
-      "participantsPerFacilitatorMax": "[PH] Maksymalnie uczestników na prowadzącego",
-      "structureSection": "[PH] Pozostałe dane pozycji",
-      "sessionsMode": "Sposób podania liczby sesji",
-      "sessions": "Liczba sesji",
-      "frequencyMode": "Tryb częstotliwości",
-      "frequencyCount": "Liczba wystąpień",
-      "cooperationLengthMode": "Tryb długości współpracy",
-      "cooperationLengthSemesters": "Liczba semestrów",
-      "meetingCountMin": "Minimalna liczba spotkań",
-      "meetingCountMax": "Maksymalna liczba spotkań"
+      "saveProduct": "Zapisz pozycję"
     },
     "sections": {
       "sectionTitle": "Sekcje strony",
@@ -217,7 +189,6 @@
       "fields": "Dane wyświetlane w kolekcji",
       "fieldsHint": "[PH] Każdy wpis określa, które dane pozycji kolekcja wyświetla i dla których pozycji.",
       "emptyFields": "Kolekcja nie zawiera żadnych pól.",
-      "addField": "Dodaj pole",
       "fieldKey": "Pole danych",
       "fieldLabel": "Domyślna etykieta",
       "visibleProducts": "[PH] Pozycje pokazujące pole",
@@ -261,14 +232,6 @@
       "removeSection": "Usuń sekcję"
     },
     "validation": {
-      "invalidPrimaryPrice": "Dla jednej jednostki rozliczeniowej może istnieć najwyżej jedna cena główna.",
-      "invalidDuration": "Własny czas trwania wymaga dodatniej liczby minut.",
-      "invalidParticipants": "[PH] Podaj co najmniej jedną wartość: minimum, maksimum lub maksimum na prowadzącego. Każda podana wartość musi być dodatnią liczbą całkowitą; jeśli podajesz minimum i maksimum, minimum nie może przekraczać maksimum.",
-      "invalidSessions": "Dla łącznej liczby sesji lub sesji na miesiąc podaj dodatnią liczbę całkowitą.",
-      "invalidFrequency": "Częstotliwość tygodniowa lub miesięczna wymaga dodatniej liczby całkowitej.",
-      "invalidCooperationLength": "Dokładna lub minimalna długość współpracy wymaga dodatniej liczby semestrów.",
-      "invalidIncludedAddons": "[PH] Wybierz wyłącznie dodatki z bieżącego katalogu, bez powtórzeń.",
-      "invalidMeetingRange": "Minimalna liczba spotkań nie może być większa od maksymalnej.",
       "invalidRoute": "Podaj wewnętrzną ścieżkę zaczynającą się od pojedynczego znaku \"/\"."
     },
     "toast": {
@@ -352,24 +315,7 @@
   "collectionPresentation": {
     "comparison_table": "Tabela porównawcza"
   },
-  "durationMode": {
-    "standard": "Standardowy",
-    "custom": "Własny"
-  },
-  "participantsMode": {
-    "standard": "[PH] Standardowi",
-    "custom": "Własny zakres"
-  },
   "productKind": {
-    "product": "Produkt",
-    "addon": "Dodatek"
-  },
-  "sessionMode": {
-    "total": "Łączna liczba sesji",
-    "per_month": "Sesje na miesiąc"
-  },
-  "cooperationLengthMode": {
-    "exact": "Dokładna liczba semestrów",
-    "minimum": "Minimalna liczba semestrów"
+    "product": "Produkt"
   }
 }

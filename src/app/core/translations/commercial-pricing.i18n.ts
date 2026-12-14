@@ -15,8 +15,12 @@ import { createScopedSectionsI18n } from './scoped.i18n';
 type PricingCopy = typeof import('../../../../public/assets/i18n/pl/commercialPages.json')['pricing'];
 
 export function createCommercialPricingI18n() {
-  const { pricing: copy } = createScopedSectionsI18n<{ pricing: PricingCopy }>('commercialPages', { pricing: 'pricing' });
+  const { pricing } = createScopedSectionsI18n<{ pricing: PricingCopy }>('commercialPages', { pricing: 'pricing' });
   const labels = createCommonLabelsI18n();
+  const copy = computed(() => {
+    const { durationMinutes, frequency } = labels();
+    return { ...pricing(), durationMinutes, frequency };
+  });
   const values = createCommonValuesI18n();
   const entityStatuses = createCommonEntityStatusesI18n();
   const price = createCommonPriceI18n();
@@ -44,27 +48,6 @@ export function createCommercialPricingI18n() {
     hours: labels().hours,
   }));
 
-  function policyDetails(policy: CatalogPolicy, variantName: (id: string) => string): string[] {
-    const labels = copy();
-    const common = values();
-    const { availability, defaultSelected, quantitySource, includedQuantity } = policy;
-    const lines = [
-      `${commercial().addonAvailability[availability]} - ${quantitySources()[quantitySource]}`,
-      `${labels.defaultSelected}: ${defaultSelected ? common.yes : common.no}`,
-    ];
-    if (includedQuantity) {
-      const { billingPeriod, multiplier, maxUnits, priceVariantId } = includedQuantity;
-      const limit = quantitySource === 'participants_per_facilitator' ? labels.groupMax : labels.maxUnits;
-      const variant = priceVariantId ? variantName(priceVariantId) : common.notApplicable;
-      lines.push(
-        `${labels.period}: ${agreementPeriods()[billingPeriod]}`,
-        `${labels.multiplier}: ${multiplier} - ${limit}: ${maxUnits ?? labels.openTier}`,
-        `${labels.priceVariant}: ${variant}`,
-      );
-    }
-    return lines;
-  }
-
   function variantLabel(entries: readonly Pick<CatalogPriceEntry, 'id' | 'label'>[], id: string) {
     const index = entries.findIndex((entry) => entry.id === id);
     return index < 0 ? copy().missingVariant : `${index + 1}. ${entries[index].label || copy().priceVariant}`;
@@ -73,6 +56,7 @@ export function createCommercialPricingI18n() {
   return {
     copy,
     labels, values, entityStatuses, price, commercial,
+    publicationTax: computed(() => ({ ...price().tax, audience_dependent: copy().audienceTax })),
     priceStatuses: computed(() => ({
       active: entityStatuses().active.feminine,
       planned: entityStatuses().planned.feminine,
@@ -102,6 +86,5 @@ export function createCommercialPricingI18n() {
       return formatOptionalNumberRange(min, max, from, to, COMMERCIAL_PAGE_DEFAULT_LOCALE) ?? values().notProvided;
     },
     quantitySources,
-    policyDetails,
   };
 }

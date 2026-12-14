@@ -99,7 +99,7 @@
                     {{ staffingLabels?.get(id) || agreement.staffing }}
                     <small>{{ id }}</small>
                   } @else {
-                    {{ agreement.noStaffing }}
+                    {{ i18n.values().unlinked }}
                   }
                 </td>
                 <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions"

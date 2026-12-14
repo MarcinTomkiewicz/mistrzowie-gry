@@ -49,6 +49,7 @@
     "saveDraft": "Zapisz wersję roboczą",
     "addItem": "Dodaj pozycję",
     "addField": "Dodaj pole",
+    "addRule": "Dodaj regułę",
     "addSection": "Dodaj sekcję",
     "preview": "Podgląd",
     "clearDay": "Wyczyść dzień",
@@ -66,6 +67,7 @@
     "notProvided": "Nie podano",
     "notAvailable": "Brak",
     "notApplicable": "Nie dotyczy",
+    "unlinked": "Bez powiązania",
     "exact": "Dokładnie",
     "minimum": "Co najmniej",
     "maximum": "Co najwyżej",
@@ -85,6 +87,10 @@
     "page": "Strona",
     "documents": "Dokumenty",
     "version": "Wersja",
+    "draftVersion": "Wersja robocza",
+    "publishedVersion": "Wersja opublikowana",
+    "unpublished": "Nieopublikowana",
+    "effectiveFrom": "Obowiązuje od",
     "category": "Kategoria",
     "searchDocumentByTitle": "Szukaj dokumentu po tytule",
     "name": "Nazwa",
@@ -121,9 +127,17 @@
     "publication": "Publikacja",
     "label": "Etykieta",
     "products": "Produkty",
+    "addon": "Dodatek",
+    "addons": "Dodatki",
+    "includedAddons": "Dodatki w cenie",
+    "availability": "Dostępność",
     "cards": "Karty",
     "table": "Tabela",
     "duration": "Czas trwania",
+    "durationMinutes": "Czas trwania w minutach",
+    "meetingCount": "Liczba spotkań",
+    "frequency": "Częstotliwość",
+    "cooperationLength": "Długość współpracy",
     "participants": "Uczestnicy",
     "facilitatorCount": "Liczba prowadzących",
     "tableCount": "Liczba stołów",
@@ -262,7 +276,7 @@
     "gmSessions": "Sesje RPG",
     "gmStaffing": "Twoje zlecenia",
     "contentAdministration": "Administracja treścią",
-    "commercialCatalog": "[PH] Katalog handlowy",
+    "commercialCatalog": "Katalog handlowy",
     "staffingManagement": "Obsada zleceń",
     "usersAdministration": "Administracja użytkownikami",
     "contentManagement": "Zarządzanie treścią",
@@ -415,8 +429,8 @@
 
   "price": {
     "tax": {
-      "gross": "[PH] Brutto",
-      "net": "[PH] Netto"
+      "gross": "Brutto",
+      "net": "Netto"
     },
     "footnotes": {
       "net": "Podane ceny są cenami netto. Należy doliczyć do nich podatek VAT 23%.",
@@ -435,7 +449,7 @@
         "table": "stół",
         "table_hour": "stół za godzinę",
         "facilitator": "osobę prowadzącą",
-        "facilitator_hour": "[PH] godzinę pracy osoby prowadzącej",
+        "facilitator_hour": "godzinę pracy osoby prowadzącej",
         "participant": "uczestnika",
         "piece": "sztukę",
         "day": "dzień",
@@ -487,7 +501,7 @@
         "package": "Pakiet",
         "table": "Stół",
         "table_hour": "Stół za godzinę",
-        "facilitator_hour": "[PH] Godzina pracy osoby prowadzącej",
+        "facilitator_hour": "Godzina pracy osoby prowadzącej",
         "participant": "Uczestnik",
         "piece": "Sztuka",
         "half_day": "Pół dnia",
@@ -518,7 +532,7 @@
     "tokensHint": "Ustaw kursor w polu tekstowym i wybierz element, aby go wstawić.",
     "empty": "Treść nie zawiera żadnej sekcji.",
     "sectionTitle": "Tytuł sekcji (opcjonalny)",
-    "untitledSection": "[PH] Treść opisu",
+    "untitledSection": "Treść opisu",
     "paragraph": "Akapit",
     "ordered-list": "Lista numerowana",
     "unordered-list": "Lista punktowana",
@@ -543,10 +557,10 @@
 
   "commercial": {
     "addonAvailability": {
-      "paid": "[PH] Dodatkowo płatny",
-      "included": "[PH] W cenie",
-      "unavailable": "[PH] Niedostępny",
-      "client_provided": "[PH] Zapewnia klient"
+      "paid": "Dodatkowo płatny",
+      "included": "W cenie",
+      "unavailable": "Niedostępny",
+      "client_provided": "Zapewnia klient"
     },
     "meetingForms": { "one": "spotkanie", "few": "spotkania", "many": "spotkań", "other": "spotkania" },
     "periodForms": {

@@ -7,16 +7,8 @@
       }
     }
     @case ('prices') {
-      @if (data.value.length || (field().key === 'price' && product().data.addonPolicy)) {
-        <app-commercial-reference-prices [product]="product()" [entries]="data.value" [locale]="locale()"
-          [showPolicy]="field().key === 'price'" [accent]="priceAccent()" />
-      } @else {
-        <span>{{ i18n.productValues().notAvailable }}</span>
-      }
-    }
-    @case ('addons') {
-      <app-commercial-reference-prices [product]="product()" [locale]="locale()"
-        [showIncluded]="true" [showPolicy]="false" />
+      <app-commercial-reference-prices [product]="product()" [groups]="data.value" [locale]="locale()"
+        [mixedTax]="mixedTax()" [accent]="priceAccent()" />
     }
   }
 } @else {

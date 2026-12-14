@@ -67,7 +67,6 @@ export class CommercialConstantList {
   protected readonly rowVms = computed(() => {
     const values = this.i18n.commonValues();
     const status = this.i18n.status();
-    const published = this.i18n.commonEntityStatuses().published?.feminine;
     const units = this.i18n.durationUnit();
 
     return this.rows().map((constant) => ({
@@ -88,9 +87,7 @@ export class CommercialConstantList {
         values.notAvailable,
         units,
       ),
-      publicationLabel: constant.isPublished
-        ? published
-        : status.unpublished,
+      publicationLabel: this.i18n.publicationLabel(constant.isPublished),
       publicationClass: constant.isPublished
         ? 'tag-badge tag-badge--success'
         : 'tag-badge tag-badge--warn',

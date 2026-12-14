@@ -18,6 +18,7 @@ export class CommercialProductFieldValue {
   readonly product = input.required<MaterializedReference>();
   readonly field = input.required<CommercialLayoutField>();
   readonly locale = input.required<string>();
+  readonly mixedTax = input.required<boolean>();
   readonly priceAccent = input(false);
   readonly richContentSectionSpacing = input(true);
 

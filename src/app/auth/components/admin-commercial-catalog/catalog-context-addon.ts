@@ -6,7 +6,7 @@ import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
 import type { CatalogAddon, CatalogContext, CatalogLogisticsPolicy, CatalogSettlementPartyReference } from '../../../core/types/commercial-catalog';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
 import { CatalogContextParameters, type CatalogParameterSummary } from './catalog-context-parameters';
-import { CatalogContextPrices } from '../../../common/commercial-page/catalog-context-prices';
+import { CatalogContextPrices } from './catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 @Component({

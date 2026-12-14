@@ -4,7 +4,7 @@ import { CommercialPageCatalog } from '../../../../core/facades/commercial-pages
 import type { CommercialReferenceForm } from '../../../../core/types/commercial-page-editor-form';
 import { createCommercialCatalogI18n } from '../../admin-commercial-catalog/commercial-catalog.i18n';
 import { CatalogContextParameters } from '../../admin-commercial-catalog/catalog-context-parameters';
-import { CatalogContextPrices } from '../../../../common/commercial-page/catalog-context-prices';
+import { CatalogContextPrices } from '../../admin-commercial-catalog/catalog-context-prices';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 
 @Component({

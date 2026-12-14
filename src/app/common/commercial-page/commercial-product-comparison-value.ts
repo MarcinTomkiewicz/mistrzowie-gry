@@ -21,6 +21,7 @@ export class CommercialProductComparisonValue {
   readonly product = input.required<MaterializedReference>();
   readonly fields = input.required<readonly CommercialLayoutField[]>();
   readonly locale = input.required<string>();
+  readonly mixedTax = input.required<boolean>();
 
   protected readonly i18n = createCommercialPageI18n();
 

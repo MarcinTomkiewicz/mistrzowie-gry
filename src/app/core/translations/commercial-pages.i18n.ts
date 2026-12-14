@@ -32,13 +32,14 @@ export function createCommercialPageI18n() {
 
       switch (key) {
         case 'name':
-          return labels.name;
         case 'description':
-          return labels.description;
         case 'price':
-          return labels.price;
         case 'duration':
-          return labels.duration;
+        case 'frequency':
+        case 'cooperationLength':
+        case 'meetingCount':
+        case 'includedAddons':
+          return labels[key];
         case 'facilitators':
           return labels.facilitatorCount;
         default:

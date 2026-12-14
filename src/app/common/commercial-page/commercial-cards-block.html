@@ -6,7 +6,7 @@
   [class.grid-cols-2]="data.presentation.columns === 2"
   [class.grid-cols-3]="data.presentation.columns === 3"
 >
-  @for (card of data.items; track card.id) {
+  @for (card of cards(); track card.id) {
     <article
       class="mg-card gap-md"
       [class.flex-col-start-stretch]="data.presentation.orientation === 'vertical'"
@@ -15,17 +15,18 @@
     >
       <div class="flex-col-start-stretch gap-sm flex-1">
         <h3 class="mg-section__title mg-section__title--xs text-wrap-balance truncate-2 m-0">
-          {{ 'catalogId' in card ? card.presentationName : card.title }}
+          {{ card.title }}
         </h3>
 
-        @let body = 'catalogId' in card ? description(card, card.descriptionId) : card.body;
-        @if (body) {
+        @if (card.body; as body) {
           <app-rich-content [content]="body" />
         }
       </div>
-      @if ('catalogId' in card) {
-        <app-commercial-reference-prices [product]="card" [entries]="card.data.prices" [locale]="locale()" [accent]="true" />
+      @if (card.product && card.groups.length) {
+        <app-commercial-reference-prices [product]="card.product" [groups]="card.groups" [locale]="locale()"
+          [mixedTax]="taxModes().length > 1" [accent]="true" />
       }
     </article>
   }
 </div>
+<app-commercial-price-footnotes [modes]="taxModes()" />

@@ -1,5 +1,6 @@
 @let copy = i18n.copy();
 @let availabilityCopy = copy.availability;
+@let labels = i18n.commonLabels();
 
 <section class="mg-card flex-col-start-stretch gap-md p-md w-100 min-w-0">
   <header class="flex-col-start-stretch gap-xs">
@@ -16,7 +17,7 @@
       <ng-template #header>
         <tr class="hide-down-sm">
           <th scope="col" class="small-caps">{{ i18n.commonAppRoles().gm }}</th>
-          <th scope="col" class="small-caps">{{ copy.fields.availability }}</th>
+          <th scope="col" class="small-caps">{{ labels.availability }}</th>
           <th scope="col" class="small-caps text-right">{{ i18n.commonTable().actions }}</th>
         </tr>
       </ng-template>
@@ -25,7 +26,7 @@
         <tr class="mg-responsive-table__row">
           <th scope="row" class="mg-responsive-table__row-heading">{{ getUserDisplayName(gm) || gm.userId }}</th>
           <td class="mg-responsive-table__cell">
-            <span class="mg-responsive-table__label small-caps font-bold">{{ copy.fields.availability }}</span>
+            <span class="mg-responsive-table__label small-caps font-bold">{{ labels.availability }}</span>
             <span class="mg-responsive-table__value">
               <span [class]="'tag-badge ' + row.statusBadgeClass">{{ row.statusLabel }}</span>
             </span>
@@ -64,9 +65,9 @@
             <ng-template #header>
               <tr class="hide-down-sm">
                 <th scope="col" class="small-caps">{{ copy.fields.slot }}</th>
-                <th scope="col" class="small-caps">{{ i18n.commonLabels().date }}</th>
-                <th scope="col" class="small-caps">{{ i18n.commonLabels().hours }}</th>
-                <th scope="col" class="small-caps">{{ copy.fields.availability }}</th>
+                <th scope="col" class="small-caps">{{ labels.date }}</th>
+                <th scope="col" class="small-caps">{{ labels.hours }}</th>
+                <th scope="col" class="small-caps">{{ labels.availability }}</th>
               </tr>
             </ng-template>
             <ng-template #body let-row>
@@ -74,17 +75,17 @@
               <tr class="mg-responsive-table__row" [attr.data-day-id]="slot.dayId" [attr.data-slot-id]="slot.slotId">
                 <th scope="row" class="mg-responsive-table__row-heading">{{ slot.label }}</th>
                 <td class="mg-responsive-table__cell">
-                  <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonLabels().date }}</span>
+                  <span class="mg-responsive-table__label small-caps font-bold">{{ labels.date }}</span>
                   <span class="mg-responsive-table__value">{{ formatDateLabel(slot.date) }}</span>
                 </td>
                 <td class="mg-responsive-table__cell">
-                  <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonLabels().hours }}</span>
+                  <span class="mg-responsive-table__label small-caps font-bold">{{ labels.hours }}</span>
                   <span class="mg-responsive-table__value">
                     {{ formatTimeRangeLabel(slot.startTime, slot.endTime) }}
                   </span>
                 </td>
                 <td class="mg-responsive-table__cell">
-                  <span class="mg-responsive-table__label small-caps font-bold">{{ copy.fields.availability }}</span>
+                  <span class="mg-responsive-table__label small-caps font-bold">{{ labels.availability }}</span>
                   <span class="mg-responsive-table__value">
                     <span [class]="'tag-badge ' + row.statusBadgeClass">{{ row.statusLabel }}</span>
                   </span>

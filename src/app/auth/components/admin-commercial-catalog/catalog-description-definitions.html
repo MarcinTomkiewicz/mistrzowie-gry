@@ -93,16 +93,16 @@
               </div>
               <p class="m-0 muted-text">{{ definition.precedence }}</p>
               @for (kind of kinds; track kind) {
-                @let group = kind === 'product' ? labels.products : copy.addons;
+                @let group = kind === 'product' ? labels.products : labels.addons;
                 @let groupId = id + '-' + kind;
                 <section class="flex-col-start-stretch gap-sm min-w-0" [aria-labelledby]="groupId">
                   <div class="flex-row-between-center flex-wrap gap-xs">
                     <h3 [id]="groupId" class="mg-section__title mg-section__title--xs m-0">{{ group }}</h3>
                     <button pButton type="button" size="small" severity="secondary" [outlined]="true"
-                      [id]="groupId + '-add'" [aria-label]="definition.addRequirement + ' - ' + group"
+                      [id]="groupId + '-add'" [aria-label]="actions.addRule + ' - ' + group"
                       [disabled]="requirements.disabled" (click)="addRequirement(row.entry, kind)">
                       <span pButtonIcon class="pi pi-creation" aria-hidden="true"></span>
-                      <span pButtonLabel>{{ definition.addRequirement }}</span>
+                      <span pButtonLabel>{{ actions.addRule }}</span>
                     </button>
                   </div>
                   <p class="m-0 muted-text">{{ kind === 'product' ? definition.productHint : definition.addonHint }}</p>

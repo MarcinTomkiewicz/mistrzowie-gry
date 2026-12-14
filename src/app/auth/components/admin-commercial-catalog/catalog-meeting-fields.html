@@ -21,7 +21,7 @@
     <div class="flex-row-start-center gap-xs">
       <p-checkbox [inputId]="id + '-cooperation'" [binary]="true" [formControl]="cooperation.included"
         (onChange)="sync(group)" />
-      <label [for]="id + '-cooperation'">{{ copy.cooperation }}</label>
+      <label [for]="id + '-cooperation'">{{ i18n.labels().cooperationLength }}</label>
     </div>
     <div class="flex-col-start-stretch gap-xs min-w-0">
       <div class="flex-row-start-end flex-wrap gap-xs min-w-0">

@@ -183,7 +183,7 @@
     <app-catalog-context-descriptions [descriptions]="data.descriptions" />
     @if (data.settlement) { <small>{{ copy.settlementParties.label }}: {{ data.settlement }}</small> }
     @if (item.includedAddons.length) {
-      <strong>{{ publication.included }}</strong>
+      <strong>{{ labels.includedAddons }}</strong>
       @for (addon of item.includedAddons; track addon.id) {
         <strong>{{ addon.name }}</strong>
         @let prices = addon.priceVariant ? [addon.priceVariant] : [];

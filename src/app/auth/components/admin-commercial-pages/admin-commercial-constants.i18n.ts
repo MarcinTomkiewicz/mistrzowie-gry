@@ -49,6 +49,8 @@ export function createAdminCommercialConstantsI18n() {
   });
 
   const errors = createCommonErrorsI18n();
+  const commonLabels = createCommonLabelsI18n();
+  const entityStatuses = createCommonEntityStatusesI18n();
 
   return {
     ...translations,
@@ -70,10 +72,11 @@ export function createAdminCommercialConstantsI18n() {
     },
     navigation: createAdminCommercialPagesNavigationI18n(),
     commonActions: createCommonActionsI18n(),
-    commonEntityStatuses: createCommonEntityStatusesI18n(),
+    publicationLabel: (isPublished: boolean) =>
+      isPublished ? entityStatuses().published?.feminine : commonLabels().unpublished,
     durationUnit: createCommonDurationUnitI18n(),
     commonForm: createCommonFormI18n(),
-    commonLabels: createCommonLabelsI18n(),
+    commonLabels,
     commonStatus: createCommonStatusI18n(),
     commonTable: createCommonTableI18n(),
     commonValues: createCommonValuesI18n(),

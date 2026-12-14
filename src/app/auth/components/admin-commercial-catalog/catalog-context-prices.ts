@@ -1,12 +1,12 @@
 import { Component, input } from '@angular/core';
 
-import { PriceValue } from '../price-value/price-value';
-import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../core/configs/commercial-pages.config';
+import { PriceValue } from '../../../common/price-value/price-value';
+import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
 import {
   CATALOG_NUMERIC_PRICE_PARAMETERS, type CatalogPriceEntry, type CatalogQuantityOption,
-} from '../../core/types/commercial-catalog';
-import type { MaterializedPrice, MaterializedTaxMode } from '../../core/types/commercial-materialized';
-import { createCommercialPricingI18n } from '../../core/translations/commercial-pricing.i18n';
+} from '../../../core/types/commercial-catalog';
+import type { MaterializedPrice } from '../../../core/types/commercial-materialized';
+import { createCommercialPricingI18n } from '../../../core/translations/commercial-pricing.i18n';
 
 @Component({
   selector: 'app-catalog-context-prices',
@@ -19,7 +19,7 @@ import { createCommercialPricingI18n } from '../../core/translations/commercial-
           <li class="li--unset">
             <strong>{{ $index + 1 }}. {{ entry.label || copy.priceVariant }}</strong>
             @if (entry.price; as price) {
-              <app-price-value [price]="price" [locale]="locale()" [accent]="accent()" [precisePercentage]="true" />
+              <app-price-value [price]="price" [locale]="locale" [precisePercentage]="true" />
             } @else if ('referenceCalculation' in entry) {
               <span>{{ copy.perMeeting }} - {{ variantLabel(entry.referenceCalculation.sourceVariantId) }}</span>
             } @else {
@@ -29,7 +29,6 @@ import { createCommercialPricingI18n } from '../../core/translations/commercial-
               <small>{{ copy.chargeModes[entry.chargeMode] }}</small>
               <small>{{ informational() || entry.status === 'planned' || entry.chargeMode === 'reference'
                 ? copy.informationalRate : copy.billingRate }}</small>
-              @if (entry.id === selectedId()) { <small>{{ copy.selectedVariant }}</small> }
               @if (entry.primary) { <small>{{ copy.primary }}</small> }
               @if (entry.status === 'planned') { <small>{{ i18n.priceStatuses().planned }}</small> }
               @if (entry.billingPeriod; as period) { <small>{{ i18n.billingPeriods()[period] }}</small> }
@@ -47,9 +46,6 @@ import { createCommercialPricingI18n } from '../../core/translations/commercial-
           </li>
         }
       </ul>
-      @if (taxMode(); as tax) {
-        <small class="muted-text">{{ i18n.price().footnotes[tax === 'audience_dependent' ? 'both' : tax] }}</small>
-      }
       @for (option of quantityOptions(); track option.priceVariantId) {
         <small>
           {{ option.priceVariantId === null ? copy.quantityRange : variantLabel(option.priceVariantId) }} -
@@ -64,10 +60,7 @@ export class CatalogContextPrices {
   readonly entries = input.required<readonly (CatalogPriceEntry | MaterializedPrice)[]>();
   readonly quantityOptions = input<readonly CatalogQuantityOption[]>([]);
   readonly informational = input(false);
-  readonly selectedId = input<string | null>(null);
-  readonly taxMode = input<MaterializedTaxMode>();
-  readonly locale = input<string>(COMMERCIAL_PAGE_DEFAULT_LOCALE);
-  readonly accent = input(false);
+  protected readonly locale = COMMERCIAL_PAGE_DEFAULT_LOCALE;
   protected readonly i18n = createCommercialPricingI18n();
   protected readonly numericParameters = CATALOG_NUMERIC_PRICE_PARAMETERS;
 

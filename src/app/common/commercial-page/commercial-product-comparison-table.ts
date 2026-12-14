@@ -22,6 +22,7 @@ export class CommercialProductComparisonTable {
     input.required<CommercialProductComparisonTableBlockModel>();
   readonly products = input.required<readonly MaterializedReference[]>();
   readonly locale = input.required<string>();
+  readonly mixedTax = input.required<boolean>();
 
   protected fieldsForRow(
     row: CommercialComparisonRow,

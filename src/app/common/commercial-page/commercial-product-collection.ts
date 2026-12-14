@@ -7,7 +7,8 @@ import type {
   CommercialProductCollectionComparisonTableBlock,
   CommercialProductCollectionTableBlock,
 } from '../../core/types/commercial-page-builder';
-import { selectCommercialProducts } from '../../core/domain/commercial-pages/commercial-product-collection';
+import { commercialTaxModes, selectCommercialProducts } from '../../core/domain/commercial-pages/commercial-product-collection';
+import { CommercialPriceFootnotes } from './commercial-price-footnotes';
 import { CommercialProductCollectionCards } from './commercial-product-collection-cards';
 import { CommercialProductCollectionTable } from './commercial-product-collection-table';
 import { CommercialProductComparisonTable } from './commercial-product-comparison-table';
@@ -15,6 +16,7 @@ import { CommercialProductComparisonTable } from './commercial-product-compariso
 @Component({
   selector: 'app-commercial-product-collection',
   imports: [
+    CommercialPriceFootnotes,
     CommercialProductCollectionCards,
     CommercialProductCollectionTable,
     CommercialProductComparisonTable,
@@ -27,10 +29,10 @@ export class CommercialProductCollection {
   readonly products = input.required<readonly MaterializedReference[]>();
   readonly locale = input.required<string>();
 
-
   protected readonly selectedProducts = computed(() =>
     selectCommercialProducts(this.block().productIds, this.products()),
   );
+  protected readonly taxModes = computed(() => commercialTaxModes(this.selectedProducts(), this.block()));
   protected readonly cardsBlock = computed(() => {
     const block = this.block();
     return isCardsBlock(block) ? block : null;

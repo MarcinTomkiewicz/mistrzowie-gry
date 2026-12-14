@@ -25,16 +25,13 @@
     "settlement": "Rozliczenie",
     "participantsMin": "Minimalna liczba uczestników",
     "participantsMax": "Maksymalna liczba uczestników",
-    "frequency": "Częstotliwość",
-    "cooperationLength": "Długość współpracy",
-    "meetingCount": "Liczba spotkań",
-    "includedAddons": "Dodatki w cenie",
     "participantPrice": "Cena za uczestnika",
     "facilitatorPrice": "Cena za jednego Mistrza Gry",
     "participants": "Uczestnicy na prowadzącego",
     "meetings": "[PH] Spotkania i współpraca"
   },
   "pricing": {
+    "audienceTax": "[PH] Brutto lub netto zależnie od odbiorcy",
     "quantitySources": {
       "one": "[PH] Jedna sztuka",
       "manual": "[PH] Ilość ustalana ręcznie",
@@ -57,8 +54,6 @@
     "priceVariant": "[PH] Wariant ceny",
     "informationalRate": "[PH] Poza rozliczeniem",
     "billingRate": "[PH] Stawka do rozliczenia",
-    "durationMinutes": "[PH] Czas trwania w minutach",
-    "frequency": "[PH] Częstotliwość",
     "deductions": {
       "breakfast": "[PH] Odliczenie za śniadanie",
       "lunch": "[PH] Odliczenie za obiad",

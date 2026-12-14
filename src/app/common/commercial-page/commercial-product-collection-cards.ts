@@ -23,6 +23,7 @@ export class CommercialProductCollectionCards {
     input.required<CommercialProductCollectionCardsBlockModel>();
   readonly products = input.required<readonly MaterializedReference[]>();
   readonly locale = input.required<string>();
+  readonly mixedTax = input.required<boolean>();
   private readonly i18n = createCommercialPageI18n();
 
   protected readonly cards = computed(() =>

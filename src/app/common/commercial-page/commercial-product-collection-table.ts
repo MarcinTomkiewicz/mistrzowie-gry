@@ -25,6 +25,7 @@ export class CommercialProductCollectionTable {
     input.required<CommercialProductCollectionTableBlockModel>();
   readonly products = input.required<MaterializedReference[]>();
   readonly locale = input.required<string>();
+  readonly mixedTax = input.required<boolean>();
   protected readonly i18n = createCommercialPageI18n();
 
   protected label(

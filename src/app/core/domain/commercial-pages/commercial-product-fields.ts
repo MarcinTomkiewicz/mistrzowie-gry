@@ -1,8 +1,8 @@
 import type { createCommercialPageI18n } from '../../translations/commercial-pages.i18n';
 import type { createCommercialPricingI18n } from '../../translations/commercial-pricing.i18n';
-import type { MaterializedReference } from '../../types/commercial-materialized';
+import type { MaterializedFieldKey, MaterializedPrice, MaterializedReference } from '../../types/commercial-materialized';
 import type { CommercialLayoutField } from '../../types/commercial-page-builder';
-import type { CommercialProductFieldPresentation } from '../../types/commercial-page-presentation';
+import type { CommercialPriceGroup, CommercialProductFieldPresentation } from '../../types/commercial-page-presentation';
 import { formatDuration } from '../../utils/duration-format';
 
 export function commercialDescription(product: MaterializedReference, id: string | null) {
@@ -19,7 +19,7 @@ export function commercialFieldPresentation(
   pricing: ReturnType<typeof createCommercialPricingI18n>,
   locale: string,
 ): CommercialProductFieldPresentation | null {
-  const { prices, duration, participants, meetings, facilitators, settlement } = product.data;
+  const { duration, participants, meetings, facilitators, settlement } = product.data;
   const text = (value: string | number | null | undefined): CommercialProductFieldPresentation | null =>
     value == null || value === '' ? null : { type: 'text', value: String(value) };
 
@@ -30,17 +30,6 @@ export function commercialFieldPresentation(
       if (!link) throw new TypeError(`Missing description selection: ${product.id}`);
       return { type: 'rich_content', value: commercialDescription(product, link.descriptionId) };
     }
-    case 'price': return { type: 'prices', value: prices };
-    case 'primaryPrices':
-    case 'variantPrices':
-      return { type: 'prices', value: prices.filter(entry => entry.primary === (field.key === 'primaryPrices')) };
-    case 'participantPrice':
-    case 'facilitatorPrice':
-      return { type: 'prices', value: prices.filter(({ price }) => {
-        if (!price || !('unit' in price)) return false;
-        return field.key === 'participantPrice' ? price.unit === 'participant'
-          : price.unit === 'facilitator' || price.unit === 'facilitator_hour';
-      }) };
     case 'duration': return text(duration === null ? null : formatDuration(duration, page.productValues().duration, locale));
     case 'participants': return text(participants && pricing.rangeLabel(participants));
     case 'participantsMin':
@@ -63,7 +52,50 @@ export function commercialFieldPresentation(
       ].filter(Boolean).join(' - '));
     }
     case 'settlement': return text(settlement ?? product.settlementParties.map(party => party.name).join(', '));
-    case 'includedAddons':
-      return product.includedAddons.length ? { type: 'addons' } : null;
+    case 'price':
+    case 'primaryPrices':
+    case 'variantPrices':
+    case 'participantPrice':
+    case 'facilitatorPrice':
+    case 'includedAddons': {
+      const groups = commercialPriceGroups(product, field.key);
+      return groups.length ? { type: 'prices', value: groups } : null;
+    }
+  }
+}
+
+export function hasCommercialAmount({ price }: MaterializedPrice): boolean {
+  return price !== null && ('unit' in price || price.type === 'percentage');
+}
+
+export function commercialPriceGroups(product: MaterializedReference, key: MaterializedFieldKey): CommercialPriceGroup[] {
+  if (key === 'includedAddons') {
+    return product.includedAddons.map(({ id, name, policy, unitDurationMinutes, priceVariant }) => ({
+      id, name, policy, unitDurationMinutes, entries: priceVariant ? [priceVariant] : [],
+    }));
+  }
+
+  const entries = selectPrices(product.data.prices, key);
+  const policy = product.data.addonPolicy;
+  if (!entries.length && !(key === 'price' && policy)) return [];
+  return [{
+    id: product.id, name: null, entries, policy, unitDurationMinutes: null, mealPolicies: product.mealPolicies,
+  }];
+}
+
+function selectPrices(prices: MaterializedPrice[], key: MaterializedFieldKey): MaterializedPrice[] {
+  switch (key) {
+    case 'price': return prices;
+    case 'primaryPrices':
+    case 'variantPrices':
+      return prices.filter(entry => entry.primary === (key === 'primaryPrices'));
+    case 'participantPrice':
+    case 'facilitatorPrice':
+      return prices.filter(({ price }) => {
+        if (!price || !('unit' in price)) return false;
+        return key === 'participantPrice' ? price.unit === 'participant'
+          : price.unit === 'facilitator' || price.unit === 'facilitator_hour';
+      });
+    default: return [];
   }
 }

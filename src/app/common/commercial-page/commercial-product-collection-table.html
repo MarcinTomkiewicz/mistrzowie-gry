@@ -25,23 +25,24 @@
         @let productLabel = overrideLabel(field, product);
 
         <td
-          class="mg-responsive-table__cell"
+          class="mg-responsive-table__cell align-top"
           [class.w-50]="$last"
           [class.w-auto-sm]="$last"
         >
           <span class="mg-responsive-table__label small-caps font-bold">
             {{ productLabel ?? label(field) }}
           </span>
-          <div class="mg-responsive-table__value">
+          <div class="mg-responsive-table__value flex-col-start-stretch gap-xs text-wrap-anywhere">
             @if (visible) {
               @if (productLabel) {
-                <span class="small-caps d-block mb-xs hide-down-sm">
+                <span class="small-caps hide-down-sm">
                   {{ productLabel }}
                 </span>
               }
               <app-commercial-product-field-value
                 [product]="product"
                 [field]="field"
+                [mixedTax]="mixedTax()"
                 [locale]="locale()"
                 [richContentSectionSpacing]="false"
               />

@@ -73,7 +73,7 @@
       <h5 class="mg-section__title mg-section__title--xs m-0">{{ i18n.productCollection().fields }}</h5>
       <small>{{ i18n.productCollection().fieldsHint }}</small>
     </div>
-    <p-button type="button" severity="secondary" [label]="i18n.productCollection().addField" icon="pi pi-plus" (onClick)="addField()" />
+    <p-button type="button" severity="secondary" [label]="i18n.commonActions().addField" icon="pi pi-plus" (onClick)="addField()" />
   </div>
   @if (!form().controls.fields.length) { <p class="m-0 error-text">{{ i18n.productCollection().emptyFields }}</p> }
 

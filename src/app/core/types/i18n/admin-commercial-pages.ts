@@ -18,9 +18,7 @@ export type AdminCommercialPagesListPageTranslations = {
 };
 
 export type AdminCommercialPagesListTableTranslations = {
-  page: string;
   draftUpdatedAt: string;
-  effectiveFrom: string;
 };
 
 export type AdminCommercialPagesListToastTranslations = {
@@ -111,7 +109,6 @@ export type AdminCommercialPagesProductsTranslations = {
   empty: string;
   product: string;
   saveProduct: string;
-  addons: string;
 };
 
 export type AdminCommercialPagesReferenceTranslations = {
@@ -176,7 +173,6 @@ export type AdminCommercialPagesProductCollectionTranslations = {
   fields: string;
   fieldsHint: string;
   emptyFields: string;
-  addField: string;
   fieldKey: string;
   fieldLabel: string;
   visibleProducts: string;
@@ -244,5 +240,5 @@ export type AdminCommercialPagesCollectionPresentationTranslations = Record<
   Exclude<CommercialProductCollectionBlock['presentation']['type'], 'cards' | 'table'>,
   string
 >;
-export type AdminCommercialPagesProductKindTranslations = Record<CommercialProductKind, string>;
+export type AdminCommercialPagesProductKindTranslations = Record<Exclude<CommercialProductKind, 'addon'>, string>;
 export type AdminCommercialPagesActionAppearanceTranslations = Record<CommercialActionAppearance, string>;

@@ -141,7 +141,7 @@ export class CatalogServicePresets {
     const labels: string[] = [];
     if (meetingCount !== null) labels.push(`${copy.meetingCount}: ${meetingCount}`);
     if (frequency) labels.push(`${copy.frequency}: ${this.i18n.frequencyLabel(frequency)}`);
-    if (cooperationLength) labels.push(`${copy.cooperation}: ${this.i18n.cooperationLabel(cooperationLength)}`);
+    if (cooperationLength) labels.push(`${this.i18n.labels().cooperationLength}: ${this.i18n.cooperationLabel(cooperationLength)}`);
     return labels;
   }
 

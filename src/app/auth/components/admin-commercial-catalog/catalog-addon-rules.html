@@ -18,7 +18,7 @@
             <small class="muted-text">{{ rules.occupied }}</small>
           }
           <p-button type="button" size="small" severity="success" icon="pi pi-creation"
-            [label]="rules.add" [disabled]="!options().length || saving()" (onClick)="start(null)" />
+            [label]="actions.addRule" [disabled]="!options().length || saving()" (onClick)="start(null)" />
         </div>
       }
       <div class="w-100 overflow-x-auto">

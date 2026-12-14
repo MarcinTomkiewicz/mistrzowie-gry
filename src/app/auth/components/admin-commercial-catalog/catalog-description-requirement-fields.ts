@@ -77,10 +77,10 @@ export class CatalogDescriptionRequirementFields {
 
     const categories = targets.filter(({ scope }) => scope === 'category').length;
     const items = targets.length - categories;
-    const copy = this.i18n.copy();
-    const itemLabel = kind === 'product' ? this.i18n.labels().products : copy.addons;
+    const { products, addons } = this.i18n.labels();
+    const itemLabel = kind === 'product' ? products : addons;
     return [
-      categories && `${copy.categories} (${categories})`,
+      categories && `${this.i18n.copy().categories} (${categories})`,
       items && `${itemLabel} (${items})`,
     ].filter(Boolean).join(', ');
   }

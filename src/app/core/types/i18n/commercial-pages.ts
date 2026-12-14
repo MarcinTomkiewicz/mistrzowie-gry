@@ -18,6 +18,10 @@ export type CommercialProductFieldLabelsTranslations = Record<
     | 'price'
     | 'duration'
     | 'facilitators'
+    | 'frequency'
+    | 'cooperationLength'
+    | 'meetingCount'
+    | 'includedAddons'
   >,
   string
 >;

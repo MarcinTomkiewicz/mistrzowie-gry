@@ -1,30 +1,32 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
-import { createCommonDurationUnitI18n } from '../../core/translations/common.i18n';
+import { commercialPricePresentation } from '../../core/domain/commercial-pages/commercial-price-presentation';
+import { createCommercialPageI18n } from '../../core/translations/commercial-pages.i18n';
 import { createCommercialPricingI18n } from '../../core/translations/commercial-pricing.i18n';
-import { CATALOG_MEALS, type CatalogPolicy } from '../../core/types/commercial-catalog';
-import type { MaterializedPrice, MaterializedReference } from '../../core/types/commercial-materialized';
-import { CatalogContextPrices } from './catalog-context-prices';
+import { CATALOG_MEALS } from '../../core/types/commercial-catalog';
+import type { MaterializedReference } from '../../core/types/commercial-materialized';
+import type { CommercialPriceGroup } from '../../core/types/commercial-page-presentation';
+import { PriceValue } from '../price-value/price-value';
 
 @Component({
   selector: 'app-commercial-reference-prices',
-  imports: [CatalogContextPrices],
+  imports: [PriceValue],
   templateUrl: './commercial-reference-prices.html',
-  host: { class: 'flex-col-start-stretch gap-xs min-w-0 text-wrap-anywhere' },
+  host: { class: 'flex-col-start-stretch gap-sm min-w-0 text-wrap-anywhere' },
 })
 export class CommercialReferencePrices {
   readonly product = input.required<MaterializedReference>();
+  readonly groups = input.required<readonly CommercialPriceGroup[]>();
   readonly locale = input.required<string>();
-  readonly entries = input<MaterializedPrice[]>([]);
+  readonly mixedTax = input.required<boolean>();
   readonly accent = input(false);
-  readonly showPolicy = input(true);
-  readonly showIncluded = input(false);
 
+  private readonly page = createCommercialPageI18n();
   protected readonly i18n = createCommercialPricingI18n();
-  protected readonly minutes = createCommonDurationUnitI18n();
   protected readonly meals = CATALOG_MEALS;
-
-  protected policyDetails(policy: CatalogPolicy, prices: MaterializedPrice[]) {
-    return this.i18n.policyDetails(policy, id => this.i18n.variantLabel(prices, id));
-  }
+  protected readonly rows = computed(() => this.groups().map(group =>
+    commercialPricePresentation(
+      group, this.product(), this.mixedTax(), this.i18n, this.page.productValues().duration, this.locale(),
+    ),
+  ));
 }

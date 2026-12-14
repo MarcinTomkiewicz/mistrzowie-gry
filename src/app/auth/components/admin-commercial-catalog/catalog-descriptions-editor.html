@@ -95,7 +95,7 @@
               <div class="flex-col-start-stretch gap-xs w-100">
                 <label [for]="id + '-definition'">{{ description.definition }}</label>
                 <p-select size="small" class="w-100" [inputId]="id + '-definition'" [formControl]="fields.definitionId"
-                  [options]="definitionOptions()" [showClear]="true" [placeholder]="description.unlinked"
+                  [options]="definitionOptions()" [showClear]="true" [placeholder]="i18n.values().unlinked"
                   [invalid]="row.duplicateDefinition" optionLabel="label" optionValue="value" appendTo="body" />
               </div>
               <app-rich-content-editor [control]="fields.content" [controlId]="id"

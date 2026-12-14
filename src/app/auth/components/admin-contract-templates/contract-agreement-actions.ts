@@ -101,7 +101,7 @@ export class ContractAgreementActions {
     const data = this.choices();
     if (data.status !== 'ready') return [];
     return [
-      { value: null, label: this.i18n.agreement().noStaffing },
+      { value: null, label: this.i18n.values().unlinked },
       ...data.realizations.map(({ id, name, city, startDate }) => ({
         value: id,
         label: [name, city, startDate && formatDateLabel(startDate)].filter(Boolean).join(' - '),

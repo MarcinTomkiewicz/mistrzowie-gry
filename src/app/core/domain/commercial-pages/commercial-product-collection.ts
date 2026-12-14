@@ -1,7 +1,6 @@
-import type { MaterializedReference } from '../../types/commercial-materialized';
-import type {
-  CommercialLayoutField,
-} from '../../types/commercial-page-builder';
+import type { MaterializedFieldKey, MaterializedReference, MaterializedTaxMode } from '../../types/commercial-materialized';
+import type { CommercialLayoutCollection, CommercialLayoutField } from '../../types/commercial-page-builder';
+import { commercialPriceGroups, hasCommercialAmount } from './commercial-product-fields';
 
 export function selectCommercialProducts(
   productIds: readonly string[],
@@ -52,6 +51,27 @@ export function commercialFieldsForProduct(
     (field.key !== 'description' || field.descriptionRefs.some(link =>
       link.productId === productId && link.descriptionId !== null)),
   );
+}
+
+export function commercialTaxModes(
+  products: readonly MaterializedReference[],
+  block?: CommercialLayoutCollection,
+): MaterializedTaxMode[] {
+  const fields = block?.presentation.type === 'comparison_table'
+    ? selectCommercialProductFields(
+        block.presentation.sections.flatMap(section => section.rows.flatMap(row => row.fieldIds)), block.fields,
+      )
+    : block?.fields;
+  const modes = new Set<MaterializedTaxMode>();
+  for (const product of products) {
+    const hasAmount = (key: MaterializedFieldKey) =>
+      commercialPriceGroups(product, key).some(group => group.entries.some(hasCommercialAmount));
+    const visible = fields
+      ? commercialFieldsForProduct(fields, product.id).some(field => hasAmount(field.key))
+      : hasAmount('price');
+    if (visible) modes.add(product.taxDisplayMode);
+  }
+  return [...modes];
 }
 
 export function commercialProductFieldLabel(

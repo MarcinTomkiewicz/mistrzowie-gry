@@ -29,19 +29,21 @@
       <tr class="mg-responsive-table__row">
         <th
           scope="row"
-          class="mg-responsive-table__row-heading small-caps"
+          class="mg-responsive-table__row-heading small-caps align-top"
         >
           {{ row.label }}
         </th>
+        @let fields = fieldsForRow(row);
         @for (product of products(); track product.id) {
-          <td class="mg-responsive-table__cell">
+          <td class="mg-responsive-table__cell align-top">
             <span class="mg-responsive-table__label small-caps font-bold">
               {{ product.presentationName }}
             </span>
-            <div class="mg-responsive-table__value">
+            <div class="mg-responsive-table__value text-wrap-anywhere">
               <app-commercial-product-comparison-value
                 [product]="product"
-                [fields]="fieldsForRow(row)"
+                [fields]="fields"
+                [mixedTax]="mixedTax()"
                 [locale]="locale()"
               />
             </div>

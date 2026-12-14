@@ -67,7 +67,8 @@ export class CatalogAddonRules {
   protected readonly title = computed(() => {
     const copy = this.i18n.copy().rules;
     const edit = this.editing();
-    return (edit ? edit.rule ? copy.edit : copy.add : copy.label) + ' - ' + this.addon().data.name;
+    const action = edit?.rule ? copy.edit : this.i18n.actions().addRule;
+    return (edit ? action : copy.label) + ' - ' + this.addon().data.name;
   });
   protected readonly rows = computed(() => {
     const document = this.document();

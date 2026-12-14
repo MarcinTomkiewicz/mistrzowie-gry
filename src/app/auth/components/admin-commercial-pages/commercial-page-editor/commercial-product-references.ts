@@ -20,7 +20,8 @@ import type { CommercialSectionEditorForm } from '../../../../core/types/commerc
 export function groupCommercialProducts<T extends Pick<CommercialProductOption, 'kind'>>(
   options: T[], i18n: ReturnType<typeof createAdminCommercialPagesI18n>,
 ) {
-  const labels = { product: i18n.commonLabels().products, addon: i18n.products().addons };
+  const { products, addons } = i18n.commonLabels();
+  const labels = { product: products, addon: addons };
   return [...COMMERCIAL_PRODUCT_KINDS, null].map(kind => ({
     kind,
     label: kind === null ? i18n.commonValues().notAvailable : labels[kind],

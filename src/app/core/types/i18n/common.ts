@@ -54,6 +54,7 @@ export type CommonActionsTranslations = {
   saveDraft: string;
   addItem: string;
   addField: string;
+  addRule: string;
   addSection: string;
   preview: string;
   clearDay: string;
@@ -71,6 +72,7 @@ export type CommonValuesTranslations = {
   notProvided: string;
   notAvailable: string;
   notApplicable: string;
+  unlinked: string;
   exact: string;
   minimum: string;
   maximum: string;
@@ -90,6 +92,10 @@ export type CommonLabelsTranslations = {
   page: string;
   documents: string;
   version: string;
+  draftVersion: string;
+  publishedVersion: string;
+  unpublished: string;
+  effectiveFrom: string;
   category: string;
   searchDocumentByTitle: string;
   name: string;
@@ -126,9 +132,17 @@ export type CommonLabelsTranslations = {
   publication: string;
   label: string;
   products: string;
+  addon: string;
+  addons: string;
+  includedAddons: string;
+  availability: string;
   cards: string;
   table: string;
   duration: string;
+  durationMinutes: string;
+  meetingCount: string;
+  frequency: string;
+  cooperationLength: string;
   participants: string;
   facilitatorCount: string;
   tableCount: string;
