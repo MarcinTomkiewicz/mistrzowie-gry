@@ -13,15 +13,7 @@ import type {
   CommercialSectionSurface,
   CommercialTextAlign,
 } from '../types/commercial-page-builder';
-import type {
-  CommercialCooperationLength,
-  CommercialEditorDuration,
-  CommercialEditorParticipants,
-  CommercialFrequency,
-  CommercialProductFieldKey,
-  CommercialProductKind,
-  CommercialSessionCount,
-} from '../types/commercial-product';
+import type { CommercialProductKind } from '../types/commercial-product';
 import type { CommonNavTranslations } from '../types/i18n/common';
 
 export const COMMERCIAL_PAGE_DEFAULT_LOCALE = 'pl';
@@ -117,43 +109,21 @@ export const COMMERCIAL_PRODUCT_FIELD_KEYS = [
   'participants',
   'participantsMin',
   'participantsMax',
-  'participantsPerFacilitatorMax',
-  'sessions',
+  'meetings',
   'frequency',
   'cooperationLength',
   'meetingCount',
-  'facilitatorCount',
-  'tableCount',
+  'facilitators',
   'includedAddons',
   'settlement',
   'participantPrice',
   'facilitatorPrice',
-] as const satisfies readonly CommercialProductFieldKey[];
+] as const;
 
 export const COMMERCIAL_PRODUCT_KINDS = [
   'product',
   'addon',
 ] as const satisfies readonly CommercialProductKind[];
-
-export const COMMERCIAL_SESSION_MODES = [
-  'not_applicable',
-  'total',
-  'per_month',
-] as const satisfies readonly CommercialSessionCount['mode'][];
-
-export const COMMERCIAL_FREQUENCY_MODES = [
-  'not_applicable',
-  'one_time',
-  'weekly',
-  'monthly',
-] as const satisfies readonly CommercialFrequency['mode'][];
-
-export const COMMERCIAL_COOPERATION_LENGTH_MODES = [
-  'not_applicable',
-  'one_time',
-  'exact',
-  'minimum',
-] as const satisfies readonly CommercialCooperationLength['mode'][];
 
 const COMMERCIAL_ICON_KEYS = [
   'overlord',
@@ -246,15 +216,3 @@ export const COMMERCIAL_ICON_OPTIONS = COMMERCIAL_ICON_KEYS.map((value) => ({
   label: value,
   icon: `pi pi-${value}`,
 }));
-
-export const COMMERCIAL_EDITOR_DURATION_MODES = [
-  'standard',
-  'custom',
-  'not_applicable',
-] as const satisfies readonly CommercialEditorDuration['mode'][];
-
-export const COMMERCIAL_EDITOR_PARTICIPANTS_MODES = [
-  'standard',
-  'custom',
-  'not_applicable',
-] as const satisfies readonly CommercialEditorParticipants['mode'][];

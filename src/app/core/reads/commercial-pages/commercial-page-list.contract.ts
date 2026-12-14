@@ -25,7 +25,7 @@ export function readPageTimestamp(value: unknown, path: string): string {
   return timestamp;
 }
 
-const readPage = createStrictEdgeObjectReader({
+export const pageIdentityFields = {
   id: readCatalogId,
   documentId: readCatalogId,
   key: readEdgeString,
@@ -36,6 +36,9 @@ const readPage = createStrictEdgeObjectReader({
   navigationLabel: readEdgeString,
   categoryId: readCatalogNullableId,
   taxDisplayMode: createEdgeNullableReader(readMaterializedTaxMode),
+};
+
+export const pageRevisionFields = {
   draftRevision: readCatalogPositive,
   previewedRevision: readCatalogNullableCount,
   previewedDependencyFingerprint: readNullableFingerprint,
@@ -47,6 +50,11 @@ const readPage = createStrictEdgeObjectReader({
   publishedAt: createEdgeNullableReader(readPageTimestamp),
   publishedBy: readCatalogNullableId,
   effectiveFrom: createEdgeNullableReader(readEffectiveDate),
+};
+
+const readPage = createStrictEdgeObjectReader({
+  ...pageIdentityFields,
+  ...pageRevisionFields,
   heading: readEdgeNullableString,
 }) satisfies EdgeReader<CommercialPageAdminListItem>;
 

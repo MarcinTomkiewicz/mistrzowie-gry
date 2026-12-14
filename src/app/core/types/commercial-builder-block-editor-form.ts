@@ -1,16 +1,14 @@
 import type { FormArray, FormControl, FormGroup } from '@angular/forms';
 
-import type {
-  CommercialActionAppearance,
-} from './commercial-page';
+import type { CommercialActionAppearance } from './commercial-page';
 import type {
   CommercialButtonLayout,
   CommercialCardOrientation,
   CommercialIconKey,
-  CommercialProductFieldKey,
+  CommercialLayoutField,
   CommercialTextAlign,
 } from './commercial-page-builder';
-import type { PriceEditorForm } from './price-editor-form';
+import type { CommercialReferenceForm } from './commercial-page-editor-form';
 import type { RichContentEditorControl } from './rich-content-editor';
 
 export type CommercialButtonEditorForm = FormGroup<{
@@ -25,8 +23,8 @@ export type CommercialCardEditorForm = FormGroup<{
   id: FormControl<string>;
   title: FormControl<string>;
   body: RichContentEditorControl;
-  hasPrice: FormControl<boolean>;
-  price: PriceEditorForm;
+  catalog: FormControl<boolean>;
+  selection: CommercialReferenceForm;
 }>;
 
 export type CommercialProductLabelOverrideEditorForm = FormGroup<{
@@ -34,9 +32,15 @@ export type CommercialProductLabelOverrideEditorForm = FormGroup<{
   label: FormControl<string>;
 }>;
 
+export type CommercialDescriptionEditorForm = FormGroup<{
+  productId: FormControl<string>;
+  descriptionId: FormControl<string | null>;
+}>;
+
 export type CommercialProductFieldEditorForm = FormGroup<{
   id: FormControl<string>;
-  key: FormControl<CommercialProductFieldKey>;
+  key: FormControl<CommercialLayoutField['key']>;
+  descriptionRefs: FormArray<CommercialDescriptionEditorForm>;
   label: FormControl<string | null>;
   productIds: FormControl<string[] | null>;
   labelOverrides: FormArray<CommercialProductLabelOverrideEditorForm>;
@@ -50,7 +54,7 @@ export type CommercialComparisonRowEditorForm = FormGroup<{
 
 export type CommercialComparisonSectionEditorForm = FormGroup<{
   id: FormControl<string>;
-  heading: FormControl<string>;
+  heading: FormControl<string | null>;
   rows: FormArray<CommercialComparisonRowEditorForm>;
 }>;
 
@@ -82,6 +86,8 @@ type CommercialBlockBaseEditorControls<TType extends string> = {
 
 export type CommercialRichTextBlockEditorForm = FormGroup<
   CommercialBlockBaseEditorControls<'rich_text'> & {
+    linked: FormControl<boolean>;
+    link: CommercialDescriptionEditorForm;
     content: RichContentEditorControl;
   }
 >;

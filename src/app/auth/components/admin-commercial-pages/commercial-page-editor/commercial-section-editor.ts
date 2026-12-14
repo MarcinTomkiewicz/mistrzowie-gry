@@ -1,5 +1,5 @@
 import { Component, computed, input, model } from '@angular/core';
-import { FormArray, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputTextModule } from 'primeng/inputtext';
@@ -11,10 +11,7 @@ import {
   COMMERCIAL_TEXT_ALIGNS,
 } from '../../../../core/configs/commercial-pages.config';
 import type { CommercialPagePublicationIssueIndex } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
-import type {
-  CommercialProductEditorForm,
-  CommercialSectionEditorForm,
-} from '../../../../core/types/commercial-page-editor-form';
+import type { CommercialSectionEditorForm } from '../../../../core/types/commercial-page-editor-form';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 import { CommercialBlocksEditor } from './commercial-blocks-editor';
 import { CommercialPublicationIssueMessages } from './commercial-publication-issue-messages';
@@ -34,7 +31,6 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
 })
 export class CommercialSectionEditor {
   readonly form = input.required<CommercialSectionEditorForm>();
-  readonly products = input.required<FormArray<CommercialProductEditorForm>>();
   readonly diagnostics = input.required<CommercialPagePublicationIssueIndex>();
   readonly controlId = input.required<string>();
   readonly tokens = input<readonly string[]>([]);

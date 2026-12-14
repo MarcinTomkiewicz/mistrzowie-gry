@@ -11,8 +11,11 @@
         </div>
 
         <div class="flex-row-end-center flex-wrap gap-sm">
-          @if (detail()) {
-            <span [class]="draftStatusClass()">{{ draftStatusLabel() }}</span>
+          @if (detail(); as current) {
+            <span class="tag-badge" [class.tag-badge--warn]="current.hasDraftChanges"
+              [class.tag-badge--success]="!current.hasDraftChanges">
+              {{ current.hasDraftChanges ? i18n.draftStatus().dirty : i18n.draftStatus().clean }}
+            </span>
           }
 
           <p-button
@@ -37,7 +40,7 @@
       "
     />
 
-    @if (hasLoadError() && !isLoading()) {
+    @if (!detail() && !isLoading()) {
       <section class="mg-card flex-col-start-stretch gap-sm p-md w-100">
         <h2 class="mg-section__title mg-section__title--sm mg-section__title--no-margin">
           {{ i18n.editorPage().loadErrorTitle }}
@@ -51,21 +54,39 @@
         />
       </section>
     } @else if (detail(); as pageDetail) {
+      @if (reloadRequired() && !isLoading()) {
+        <div class="mg-card flex-col-start-start gap-sm p-md w-100" role="alert">
+          @if (reloadRequired() === 'conflict') {
+            <span class="error-text">{{ i18n.commonErrors().concurrentModification }}</span>
+            <small>{{ i18n.references().discard }}</small>
+          } @else {
+            <span class="error-text">{{ i18n.references().afterSave }}</span>
+          }
+          <p-button type="button" severity="secondary" icon="pi pi-cycle"
+            [label]="i18n.references().reload" (onClick)="loadPage()" />
+        </div>
+      } @else if (catalog.failed() && !isLoading()) {
+        <div class="mg-card flex-col-start-start gap-sm p-md w-100" role="alert">
+          <span class="error-text">{{ i18n.references().refresh }}</span>
+          <p-button type="button" severity="secondary" icon="pi pi-cycle" [loading]="catalog.refreshing()"
+            [label]="i18n.references().refreshCatalog" (onClick)="catalog.refresh()" />
+        </div>
+      } @else if (catalog.pending()) {
+        <span role="status">{{ i18n.commonStatus().loading }}</span>
+      }
       <form
+        [inert]="isLoading() || isSaving() || savedAwaitingReload()"
         class="mg-form flex-col-start-stretch gap-md w-100"
         [formGroup]="form"
         novalidate
       >
-        <app-commercial-publication-issue-messages
-          [issues]="publicationDiagnostics().rootIssues"
-        />
-        @for (unresolved of publicationDiagnostics().unresolvedIssues; track $index) {
-          <div class="flex-col-start-stretch gap-xs w-100">
-            <app-commercial-publication-issue-messages [issues]="[unresolved.issue]" />
-            <small class="error-text">
-              {{ i18n.publication().issuePath }}: <code>{{ unresolved.rawPath }}</code>
-            </small>
-          </div>
+        @if (saveIssues().length) {
+          <app-commercial-publication-issue-messages [issues]="saveIssues()" [showPath]="true" />
+        } @else {
+          <app-commercial-publication-issue-messages [issues]="publicationDiagnostics().rootIssues" />
+          @for (unresolved of publicationDiagnostics().unresolvedIssues; track $index) {
+            <app-commercial-publication-issue-messages [issues]="[unresolved.issue]" [showPath]="true" />
+          }
         }
         <ng-template
           #stepActions
@@ -102,7 +123,7 @@
                   [label]="i18n.commonActions().preview"
                   icon="pi pi-eye"
                   [loading]="isPreviewing()"
-                  [disabled]="isSaving() || isPreviewing()"
+                  [disabled]="blocked()"
                   (onClick)="openQuickPreview()"
                 />
               }
@@ -113,7 +134,7 @@
                 [label]="i18n.commonActions().saveDraft"
                 icon="pi pi-save"
                 [loading]="isSaving()"
-                [disabled]="isLoading() || isPreviewing() || form.pristine"
+                [disabled]="blocked() || form.pristine"
                 (onClick)="saveDraft()"
               />
               @if (step === 4) {
@@ -122,7 +143,7 @@
                   severity="success"
                   [label]="i18n.commonActions().publish"
                   icon="pi pi-send"
-                  [disabled]="isLoading() || isSaving() || isPreviewing() || form.dirty"
+                  [disabled]="blocked() || form.dirty"
                   (onClick)="openPublication()"
                 />
               }
@@ -161,20 +182,17 @@
                       [diagnostics]="publicationDiagnostics()"
                       [copy]="i18n.metadata()"
                       [publishedSlug]="pageDetail.page.publishedSlug"
+                      [offer]="pageDetail.page.kind === 'offer'"
                       [requiredMessage]="i18n.commonForm().required"
                     />
                     <app-commercial-page-seo-editor
                       [form]="form.controls.seo"
                       [diagnostics]="publicationDiagnostics()"
                       [copy]="i18n.seo()"
-                      [requiredMessage]="i18n.commonForm().required"
                     />
                     <ng-container
                       [ngTemplateOutlet]="stepActions"
-                      [ngTemplateOutletContext]="{
-                        activateCallback: activateCallback,
-                        step: 1,
-                      }"
+                      [ngTemplateOutletContext]="{ activateCallback, step: 1 }"
                     />
                   </div>
                 }
@@ -185,20 +203,10 @@
               <ng-template #content let-activateCallback="activateCallback">
                 @if (activeStep() === 2) {
                   <div class="flex-col-start-stretch gap-md w-100">
-                    <app-commercial-products-editor
-                      [products]="form.controls.products"
-                      [diagnostics]="publicationDiagnostics()"
-                      [sections]="form.controls.sections"
-                      [tokens]="constantTokens()"
-                      [constants]="commercialConstants()"
-                      [locale]="pageDetail.page.locale"
-                    />
+                    <app-commercial-products-editor [diagnostics]="publicationDiagnostics()" />
                     <ng-container
                       [ngTemplateOutlet]="stepActions"
-                      [ngTemplateOutletContext]="{
-                        activateCallback: activateCallback,
-                        step: 2,
-                      }"
+                      [ngTemplateOutletContext]="{ activateCallback, step: 2 }"
                     />
                   </div>
                 }
@@ -212,17 +220,13 @@
                     <app-commercial-page-sections-editor
                       [sections]="form.controls.sections"
                       [diagnostics]="publicationDiagnostics()"
-                      [products]="form.controls.products"
                       [tokens]="constantTokens()"
                       [(activeSectionId)]="activeSectionId"
                       [(activeBlockId)]="activeBlockId"
                     />
                     <ng-container
                       [ngTemplateOutlet]="stepActions"
-                      [ngTemplateOutletContext]="{
-                        activateCallback: activateCallback,
-                        step: 3,
-                      }"
+                      [ngTemplateOutletContext]="{ activateCallback, step: 3 }"
                     />
                   </div>
                 }
@@ -247,18 +251,15 @@
                         [label]="i18n.commonActions().refresh"
                         icon="pi pi-cycle"
                         [loading]="isPreviewing()"
-                        [disabled]="isSaving() || isPreviewing()"
-                        (onClick)="refreshWorkingPreview()"
+                        [disabled]="blocked()"
+                        (onClick)="loadWorkingPreview()"
                       />
                     </div>
 
                     <ng-container [ngTemplateOutlet]="workingPreview" />
                     <ng-container
                       [ngTemplateOutlet]="stepActions"
-                      [ngTemplateOutletContext]="{
-                        activateCallback: activateCallback,
-                        step: 4,
-                      }"
+                      [ngTemplateOutletContext]="{ activateCallback, step: 4 }"
                     />
                   </section>
                 }
@@ -303,7 +304,7 @@
     [visible]="true"
     [header]="i18n.previewPage().badge"
     [draggable]="false"
-    (visibleChange)="handleQuickPreviewVisibleChange($event)"
+    (visibleChange)="isQuickPreviewOpen.set($event)"
   >
     <div
       class="flex-col-start-stretch gap-md w-100"
@@ -318,7 +319,7 @@
           [outlined]="true"
           [label]="i18n.previewPage().backToEditor"
           icon="pi pi-times"
-          (onClick)="closeQuickPreview()"
+          (onClick)="isQuickPreviewOpen.set(false)"
         />
       </div>
     </div>

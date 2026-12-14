@@ -27,5 +27,4 @@ export class CommercialPageSeoEditor {
   readonly form = input.required<CommercialPageSeoEditorForm>();
   readonly diagnostics = input.required<CommercialPagePublicationIssueIndex>();
   readonly copy = input.required<AdminCommercialPagesSeoTranslations>();
-  readonly requiredMessage = input.required<string>();
 }

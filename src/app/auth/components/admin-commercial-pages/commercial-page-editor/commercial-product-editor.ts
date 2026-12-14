@@ -1,59 +1,56 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-
 import { IftaLabelModule } from 'primeng/iftalabel';
-import { InputTextModule } from 'primeng/inputtext';
-import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 
-import {
-  COMMERCIAL_PRODUCT_KINDS,
-} from '../../../../core/configs/commercial-pages.config';
-import type { CommercialPagePublicationIssueIndex } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
-import { syncCommercialProductKind } from '../../../../core/factories/commercial-product-editor-form.factory';
-import type { ISelectOption } from '../../../../core/interfaces/i-select-option';
-import type { CommercialProductEditorForm } from '../../../../core/types/commercial-page-editor-form';
-import { createCommercialPageI18n } from '../../../../core/translations/commercial-pages.i18n';
+import { CommercialPageCatalog } from '../../../../core/facades/commercial-pages/commercial-page-catalog';
+import type { CommercialReferenceForm } from '../../../../core/types/commercial-page-editor-form';
+import { createCommercialCatalogI18n } from '../../admin-commercial-catalog/commercial-catalog.i18n';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
-import { RichContentEditor } from '../../../../common/rich-content-editor/rich-content-editor';
-import { CommercialProductCooperationEditor } from './commercial-product-cooperation-editor';
-import { CommercialProductDetailsEditor } from './commercial-product-details-editor';
-import { CommercialProductPricesEditor } from './commercial-product-prices-editor';
-import { CommercialPublicationIssueMessages } from './commercial-publication-issue-messages';
+import { CommercialProductSummary } from './commercial-product-summary';
 
 @Component({
   selector: 'app-commercial-product-editor',
-  imports: [
-    ReactiveFormsModule,
-    IftaLabelModule,
-    InputTextModule,
-    MultiSelectModule,
-    SelectModule,
-    CommercialProductCooperationEditor,
-    CommercialProductDetailsEditor,
-    CommercialProductPricesEditor,
-    RichContentEditor,
-    CommercialPublicationIssueMessages,
-  ],
+  imports: [ReactiveFormsModule, IftaLabelModule, SelectModule, CommercialProductSummary],
   templateUrl: './commercial-product-editor.html',
 })
 export class CommercialProductEditor {
-  readonly form = input.required<CommercialProductEditorForm>();
-  readonly diagnostics = input.required<CommercialPagePublicationIssueIndex>();
+  readonly form = input.required<CommercialReferenceForm>();
   readonly controlId = input.required<string>();
-  readonly tokens = input<readonly string[]>([]);
-  readonly addonOptions = input<ISelectOption<string>[]>([]);
+  readonly inline = input(false);
 
+  protected readonly catalog = inject(CommercialPageCatalog);
   protected readonly i18n = createAdminCommercialPagesI18n();
-  protected readonly commercialI18n = createCommercialPageI18n();
-  protected readonly kindOptions = computed(() => {
-    const labels = this.i18n.productKind();
-    return COMMERCIAL_PRODUCT_KINDS.map((value) => ({
-      value,
-      label: labels[value],
+  protected readonly pricing = createCommercialCatalogI18n();
+
+  protected contexts() {
+    return [
+      { value: null, label: this.i18n.references().categoryContext },
+      ...this.catalog.products.map(item => ({ value: item.id, label: item.data.name })),
+    ];
+  }
+
+  protected items() {
+    const context = this.form().controls.contextProductId.value;
+    const products = context === null ? this.catalog.products : [];
+    const kinds = this.i18n.productKind();
+    return [...products, ...this.catalog.addons(context)].map(item => ({
+      value: item.id, label: `${kinds[item.kind]} - ${item.data.name}`,
     }));
-  });
-  protected syncKind(): void {
-    syncCommercialProductKind(this.form());
+  }
+
+  protected variants() {
+    const prices = this.catalog.item(this.form())?.data.prices ?? [];
+    return [
+      { value: null, label: this.i18n.references().allPrices },
+      ...prices.map(price => ({ value: price.id, label: this.pricing.variantLabel(prices, price.id) })),
+    ];
+  }
+
+  protected descriptions() {
+    return [
+      { id: null, name: this.i18n.references().noDescription },
+      ...this.catalog.descriptions(this.form()),
+    ];
   }
 }

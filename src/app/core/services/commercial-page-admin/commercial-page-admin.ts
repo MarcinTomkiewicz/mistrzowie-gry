@@ -5,18 +5,18 @@ import {
   COMMERCIAL_PAGE_DEFAULT_LOCALE,
   COMMERCIAL_PAGE_RPC,
 } from '../../configs/commercial-pages.config';
+import { readCommercialPageDetail, readCommercialPageSave } from '../../reads/commercial-pages/commercial-page-detail.contract';
 import { readCommercialPageList } from '../../reads/commercial-pages/commercial-page-list.contract';
 import type {
   CommercialPageAdminDetail,
   CommercialPageAdminListItem,
   CommercialPageAdminSavePayload,
   CommercialPageAdminUnsavedPreviewPayload,
+  CommercialPageSaveResult,
   CommercialPagePublicationIssue,
   CommercialPagePublishResult,
 } from '../../types/commercial-page-admin';
-import type {
-  CommercialPageBuilderDocument,
-} from '../../types/commercial-page-builder';
+import type { CommercialPageBuilderDocument } from '../../types/commercial-page-builder';
 import type { CommercialPageEditorDocument } from '../../types/commercial-page-editor';
 import { Backend } from '../backend/backend';
 
@@ -33,27 +33,29 @@ export class CommercialPageAdmin {
   getDetail(
     pageId: string,
     locale = COMMERCIAL_PAGE_DEFAULT_LOCALE,
+    savedRevision?: number,
   ): Observable<CommercialPageAdminDetail> {
-    return this.backend.rpc<CommercialPageAdminDetail>(
+    return this.backend.rpc<unknown>(
       COMMERCIAL_PAGE_RPC.getAdminDetail,
       { p_page_id: pageId, p_locale: locale },
-    );
+    ).pipe(map(value => readCommercialPageDetail(value, pageId, locale, savedRevision)));
   }
 
   saveDraft(
     pageId: string,
+    expectedRevision: number,
     document: CommercialPageEditorDocument,
     locale = COMMERCIAL_PAGE_DEFAULT_LOCALE,
-  ): Observable<CommercialPageAdminDetail> {
+  ): Observable<CommercialPageSaveResult> {
     const payload = {
       p_page_id: pageId,
       p_locale: locale,
+      p_expected_revision: expectedRevision,
       p_document: document,
     } satisfies CommercialPageAdminSavePayload;
 
-    return this.backend.rpc<CommercialPageAdminDetail>(
-      COMMERCIAL_PAGE_RPC.saveAdminDraft,
-      payload,
+    return this.backend.rpc<unknown>(COMMERCIAL_PAGE_RPC.saveAdminDraft, payload).pipe(
+      map(value => readCommercialPageSave(value, expectedRevision)),
     );
   }
 

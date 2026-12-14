@@ -5,19 +5,16 @@ import type {
 } from './commercial-page-builder';
 import type { CommercialPageEditorDocument } from './commercial-page-editor';
 
-type CommercialPageAdminPage = CommercialPageIdentity & {
-  slug: string;
-  publishedSlug: string;
-};
-
-export type CommercialPageAdminListItem = Pick<CommercialPageIdentity, 'id' | 'locale' | 'kind' | 'navigationLabel'> & {
+type CommercialPageAdminPage = Pick<CommercialPageIdentity, 'id' | 'locale' | 'kind' | 'navigationLabel'> & {
   documentId: string;
   key: string;
   slug: string;
   publishedSlug: string | null;
   categoryId: string | null;
   taxDisplayMode: MaterializedTaxMode | null;
-  heading: string | null;
+};
+
+type CommercialPageRevision = {
   hasDraftChanges: boolean;
   draftRevision: number;
   previewedRevision: number | null;
@@ -31,22 +28,25 @@ export type CommercialPageAdminListItem = Pick<CommercialPageIdentity, 'id' | 'l
   publishedBy: string | null;
 };
 
-export type CommercialPageAdminDetail = {
+export type CommercialPageAdminListItem = CommercialPageAdminPage & CommercialPageRevision & {
+  heading: string | null;
+};
+
+export type CommercialPageAdminDetail = CommercialPageRevision & {
   page: CommercialPageAdminPage;
   draft: CommercialPageEditorDocument;
+  published: CommercialPageEditorDocument | null;
+};
+
+export type CommercialPageSaveResult = {
+  changed: boolean;
   draftRevision: number;
-  previewedRevision: number | null;
-  hasDraftChanges: boolean;
-  draftUpdatedAt: string;
-  draftUpdatedBy: string | null;
-  publishedAt: string | null;
-  publishedBy: string | null;
-  effectiveFrom: string | null;
 };
 
 export type CommercialPageAdminSavePayload = {
   p_page_id: string;
   p_locale: string;
+  p_expected_revision: number;
   p_document: CommercialPageEditorDocument;
 };
 
@@ -89,6 +89,8 @@ export type CommercialPagePublicationIssue = {
   code: CommercialPagePublicationIssueCode;
   path: string;
   messageKey: string;
+  reason?: string;
+  token?: string;
 };
 
 export type CommercialPagePublishResult =

@@ -7,13 +7,7 @@ import type {
   CommercialSectionSurface,
   CommercialTextAlign,
 } from '../commercial-page-builder';
-import type {
-  CommercialCooperationLength,
-  CommercialEditorDuration,
-  CommercialEditorParticipants,
-  CommercialProductKind,
-  CommercialSessionCount,
-} from '../commercial-product';
+import type { CommercialProductKind } from '../commercial-product';
 
 export type AdminCommercialPagesListPageTranslations = {
   title: string;
@@ -45,7 +39,6 @@ export type AdminCommercialPagesEditorPageTranslations = {
 
 export type AdminCommercialPagesEditorStepsTranslations = {
   contentSeo: string;
-  products: string;
   layout: string;
   previewSave: string;
 };
@@ -115,27 +108,26 @@ export type AdminCommercialPagesProductsTranslations = {
   addons: string;
 };
 
-export type AdminCommercialPagesProductTranslations = {
-  kind: string;
-  name: string;
-  description: string;
-  prices: string;
-  emptyPrices: string;
-  priceLabel: string;
-  primaryPrice: string;
-  durationMode: string;
-  durationMinutes: string;
-  participantsMode: string;
-  participantsPerFacilitatorMax: string;
-  structureSection: string;
-  sessionsMode: string;
-  sessions: string;
-  frequencyMode: string;
-  frequencyCount: string;
-  cooperationLengthMode: string;
-  cooperationLengthSemesters: string;
-  meetingCountMin: string;
-  meetingCountMax: string;
+export type AdminCommercialPagesReferenceTranslations = {
+  context: string;
+  categoryContext: string;
+  allPrices: string;
+  noDescription: string;
+  catalogCard: string;
+  linkedDescription: string;
+  linkedInUse: string;
+  missing: string;
+  unavailableDescription: string;
+  unavailableCategory: string;
+  invalid: string;
+  refresh: string;
+  refreshCatalog: string;
+  allProducts: string;
+  unchanged: string;
+  afterSave: string;
+  reload: string;
+  discard: string;
+  contract: string;
 };
 
 export type AdminCommercialPagesSectionsTranslations = {
@@ -226,14 +218,6 @@ export type AdminCommercialPagesEditorActionsTranslations = {
 };
 
 export type AdminCommercialPagesValidationTranslations = {
-  invalidPrimaryPrice: string;
-  invalidDuration: string;
-  invalidParticipants: string;
-  invalidSessions: string;
-  invalidFrequency: string;
-  invalidCooperationLength: string;
-  invalidIncludedAddons: string;
-  invalidMeetingRange: string;
   invalidRoute: string;
 };
 
@@ -254,24 +238,5 @@ export type AdminCommercialPagesCollectionPresentationTranslations = Record<
   Exclude<CommercialProductCollectionBlock['presentation']['type'], 'cards' | 'table'>,
   string
 >;
-export type AdminCommercialPagesDurationModeTranslations = Record<
-  Exclude<CommercialEditorDuration['mode'], 'not_applicable'>,
-  string
->;
-export type AdminCommercialPagesParticipantsModeTranslations = Record<
-  Exclude<CommercialEditorParticipants['mode'], 'not_applicable'>,
-  string
->;
 export type AdminCommercialPagesProductKindTranslations = Record<CommercialProductKind, string>;
-export type AdminCommercialPagesSessionModeTranslations = Record<
-  Exclude<CommercialSessionCount['mode'], 'not_applicable'>,
-  string
->;
-export type AdminCommercialPagesCooperationLengthModeTranslations = Record<
-  Exclude<
-    CommercialCooperationLength['mode'],
-    'not_applicable' | 'one_time'
-  >,
-  string
->;
 export type AdminCommercialPagesActionAppearanceTranslations = Record<CommercialActionAppearance, string>;

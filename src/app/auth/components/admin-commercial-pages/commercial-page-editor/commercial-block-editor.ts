@@ -1,5 +1,10 @@
 import { Component, computed, input } from '@angular/core';
-import { FormArray } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { CheckboxModule } from 'primeng/checkbox';
+import { IftaLabelModule } from 'primeng/iftalabel';
+import { SelectModule } from 'primeng/select';
+
+import { syncCommercialRichTextControls } from '../../../../core/factories/commercial-block-editor-form.factory';
 
 import {
   isCommercialButtonsBlockEditorForm,
@@ -11,8 +16,9 @@ import {
 } from '../../../../core/factories/commercial-block-editor-form.mapper';
 import type { CommercialPagePublicationIssueIndex } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
 import type { CommercialPageBlockEditorForm } from '../../../../core/types/commercial-builder-block-editor-form';
-import type { CommercialProductEditorForm } from '../../../../core/types/commercial-page-editor-form';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
+import { createCommercialReferenceOptions } from './commercial-product-references';
+import { CommercialPublicationIssueMessages } from './commercial-publication-issue-messages';
 import { CommercialButtonsBlockEditor } from './commercial-buttons-block-editor';
 import { CommercialCardsBlockEditor } from './commercial-cards-block-editor';
 import { CommercialFaqBlockEditor } from './commercial-faq-block-editor';
@@ -23,6 +29,7 @@ import { CommercialTableBlockEditor } from './commercial-table-block-editor';
 @Component({
   selector: 'app-commercial-block-editor',
   imports: [
+    ReactiveFormsModule, CheckboxModule, IftaLabelModule, SelectModule, CommercialPublicationIssueMessages,
     CommercialButtonsBlockEditor,
     CommercialCardsBlockEditor,
     CommercialFaqBlockEditor,
@@ -34,11 +41,12 @@ import { CommercialTableBlockEditor } from './commercial-table-block-editor';
 })
 export class CommercialBlockEditor {
   readonly form = input.required<CommercialPageBlockEditorForm>();
-  readonly products = input.required<FormArray<CommercialProductEditorForm>>();
   readonly diagnostics = input.required<CommercialPagePublicationIssueIndex>();
   readonly controlId = input.required<string>();
   readonly tokens = input<readonly string[]>([]);
 
+  protected readonly refs = createCommercialReferenceOptions();
+  protected readonly syncText = syncCommercialRichTextControls;
   protected readonly i18n = createAdminCommercialPagesI18n();
   protected readonly richTextForm = computed(() => {
     const form = this.form();

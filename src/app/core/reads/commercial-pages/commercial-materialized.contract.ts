@@ -20,7 +20,7 @@ const readNumberConstant = createStrictEdgeObjectReader({
 const readConstants = catalogUniqueArray((value, path) => readEdgeObject(value, path)['valueType'] === 'text'
   ? readTextConstant(value, path) : readNumberConstant(value, path), ({ token }) => token);
 
-export const readMaterializedPage = createStrictEdgeObjectReader({
+export const pageDocumentFields = {
   seo: createStrictEdgeObjectReader({
     title: readEdgeNullableString, description: readEdgeNullableString, ogTitle: readEdgeNullableString,
     ogDescription: readEdgeNullableString,
@@ -29,8 +29,12 @@ export const readMaterializedPage = createStrictEdgeObjectReader({
   slug: readEdgeString,
   heading: readEdgeNullableString,
   menuLabel: readEdgeNullableString,
-  sections: readMaterializedSections,
   categoryId: readCatalogNullableId,
+};
+
+export const readMaterializedPage = createStrictEdgeObjectReader({
+  ...pageDocumentFields,
+  sections: readMaterializedSections,
   products: catalogUniqueArray((value, path) => {
     const item = readMaterializedReference(value, path);
     assertEdgeContract(item.descriptionId === null, path, 'a root reference without a description selection');

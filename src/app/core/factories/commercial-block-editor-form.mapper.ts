@@ -1,11 +1,4 @@
-import type {
-  CommercialButtonsBlock,
-  CommercialCardsBlock,
-  CommercialFaqBlock,
-  CommercialPageBlock,
-  CommercialRichTextBlock,
-  CommercialTableBlock,
-} from '../types/commercial-page-builder';
+import type { CommercialEditorBlock } from '../types/commercial-page-editor';
 import type {
   CommercialButtonsBlockEditorForm,
   CommercialCardsBlockEditorForm,
@@ -15,48 +8,97 @@ import type {
   CommercialRichTextBlockEditorForm,
   CommercialTableBlockEditorForm,
 } from '../types/commercial-builder-block-editor-form';
-import {
-  mapPriceEditorForm,
-} from './price-editor-form.factory';
-import {
-  mapRichContentEditorControl,
-  mapRichContentInlineEditorControl,
-} from './rich-content-editor-form.factory';
+import { mapCommercialItems } from './commercial-layout.mapper';
+import { mapRichContentEditorControl, mapRichContentInlineEditorControl } from './rich-content-editor-form.factory';
 import { mapCommercialProductCollectionBlockEditorForm } from './commercial-product-collection-editor-form.mapper';
 
 export function mapCommercialPageBlockEditorForm(
   form: CommercialPageBlockEditorForm,
   position: number,
-): CommercialPageBlock {
-  const blockType: unknown = form.controls.type.getRawValue();
+  previous?: CommercialEditorBlock,
+): CommercialEditorBlock {
+  const base = { id: form.controls.id.value, position };
 
   if (isCommercialRichTextBlockEditorForm(form)) {
-    return mapRichTextBlock(form, position);
+    const { linked, link, content } = form.controls;
+    if (linked.value) {
+      const { productId, descriptionId } = link.getRawValue();
+      if (!descriptionId) throw new TypeError('Missing linked description');
+      return { ...base, type: 'rich_text', content: { productId, descriptionId } };
+    }
+    const original = previous?.type === 'rich_text' && 'sections' in previous.content ? previous.content : null;
+    return {
+      ...base, type: 'rich_text',
+      content: original && content.pristine ? original : mapRichContentEditorControl(content, true),
+    };
   }
 
   if (isCommercialButtonsBlockEditorForm(form)) {
-    return mapButtonsBlock(form, position);
+    const original = previous?.type === 'buttons' ? previous.buttons : [];
+    return {
+      ...base, type: 'buttons', presentation: form.controls.presentation.getRawValue(),
+      buttons: mapCommercialItems(form.controls.buttons.controls, original,
+        (button, position) => ({ ...button.getRawValue(), position })),
+    };
   }
 
   if (isCommercialCardsBlockEditorForm(form)) {
-    return mapCardsBlock(form, position);
+    const original = previous?.type === 'cards' ? previous.items : [];
+    return {
+      ...base, type: 'cards', presentation: form.controls.presentation.getRawValue(),
+      items: mapCommercialItems(form.controls.items.controls, original, (card, position, item) => {
+        const { id, catalog, selection, title, body } = card.controls;
+        if (catalog.value) return { id: id.value, position, ...selection.getRawValue() };
+        return {
+          id: id.value, position, title: title.value,
+          body: item && 'body' in item && body.pristine ? item.body : mapRichContentEditorControl(body, false),
+        };
+      }),
+    };
   }
 
   if (isCommercialProductCollectionBlockEditorForm(form)) {
-    return mapCommercialProductCollectionBlockEditorForm(form, position);
+    return mapCommercialProductCollectionBlockEditorForm(
+      form, position, previous?.type === 'product_collection' ? previous : undefined,
+    );
   }
 
   if (isCommercialTableBlockEditorForm(form)) {
-    return mapTableBlock(form, position);
+    const original = previous?.type === 'table' ? previous : undefined;
+    return {
+      ...base, type: 'table',
+      columns: mapCommercialItems(form.controls.columns.controls, original?.columns ?? [],
+        (column, position) => ({ ...column.getRawValue(), position })),
+      rows: mapCommercialItems(form.controls.rows.controls, original?.rows ?? [], (row, position, source) => {
+        const oldCells = new Map(source?.cells.map((cell, index) => [cell.columnId, { cell, index }]));
+        const cells = row.controls.cells.controls.map(({ controls }) => {
+          const columnId = controls.columnId.value;
+          const previous = oldCells.get(columnId);
+          return previous && controls.content.pristine ? previous.cell
+            : { columnId, content: mapRichContentEditorControl(controls.content, true) };
+        });
+        const order = (id: string) => oldCells.get(id)?.index ?? oldCells.size;
+        return { id: row.controls.id.value, position, cells: cells.sort((a, b) => order(a.columnId) - order(b.columnId)) };
+      }),
+    };
   }
 
   if (isCommercialFaqBlockEditorForm(form)) {
-    return mapFaqBlock(form, position);
+    const original = previous?.type === 'faq' ? previous.items : [];
+    return {
+      ...base, type: 'faq',
+      items: mapCommercialItems(form.controls.items.controls, original, (item, position, source) => {
+        const { id, question, answer } = item.controls;
+        return {
+          id: id.value, position,
+          question: source && question.pristine ? source.question : mapRichContentInlineEditorControl(question),
+          answer: source && answer.pristine ? source.answer : mapRichContentEditorControl(answer, true),
+        };
+      }),
+    };
   }
 
-  throw new TypeError(
-    `Unsupported commercial block editor type: ${String(blockType)}`,
-  );
+  throw new TypeError('Unsupported commercial block');
 }
 
 export function isCommercialRichTextBlockEditorForm(
@@ -93,131 +135,4 @@ export function isCommercialFaqBlockEditorForm(
   form: CommercialPageBlockEditorForm,
 ): form is CommercialFaqBlockEditorForm {
   return form.controls.type.value === 'faq';
-}
-
-function mapRichTextBlock(
-  form: CommercialRichTextBlockEditorForm,
-  position: number,
-): CommercialRichTextBlock {
-  return {
-    ...blockBase(form, position),
-    type: 'rich_text',
-    content: mapRichContentEditorControl(
-      form.controls.content,
-      true,
-    ),
-  };
-}
-
-function mapButtonsBlock(
-  form: CommercialButtonsBlockEditorForm,
-  position: number,
-): CommercialButtonsBlock {
-  const value = form.getRawValue();
-
-  return {
-    ...blockBase(form, position),
-    type: 'buttons',
-    presentation: {
-      layout: value.presentation.layout,
-      align: value.presentation.align,
-    },
-    buttons: form.controls.buttons.controls.map((button, index) => {
-      const buttonValue = button.getRawValue();
-
-      return {
-        id: buttonValue.id,
-        position: positionFor(index),
-        label: buttonValue.label.trim(),
-        route: buttonValue.route.trim(),
-        appearance: buttonValue.appearance,
-        iconKey: buttonValue.iconKey,
-      };
-    }),
-  };
-}
-
-function mapCardsBlock(
-  form: CommercialCardsBlockEditorForm,
-  position: number,
-): CommercialCardsBlock {
-  const value = form.getRawValue();
-
-  return {
-    ...blockBase(form, position),
-    type: 'cards',
-    presentation: {
-      orientation: value.presentation.orientation,
-      columns: value.presentation.columns,
-    },
-    items: form.controls.items.controls.map((card, index) => {
-      const cardValue = card.getRawValue();
-
-      return {
-        id: cardValue.id,
-        position: positionFor(index),
-        title: cardValue.title.trim(),
-        body: mapRichContentEditorControl(
-          card.controls.body,
-          false,
-        ),
-        price: cardValue.hasPrice
-          ? mapPriceEditorForm(card.controls.price)
-          : null,
-      };
-    }),
-  };
-}
-
-function mapTableBlock(
-  form: CommercialTableBlockEditorForm,
-  position: number,
-): CommercialTableBlock {
-  return {
-    ...blockBase(form, position),
-    type: 'table',
-    columns: form.controls.columns.controls.map((column, index) => ({
-      id: column.controls.id.getRawValue(),
-      position: positionFor(index),
-      label: column.controls.label.getRawValue().trim(),
-    })),
-    rows: form.controls.rows.controls.map((row, index) => ({
-      id: row.controls.id.getRawValue(),
-      position: positionFor(index),
-      cells: row.controls.cells.controls.map((cell) => ({
-        columnId: cell.controls.columnId.getRawValue(),
-        content: mapRichContentEditorControl(
-          cell.controls.content,
-          true,
-        ),
-      })),
-    })),
-  };
-}
-
-function mapFaqBlock(
-  form: CommercialFaqBlockEditorForm,
-  position: number,
-): CommercialFaqBlock {
-  return {
-    ...blockBase(form, position),
-    type: 'faq',
-    items: form.controls.items.controls.map((item, index) => ({
-      id: item.controls.id.getRawValue(),
-      position: positionFor(index),
-      question: mapRichContentInlineEditorControl(item.controls.question),
-      answer: mapRichContentEditorControl(item.controls.answer, true),
-    })),
-  };
-}
-
-function blockBase(
-  form: CommercialPageBlockEditorForm,
-  position: number,
-) {
-  return { id: form.controls.id.getRawValue(), position };
-}
-
-function positionFor(index: number): number {
-  return (index + 1) * 10;
 }

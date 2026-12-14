@@ -1,5 +1,6 @@
 import {
   createCommonActionsI18n,
+  createCommonErrorsI18n,
   createCommonFormI18n,
   createCommonLabelsI18n,
   createCommonNavI18n,
@@ -37,7 +38,7 @@ export function createAdminCommercialPagesI18n() {
     metadata: Copy.AdminCommercialPagesMetadataTranslations;
     seo: Copy.AdminCommercialPagesSeoTranslations;
     products: Copy.AdminCommercialPagesProductsTranslations;
-    product: Copy.AdminCommercialPagesProductTranslations;
+    references: Copy.AdminCommercialPagesReferenceTranslations;
     sections: Copy.AdminCommercialPagesSectionsTranslations;
     section: Copy.AdminCommercialPagesSectionTranslations;
     buttons: Copy.AdminCommercialPagesButtonsTranslations;
@@ -54,11 +55,7 @@ export function createAdminCommercialPagesI18n() {
     buttonLayout: Copy.AdminCommercialPagesButtonLayoutTranslations;
     cardOrientation: Copy.AdminCommercialPagesCardOrientationTranslations;
     collectionPresentation: Copy.AdminCommercialPagesCollectionPresentationTranslations;
-    durationMode: Copy.AdminCommercialPagesDurationModeTranslations;
-    participantsMode: Copy.AdminCommercialPagesParticipantsModeTranslations;
     productKind: Copy.AdminCommercialPagesProductKindTranslations;
-    sessionMode: Copy.AdminCommercialPagesSessionModeTranslations;
-    cooperationLengthMode: Copy.AdminCommercialPagesCooperationLengthModeTranslations;
     actionAppearance: Copy.AdminCommercialPagesActionAppearanceTranslations;
   }>('adminCommercialPages', {
     listPage: 'list.page', listTable: 'list.table', listToast: 'list.toast',
@@ -68,7 +65,7 @@ export function createAdminCommercialPagesI18n() {
     previewPage: 'preview.page', publication: 'publication.panel',
     publicationToast: 'publication.toast',
     metadata: 'editor.metadata', seo: 'editor.seo',
-    products: 'editor.products', product: 'editor.product',
+    products: 'editor.products', references: 'editor.references',
     sections: 'editor.sections', section: 'editor.section',
     buttons: 'editor.buttons',
     cards: 'editor.cards', productCollection: 'editor.productCollection',
@@ -79,15 +76,14 @@ export function createAdminCommercialPagesI18n() {
     textAlign: 'textAlign', buttonLayout: 'buttonLayout',
     cardOrientation: 'cardOrientation',
     collectionPresentation: 'collectionPresentation',
-    durationMode: 'durationMode', participantsMode: 'participantsMode',
-    productKind: 'productKind', sessionMode: 'sessionMode',
-    cooperationLengthMode: 'cooperationLengthMode',
+    productKind: 'productKind',
     actionAppearance: 'actionAppearance',
   });
   return {
     ...translations,
     navigation: createAdminCommercialPagesNavigationI18n(),
     commonActions: createCommonActionsI18n(),
+    commonErrors: createCommonErrorsI18n(),
     commonForm: createCommonFormI18n(),
     commonLabels: createCommonLabelsI18n(),
     commonNav: createCommonNavI18n(),

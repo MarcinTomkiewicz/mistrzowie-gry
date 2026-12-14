@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 
 import {
   COMMERCIAL_ACTION_APPEARANCES,
@@ -14,15 +15,8 @@ import {
 } from '../../../../core/configs/commercial-pages.config';
 import type { CommercialPagePublicationIssueIndex } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
 import { createCommercialButtonEditorForm } from '../../../../core/factories/commercial-block-item-editor-form.factory';
-import type {
-  CommercialButtonEditorForm,
-  CommercialButtonsBlockEditorForm,
-} from '../../../../core/types/commercial-builder-block-editor-form';
-import type { CommercialIconKey } from '../../../../core/types/commercial-page-builder';
-import {
-  moveFormArrayControl,
-  setControlValue,
-} from '../../../../core/utils/form-controls';
+import type { CommercialButtonsBlockEditorForm } from '../../../../core/types/commercial-builder-block-editor-form';
+import { moveFormArrayControl } from '../../../../core/utils/form-controls';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 import { ItemEditorActions } from '../../../../common/item-editor-actions/item-editor-actions';
 import { CommercialPublicationIssueMessages } from './commercial-publication-issue-messages';
@@ -35,6 +29,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
     IftaLabelModule,
     InputTextModule,
     SelectModule,
+    SelectButtonModule,
     ItemEditorActions,
     CommercialPublicationIssueMessages,
   ],
@@ -66,13 +61,6 @@ export class CommercialButtonsBlockEditor {
     },
     ...COMMERCIAL_ICON_OPTIONS,
   ]);
-
-  protected selectIcon(
-    button: CommercialButtonEditorForm,
-    iconKey: CommercialIconKey | null,
-  ): void {
-    setControlValue(button.controls.iconKey, iconKey);
-  }
 
   protected addButton(): void {
     const buttons = this.form().controls.buttons;

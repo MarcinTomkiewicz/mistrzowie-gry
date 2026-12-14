@@ -24,33 +24,30 @@
 
   @for (card of form().controls.items.controls; track card; let index = $index) {
     @let itemId = card.controls.id.value;
-    <div class="mg-card flex-col-start-stretch gap-md p-sm w-100" [class.border-danger]="diagnostics().issuesWithin({ itemId }).length" [formGroup]="card">
+    <div class="mg-card flex-col-start-stretch gap-md p-sm w-100" [class.border-danger]="diagnostics().issuesWithin({ blockId, itemId }).length" [formGroup]="card">
       <app-item-editor-actions [index]="index" [itemCount]="form().controls.items.length" (moveUp)="moveCard(index, -1)" (moveDown)="moveCard(index, 1)" (remove)="removeCard(index)" />
-      <div class="flex-col-start-stretch gap-xs w-100">
-        <p-iftalabel class="w-100">
-          <input pInputText class="w-100" [class.p-invalid]="diagnostics().issuesAt({ itemId, field: 'title' }).length" [id]="controlId() + '-' + index + '-title'" formControlName="title" autocomplete="off" />
-          <label [for]="controlId() + '-' + index + '-title'">{{ i18n.cards().title }}</label>
-        </p-iftalabel>
-        @if (card.controls.title.touched && card.controls.title.invalid) {
-          <small class="error-text">{{ i18n.commonForm().required }}</small>
-        }
-        <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ itemId, field: 'title' })" />
-      </div>
-      <app-rich-content-editor [control]="card.controls.body" [controlId]="controlId() + '-' + index + '-body'" [label]="i18n.cards().body" [tokens]="tokens()" [issues]="diagnostics().richContentIssues({ itemId, field: 'body' })" />
       <div class="flex-row-start-center gap-xs">
-        <p-checkbox [inputId]="controlId() + '-' + index + '-price-enabled'" formControlName="hasPrice" [binary]="true" (onChange)="syncPrice(index)" />
-        <label [for]="controlId() + '-' + index + '-price-enabled'">
-          {{ i18n.commonActions().addPrice }}
-        </label>
+        <p-checkbox [inputId]="controlId() + '-' + index + '-catalog'" formControlName="catalog" [binary]="true"
+          (onChange)="syncCard(index)" />
+        <label [for]="controlId() + '-' + index + '-catalog'">{{ i18n.references().catalogCard }}</label>
       </div>
-      @if (card.controls.hasPrice.value) {
-        @let priceIssues = diagnostics().issuesWithin({ itemId, field: 'price' });
-        <div class="flex-col-start-stretch gap-xs w-100" [class.border-bottom]="priceIssues.length" [class.border-danger]="priceIssues.length">
-          <app-price-editor [form]="card.controls.price" [controlId]="controlId() + '-' + index + '-price'" />
-          <app-commercial-publication-issue-messages [issues]="priceIssues" />
+      @if (card.controls.catalog.value) {
+        <app-commercial-product-editor [form]="card.controls.selection" [controlId]="controlId() + '-' + index" [inline]="true" />
+        <app-commercial-publication-issue-messages [issues]="diagnostics().issuesWithin({ blockId, itemId })" />
+      } @else {
+        <div class="flex-col-start-stretch gap-xs w-100">
+          <p-iftalabel class="w-100">
+            <input pInputText class="w-100" [class.p-invalid]="diagnostics().issuesAt({ blockId, itemId, field: 'title' }).length" [id]="controlId() + '-' + index + '-title'" formControlName="title" autocomplete="off" />
+            <label [for]="controlId() + '-' + index + '-title'">{{ i18n.cards().title }}</label>
+          </p-iftalabel>
+          @if (card.controls.title.touched && card.controls.title.invalid) {
+            <small class="error-text">{{ i18n.commonForm().required }}</small>
+          }
+          <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, itemId, field: 'title' })" />
         </div>
+        <app-rich-content-editor [control]="card.controls.body" [controlId]="controlId() + '-' + index + '-body'" [label]="i18n.cards().body" [tokens]="tokens()" [issues]="diagnostics().richContentIssues({ blockId, itemId, field: 'body' })" />
+        <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, itemId })" />
       }
-      <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ itemId })" />
     </div>
   }
   <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, field: 'items' })" />

@@ -5,10 +5,7 @@ import { ButtonModule } from 'primeng/button';
 
 import type { CommercialPagePublicationIssueIndex } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
 import { createCommercialSectionEditorForm } from '../../../../core/factories/commercial-section-editor-form.factory';
-import type {
-  CommercialProductEditorForm,
-  CommercialSectionEditorForm,
-} from '../../../../core/types/commercial-page-editor-form';
+import type { CommercialSectionEditorForm } from '../../../../core/types/commercial-page-editor-form';
 import { moveFormArrayControl } from '../../../../core/utils/form-controls';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 import { CommercialSectionEditor } from './commercial-section-editor';
@@ -26,7 +23,6 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
 export class CommercialPageSectionsEditor {
   readonly sections = input.required<FormArray<CommercialSectionEditorForm>>();
   readonly diagnostics = input.required<CommercialPagePublicationIssueIndex>();
-  readonly products = input.required<FormArray<CommercialProductEditorForm>>();
   readonly tokens = input<readonly string[]>([]);
   readonly activeSectionId = model<string | null>(null);
   readonly activeBlockId = model<string | null>(null);

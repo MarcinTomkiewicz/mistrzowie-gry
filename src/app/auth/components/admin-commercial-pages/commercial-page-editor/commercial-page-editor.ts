@@ -1,38 +1,34 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import {
-  provideTranslocoScope,
-  TranslocoService,
-} from '@jsverse/transloco';
+import { provideTranslocoScope, TranslocoService } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { StepperModule } from 'primeng/stepper';
-import { finalize, forkJoin, type Observable } from 'rxjs';
+import { defer, finalize, forkJoin } from 'rxjs';
 
-import {
-  COMMERCIAL_PAGE_DEFAULT_LOCALE,
-} from '../../../../core/configs/commercial-pages.config';
+import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../../core/configs/commercial-pages.config';
 import {
   EMPTY_COMMERCIAL_PAGE_PUBLICATION_ISSUE_INDEX,
   resolveCommercialPagePublicationIssues,
 } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
+import { CommercialPageCatalog } from '../../../../core/facades/commercial-pages/commercial-page-catalog';
 import {
-  createCommercialPageEditorForm,
   mapCommercialPageEditorFormToDocument,
   resetCommercialPageEditorForm,
-  syncCommercialPageEditorOptionalControls,
+  setCommercialPageEditorEnabled,
 } from '../../../../core/factories/commercial-page-editor-form.factory';
+import { readCommercialPageSaveIssues } from '../../../../core/reads/commercial-pages/commercial-page-detail.contract';
+import { EdgeFunctionError } from '../../../../core/types/edge-function-error';
+import { RpcError } from '../../../../core/types/rpc-error';
 import { CommercialConstantAdmin } from '../../../../core/services/commercial-constant-admin/commercial-constant-admin';
 import { CommercialPageAdmin } from '../../../../core/services/commercial-page-admin/commercial-page-admin';
 import { UiToast } from '../../../../core/services/ui-toast/ui-toast';
-import type { CommercialPageAdminDetail } from '../../../../core/types/commercial-page-admin';
-import type { CommercialConstantAdminItem } from '../../../../core/types/commercial-constant-admin';
-import type {
-  CommercialPageBuilderDocument,
-} from '../../../../core/types/commercial-page-builder';
+import type { CommercialPageAdminDetail, CommercialPagePublicationIssue } from '../../../../core/types/commercial-page-admin';
+import type { CommercialPageBuilderDocument } from '../../../../core/types/commercial-page-builder';
 import type { CommercialPageEditorDocument } from '../../../../core/types/commercial-page-editor';
 import { CommercialPageRenderer } from '../../../../common/commercial-page/commercial-page-renderer';
 import { LoadingOverlay } from '../../../../common/loading-overlay/loading-overlay';
@@ -63,14 +59,12 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
   ],
   templateUrl: './commercial-page-editor.html',
   providers: [
-    provideTranslocoScope(
-      'adminCommercialPages',
-      'commercialPages',
-      'common',
-    ),
+    CommercialPageCatalog,
+    provideTranslocoScope('adminCommercialPages', 'adminCommercialCatalog', 'commercialPages', 'common'),
   ],
 })
 export class CommercialPageEditor {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly constants = inject(CommercialConstantAdmin);
   private readonly pages = inject(CommercialPageAdmin);
   private readonly router = inject(Router);
@@ -78,22 +72,18 @@ export class CommercialPageEditor {
   private readonly transloco = inject(TranslocoService);
   private validationRequestId = 0;
 
-  protected readonly pageId =
-    inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly pageId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   protected readonly i18n = createAdminCommercialPagesI18n();
-  protected readonly form = createCommercialPageEditorForm();
+  protected readonly catalog = inject(CommercialPageCatalog);
+  protected readonly form = this.catalog.form;
   protected readonly detail = signal<CommercialPageAdminDetail | null>(null);
   protected readonly publicationDetail = signal<CommercialPageAdminDetail | null>(null);
   protected readonly isPublicationBusy = signal(false);
-  protected readonly publicationDiagnostics = signal(
-    EMPTY_COMMERCIAL_PAGE_PUBLICATION_ISSUE_INDEX,
-  );
-  protected readonly commercialConstants = signal<
-    readonly CommercialConstantAdminItem[]
-  >([]);
-  protected readonly constantTokens = computed(() =>
-    this.commercialConstants().map((constant) => constant.syntax),
-  );
+  protected readonly publicationDiagnostics = signal(EMPTY_COMMERCIAL_PAGE_PUBLICATION_ISSUE_INDEX);
+  protected readonly saveIssues = signal<readonly CommercialPagePublicationIssue[]>([]);
+  protected readonly constantTokens = signal<string[]>([]);
+  protected readonly reloadRequired = signal<'conflict' | number | null>(null);
+  protected readonly savedAwaitingReload = computed(() => typeof this.reloadRequired() === 'number');
   protected readonly activeStep = signal(1);
   protected readonly activeSectionId = signal<string | null>(null);
   protected readonly activeBlockId = signal<string | null>(null);
@@ -101,123 +91,115 @@ export class CommercialPageEditor {
   protected readonly isSaving = signal(false);
   protected readonly isPreviewing = signal(false);
   protected readonly isQuickPreviewOpen = signal(false);
-  protected readonly hasLoadError = signal(false);
-  protected readonly previewDocument = signal<CommercialPageBuilderDocument | null>(
-    null,
-  );
-
-  protected readonly draftStatusLabel = computed(() => {
-    const status = this.i18n.draftStatus();
-
-    return this.detail()?.hasDraftChanges ? status.dirty : status.clean;
-  });
-
-  protected readonly draftStatusClass = computed(() =>
-    this.detail()?.hasDraftChanges
-      ? 'tag-badge tag-badge--warn'
-      : 'tag-badge tag-badge--success',
-  );
+  protected readonly previewDocument = signal<CommercialPageBuilderDocument | null>(null);
+  protected readonly blocked = computed(() => this.isLoading() || this.isSaving() || this.isPreviewing() ||
+    this.reloadRequired() !== null || this.catalog.refreshing() || this.catalog.pending() || this.catalog.failed());
 
   constructor() {
     this.loadPage();
   }
 
   protected loadPage(): void {
-    this.detail.set(null);
-    this.publicationDiagnostics.set(
-      EMPTY_COMMERCIAL_PAGE_PUBLICATION_ISSUE_INDEX,
-    );
-    this.validationRequestId += 1;
+    this.validationRequestId++;
     this.isLoading.set(true);
-    this.hasLoadError.set(false);
-
+    const revision = this.reloadRequired();
+    const locale = COMMERCIAL_PAGE_DEFAULT_LOCALE;
     forkJoin({
-      detail: this.pages.getDetail(this.pageId),
+      detail: this.pages.getDetail(this.pageId, locale, typeof revision === 'number' ? revision : undefined),
       constants: this.constants.getList(),
-      commercialPages: this.transloco
-        .load(`commercialPages/${COMMERCIAL_PAGE_DEFAULT_LOCALE}`),
-      common: this.transloco.load(
-        `common/${COMMERCIAL_PAGE_DEFAULT_LOCALE}`,
-      ),
-    })
-      .pipe(finalize(() => this.isLoading.set(false)))
-      .subscribe({
-        next: ({ detail, constants }) => {
-          this.commercialConstants.set(constants);
-          this.applyDetail(detail);
-        },
-        error: () => {
-          const toast = this.i18n.editorToast();
-
-          this.hasLoadError.set(true);
-          this.toast.danger({
-            summary: this.i18n.editorPage().loadErrorTitle,
-            detail: toast.loadFailedDetail,
-          });
-        },
-      });
+      catalog: this.catalog.load(),
+      labels: this.transloco.load(`adminCommercialCatalog/${locale}`),
+      commercialPages: this.transloco.load(`commercialPages/${locale}`),
+      common: this.transloco.load(`common/${locale}`),
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
+      next: ({ detail, constants, catalog }) => {
+        this.constantTokens.set(constants.map(constant => constant.syntax));
+        this.detail.set(detail);
+        this.reloadRequired.set(null);
+        this.previewDocument.set(null);
+        this.saveIssues.set([]);
+        this.publicationDiagnostics.set(EMPTY_COMMERCIAL_PAGE_PUBLICATION_ISSUE_INDEX);
+        const offer = detail.page.kind === 'offer';
+        resetCommercialPageEditorForm(this.form, detail.draft);
+        setCommercialPageEditorEnabled(this.form, true, offer);
+        this.catalog.initialize(catalog);
+        this.loadPublicationDiagnostics(detail);
+      },
+      error: (error: unknown) => this.toast.danger({
+        summary: this.i18n.editorPage().loadErrorTitle,
+        detail: error instanceof EdgeFunctionError ? this.i18n.references().contract : this.i18n.editorToast().loadFailedDetail,
+      }),
+    });
   }
 
   protected saveDraft(): void {
-    if (this.isSaving() || this.isPreviewing()) return;
-
     const detail = this.detail();
-    if (!detail) return;
-
+    if (!detail || this.blocked() || this.form.pristine) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
-      const formTranslations = this.i18n.commonForm();
-      this.toast.danger({
-        summary: formTranslations.invalidSummary,
-        detail: formTranslations.invalid,
-      });
-      return;
-    }
-
-    let document: CommercialPageEditorDocument;
-    try {
-      document = mapCommercialPageEditorFormToDocument(this.form);
-    } catch {
-      this.showSaveError();
+      const copy = this.i18n.commonForm();
+      this.toast.danger({ summary: copy.invalidSummary, detail: this.form.errors ? this.i18n.references().invalid : copy.invalid });
       return;
     }
 
     const toast = this.i18n.editorToast();
-    let savedSuccessfully = false;
-
+    let document: CommercialPageEditorDocument;
+    try {
+      document = mapCommercialPageEditorFormToDocument(this.form, detail.draft);
+    } catch {
+      this.toast.danger({ summary: toast.saveFailedSummary, detail: this.i18n.commonForm().invalid });
+      return;
+    }
+    this.validationRequestId++;
     this.isSaving.set(true);
-    this.form.disable({ emitEvent: false });
+    this.saveIssues.set([]);
+    setCommercialPageEditorEnabled(this.form, false, detail.page.kind === 'offer');
+    this.pages.saveDraft(detail.page.id, detail.draftRevision, document, detail.page.locale).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.isSaving.set(false);
+        if (!this.savedAwaitingReload()) {
+          setCommercialPageEditorEnabled(this.form, true, detail.page.kind === 'offer');
+        }
+      }),
+    ).subscribe({
+      next: result => {
+        this.reloadRequired.set(result.draftRevision);
+        if (result.changed) this.toast.success({ summary: toast.saveSuccessSummary, detail: toast.saveSuccessDetail });
+        else this.toast.info({ summary: this.i18n.references().unchanged });
+        this.loadPage();
+      },
+      error: (error: unknown) => this.handleSaveError(error, document),
+    });
+  }
 
-    this.pages
-      .saveDraft(detail.page.id, document, detail.page.locale)
-      .pipe(
-        finalize(() => {
-          this.form.enable({ emitEvent: false });
-          syncCommercialPageEditorOptionalControls(this.form);
-          this.isSaving.set(false);
-          if (savedSuccessfully && this.activeStep() === 4) {
-            this.loadWorkingPreview();
-          }
-        }),
-      )
-      .subscribe({
-        next: (savedDetail) => {
-          this.applyDetail(savedDetail);
-          savedSuccessfully = true;
-          this.toast.success({
-            summary: toast.saveSuccessSummary,
-            detail: toast.saveSuccessDetail,
-          });
-        },
-        error: () => this.showSaveError(),
-      });
+  private handleSaveError(error: unknown, document: CommercialPageEditorDocument): void {
+    if (error instanceof RpcError && error.code === '40001') {
+      this.reloadRequired.set('conflict');
+      return;
+    }
+    const toast = this.i18n.editorToast();
+    let message = error instanceof EdgeFunctionError ? this.i18n.references().contract : toast.saveFailedDetail;
+    if (error instanceof RpcError && error.code === '42501') message = this.i18n.commonErrors().accessDenied;
+    try {
+      const issues = readCommercialPageSaveIssues(error);
+      if (issues.length) {
+        this.saveIssues.set(issues);
+        this.publicationDiagnostics.set(resolveCommercialPagePublicationIssues(issues, document));
+        message = this.i18n.commonForm().invalid;
+      }
+    } catch {
+      message = this.i18n.references().contract;
+    }
+    this.toast.danger({ summary: toast.saveFailedSummary, detail: message });
   }
 
   protected openPublication(): void {
-    if (this.isLoading() || this.isSaving() || this.isPreviewing() || this.form.dirty) return;
-
     const detail = this.detail();
-    if (!detail) return;
+    if (!detail || this.blocked() || this.form.dirty) return;
 
     this.isPublicationBusy.set(false);
     this.publicationDetail.set(detail);
@@ -242,72 +224,44 @@ export class CommercialPageEditor {
   }
 
   protected openQuickPreview(): void {
-    if (this.isSaving() || this.isPreviewing()) return;
+    if (this.blocked()) return;
 
     this.isQuickPreviewOpen.set(true);
     this.loadWorkingPreview();
-  }
-
-  protected closeQuickPreview(): void {
-    this.isQuickPreviewOpen.set(false);
-  }
-
-  protected handleQuickPreviewVisibleChange(visible: boolean): void {
-    if (!visible) this.closeQuickPreview();
   }
 
   protected handleStepActivation(step: number | undefined): void {
     if (step === 4) this.loadWorkingPreview();
   }
 
-  protected refreshWorkingPreview(): void {
-    this.loadWorkingPreview();
-  }
-
-  private loadWorkingPreview(): void {
-    if (this.isSaving() || this.isPreviewing()) return;
-
+  protected loadWorkingPreview(): void {
     const detail = this.detail();
-    if (!detail) return;
-
+    if (!detail || this.blocked()) return;
+    const { id, locale } = detail.page;
     const isDirty = this.form.dirty;
-    let previewRequest: Observable<CommercialPageBuilderDocument>;
-    try {
-      previewRequest = isDirty
-        ? this.pages.getUnsavedPreview(
-            detail.page.id,
-            mapCommercialPageEditorFormToDocument(this.form),
-            detail.page.locale,
-          )
-        : this.pages.getPreview(detail.page.id, detail.page.locale);
-    } catch {
-      this.showPreviewError();
-      return;
-    }
-
     this.isPreviewing.set(true);
-
-    previewRequest
-      .pipe(finalize(() => this.isPreviewing.set(false)))
-      .subscribe({
-        next: (previewDocument) => {
-          this.previewDocument.set(previewDocument);
-          if (!isDirty) this.loadPublicationDiagnostics(detail);
-        },
-        error: () => this.showPreviewError(),
-      });
-  }
-
-  private applyDetail(detail: CommercialPageAdminDetail): void {
-    this.detail.set(detail);
-    resetCommercialPageEditorForm(this.form, detail.draft);
-    this.loadPublicationDiagnostics(detail);
+    defer(() => isDirty
+      ? this.pages.getUnsavedPreview(id, mapCommercialPageEditorFormToDocument(this.form, detail.draft), locale)
+      : this.pages.getPreview(id, locale)
+    ).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isPreviewing.set(false)),
+    ).subscribe({
+      next: document => {
+        this.previewDocument.set(document);
+        if (!isDirty) this.loadPublicationDiagnostics(detail);
+      },
+      error: () => {
+        const preview = this.i18n.previewPage();
+        this.toast.danger({ summary: preview.loadErrorTitle, detail: preview.loadErrorDescription });
+      },
+    });
   }
 
   private loadPublicationDiagnostics(detail: CommercialPageAdminDetail): void {
     const requestId = ++this.validationRequestId;
 
-    this.pages.validateDraft(detail.page.id, detail.page.locale).subscribe({
+    this.pages.validateDraft(detail.page.id, detail.page.locale).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (issues) => {
         if (requestId !== this.validationRequestId) return;
         this.publicationDiagnostics.set(
@@ -325,24 +279,6 @@ export class CommercialPageEditor {
           detail: toast.validationFailedDetail,
         });
       },
-    });
-  }
-
-  private showSaveError(): void {
-    const toast = this.i18n.editorToast();
-
-    this.toast.danger({
-      summary: toast.saveFailedSummary,
-      detail: toast.saveFailedDetail,
-    });
-  }
-
-  private showPreviewError(): void {
-    const preview = this.i18n.previewPage();
-
-    this.toast.danger({
-      summary: preview.loadErrorTitle,
-      detail: preview.loadErrorDescription,
     });
   }
 }

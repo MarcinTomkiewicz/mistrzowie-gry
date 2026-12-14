@@ -22,9 +22,6 @@
       <label for="commercial-page-seo-title">{{ commonLabels().seoTitle }}</label>
     </p-iftalabel>
 
-    @if (form().controls.title.touched && form().controls.title.invalid) {
-      <small class="error-text">{{ requiredMessage() }}</small>
-    }
     <app-commercial-publication-issue-messages
       [issues]="diagnostics().issuesAt({ field: 'seo.title' })"
     />
@@ -45,12 +42,6 @@
       </label>
     </p-iftalabel>
 
-    @if (
-      form().controls.description.touched &&
-      form().controls.description.invalid
-    ) {
-      <small class="error-text">{{ requiredMessage() }}</small>
-    }
     <app-commercial-publication-issue-messages
       [issues]="diagnostics().issuesAt({ field: 'seo.description' })"
     />

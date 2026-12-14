@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
@@ -14,22 +14,27 @@ import {
 import type { CommercialPagePublicationIssueIndex } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
 import {
   createCommercialCardEditorForm,
-  syncCommercialCardPriceControl,
+  syncCommercialCardControls,
 } from '../../../../core/factories/commercial-block-item-editor-form.factory';
 import type { CommercialCardsBlockEditorForm } from '../../../../core/types/commercial-builder-block-editor-form';
 import { moveFormArrayControl } from '../../../../core/utils/form-controls';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 import { ItemEditorActions } from '../../../../common/item-editor-actions/item-editor-actions';
-import { PriceEditor } from '../../../../common/price-editor/price-editor';
+import { CommercialPageCatalog } from '../../../../core/facades/commercial-pages/commercial-page-catalog';
+import { CommercialProductEditor } from './commercial-product-editor';
 import { RichContentEditor } from '../../../../common/rich-content-editor/rich-content-editor';
 import { CommercialPublicationIssueMessages } from './commercial-publication-issue-messages';
 
 @Component({
   selector: 'app-commercial-cards-block-editor',
-  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, IftaLabelModule, InputTextModule, SelectModule, ItemEditorActions, PriceEditor, RichContentEditor, CommercialPublicationIssueMessages],
+  imports: [
+    ReactiveFormsModule, ButtonModule, CheckboxModule, IftaLabelModule, InputTextModule, SelectModule,
+    ItemEditorActions, CommercialProductEditor, RichContentEditor, CommercialPublicationIssueMessages,
+  ],
   templateUrl: './commercial-cards-block-editor.html',
 })
 export class CommercialCardsBlockEditor {
+  private readonly catalog = inject(CommercialPageCatalog);
   readonly form = input.required<CommercialCardsBlockEditorForm>();
   readonly diagnostics = input.required<CommercialPagePublicationIssueIndex>();
   readonly controlId = input.required<string>();
@@ -47,16 +52,20 @@ export class CommercialCardsBlockEditor {
     cards.push(createCommercialCardEditorForm());
     cards.markAsDirty();
   }
+
   protected removeCard(index: number): void {
     const cards = this.form().controls.items;
     cards.removeAt(index);
     cards.markAsDirty();
   }
+
   protected moveCard(index: number, offset: -1 | 1): void {
     moveFormArrayControl(this.form().controls.items, index, index + offset);
   }
-  protected syncPrice(index: number): void {
+
+  protected syncCard(index: number): void {
     const card = this.form().controls.items.at(index);
-    syncCommercialCardPriceControl(card);
+    syncCommercialCardControls(card);
+    if (card.controls.catalog.value) this.catalog.request(card.controls.selection);
   }
 }

@@ -2,58 +2,41 @@ import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 
 import type { CommercialPageEditorDocument } from '../types/commercial-page-editor';
 import type {
-  CommercialPageEditorForm,
-  CommercialProductEditorForm,
-  CommercialSectionEditorForm,
+  CommercialPageEditorForm, CommercialProductEditorForm, CommercialSectionEditorForm,
 } from '../types/commercial-page-editor-form';
 import { compareByPosition } from '../utils/compare-by-position';
+import { setControlEnabled } from '../utils/form-controls';
 import { normalizeText } from '../utils/normalize-text';
-import { commercialProductsValidator } from '../validators/commercial-builder-editor.validator';
-import { requiredTrimmedValidator } from '../validators/required-trimmed.validator';
 import {
-  createCommercialProductEditorForm,
-  mapCommercialProductEditorForm,
-  syncCommercialProductEditorControls,
-} from './commercial-product-editor-form.factory';
-import {
-  createCommercialSectionEditorForm,
-  mapCommercialSectionEditorForm,
-} from './commercial-section-editor-form.factory';
-import {
-  isCommercialCardsBlockEditorForm,
-  isCommercialProductCollectionBlockEditorForm,
+  isCommercialCardsBlockEditorForm, isCommercialProductCollectionBlockEditorForm, isCommercialRichTextBlockEditorForm,
 } from './commercial-block-editor-form.mapper';
 import {
-  syncCommercialCardPriceControl,
-} from './commercial-block-item-editor-form.factory';
-import {
-  syncCommercialProductCollectionPresentationControls,
+  syncCommercialProductCollectionPresentationControls, syncCommercialRichTextControls,
 } from './commercial-block-editor-form.factory';
+import { syncCommercialCardControls } from './commercial-block-item-editor-form.factory';
+import { mapCommercialItems } from './commercial-layout.mapper';
+import { createCommercialProductEditorForm } from './commercial-product-editor-form.factory';
+import { createCommercialSectionEditorForm, mapCommercialSectionEditorForm } from './commercial-section-editor-form.factory';
 
 export function createCommercialPageEditorForm(): CommercialPageEditorForm {
   return new FormGroup({
     metadata: new FormGroup({
       slug: new FormControl('', {
         nonNullable: true,
-        validators: [
-          Validators.required,
-          requiredTrimmedValidator(),
-          Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-        ],
+        validators: [Validators.required, Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)],
       }),
-      heading: requiredTextControl(),
-      menuLabel: new FormControl('', { nonNullable: true }),
-      lead: new FormControl('', { nonNullable: true }),
+      heading: new FormControl<string | null>(null),
+      menuLabel: new FormControl<string | null>(null),
+      lead: new FormControl<string | null>(null),
+      categoryId: new FormControl<string | null>(null),
     }),
     seo: new FormGroup({
-      title: requiredTextControl(),
-      description: requiredTextControl(),
-      ogTitle: new FormControl('', { nonNullable: true }),
-      ogDescription: new FormControl('', { nonNullable: true }),
+      title: new FormControl<string | null>(null),
+      description: new FormControl<string | null>(null),
+      ogTitle: new FormControl<string | null>(null),
+      ogDescription: new FormControl<string | null>(null),
     }),
-    products: new FormArray<CommercialProductEditorForm>([], {
-      validators: [commercialProductsValidator],
-    }),
+    catalogReferences: new FormArray<CommercialProductEditorForm>([]),
     sections: new FormArray<CommercialSectionEditorForm>([]),
   });
 }
@@ -62,91 +45,47 @@ export function resetCommercialPageEditorForm(
   form: CommercialPageEditorForm,
   document: CommercialPageEditorDocument,
 ): void {
-  form.reset(
-    {
-      metadata: {
-        slug: document.slug,
-        heading: document.heading,
-        menuLabel: document.menuLabel ?? '',
-        lead: document.lead ?? '',
-      },
-      seo: {
-        title: document.seo.title,
-        description: document.seo.description,
-        ogTitle: document.seo.ogTitle ?? '',
-        ogDescription: document.seo.ogDescription ?? '',
-      },
-    },
-    { emitEvent: false },
-  );
-
-  form.controls.products.clear({ emitEvent: false });
-  for (const product of [...document.products].sort(compareByPosition)) {
-    form.controls.products.push(createCommercialProductEditorForm(product), {
-      emitEvent: false,
-    });
-  }
-
-  form.controls.sections.clear({ emitEvent: false });
-  for (const section of [...document.sections].sort(compareByPosition)) {
-    form.controls.sections.push(createCommercialSectionEditorForm(section), {
-      emitEvent: false,
-    });
-  }
-
-  syncCommercialPageEditorOptionalControls(form);
+  const { catalogReferences, sections, seo, ...metadata } = document;
+  const controls = form.controls;
+  const silent = { emitEvent: false };
+  controls.catalogReferences.clear(silent);
+  controls.sections.clear(silent);
+  form.reset({ metadata, seo }, silent);
+  controls.catalogReferences.push([...catalogReferences].sort(compareByPosition).map(createCommercialProductEditorForm), silent);
+  controls.sections.push([...sections].sort(compareByPosition).map(createCommercialSectionEditorForm), silent);
   form.markAsPristine();
   form.markAsUntouched();
 }
 
 export function mapCommercialPageEditorFormToDocument(
   form: CommercialPageEditorForm,
+  original: CommercialPageEditorDocument,
 ): CommercialPageEditorDocument {
-  const value = form.getRawValue();
-
+  const { metadata, seo, catalogReferences, sections } = form.controls;
   return {
-    slug: value.metadata.slug.trim(),
-    heading: value.metadata.heading.trim(),
-    menuLabel: normalizeText(value.metadata.menuLabel),
-    lead: normalizeText(value.metadata.lead),
-    seo: {
-      title: value.seo.title.trim(),
-      description: value.seo.description.trim(),
-      ogTitle: normalizeText(value.seo.ogTitle),
-      ogDescription: normalizeText(value.seo.ogDescription),
-    },
-    products: form.controls.products.controls.map((product, index) =>
-      mapCommercialProductEditorForm(product, (index + 1) * 10),
-    ),
-    sections: form.controls.sections.controls.map((section, index) =>
-      mapCommercialSectionEditorForm(section, (index + 1) * 10),
-    ),
+    ...metadata.getRawValue(),
+    menuLabel: metadata.controls.menuLabel.pristine ? original.menuLabel : normalizeText(metadata.controls.menuLabel.value),
+    seo: seo.getRawValue(),
+    catalogReferences: mapCommercialItems(catalogReferences.controls, original.catalogReferences, (ref, position) => ({
+      id: ref.controls.id.value, position, ...ref.controls.selection.getRawValue(), descriptionId: null,
+    })),
+    sections: mapCommercialItems(sections.controls, original.sections, mapCommercialSectionEditorForm),
   };
 }
 
-export function syncCommercialPageEditorOptionalControls(
-  form: CommercialPageEditorForm,
-): void {
-  for (const product of form.controls.products.controls) {
-    syncCommercialProductEditorControls(product);
-  }
-
+export function setCommercialPageEditorEnabled(form: CommercialPageEditorForm, enabled: boolean, offer: boolean): void {
+  setControlEnabled(form, enabled);
+  if (!enabled) return;
+  setControlEnabled(form.controls.metadata.controls.categoryId, offer);
   for (const section of form.controls.sections.controls) {
     for (const block of section.controls.blocks.controls) {
       if (isCommercialCardsBlockEditorForm(block)) {
-        for (const card of block.controls.items.controls) {
-          syncCommercialCardPriceControl(card);
-        }
+        block.controls.items.controls.forEach(syncCommercialCardControls);
+      } else if (isCommercialRichTextBlockEditorForm(block)) {
+        syncCommercialRichTextControls(block);
       } else if (isCommercialProductCollectionBlockEditorForm(block)) {
         syncCommercialProductCollectionPresentationControls(block);
       }
     }
   }
-}
-
-function requiredTextControl(): FormControl<string> {
-  return new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required, requiredTrimmedValidator()],
-  });
 }

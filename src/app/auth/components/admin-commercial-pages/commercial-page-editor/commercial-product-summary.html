@@ -1,44 +1,30 @@
-@let value = productValue();
-@let includedAddons = productIncludedAddons();
-
-<div class="flex-col-start-stretch gap-xs">
-  <strong>{{ value.name }}</strong>
-
-  @if (value.prices.length) {
-    <div class="flex-col-start-stretch gap-sm w-100">
-      @for (entry of value.prices; track $index) {
-        <div class="flex-col-start-stretch gap-xs w-100">
-          @if (entry.label) {
-            <span class="small-caps">{{ entry.label }}</span>
-          }
-          <app-price-value [price]="entry.price" [locale]="locale()" />
-        </div>
+@let item = catalog.item(form());
+@let selection = form().getRawValue();
+@let copy = i18n.references();
+<div class="flex-col-start-stretch gap-sm min-w-0">
+  @if (item) {
+    <strong>{{ item.data.name }}</strong>
+    @if (selection.contextProductId) {
+      <small>{{ copy.context }} - {{ contextName(selection.contextProductId) }}</small>
+    }
+    @if ('resolvedParameters' in item) {
+      <app-catalog-context-parameters [summary]="{ kind: 'resolved', values: item.resolvedParameters }" />
+    }
+    @let prices = 'resolvedPrices' in item ? item.resolvedPrices : item.data.prices;
+    @if (selection.priceVariantId) {
+      <small>{{ pricing.copy().priceVariant }} - {{ pricing.variantLabel(prices, selection.priceVariantId) }}</small>
+    }
+    <app-catalog-context-prices [entries]="prices" [informational]="true" />
+  }
+  @if (!catalog.pending() && selection.catalogId && !catalog.valid(form())) {
+    <div class="error-text flex-col-start-stretch gap-xs text-wrap-anywhere" role="alert">
+      <span>{{ item && !catalog.validDescription(form(), selection.descriptionId) ? copy.unavailableDescription : copy.missing }}</span>
+      <code>{{ selection.catalogId }}</code>
+      @if (selection.contextProductId) { <code>{{ selection.contextProductId }}</code> }
+      @if (selection.priceVariantId) { <code>{{ selection.priceVariantId }}</code> }
+      @if (selection.descriptionId) {
+        <code>{{ selection.descriptionId }}</code>
       }
     </div>
-  } @else {
-    <span>{{ i18n.commonValues().notAvailable }}</span>
-  }
-
-  <span>
-    {{ i18n.commonLabels().duration }}: {{ productDuration() }}
-  </span>
-  <span>
-    {{ i18n.commonLabels().participants }}: {{ productParticipants() }}
-  </span>
-  <span>{{ productSessions() }}</span>
-  <span>
-    {{ commercialI18n.productFieldLabel('frequency') }}:
-    {{ productFrequency(value) }}
-  </span>
-  <span>
-    {{ commercialI18n.productFieldLabel('cooperationLength') }}:
-    {{ productCooperationLength(value) }}
-  </span>
-
-  @if (includedAddons) {
-    <span>
-      {{ commercialI18n.productFieldLabel('includedAddons') }}:
-      {{ includedAddons }}
-    </span>
   }
 </div>

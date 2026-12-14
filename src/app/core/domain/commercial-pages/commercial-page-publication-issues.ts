@@ -1,6 +1,7 @@
 import type { CommercialPagePublicationIssue } from '../../types/commercial-page-admin';
 import type { CommercialPageEditorDocument } from '../../types/commercial-page-editor';
 import type { RichContentEditorIssue } from '../../types/rich-content-editor';
+import { isRecord } from '../../utils/is-record';
 
 export type CommercialPagePublicationIssueLocation = {
   sectionId?: string;
@@ -184,7 +185,7 @@ function readSegment(
     return item === undefined ? { found: false } : { found: true, value: item };
   }
 
-  if (!isRecord(value) || !(segment in value)) return { found: false };
+  if (!isRecord(value) || !Object.hasOwn(value, segment)) return { found: false };
   return { found: true, value: value[segment] };
 }
 
@@ -193,25 +194,11 @@ function assignStableId(
   collection: string | undefined,
   id: string,
 ): void {
-  if (
-    collection === 'sections' &&
-    !location.sectionId &&
-    !location.blockId &&
-    !location.productId
-  ) {
+  if (collection === 'sections' && !location.sectionId) {
     location.sectionId = id;
-  } else if (
-    collection === 'blocks' &&
-    Boolean(location.sectionId) &&
-    !location.blockId
-  ) {
+  } else if (collection === 'blocks') {
     location.blockId = id;
-  } else if (
-    collection === 'products' &&
-    !location.sectionId &&
-    !location.blockId &&
-    !location.productId
-  ) {
+  } else if (collection === 'catalogReferences') {
     location.productId = id;
   } else {
     location.itemIds = [...location.itemIds, id];
@@ -286,10 +273,6 @@ function objectId(value: unknown): string | undefined {
   return isRecord(value) && typeof value['id'] === 'string'
     ? value['id']
     : undefined;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function incrementCount(

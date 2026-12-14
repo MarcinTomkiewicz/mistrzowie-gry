@@ -44,35 +44,10 @@ export type CommercialProductFieldKey =
   | 'participantPrice'
   | 'facilitatorPrice';
 
-export type CommercialEditorDuration =
-  | { mode: 'standard'; minutes: null }
-  | { mode: 'custom'; minutes: number }
-  | { mode: 'not_applicable'; minutes: null };
-
 export type CommercialRenderDuration =
   | { mode: 'standard'; minutes: number }
   | { mode: 'custom'; minutes: number }
   | { mode: 'not_applicable'; minutes: null };
-
-export type CommercialEditorParticipants =
-  | {
-      mode: 'standard';
-      min: null;
-      max: null;
-      perFacilitatorMax: null;
-    }
-  | {
-      mode: 'custom';
-      min: number | null;
-      max: number | null;
-      perFacilitatorMax: number | null;
-    }
-  | {
-      mode: 'not_applicable';
-      min: null;
-      max: null;
-      perFacilitatorMax: null;
-    };
 
 export type CommercialRenderParticipants =
   | {
@@ -94,20 +69,15 @@ export type CommercialRenderParticipants =
       perFacilitatorMax: null;
     };
 
-type CommercialProductBase<
-  TDuration extends CommercialEditorDuration | CommercialRenderDuration,
-  TParticipants extends
-    | CommercialEditorParticipants
-    | CommercialRenderParticipants,
-> = {
+export type CommercialRenderProduct = {
   id: string;
   position: number;
   kind: CommercialProductKind;
   name: string;
   description: RichContent | null;
   prices: CommercialProductPrice[];
-  duration: TDuration;
-  participants: TParticipants;
+  duration: CommercialRenderDuration;
+  participants: CommercialRenderParticipants;
   sessions: CommercialSessionCount;
   frequency: CommercialFrequency;
   cooperationLength: CommercialCooperationLength;
@@ -115,27 +85,15 @@ type CommercialProductBase<
   meetingCountMax: number | null;
   facilitatorCount: number | null;
   tableCount: number | null;
-  includedAddonIds: string[];
   settlement: string | null;
-};
-
-export type CommercialEditorProduct = CommercialProductBase<
-  CommercialEditorDuration,
-  CommercialEditorParticipants
->;
-
-export type CommercialIncludedAddon = {
-  id: string;
-  name: string;
-};
-
-export type CommercialRenderProduct = CommercialProductBase<
-  CommercialRenderDuration,
-  CommercialRenderParticipants
-> & {
   includedAddons: CommercialIncludedAddon[];
   participantPrice: Price | null;
   facilitatorPrice: Price | null;
   participantsMin: number | null;
   participantsMax: number | null;
+};
+
+export type CommercialIncludedAddon = {
+  id: string;
+  name: string;
 };

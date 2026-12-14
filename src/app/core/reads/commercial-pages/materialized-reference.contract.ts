@@ -51,13 +51,17 @@ const readData = createStrictEdgeObjectReader({
   settlement: readEdgeNullableString,
 });
 
-const readReference = createStrictEdgeObjectReader({
+export const referenceFields = {
   id: readEdgeString,
   catalogId: readCatalogId,
   position: readCatalogPosition,
   contextProductId: readCatalogNullableId,
   priceVariantId: readCatalogNullableId,
   descriptionId: readCatalogNullableId,
+};
+
+const readReference = createStrictEdgeObjectReader({
+  ...referenceFields,
   categoryId: readCatalogNullableId,
   taxDisplayMode: readMaterializedTaxMode,
   kind: createEdgeLiteralReader(['product', 'addon']),

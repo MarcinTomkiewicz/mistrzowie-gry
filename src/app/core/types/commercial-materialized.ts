@@ -3,12 +3,11 @@ import type {
   CatalogAddon, CatalogDescription, CatalogItem, CatalogLogisticsPolicy, CatalogPolicy,
   CatalogResolvedPriceEntry, CatalogSettlementPartyReference,
 } from './commercial-catalog';
-import type { CommercialPageEditorSeo, CommercialTaxDisplayMode } from './commercial-page';
+import type { CommercialTaxDisplayMode } from './commercial-page';
 import type {
-  CommercialBuilderSection, CommercialCard, CommercialCardsBlock, CommercialMaterializedConstants,
-  CommercialPageBlock, CommercialProductCollectionBlock, CommercialProductField,
+  CommercialCatalogReference, CommercialLayoutField, CommercialLayoutSection, CommercialMaterializedConstants,
+  CommercialPageDocumentFields,
 } from './commercial-page-builder';
-import type { CommercialProductFieldKey } from './commercial-product';
 
 export type MaterializedTaxMode = Exclude<CommercialTaxDisplayMode, 'none'>;
 export type MaterializedPrice = CatalogResolvedPriceEntry | (Omit<CatalogResolvedPriceEntry, 'price'> & {
@@ -35,13 +34,7 @@ type IncludedAddon = {
 type MealPresentationPolicy = Pick<CatalogLogisticsPolicy, 'id'> &
   Pick<CatalogLogisticsPolicy['data'], 'name' | 'mealBands' | 'mealDeductions'>;
 
-export type MaterializedReference = {
-  id: string;
-  catalogId: string;
-  position: number;
-  contextProductId: string | null;
-  priceVariantId: string | null;
-  descriptionId: string | null;
+export type MaterializedReference = CommercialCatalogReference & {
   categoryId: string | null;
   taxDisplayMode: MaterializedTaxMode;
   kind: CatalogItem['kind'];
@@ -54,30 +47,11 @@ export type MaterializedReference = {
   mealPolicies?: MealPresentationPolicy[];
 };
 
-export type MaterializedFieldKey = Exclude<CommercialProductFieldKey,
-  'sessions' | 'participantsPerFacilitatorMax' | 'facilitatorCount' | 'tableCount'
-> | 'meetings' | 'facilitators';
+export type MaterializedFieldKey = CommercialLayoutField['key'];
+export type MaterializedPageSection = CommercialLayoutSection<MaterializedReference>;
 
-type MaterializedField = Omit<CommercialProductField, 'key'> & {
-  key: MaterializedFieldKey;
-  descriptionRefs: { productId: string; descriptionId: string | null }[];
-};
-
-type MaterializedBlock =
-  | Exclude<CommercialPageBlock, CommercialCardsBlock | CommercialProductCollectionBlock>
-  | (Omit<CommercialCardsBlock, 'items'> & { items: (Omit<CommercialCard, 'price'> | MaterializedReference)[] })
-  | (Omit<CommercialProductCollectionBlock, 'fields'> & { fields: MaterializedField[] });
-
-export type MaterializedPageSection = Omit<CommercialBuilderSection, 'blocks'> & { blocks: MaterializedBlock[] };
-
-export type MaterializedPageContent = {
-  seo: { [K in keyof CommercialPageEditorSeo]: string | null };
-  lead: string | null;
-  slug: string;
-  heading: string | null;
-  menuLabel: string | null;
+export type MaterializedPageContent = CommercialPageDocumentFields & {
   sections: MaterializedPageSection[];
-  categoryId: string | null;
   products: MaterializedReference[];
   constants: CommercialMaterializedConstants;
   taxDisplayMode: MaterializedTaxMode;

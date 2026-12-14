@@ -27,22 +27,22 @@
 
   @for (button of form().controls.buttons.controls; track button; let index = $index) {
     @let itemId = button.controls.id.value;
-    <div class="mg-card flex-col-start-stretch gap-sm p-sm w-100" [class.border-danger]="diagnostics().issuesWithin({ itemId }).length" [formGroup]="button">
+    <div class="mg-card flex-col-start-stretch gap-sm p-sm w-100" [class.border-danger]="diagnostics().issuesWithin({ blockId, itemId }).length" [formGroup]="button">
       <app-item-editor-actions [index]="index" [itemCount]="form().controls.buttons.length" (moveUp)="moveButton(index, -1)" (moveDown)="moveButton(index, 1)" (remove)="removeButton(index)" />
       <div class="mg-grid-3 gap-md w-100">
         <div class="flex-col-start-stretch gap-xs w-100">
           <p-iftalabel class="w-100">
-            <input pInputText class="w-100" [class.p-invalid]="diagnostics().issuesAt({ itemId, field: 'label' }).length" [id]="controlId() + '-' + index + '-label'" formControlName="label" autocomplete="off" />
+            <input pInputText class="w-100" [class.p-invalid]="diagnostics().issuesAt({ blockId, itemId, field: 'label' }).length" [id]="controlId() + '-' + index + '-label'" formControlName="label" autocomplete="off" />
             <label [for]="controlId() + '-' + index + '-label'">{{ i18n.commonLabels().label }}</label>
           </p-iftalabel>
           @if (button.controls.label.touched && button.controls.label.invalid) {
             <small class="error-text">{{ i18n.commonForm().required }}</small>
           }
-          <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ itemId, field: 'label' })" />
+          <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, itemId, field: 'label' })" />
         </div>
         <div class="flex-col-start-stretch gap-xs w-100">
           <p-iftalabel class="w-100">
-            <input pInputText class="w-100" [class.p-invalid]="diagnostics().issuesAt({ itemId, field: 'route' }).length" [id]="controlId() + '-' + index + '-route'" formControlName="route" autocomplete="off" />
+            <input pInputText class="w-100" [class.p-invalid]="diagnostics().issuesAt({ blockId, itemId, field: 'route' }).length" [id]="controlId() + '-' + index + '-route'" formControlName="route" autocomplete="off" />
             <label [for]="controlId() + '-' + index + '-route'">{{ i18n.buttons().route }}</label>
           </p-iftalabel>
           @if (button.controls.route.touched) {
@@ -52,37 +52,30 @@
               <small class="error-text">{{ i18n.commonForm().required }}</small>
             }
           }
-          <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ itemId, field: 'route' })" />
+          <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, itemId, field: 'route' })" />
         </div>
         <div class="flex-col-start-stretch gap-xs w-100">
           <p-iftalabel class="w-100">
-            <p-select class="w-100" [class.p-invalid]="diagnostics().issuesAt({ itemId, field: 'appearance' }).length" [inputId]="controlId() + '-' + index + '-appearance'" formControlName="appearance" [options]="appearanceOptions()" optionLabel="label" optionValue="value" appendTo="body" />
+            <p-select class="w-100" [class.p-invalid]="diagnostics().issuesAt({ blockId, itemId, field: 'appearance' }).length" [inputId]="controlId() + '-' + index + '-appearance'" formControlName="appearance" [options]="appearanceOptions()" optionLabel="label" optionValue="value" appendTo="body" />
             <label [for]="controlId() + '-' + index + '-appearance'">{{ i18n.buttons().appearance }}</label>
           </p-iftalabel>
-          <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ itemId, field: 'appearance' })" />
+          <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, itemId, field: 'appearance' })" />
         </div>
       </div>
 
-      <div class="flex-col-start-stretch gap-xs w-100" [class.border-bottom]="diagnostics().issuesAt({ itemId, field: 'iconKey' }).length" [class.border-danger]="diagnostics().issuesAt({ itemId, field: 'iconKey' }).length">
-        <span class="small-caps">{{ i18n.buttons().iconKey }}</span>
-        <div class="flex-row-start-center flex-wrap gap-xs w-100">
-          @for (option of iconOptions(); track option.value) {
-            <p-button
-              styleClass="square-9 cursor-pointer"
-              type="button"
-              size="small"
-              [severity]="button.controls.iconKey.value === option.value ? 'success' : 'secondary'"
-              [outlined]="button.controls.iconKey.value !== option.value"
-              [icon]="option.icon"
-              [ariaLabel]="option.label"
-              [pt]="{ root: { 'aria-pressed': button.controls.iconKey.value === option.value, title: option.label } }"
-              (onClick)="selectIcon(button, option.value)"
-            />
-          }
-        </div>
-        <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ itemId, field: 'iconKey' })" />
+      <div class="flex-col-start-stretch gap-xs w-100" [class.border-bottom]="diagnostics().issuesAt({ blockId, itemId, field: 'iconKey' }).length" [class.border-danger]="diagnostics().issuesAt({ blockId, itemId, field: 'iconKey' }).length">
+        @let iconsId = controlId() + '-' + index + '-icons';
+        <span class="small-caps" [id]="iconsId">{{ i18n.buttons().iconKey }}</span>
+        <p-selectbutton class="flex-row-start-center flex-wrap gap-xs w-100" formControlName="iconKey"
+          [ariaLabelledBy]="iconsId" [options]="iconOptions()" optionLabel="label" optionValue="value"
+          [allowEmpty]="false">
+          <ng-template #item let-option>
+            <i [class]="option.icon" [title]="option.label" aria-hidden="true"></i>
+          </ng-template>
+        </p-selectbutton>
+        <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, itemId, field: 'iconKey' })" />
       </div>
-      <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ itemId })" />
+      <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, itemId })" />
     </div>
   }
   <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ blockId, field: 'buttons' })" />

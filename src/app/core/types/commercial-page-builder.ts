@@ -1,21 +1,20 @@
 import type {
   CommercialActionAppearance,
   CommercialPage,
+  CommercialPageEditorSeo,
 } from './commercial-page';
 import type { CommercialIconKey } from './commercial-icon';
 import type {
   CommercialProductFieldKey,
   CommercialRenderProduct,
 } from './commercial-product';
+import type { COMMERCIAL_PRODUCT_FIELD_KEYS } from '../configs/commercial-pages.config';
 import type { Price } from './price';
 import type { RichContent, RichContentInlineNode } from './rich-content';
 
 export type { CommercialIconKey } from './commercial-icon';
 export type {
   CommercialCooperationLength,
-  CommercialEditorDuration,
-  CommercialEditorParticipants,
-  CommercialEditorProduct,
   CommercialFrequency,
   CommercialIncludedAddon,
   CommercialProductFieldKey,
@@ -44,7 +43,7 @@ export type CommercialSectionPresentation = {
   textAlign: CommercialTextAlign;
 };
 
-type CommercialPositionedItem = {
+export type CommercialPositionedItem = {
   id: string;
   position: number;
 };
@@ -184,6 +183,47 @@ export type CommercialBuilderSection = CommercialPositionedItem & {
   presentation: CommercialSectionPresentation;
   blocks: CommercialPageBlock[];
 };
+
+export type CommercialPageDocumentFields = {
+  slug: string;
+  heading: string | null;
+  menuLabel: string | null;
+  lead: string | null;
+  seo: { [K in keyof CommercialPageEditorSeo]: string | null };
+  categoryId: string | null;
+};
+
+export type CommercialCatalogReference = CommercialPositionedItem & {
+  catalogId: string;
+  contextProductId: string | null;
+  priceVariantId: string | null;
+  descriptionId: string | null;
+};
+
+export type CommercialDescriptionReference = {
+  productId: string;
+  descriptionId: string | null;
+};
+
+export type CommercialLayoutField = Omit<CommercialProductField, 'key'> & {
+  key: typeof COMMERCIAL_PRODUCT_FIELD_KEYS[number];
+  descriptionRefs: CommercialDescriptionReference[];
+};
+
+export type CommercialLayoutCollection = Omit<CommercialProductCollectionBlock, 'fields'> & {
+  fields: CommercialLayoutField[];
+};
+
+export type CommercialLayoutBlock<TReference extends CommercialCatalogReference, TContent = RichContent> =
+  | (Omit<CommercialRichTextBlock, 'content'> & { content: TContent })
+  | (Omit<CommercialCardsBlock, 'items'> & { items: (Omit<CommercialCard, 'price'> | TReference)[] })
+  | CommercialLayoutCollection
+  | CommercialButtonsBlock
+  | CommercialTableBlock
+  | CommercialFaqBlock;
+
+export type CommercialLayoutSection<TReference extends CommercialCatalogReference, TContent = RichContent> =
+  Omit<CommercialBuilderSection, 'blocks'> & { blocks: CommercialLayoutBlock<TReference, TContent>[] };
 
 type CommercialMaterializedConstant =
   | {

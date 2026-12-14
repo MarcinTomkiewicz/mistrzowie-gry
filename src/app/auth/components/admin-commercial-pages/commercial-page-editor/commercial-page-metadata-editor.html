@@ -22,8 +22,7 @@
 
       @if (
         form().controls.slug.touched &&
-        (form().controls.slug.hasError("required") ||
-          form().controls.slug.hasError("requiredTrimmed"))
+        form().controls.slug.hasError("required")
       ) {
         <small class="error-text">{{ requiredMessage() }}</small>
       } @else if (
@@ -45,10 +44,26 @@
         readonly
       />
       <label for="commercial-page-published-slug">
-        {{ commonLabels().slug }}
+        {{ i18n.commonLabels().slug }}
       </label>
     </p-iftalabel>
   </div>
+
+  @if (offer()) {
+    <div class="flex-col-start-stretch gap-xs w-100">
+      <p-iftalabel class="w-100">
+        <p-select inputId="commercial-page-category" class="w-100" formControlName="categoryId"
+          [options]="catalog.categories()" optionValue="id" optionLabel="data.name" appendTo="body" />
+        <label for="commercial-page-category">{{ i18n.commonLabels().category }}</label>
+      </p-iftalabel>
+      @if (form().controls.categoryId.invalid) {
+        <small class="error-text">
+          {{ i18n.references().unavailableCategory }} <code>{{ form().controls.categoryId.value }}</code>
+        </small>
+      }
+      <app-commercial-publication-issue-messages [issues]="diagnostics().issuesAt({ field: 'categoryId' })" />
+    </div>
+  }
 
   <div class="w-100">
     <p-iftalabel class="w-100">
@@ -63,9 +78,6 @@
       <label for="commercial-page-heading">{{ copy().heading }}</label>
     </p-iftalabel>
 
-    @if (form().controls.heading.touched && form().controls.heading.invalid) {
-      <small class="error-text">{{ requiredMessage() }}</small>
-    }
     <app-commercial-publication-issue-messages
       [issues]="diagnostics().issuesAt({ field: 'heading' })"
     />
@@ -98,7 +110,7 @@
         formControlName="lead"
         rows="4"
       ></textarea>
-      <label for="commercial-page-lead">{{ commonLabels().lead }}</label>
+      <label for="commercial-page-lead">{{ i18n.commonLabels().lead }}</label>
     </p-iftalabel>
     <app-commercial-publication-issue-messages
       [issues]="diagnostics().issuesAt({ field: 'lead' })"

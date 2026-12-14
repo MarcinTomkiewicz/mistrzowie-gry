@@ -13,6 +13,9 @@ import type { CommercialPagePublicationIssue } from '../../../../core/types/comm
         @for (issue of issues(); track issue.path + issue.code + $index) {
           <small class="error-text">
             {{ ('common.' + issue.messageKey) | transloco }}
+              @if (issue.reason) { <code>{{ issue.reason }}</code> }
+              @if (issue.token) { <code>{{ issue.token }}</code> }
+              @if (showPath()) { <code>{{ issue.path }}</code> }
           </small>
         }
       </div>
@@ -20,5 +23,6 @@ import type { CommercialPagePublicationIssue } from '../../../../core/types/comm
   `,
 })
 export class CommercialPublicationIssueMessages {
+  readonly showPath = input(false);
   readonly issues = input<readonly CommercialPagePublicationIssue[]>([]);
 }

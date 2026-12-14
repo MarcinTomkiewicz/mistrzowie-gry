@@ -17,11 +17,12 @@ import type {
   CommercialComparisonSectionEditorForm,
   CommercialProductCollectionBlockEditorForm,
 } from '../../../../core/types/commercial-builder-block-editor-form';
-import { createCommercialPageI18n } from '../../../../core/translations/commercial-pages.i18n';
+import { createCommercialReferenceOptions } from './commercial-product-references';
 import {
   moveFormArrayControl,
   moveFormControlArrayItem,
 } from '../../../../core/utils/form-controls';
+import { normalizeText } from '../../../../core/utils/normalize-text';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 import { ItemEditorActions } from '../../../../common/item-editor-actions/item-editor-actions';
 import { CommercialPublicationIssueMessages } from './commercial-publication-issue-messages';
@@ -45,13 +46,13 @@ export class CommercialProductComparisonEditor {
   readonly controlId = input.required<string>();
 
   protected readonly i18n = createAdminCommercialPagesI18n();
-  private readonly commercialI18n = createCommercialPageI18n();
+  private readonly refs = createCommercialReferenceOptions();
 
   protected fieldOptions(): ISelectOption<string>[] {
     return this.form().controls.fields.controls.map((field) => ({
       value: field.controls.id.getRawValue(),
-      label: field.controls.label.getRawValue() ??
-        this.commercialI18n.productFieldLabel(field.controls.key.getRawValue()),
+      label: normalizeText(field.controls.label.value) ??
+        this.refs.fieldLabel(field.controls.key.getRawValue()),
     }));
   }
 

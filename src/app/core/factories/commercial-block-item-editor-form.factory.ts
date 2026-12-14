@@ -2,11 +2,10 @@ import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 
 import type {
   CommercialButton,
-  CommercialCard,
+  CommercialLayoutField,
   CommercialComparisonRow,
   CommercialComparisonSection,
   CommercialFaqEntry,
-  CommercialProductField,
   CommercialTableColumn,
   CommercialTableRow,
 } from '../types/commercial-page-builder';
@@ -27,7 +26,8 @@ import { setControlEnabled } from '../utils/form-controls';
 import { commercialProductFieldValidator } from '../validators/commercial-builder-editor.validator';
 import { internalRouteValidator } from '../validators/internal-route.validator';
 import { requiredTrimmedValidator } from '../validators/required-trimmed.validator';
-import { createPriceEditorForm } from './price-editor-form.factory';
+import type { CommercialEditorCard } from '../types/commercial-page-editor';
+import { createCommercialDescription, createCommercialSelection } from './commercial-product-editor-form.factory';
 import {
   createRichContentEditorControl,
   createRichContentInlineEditorControl,
@@ -55,37 +55,38 @@ export function createCommercialButtonEditorForm(
 }
 
 export function createCommercialCardEditorForm(
-  card: CommercialCard | null = null,
+  card: CommercialEditorCard | null = null,
 ): CommercialCardEditorForm {
-  const hasPrice = card?.price !== null && !!card;
-  const price = createPriceEditorForm(card?.price ?? null);
-
-  if (!hasPrice) price.disable({ emitEvent: false });
-
-  return new FormGroup({
+  const ref = card && 'catalogId' in card ? card : undefined;
+  const plain = card && 'title' in card ? card : undefined;
+  const form = new FormGroup({
     id: createUuidFormControl(card?.id),
-    title: requiredTextControl(card?.title),
-    body: createRichContentEditorControl(card?.body ?? null, false),
-    hasPrice: new FormControl(hasPrice, { nonNullable: true }),
-    price,
+    catalog: new FormControl(!!ref, { nonNullable: true }),
+    selection: createCommercialSelection(ref),
+    title: requiredTextControl(plain?.title),
+    body: createRichContentEditorControl(plain?.body ?? null, false),
   });
+  syncCommercialCardControls(form);
+  return form;
 }
 
-export function syncCommercialCardPriceControl(
-  form: CommercialCardEditorForm,
-): void {
-  setControlEnabled(form.controls.price, form.controls.hasPrice.getRawValue());
+export function syncCommercialCardControls(form: CommercialCardEditorForm): void {
+  const { catalog, selection, title, body } = form.controls;
+  setControlEnabled(selection, catalog.value);
+  setControlEnabled(title, !catalog.value);
+  setControlEnabled(body, !catalog.value);
 }
 
 export function createCommercialProductFieldEditorForm(
-  field: CommercialProductField | null = null,
+  field: CommercialLayoutField | null = null,
 ): CommercialProductFieldEditorForm {
-  return new FormGroup(
+  const form = new FormGroup(
     {
       id: createUuidFormControl(field?.id),
       key: new FormControl(field?.key ?? 'name', { nonNullable: true }),
       label: new FormControl(field?.label ?? null),
       productIds: new FormControl(field?.productIds ?? null),
+      descriptionRefs: new FormArray((field?.descriptionRefs ?? []).map(ref => createCommercialDescription(ref))),
       labelOverrides: new FormArray(
         (field?.labelOverrides ?? []).map(
           ({ productId, label }) =>
@@ -93,8 +94,10 @@ export function createCommercialProductFieldEditorForm(
         ),
       ),
     },
-    { validators: [commercialProductFieldValidator] },
   );
+  form.setValidators(commercialProductFieldValidator(form));
+  form.updateValueAndValidity({ emitEvent: false });
+  return form;
 }
 
 export function createCommercialProductLabelOverrideEditorForm(
@@ -115,7 +118,7 @@ export function createCommercialComparisonSectionEditorForm(
 ): CommercialComparisonSectionEditorForm {
   return new FormGroup({
     id: createUuidFormControl(section?.id),
-    heading: new FormControl(section?.heading ?? '', { nonNullable: true }),
+    heading: new FormControl(section?.heading ?? null),
     rows: new FormArray(
       section
         ? [...section.rows]

@@ -131,6 +131,27 @@
       "ogTitle": "Tytuł Open Graph",
       "ogDescription": "Opis Open Graph"
     },
+    "references": {
+      "context": "[PH] Kontekst dodatku",
+      "categoryContext": "[PH] Bez kontekstu produktu",
+      "allPrices": "[PH] Wszystkie warianty cenowe",
+      "noDescription": "[PH] Bez opisu",
+      "catalogCard": "[PH] Pozycja z katalogu",
+      "linkedDescription": "[PH] Opis z katalogu",
+      "linkedInUse": "[PH] Przed usunięciem zmień powiązanie w bloku tekstowym.",
+      "missing": "[PH] Pozycja jest niedostępna w tym kontekście. Sprawdź kategorię, produkt i wariant ceny.",
+      "unavailableDescription": "[PH] Wybrany opis jest niedostępny. Zmień wybór.",
+      "unavailableCategory": "[PH] Wybierz aktywną kategorię oferty.",
+      "invalid": "[PH] Sprawdź pozycje katalogu i powiązania opisów w układzie strony.",
+      "refresh": "[PH] Nie można potwierdzić danych katalogu. Odśwież katalog, aby sprawdzić powiązania.",
+      "refreshCatalog": "[PH] Odśwież katalog",
+      "allProducts": "[PH] Wszystkie pozycje kolekcji",
+      "unchanged": "[PH] Wersja robocza nie zawiera nowych zmian.",
+      "afterSave": "[PH] Serwer potwierdził zapis, ale nie udało się odczytać aktualnej wersji. Odśwież stronę przed dalszą edycją.",
+      "reload": "[PH] Wczytaj aktualną wersję strony",
+      "discard": "[PH] Wczytanie aktualnej wersji zastąpi niezapisane zmiany w formularzu.",
+      "contract": "[PH] Serwer zwrócił nieprawidłowe dane strony."
+    },
     "products": {
       "sectionTitle": "Produkty i dodatki",
       "empty": "Strona nie zawiera produktów ani dodatków.",

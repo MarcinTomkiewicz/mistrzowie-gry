@@ -1,12 +1,39 @@
 @if (richTextForm(); as richText) {
   @let blockId = richText.controls.id.value;
-  <app-rich-content-editor
-    [control]="richText.controls.content"
-    [controlId]="controlId() + '-content'"
-    [label]="i18n.blockType().rich_text"
-    [tokens]="tokens()"
-    [issues]="diagnostics().richContentIssues({ blockId, field: 'content' })"
-  />
+  <div class="flex-row-start-center gap-xs">
+    <p-checkbox [inputId]="controlId() + '-linked'" [formControl]="richText.controls.linked" [binary]="true"
+      (onChange)="syncText(richText)" />
+    <label [for]="controlId() + '-linked'">{{ i18n.references().linkedDescription }}</label>
+  </div>
+  @if (richText.controls.linked.value) {
+    @let link = richText.controls.link;
+    @let selected = link.getRawValue();
+    <div class="mg-grid-2 gap-md w-100" [formGroup]="link">
+      <p-iftalabel class="w-100">
+        <p-select class="w-100" [inputId]="controlId() + '-product'" formControlName="productId"
+          [options]="refs.products()" optionLabel="label" optionValue="value" appendTo="body" />
+        <label [for]="controlId() + '-product'">{{ i18n.products().product }}</label>
+      </p-iftalabel>
+      <p-iftalabel class="w-100">
+        <p-select class="w-100" [inputId]="controlId() + '-description'" formControlName="descriptionId"
+          [options]="refs.descriptions(selected.productId)" optionLabel="label" optionValue="value" appendTo="body" />
+        <label [for]="controlId() + '-description'">{{ i18n.commonLabels().description }}</label>
+      </p-iftalabel>
+    </div>
+    @if (link.touched && link.invalid) { <small class="error-text">{{ i18n.commonForm().required }}</small> }
+    @if (!refs.catalog.pending() && !refs.catalog.validDescription(selected.productId, selected.descriptionId)) {
+      <small class="error-text">{{ i18n.references().unavailableDescription }} <code>{{ selected.descriptionId }}</code></small>
+    }
+    <app-commercial-publication-issue-messages [issues]="diagnostics().issuesWithin({ blockId, field: 'content' })" />
+  } @else {
+    <app-rich-content-editor
+      [control]="richText.controls.content"
+      [controlId]="controlId() + '-content'"
+      [label]="i18n.blockType().rich_text"
+      [tokens]="tokens()"
+      [issues]="diagnostics().richContentIssues({ blockId, field: 'content' })"
+    />
+  }
 } @else if (buttonsForm(); as buttons) {
   <app-commercial-buttons-block-editor
     [form]="buttons"
@@ -23,7 +50,6 @@
 } @else if (productCollectionForm(); as collection) {
   <app-commercial-product-collection-block-editor
     [form]="collection"
-    [products]="products()"
     [controlId]="controlId()"
     [diagnostics]="diagnostics()"
   />

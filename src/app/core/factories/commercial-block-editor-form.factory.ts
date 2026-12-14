@@ -4,12 +4,13 @@ import type {
   CommercialBlockType,
   CommercialButtonLayout,
   CommercialCardOrientation,
-  CommercialPageBlock,
-  CommercialProductCollectionBlock,
+  CommercialLayoutCollection,
   CommercialTableBlock,
   CommercialTextAlign,
 } from '../types/commercial-page-builder';
+import type { CommercialEditorBlock } from '../types/commercial-page-editor';
 import type {
+  CommercialRichTextBlockEditorForm,
   CommercialPageBlockEditorForm,
   CommercialProductCollectionBlockEditorForm,
 } from '../types/commercial-builder-block-editor-form';
@@ -26,20 +27,17 @@ import {
   createCommercialTableRowEditorForm,
 } from './commercial-block-item-editor-form.factory';
 import { createRichContentEditorControl } from './rich-content-editor-form.factory';
+import { createCommercialDescription } from './commercial-product-editor-form.factory';
 import { createUuidFormControl } from './form-control.factory';
 
 export function createCommercialBlockEditorForm(
-  block: CommercialPageBlock,
+  block: CommercialEditorBlock,
 ): CommercialPageBlockEditorForm {
   const id = createUuidFormControl(block.id);
 
   switch (block.type) {
     case 'rich_text':
-      return new FormGroup({
-        id,
-        type: literalControl('rich_text'),
-        content: createRichContentEditorControl(block.content, true),
-      });
+      return createText(id, block.content);
     case 'buttons':
       return new FormGroup({
         id,
@@ -95,11 +93,7 @@ export function createNewCommercialBlockEditorForm(
 
   switch (type) {
     case 'rich_text':
-      return new FormGroup({
-        id,
-        type: literalControl('rich_text'),
-        content: createRichContentEditorControl(null, true),
-      });
+      return createText(id);
     case 'buttons':
       return new FormGroup({
         id,
@@ -139,6 +133,24 @@ export function createNewCommercialBlockEditorForm(
   }
 }
 
+function createText(id: FormControl<string>, content?: Extract<CommercialEditorBlock, { type: 'rich_text' }>['content']) {
+  const link = content && 'productId' in content ? content : undefined;
+  const form = new FormGroup({
+    id,
+    type: literalControl('rich_text'),
+    linked: new FormControl(!!link, { nonNullable: true }),
+    link: createCommercialDescription(link, true),
+    content: createRichContentEditorControl(content && 'sections' in content ? content : null, true),
+  });
+  syncCommercialRichTextControls(form);
+  return form;
+}
+
+export function syncCommercialRichTextControls(form: CommercialRichTextBlockEditorForm): void {
+  setControlEnabled(form.controls.link, form.controls.linked.value);
+  setControlEnabled(form.controls.content, !form.controls.linked.value);
+}
+
 export function syncCommercialProductCollectionPresentationControls(
   form: CommercialProductCollectionBlockEditorForm,
 ): void {
@@ -152,7 +164,7 @@ export function syncCommercialProductCollectionPresentationControls(
 }
 
 function createProductCollectionEditorForm(
-  block: CommercialProductCollectionBlock | null,
+  block: CommercialLayoutCollection | null,
   id: FormControl<string>,
   type: FormControl<'product_collection'>,
 ): CommercialProductCollectionBlockEditorForm {
@@ -189,8 +201,9 @@ function createProductCollectionEditorForm(
         ),
       }),
     },
-    { validators: [commercialProductCollectionValidator] },
   );
+  form.setValidators(commercialProductCollectionValidator(form));
+  form.updateValueAndValidity({ emitEvent: false });
 
   syncCommercialProductCollectionPresentationControls(form);
   return form;
@@ -232,8 +245,8 @@ function literalControl<TValue extends string | number>(value: TValue) {
   return new FormControl(value, { nonNullable: true });
 }
 
-function unsupportedCommercialBlock(block: never): never {
-  throw new TypeError(`Unsupported commercial block: ${JSON.stringify(block)}`);
+function unsupportedCommercialBlock(value: never): never {
+  throw new TypeError(`Unsupported commercial block: ${JSON.stringify(value)}`);
 }
 
 function unsupportedCommercialBlockType(type: never): never {

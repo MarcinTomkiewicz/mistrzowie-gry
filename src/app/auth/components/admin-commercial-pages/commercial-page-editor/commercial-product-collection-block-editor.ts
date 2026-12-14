@@ -1,5 +1,5 @@
 import { Component, computed, input, signal } from '@angular/core';
-import { FormArray, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -12,7 +12,6 @@ import {
   COMMERCIAL_PRODUCT_CARD_COLUMNS,
   COMMERCIAL_PRODUCT_COLLECTION_PRESENTATIONS,
   COMMERCIAL_PRODUCT_FIELD_KEYS,
-  COMMERCIAL_PRODUCT_KINDS,
 } from '../../../../core/configs/commercial-pages.config';
 import type { CommercialPagePublicationIssueIndex } from '../../../../core/domain/commercial-pages/commercial-page-publication-issues';
 import {
@@ -26,16 +25,16 @@ import type {
   CommercialProductCollectionBlockEditorForm,
   CommercialProductFieldEditorForm,
 } from '../../../../core/types/commercial-builder-block-editor-form';
-import type { CommercialProductKind } from '../../../../core/types/commercial-page-builder';
-import type { CommercialProductOption } from '../../../../core/types/commercial-page-editor';
-import type { CommercialProductEditorForm } from '../../../../core/types/commercial-page-editor-form';
-import { createCommercialPageI18n } from '../../../../core/translations/commercial-pages.i18n';
 import {
   moveFormArrayControl,
   moveFormControlArrayItem,
+  setControlValue,
 } from '../../../../core/utils/form-controls';
+import { normalizeText } from '../../../../core/utils/normalize-text';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 import {
+  createCommercialReferenceOptions,
+  groupCommercialProducts,
   syncCommercialProductCollectionReferences,
   syncCommercialProductFieldReferences,
 } from './commercial-product-references';
@@ -61,11 +60,10 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
 export class CommercialProductCollectionBlockEditor {
   readonly form = input.required<CommercialProductCollectionBlockEditorForm>();
   readonly diagnostics = input.required<CommercialPagePublicationIssueIndex>();
-  readonly products = input.required<FormArray<CommercialProductEditorForm>>();
   readonly controlId = input.required<string>();
 
   protected readonly i18n = createAdminCommercialPagesI18n();
-  private readonly commercialI18n = createCommercialPageI18n();
+  protected readonly refs = createCommercialReferenceOptions();
   protected readonly customizedFieldIds = signal<ReadonlySet<string>>(
     new Set(),
   );
@@ -91,42 +89,32 @@ export class CommercialProductCollectionBlockEditor {
   protected readonly fieldKeyOptions = computed(() => {
     return COMMERCIAL_PRODUCT_FIELD_KEYS.map((value) => ({
       value,
-      label: this.commercialI18n.productFieldLabel(value),
+      label: this.refs.fieldLabel(value),
     }));
   });
   protected readonly columnOptions = COMMERCIAL_PRODUCT_CARD_COLUMNS.map(
     (value) => ({ value, label: String(value) }),
   );
 
-  protected productOptions(): CommercialProductOption[] {
-    return this.products().controls.map((product) => ({
-      value: product.controls.id.getRawValue(),
-      label:
-        product.controls.name.getRawValue() ||
-        product.controls.id.getRawValue(),
-      kind: product.controls.kind.getRawValue(),
-    }));
-  }
-
   protected productOptionGroups() {
-    return this.groupProductOptions(this.productOptions());
+    return groupCommercialProducts(this.refs.products(), this.i18n);
   }
 
   protected collectionProductOptions() {
     const collectionIds = new Set(
       this.form().controls.productIds.getRawValue(),
     );
-    return this.productOptions().filter((option) =>
+    return this.refs.products().filter((option) =>
       collectionIds.has(option.value),
     );
   }
 
   protected collectionProductOptionGroups() {
-    return this.groupProductOptions(this.collectionProductOptions());
+    return groupCommercialProducts(this.collectionProductOptions(), this.i18n);
   }
 
   protected productLabel(productId: string): string {
-    const option = this.productOptions().find(
+    const option = this.refs.products().find(
       (candidate) => candidate.value === productId,
     );
 
@@ -229,16 +217,21 @@ export class CommercialProductCollectionBlockEditor {
     field.controls.labelOverrides.markAsDirty();
   }
 
+  protected showForAll(field: CommercialProductFieldEditorForm): void {
+    setControlValue(field.controls.productIds, null);
+    this.syncField(field);
+  }
+
   protected applyDefaultFieldLabel(
     field: CommercialProductFieldEditorForm,
   ): void {
-    field.controls.label.setValue(null);
-    field.controls.label.markAsDirty();
+    setControlValue(field.controls.label, null);
+    this.syncField(field);
   }
 
   protected fieldLabel(field: CommercialProductFieldEditorForm): string {
-    return field.controls.label.getRawValue() ??
-      this.commercialI18n.productFieldLabel(field.controls.key.getRawValue());
+    return normalizeText(field.controls.label.value) ??
+      this.refs.fieldLabel(field.controls.key.getRawValue());
   }
 
   protected isFieldCustomized(
@@ -260,19 +253,5 @@ export class CommercialProductCollectionBlockEditor {
     }
 
     this.customizedFieldIds.set(nextIds);
-  }
-
-  private groupProductOptions(options: CommercialProductOption[]) {
-    const labels = this.i18n.products();
-
-    const groupLabels: Record<CommercialProductKind, string> = {
-      product: this.i18n.commonLabels().products,
-      addon: labels.addons,
-    };
-
-    return COMMERCIAL_PRODUCT_KINDS.map((kind) => ({
-      label: groupLabels[kind],
-      items: options.filter((option) => option.kind === kind),
-    })).filter((group) => group.items.length > 0);
   }
 }
