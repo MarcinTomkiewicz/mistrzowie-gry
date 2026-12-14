@@ -1,12 +1,12 @@
 import { Component, computed, input } from '@angular/core';
 
+import type { MaterializedReference } from '../../core/types/commercial-materialized';
 import type {
-  CommercialProductField,
-  CommercialRenderProduct,
+  CommercialLayoutField,
 } from '../../core/types/commercial-page-builder';
 import {
   commercialProductFieldLabel,
-  isCommercialProductFieldVisible,
+  commercialFieldsForProduct,
 } from '../../core/domain/commercial-pages/commercial-product-collection';
 import { createCommercialPageI18n } from '../../core/translations/commercial-pages.i18n';
 import { CommercialProductFieldValue } from './commercial-product-field-value';
@@ -18,24 +18,25 @@ import { CommercialProductFieldValue } from './commercial-product-field-value';
   templateUrl: './commercial-product-comparison-value.html',
 })
 export class CommercialProductComparisonValue {
-  readonly product = input.required<CommercialRenderProduct>();
-  readonly fields = input.required<readonly CommercialProductField[]>();
+  readonly product = input.required<MaterializedReference>();
+  readonly fields = input.required<readonly CommercialLayoutField[]>();
   readonly locale = input.required<string>();
 
   protected readonly i18n = createCommercialPageI18n();
 
   protected readonly visibleFields = computed(() =>
-    this.fields().filter((field) =>
-      isCommercialProductFieldVisible(field, this.product().id)
-    ),
+    commercialFieldsForProduct(this.fields(), this.product().id),
   );
-  protected readonly composite = computed(() => this.fields().length > 1);
 
-  protected label(field: CommercialProductField): string {
+  protected showLabel(field: CommercialLayoutField): boolean {
+    return this.fields().length > 1 || field.labelOverrides.some(item => item.productId === this.product().id);
+  }
+
+  protected label(field: CommercialLayoutField): string {
     return commercialProductFieldLabel(
       field,
       this.product().id,
-      field.label ?? this.i18n.productFieldLabel(field.key),
+      this.i18n.productFieldLabel(field.key),
     );
   }
 }

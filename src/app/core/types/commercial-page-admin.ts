@@ -1,8 +1,6 @@
 import type { MaterializedTaxMode } from './commercial-materialized';
-import type { CommercialPageIdentity } from './commercial-page';
-import type {
-  CommercialPageBuilderDocument,
-} from './commercial-page-builder';
+import type { CatalogVersion } from './commercial-catalog';
+import type { CommercialPageDocument, CommercialPageIdentity, PublicCommercialPageDocument } from './commercial-page';
 import type { CommercialPageEditorDocument } from './commercial-page-editor';
 
 type CommercialPageAdminPage = Pick<CommercialPageIdentity, 'id' | 'locale' | 'kind' | 'navigationLabel'> & {
@@ -50,11 +48,28 @@ export type CommercialPageAdminSavePayload = {
   p_document: CommercialPageEditorDocument;
 };
 
-export type CommercialPageAdminUnsavedPreviewPayload = {
-  p_page_id: string;
-  p_locale: string;
-  p_document: CommercialPageEditorDocument;
+export type CommercialPageRevisionRequest = {
+  pageId: string;
+  locale: string;
+  draftRevision: number;
 };
+
+export type CommercialPageApproval = CommercialPageRevisionRequest & {
+  effectiveFrom: string;
+  fingerprint: string;
+};
+
+export type CommercialPageSavedPreview = {
+  document: CommercialPageDocument;
+  draftRevision: number;
+  dependencyState: CatalogVersion;
+  fingerprint: string;
+};
+
+export type CommercialPageUnsavedPreview = { dependencyState: CatalogVersion } & (
+  | { issues: []; document: CommercialPageDocument; fingerprint: string }
+  | { issues: CommercialPagePublicationIssue[]; document: null; fingerprint: null }
+);
 
 export type CommercialPagePublicationIssueCode =
   | 'required'
@@ -70,13 +85,6 @@ export type CommercialPagePublicationIssueCode =
   | 'invalid_action_route'
   | 'invalid_icon'
   | 'invalid_price'
-  | 'invalid_price_range'
-  | 'invalid_percentage'
-  | 'invalid_settlement'
-  | 'invalid_duration'
-  | 'invalid_participants'
-  | 'invalid_frequency'
-  | 'invalid_cooperation_length'
   | 'invalid_product_reference'
   | 'invalid_product_collection'
   | 'invalid_table'
@@ -93,11 +101,16 @@ export type CommercialPagePublicationIssue = {
   token?: string;
 };
 
+export type CommercialPagePublicationReceipt = {
+  document: PublicCommercialPageDocument;
+  detail: CommercialPageAdminDetail | null;
+};
+
 export type CommercialPagePublishResult =
   | {
       published: true;
       issues: [];
-      document: CommercialPageBuilderDocument;
+      document: PublicCommercialPageDocument;
     }
   | {
       published: false;

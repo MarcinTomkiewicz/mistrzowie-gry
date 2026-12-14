@@ -27,8 +27,8 @@ import {
 } from '../../../core/translations/common.i18n';
 import type { BreadcrumbItem } from '../../../core/types/breadcrumb';
 import type {
-  CommercialPageBuilderDocument,
-} from '../../../core/types/commercial-page-builder';
+  PublicCommercialPageDocument,
+} from '../../../core/types/commercial-page';
 import { createBreadcrumbStructuredData } from '../../../core/utils/structured-data';
 import { CommercialPageRenderer } from '../../../common/commercial-page/commercial-page-renderer';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
@@ -62,7 +62,7 @@ export class CommercialPage implements OnInit {
   protected readonly slug = signal(
     this.route.snapshot.paramMap.get('slug') ?? '',
   );
-  protected readonly document = signal<CommercialPageBuilderDocument | null>(
+  protected readonly document = signal<PublicCommercialPageDocument | null>(
     null,
   );
   protected readonly isLoading = signal(true);

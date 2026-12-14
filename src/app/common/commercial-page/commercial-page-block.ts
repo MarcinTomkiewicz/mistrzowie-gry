@@ -1,9 +1,6 @@
 import { Component, input } from '@angular/core';
 
-import type {
-  CommercialPageBlock as CommercialPageBlockModel,
-  CommercialRenderProduct,
-} from '../../core/types/commercial-page-builder';
+import type { MaterializedPageSection, MaterializedReference } from '../../core/types/commercial-materialized';
 import { RichContent } from '../rich-content/rich-content';
 import { CommercialButtonsBlock } from './commercial-buttons-block';
 import { CommercialCardsBlock } from './commercial-cards-block';
@@ -25,8 +22,7 @@ import { CommercialTableBlock } from './commercial-table-block';
   templateUrl: './commercial-page-block.html',
 })
 export class CommercialPageBlock {
-  readonly block = input.required<CommercialPageBlockModel>();
-  readonly products = input.required<readonly CommercialRenderProduct[]>();
+  readonly block = input.required<MaterializedPageSection['blocks'][number]>();
+  readonly products = input.required<readonly MaterializedReference[]>();
   readonly locale = input.required<string>();
-  readonly pricingFootnote = input.required<string | null>();
 }

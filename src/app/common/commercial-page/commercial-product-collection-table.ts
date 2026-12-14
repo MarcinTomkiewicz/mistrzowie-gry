@@ -2,10 +2,10 @@ import { Component, input } from '@angular/core';
 
 import { TableModule } from 'primeng/table';
 
+import type { MaterializedReference } from '../../core/types/commercial-materialized';
 import type {
   CommercialProductCollectionTableBlock as CommercialProductCollectionTableBlockModel,
-  CommercialProductField,
-  CommercialRenderProduct,
+  CommercialLayoutField,
 } from '../../core/types/commercial-page-builder';
 import {
   commercialProductFieldLabel,
@@ -23,26 +23,26 @@ import { CommercialProductFieldValue } from './commercial-product-field-value';
 export class CommercialProductCollectionTable {
   readonly block =
     input.required<CommercialProductCollectionTableBlockModel>();
-  readonly products = input.required<CommercialRenderProduct[]>();
+  readonly products = input.required<MaterializedReference[]>();
   readonly locale = input.required<string>();
   protected readonly i18n = createCommercialPageI18n();
 
   protected label(
-    field: CommercialProductField,
+    field: CommercialLayoutField,
   ): string {
     return field.label ?? this.i18n.productFieldLabel(field.key);
   }
 
   protected isVisible(
-    field: CommercialProductField,
-    product: CommercialRenderProduct,
+    field: CommercialLayoutField,
+    product: MaterializedReference,
   ): boolean {
     return isCommercialProductFieldVisible(field, product.id);
   }
 
   protected overrideLabel(
-    field: CommercialProductField,
-    product: CommercialRenderProduct,
+    field: CommercialLayoutField,
+    product: MaterializedReference,
   ): string | null {
     const defaultLabel = this.label(field);
     const label = commercialProductFieldLabel(

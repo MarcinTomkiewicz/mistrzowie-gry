@@ -1,36 +1,22 @@
 @if (presentation(); as data) {
   @switch (data.type) {
-    @case ('text') {
-      <span>{{ data.value }}</span>
-    }
+    @case ('text') { <span>{{ data.value }}</span> }
     @case ('rich_content') {
-      <app-expandable-text
-        [richContent]="data.value"
-        [richContentSectionSpacing]="richContentSectionSpacing()"
-      />
-    }
-    @case ('price') {
-      <app-price-value
-        [price]="data.value"
-        [locale]="locale()"
-        [accent]="priceAccent()"
-      />
+      @if (data.value; as content) {
+        <app-expandable-text [richContent]="content" [richContentSectionSpacing]="richContentSectionSpacing()" />
+      }
     }
     @case ('prices') {
-      <div class="flex-col-start-stretch gap-sm w-100">
-        @for (entry of data.value; track $index) {
-          <div class="flex-col-start-stretch gap-xs w-100">
-            @if (entry.label) {
-              <span class="small-caps">{{ entry.label }}</span>
-            }
-            <app-price-value
-              [price]="entry.price"
-              [locale]="locale()"
-              [accent]="priceAccent()"
-            />
-          </div>
-        }
-      </div>
+      @if (data.value.length || (field().key === 'price' && product().data.addonPolicy)) {
+        <app-commercial-reference-prices [product]="product()" [entries]="data.value" [locale]="locale()"
+          [showPolicy]="field().key === 'price'" [accent]="priceAccent()" />
+      } @else {
+        <span>{{ i18n.productValues().notAvailable }}</span>
+      }
+    }
+    @case ('addons') {
+      <app-commercial-reference-prices [product]="product()" [locale]="locale()"
+        [showIncluded]="true" [showPolicy]="false" />
     }
   }
 } @else {

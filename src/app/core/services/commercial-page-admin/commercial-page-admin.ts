@@ -7,16 +7,23 @@ import {
 } from '../../configs/commercial-pages.config';
 import { readCommercialPageDetail, readCommercialPageSave } from '../../reads/commercial-pages/commercial-page-detail.contract';
 import { readCommercialPageList } from '../../reads/commercial-pages/commercial-page-list.contract';
+import { readPageIssues } from '../../reads/commercial-catalog/catalog-publication-issues';
+import {
+  readPagePublication, readSavedPreview, readUnsavedPreview,
+} from '../../reads/commercial-pages/commercial-page-preview.contract';
+import type { CatalogVersion } from '../../types/commercial-catalog';
 import type {
   CommercialPageAdminDetail,
   CommercialPageAdminListItem,
   CommercialPageAdminSavePayload,
-  CommercialPageAdminUnsavedPreviewPayload,
+  CommercialPageApproval,
+  CommercialPageRevisionRequest,
+  CommercialPageSavedPreview,
+  CommercialPageUnsavedPreview,
   CommercialPageSaveResult,
   CommercialPagePublicationIssue,
   CommercialPagePublishResult,
 } from '../../types/commercial-page-admin';
-import type { CommercialPageBuilderDocument } from '../../types/commercial-page-builder';
 import type { CommercialPageEditorDocument } from '../../types/commercial-page-editor';
 import { Backend } from '../backend/backend';
 
@@ -63,51 +70,41 @@ export class CommercialPageAdmin {
     pageId: string,
     locale = COMMERCIAL_PAGE_DEFAULT_LOCALE,
   ): Observable<CommercialPagePublicationIssue[]> {
-    return this.backend.rpc<CommercialPagePublicationIssue[]>(
+    return this.backend.rpc<unknown>(
       COMMERCIAL_PAGE_RPC.validateAdminDraft,
       { p_page_id: pageId, p_locale: locale },
-    );
+    ).pipe(map(value => readPageIssues(value, 'issues')));
   }
 
-  getPreview(
-    pageId: string,
-    locale = COMMERCIAL_PAGE_DEFAULT_LOCALE,
-  ): Observable<CommercialPageBuilderDocument> {
-    return this.backend.rpc<CommercialPageBuilderDocument>(
-      COMMERCIAL_PAGE_RPC.getAdminPreview,
-      { p_page_id: pageId, p_locale: locale },
-    );
+  getPreview(request: CommercialPageRevisionRequest, state: CatalogVersion): Observable<CommercialPageSavedPreview> {
+    return this.backend.rpc<unknown>(COMMERCIAL_PAGE_RPC.getAdminPreview, {
+      p_page_id: request.pageId,
+      p_locale: request.locale,
+      p_expected_revision: request.draftRevision,
+      p_dependency_state: state,
+    }).pipe(map(value => readSavedPreview(value, request, state)));
   }
 
   getUnsavedPreview(
-    pageId: string,
+    request: Pick<CommercialPageRevisionRequest, 'pageId' | 'locale'>,
     document: CommercialPageEditorDocument,
-    locale = COMMERCIAL_PAGE_DEFAULT_LOCALE,
-  ): Observable<CommercialPageBuilderDocument> {
-    const payload = {
-      p_page_id: pageId,
-      p_locale: locale,
+    state: CatalogVersion,
+  ): Observable<CommercialPageUnsavedPreview> {
+    return this.backend.rpc<unknown>(COMMERCIAL_PAGE_RPC.getAdminUnsavedPreview, {
+      p_page_id: request.pageId,
+      p_locale: request.locale,
       p_document: document,
-    } satisfies CommercialPageAdminUnsavedPreviewPayload;
-
-    return this.backend.rpc<CommercialPageBuilderDocument>(
-      COMMERCIAL_PAGE_RPC.getAdminUnsavedPreview,
-      payload,
-    );
+      p_dependency_state: state,
+    }).pipe(map(value => readUnsavedPreview(value, request, state)));
   }
 
-  publish(
-    pageId: string,
-    effectiveFrom: string,
-    locale = COMMERCIAL_PAGE_DEFAULT_LOCALE,
-  ): Observable<CommercialPagePublishResult> {
-    return this.backend.rpc<CommercialPagePublishResult>(
-      COMMERCIAL_PAGE_RPC.publishAdmin,
-      {
-        p_page_id: pageId,
-        p_locale: locale,
-        p_effective_from: effectiveFrom,
-      },
-    );
+  publish(approval: CommercialPageApproval): Observable<CommercialPagePublishResult> {
+    return this.backend.rpc<unknown>(COMMERCIAL_PAGE_RPC.publishAdmin, {
+      p_page_id: approval.pageId,
+      p_locale: approval.locale,
+      p_expected_revision: approval.draftRevision,
+      p_effective_from: approval.effectiveFrom,
+      p_expected_fingerprint: approval.fingerprint,
+    }).pipe(map(value => readPagePublication(value, approval)));
   }
 }

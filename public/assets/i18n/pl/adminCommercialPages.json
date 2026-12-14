@@ -287,7 +287,11 @@
       "persistedReady": "[PH] Bieżąca zapisana wersja została sprawdzona w podglądzie i może zostać użyta do publikacji.",
       "loadErrorTitle": "Nie udało się załadować podglądu",
       "loadErrorDescription": "Podgląd wersji roboczej nie został pobrany.",
-      "backToEditor": "Wróć do edytora"
+      "backToEditor": "Wróć do edytora",
+      "unsaved": "[PH] Podgląd niezapisanych zmian",
+      "draft": "[PH] Robocze wersje katalogu i stałych",
+      "published": "[PH] Opublikowane wersje katalogu i stałych",
+      "revision": "[PH] Rewizja strony"
     }
   },
   "publication": {
@@ -297,7 +301,9 @@
       "validate": "Sprawdź gotowość",
       "validationReady": "Draft jest gotowy do publikacji.",
       "validationIssues": "Problemy blokujące publikację",
-      "issuePath": "Ścieżka"
+      "issuePath": "Ścieżka",
+      "confirm": "[PH] Zatwierdzam tę wersję strony i wybraną datę obowiązywania.",
+      "afterPublish": "[PH] Strona została opublikowana. Nie udało się odczytać aktualnej wersji. Wczytaj ją ponownie przed edycją."
     },
     "toast": {
       "validationReadySummary": "Draft gotowy do publikacji",

@@ -20,11 +20,13 @@ const readNumberConstant = createStrictEdgeObjectReader({
 const readConstants = catalogUniqueArray((value, path) => readEdgeObject(value, path)['valueType'] === 'text'
   ? readTextConstant(value, path) : readNumberConstant(value, path), ({ token }) => token);
 
+export const pageSeoFields = {
+  title: readEdgeNullableString, description: readEdgeNullableString, ogTitle: readEdgeNullableString,
+  ogDescription: readEdgeNullableString,
+};
+
 export const pageDocumentFields = {
-  seo: createStrictEdgeObjectReader({
-    title: readEdgeNullableString, description: readEdgeNullableString, ogTitle: readEdgeNullableString,
-    ogDescription: readEdgeNullableString,
-  }),
+  seo: createStrictEdgeObjectReader(pageSeoFields),
   lead: readEdgeNullableString,
   slug: readEdgeString,
   heading: readEdgeNullableString,
@@ -32,8 +34,7 @@ export const pageDocumentFields = {
   categoryId: readCatalogNullableId,
 };
 
-export const readMaterializedPage = createStrictEdgeObjectReader({
-  ...pageDocumentFields,
+export const materializedLayoutFields = {
   sections: readMaterializedSections,
   products: catalogUniqueArray((value, path) => {
     const item = readMaterializedReference(value, path);
@@ -41,6 +42,11 @@ export const readMaterializedPage = createStrictEdgeObjectReader({
     return item;
   }, ({ id }) => id),
   constants: readConstants,
+};
+
+export const readMaterializedPage = createStrictEdgeObjectReader({
+  ...pageDocumentFields,
+  ...materializedLayoutFields,
   taxDisplayMode: readMaterializedTaxMode,
 }) satisfies EdgeReader<MaterializedPageContent>;
 

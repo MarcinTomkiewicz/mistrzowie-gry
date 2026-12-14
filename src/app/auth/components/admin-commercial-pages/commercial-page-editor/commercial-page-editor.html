@@ -60,7 +60,7 @@
             <span class="error-text">{{ i18n.commonErrors().concurrentModification }}</span>
             <small>{{ i18n.references().discard }}</small>
           } @else {
-            <span class="error-text">{{ i18n.references().afterSave }}</span>
+            <span class="error-text">{{ reloadRequired() === 'published' ? i18n.publication().afterPublish : i18n.references().afterSave }}</span>
           }
           <p-button type="button" severity="secondary" icon="pi pi-cycle"
             [label]="i18n.references().reload" (onClick)="loadPage()" />
@@ -137,13 +137,13 @@
                 [disabled]="blocked() || form.pristine"
                 (onClick)="saveDraft()"
               />
-              @if (step === 4) {
+              @if (step === 4 && form.pristine && preview.source() !== 'published') {
                 <p-button
                   type="button"
                   severity="success"
                   [label]="i18n.commonActions().publish"
                   icon="pi pi-send"
-                  [disabled]="blocked() || form.dirty"
+                  [disabled]="blocked()"
                   (onClick)="openPublication()"
                 />
               }
@@ -240,23 +240,13 @@
                     class="flex-col-start-stretch gap-md w-100"
                     [attr.aria-busy]="isPreviewing()"
                   >
-                    <div class="flex-row-between-center flex-col-start-stretch-sm gap-sm">
-                      <span class="tag-badge tag-badge--warn">
-                        {{ i18n.previewPage().badge }}
-                      </span>
-                      <p-button
-                        type="button"
-                        severity="secondary"
-                        [outlined]="true"
-                        [label]="i18n.commonActions().refresh"
-                        icon="pi pi-cycle"
-                        [loading]="isPreviewing()"
-                        [disabled]="blocked()"
-                        (onClick)="loadWorkingPreview()"
-                      />
+                    <div class="flex-row-end-center flex-col-start-stretch-sm gap-sm">
+                      <p-button type="button" severity="secondary" [outlined]="true"
+                        [label]="i18n.commonActions().refresh" icon="pi pi-cycle"
+                        [loading]="isPreviewing()" [disabled]="blocked()" (onClick)="loadWorkingPreview()" />
                     </div>
 
-                    <ng-container [ngTemplateOutlet]="workingPreview" />
+                    <app-commercial-page-preview-content />
                     <ng-container
                       [ngTemplateOutlet]="stepActions"
                       [ngTemplateOutletContext]="{ activateCallback, step: 4 }"
@@ -272,30 +262,6 @@
   </div>
 </section>
 
-<ng-template #workingPreview>
-  @if (isPreviewing()) {
-    <div
-      class="mg-card flex-row-center-center gap-sm p-md w-100"
-      role="status"
-      aria-live="polite"
-    >
-      <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
-      <span>{{ i18n.commonStatus().loading }}</span>
-    </div>
-  }
-
-  @if (previewDocument(); as pageDocument) {
-    <app-commercial-page-renderer [document]="pageDocument" />
-  } @else if (!isPreviewing()) {
-    <section class="mg-card flex-col-start-stretch gap-sm p-md w-100">
-      <h2 class="mg-section__title mg-section__title--sm m-0">
-        {{ i18n.previewPage().loadErrorTitle }}
-      </h2>
-      <p class="m-0">{{ i18n.previewPage().loadErrorDescription }}</p>
-    </section>
-  }
-</ng-template>
-
 @if (isQuickPreviewOpen()) {
   <p-dialog
     styleClass="mg-dialog mg-dialog--work mg-dialog--xl"
@@ -306,46 +272,24 @@
     [draggable]="false"
     (visibleChange)="isQuickPreviewOpen.set($event)"
   >
-    <div
-      class="flex-col-start-stretch gap-md w-100"
-      [attr.aria-busy]="isPreviewing()"
-    >
-      <ng-container [ngTemplateOutlet]="workingPreview" />
+    <div class="flex-col-start-stretch gap-md w-100" [attr.aria-busy]="isPreviewing()">
+      <app-commercial-page-preview-content />
 
       <div class="p-dialog-footer flex-row-end-center w-100 p-md">
-        <p-button
-          type="button"
-          severity="secondary"
-          [outlined]="true"
-          [label]="i18n.previewPage().backToEditor"
-          icon="pi pi-times"
-          (onClick)="isQuickPreviewOpen.set(false)"
-        />
+        <p-button type="button" severity="secondary" [outlined]="true"
+          [label]="i18n.previewPage().backToEditor" icon="pi pi-times" (onClick)="isQuickPreviewOpen.set(false)" />
       </div>
     </div>
   </p-dialog>
 }
 
-@if (publicationDetail(); as pageDetail) {
-  <p-dialog
-    styleClass="mg-dialog mg-dialog--work mg-dialog--md"
-    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
-    [modal]="true"
-    [visible]="true"
-    [header]="i18n.publication().dialogTitle"
-    [closable]="!isPublicationBusy()"
-    [closeOnEscape]="!isPublicationBusy()"
-    [dismissableMask]="!isPublicationBusy()"
-    [draggable]="false"
-    (visibleChange)="onPublicationVisibleChange($event)"
-  >
-    <app-commercial-page-publication
-      [pageId]="pageDetail.page.id"
-      [locale]="pageDetail.page.locale"
-      [effectiveFrom]="pageDetail.effectiveFrom"
-      [autoValidate]="true"
-      (busyChange)="isPublicationBusy.set($event)"
-      (published)="onPublished()"
-    />
-  </p-dialog>
+@if (publicationOpen() && form.pristine && !blocked() && detail(); as current) {
+  <app-commercial-page-publication
+    [pageId]="current.page.id"
+    [locale]="current.page.locale"
+    [draftRevision]="current.draftRevision"
+    [effectiveFrom]="current.effectiveFrom"
+    (closed)="publicationOpen.set(false)"
+    (published)="onPublished($event)"
+  />
 }

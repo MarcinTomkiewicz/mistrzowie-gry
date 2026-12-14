@@ -4,7 +4,6 @@ import type { FormArray } from '@angular/forms';
 import { COMMERCIAL_PRODUCT_KINDS } from '../../../../core/configs/commercial-pages.config';
 import { CommercialPageCatalog } from '../../../../core/facades/commercial-pages/commercial-page-catalog';
 import { createCommercialPageI18n } from '../../../../core/translations/commercial-pages.i18n';
-import type { CommercialLayoutField } from '../../../../core/types/commercial-page-builder';
 import type { CommercialProductOption } from '../../../../core/types/commercial-page-editor';
 import type { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 import { createCommercialCatalogI18n } from '../../admin-commercial-catalog/commercial-catalog.i18n';
@@ -35,9 +34,7 @@ export function createCommercialReferenceOptions() {
   const pricing = createCommercialCatalogI18n();
   return {
     catalog,
-    fieldLabel(key: CommercialLayoutField['key']) {
-      return key === 'meetings' || key === 'facilitators' ? pricing.ruleFields()[key] : page.productFieldLabel(key);
-    },
+    fieldLabel: page.productFieldLabel,
     products(): CommercialProductOption[] {
       return catalog.form.controls.catalogReferences.controls.map(({ controls }, index) => {
         const item = catalog.item(controls.selection);

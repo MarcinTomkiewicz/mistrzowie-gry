@@ -9,7 +9,7 @@ import type {
   CommercialPageDocumentFields,
 } from './commercial-page-builder';
 
-export type MaterializedTaxMode = Exclude<CommercialTaxDisplayMode, 'none'>;
+export type MaterializedTaxMode = CommercialTaxDisplayMode;
 export type MaterializedPrice = CatalogResolvedPriceEntry | (Omit<CatalogResolvedPriceEntry, 'price'> & {
   chargeMode: 'selected'; status: 'planned'; primary: false; price: null; quantityRange: null;
 });

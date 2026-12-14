@@ -1,223 +1,69 @@
-import type {
-  CommercialCooperationLength,
-  CommercialFrequency,
-  CommercialProductFieldKey,
-  CommercialRenderProduct,
-} from '../../types/commercial-product';
-import type { CommercialProductValueTranslations } from '../../types/i18n/commercial-pages';
+import type { createCommercialPageI18n } from '../../translations/commercial-pages.i18n';
+import type { createCommercialPricingI18n } from '../../translations/commercial-pricing.i18n';
+import type { MaterializedReference } from '../../types/commercial-materialized';
+import type { CommercialLayoutField } from '../../types/commercial-page-builder';
 import type { CommercialProductFieldPresentation } from '../../types/commercial-page-presentation';
 import { formatDuration } from '../../utils/duration-format';
-import {
-  formatNumber,
-  formatOptionalNumberRange,
-  formatPluralNumber,
-} from '../../utils/number-format';
 
-export function formatCommercialProductField(
-  product: CommercialRenderProduct,
-  key: CommercialProductFieldKey,
-  translations: CommercialProductValueTranslations,
-  fromLabel: string,
-  toLabel: string,
-  notApplicableLabel: string,
+export function commercialDescription(product: MaterializedReference, id: string | null) {
+  if (id === null) return null;
+  const description = product.data.descriptions.find(entry => entry.id === id);
+  if (!description) throw new TypeError(`Missing commercial description: ${id}`);
+  return description.content;
+}
+
+export function commercialFieldPresentation(
+  product: MaterializedReference,
+  field: CommercialLayoutField,
+  page: ReturnType<typeof createCommercialPageI18n>,
+  pricing: ReturnType<typeof createCommercialPricingI18n>,
   locale: string,
 ): CommercialProductFieldPresentation | null {
-  switch (key) {
-    case 'name':
-      return text(product.name);
-    case 'description':
-      return product.description
-        ? { type: 'rich_content', value: product.description }
-        : null;
-    case 'price':
-      return product.prices.length
-        ? { type: 'prices', value: product.prices }
-        : null;
-    case 'primaryPrices': {
-      const prices = product.prices.filter((entry) => entry.primary);
-      return prices.length ? { type: 'prices', value: prices } : null;
+  const { prices, duration, participants, meetings, facilitators, settlement } = product.data;
+  const text = (value: string | number | null | undefined): CommercialProductFieldPresentation | null =>
+    value == null || value === '' ? null : { type: 'text', value: String(value) };
+
+  switch (field.key) {
+    case 'name': return text(product.presentationName);
+    case 'description': {
+      const link = field.descriptionRefs.find(entry => entry.productId === product.id);
+      if (!link) throw new TypeError(`Missing description selection: ${product.id}`);
+      return { type: 'rich_content', value: commercialDescription(product, link.descriptionId) };
     }
-    case 'variantPrices': {
-      const prices = product.prices.filter((entry) => !entry.primary);
-      return prices.length ? { type: 'prices', value: prices } : null;
-    }
-    case 'duration':
-      return product.duration.mode === 'not_applicable'
-        ? null
-        : text(
-            formatDuration(
-              product.duration.minutes,
-              translations.duration,
-              locale,
-            ),
-          );
-    case 'participants':
-      return product.participants.mode === 'not_applicable'
-        ? null
-        : optionalText(
-            formatOptionalNumberRange(
-              product.participants.min,
-              product.participants.max,
-              fromLabel,
-              toLabel,
-              locale,
-            ),
-          );
-    case 'participantsPerFacilitatorMax':
-      return optionalNumber(
-        product.participants.perFacilitatorMax,
-        locale,
-      );
-    case 'participantsMin':
-      return optionalNumber(product.participantsMin, locale);
-    case 'participantsMax':
-      return optionalNumber(product.participantsMax, locale);
-    case 'sessions':
-      return product.sessions.mode === 'not_applicable'
-        ? null
-        : text(
-            formatCommercialSessions(
-              product.sessions.mode,
-              product.sessions.count,
-              translations,
-              locale,
-            ),
-          );
-    case 'frequency':
-      return text(
-        formatCommercialFrequency(
-          product.frequency,
-          translations,
-          notApplicableLabel,
-          locale,
-        ),
-      );
-    case 'cooperationLength':
-      return text(
-        formatCommercialCooperationLength(
-          product.cooperationLength,
-          translations,
-          notApplicableLabel,
-          locale,
-        ),
-      );
-    case 'meetingCount':
-      return optionalText(
-        formatOptionalNumberRange(
-          product.meetingCountMin,
-          product.meetingCountMax,
-          fromLabel,
-          toLabel,
-          locale,
-        ),
-      );
-    case 'facilitatorCount':
-      return optionalNumber(product.facilitatorCount, locale);
-    case 'tableCount':
-      return optionalNumber(product.tableCount, locale);
-    case 'includedAddons':
-      return optionalText(
-        product.includedAddons.length
-          ? product.includedAddons.map((addon) => addon.name).join(', ')
-          : null,
-      );
-    case 'settlement':
-      return optionalText(product.settlement);
+    case 'price': return { type: 'prices', value: prices };
+    case 'primaryPrices':
+    case 'variantPrices':
+      return { type: 'prices', value: prices.filter(entry => entry.primary === (field.key === 'primaryPrices')) };
     case 'participantPrice':
-      return optionalPrice(product.participantPrice);
     case 'facilitatorPrice':
-      return optionalPrice(product.facilitatorPrice);
+      return { type: 'prices', value: prices.filter(({ price }) => {
+        if (!price || !('unit' in price)) return false;
+        return field.key === 'participantPrice' ? price.unit === 'participant'
+          : price.unit === 'facilitator' || price.unit === 'facilitator_hour';
+      }) };
+    case 'duration': return text(duration === null ? null : formatDuration(duration, page.productValues().duration, locale));
+    case 'participants': return text(participants && pricing.rangeLabel(participants));
+    case 'participantsMin':
+    case 'participantsMax': {
+      const bound = field.key === 'participantsMin' ? participants?.min : participants?.max;
+      return text(bound == null ? null : page.productFieldLabel('participants') + ': ' + bound);
+    }
+    case 'facilitators': return text(facilitators && pricing.rangeLabel(facilitators));
+    case 'meetingCount': return text(meetings?.meetingCount);
+    case 'frequency': return text(meetings?.frequency && pricing.frequencyLabel(meetings.frequency));
+    case 'cooperationLength':
+      return text(meetings?.cooperationLength && pricing.cooperationLabel(meetings.cooperationLength));
+    case 'meetings': {
+      if (!meetings) return null;
+      const { meetingCount, frequency, cooperationLength } = meetings;
+      return text([
+        meetingCount !== null ? page.productFieldLabel('meetingCount') + ': ' + meetingCount : null,
+        frequency && pricing.frequencyLabel(frequency),
+        cooperationLength && pricing.cooperationLabel(cooperationLength),
+      ].filter(Boolean).join(' - '));
+    }
+    case 'settlement': return text(settlement ?? product.settlementParties.map(party => party.name).join(', '));
+    case 'includedAddons':
+      return product.includedAddons.length ? { type: 'addons' } : null;
   }
-}
-
-export function formatCommercialFrequency(
-  frequency: CommercialFrequency,
-  translations: CommercialProductValueTranslations,
-  notApplicableLabel: string,
-  locale: string,
-): string {
-  const copy = translations.frequency;
-
-  switch (frequency.mode) {
-    case 'not_applicable':
-      return notApplicableLabel;
-    case 'one_time':
-      return copy.oneTime;
-    case 'weekly':
-      return frequency.count === 1
-        ? copy.weeklyOnce
-        : `${formatNumber(frequency.count, locale)} ${copy.weeklyMany}`;
-    case 'monthly':
-      return frequency.count === 1
-        ? copy.monthlyOnce
-        : `${formatNumber(frequency.count, locale)} ${copy.monthlyMany}`;
-  }
-}
-
-export function formatCommercialCooperationLength(
-  cooperationLength: CommercialCooperationLength,
-  translations: CommercialProductValueTranslations,
-  notApplicableLabel: string,
-  locale: string,
-): string {
-  const copy = translations.cooperationLength;
-
-  switch (cooperationLength.mode) {
-    case 'not_applicable':
-      return notApplicableLabel;
-    case 'one_time':
-      return copy.oneTime;
-    case 'exact':
-      return formatPluralNumber(
-        cooperationLength.semesters,
-        copy.semesters,
-        locale,
-      );
-    case 'minimum':
-      return `${copy.minimum} ${formatPluralNumber(
-        cooperationLength.semesters,
-        copy.semesters,
-        locale,
-      )}`;
-  }
-}
-
-function formatCommercialSessions(
-  mode: 'total' | 'per_month',
-  count: number,
-  translations: CommercialProductValueTranslations,
-  locale: string,
-): string {
-  const value = formatPluralNumber(
-    count,
-    translations.sessions.count,
-    locale,
-  );
-
-  return mode === 'per_month'
-    ? `${value} ${translations.sessions.perMonth}`
-    : value;
-}
-
-function optionalNumber(
-  value: number | null,
-  locale: string,
-): CommercialProductFieldPresentation | null {
-  return value === null ? null : text(formatNumber(value, locale));
-}
-
-function optionalPrice(
-  value: CommercialRenderProduct['participantPrice'],
-): CommercialProductFieldPresentation | null {
-  return value === null ? null : { type: 'price', value };
-}
-
-function optionalText(
-  value: string | null,
-): CommercialProductFieldPresentation | null {
-  return value === null ? null : text(value);
-}
-
-function text(value: string): CommercialProductFieldPresentation {
-  return { type: 'text', value };
 }

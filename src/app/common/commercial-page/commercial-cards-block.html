@@ -15,27 +15,17 @@
     >
       <div class="flex-col-start-stretch gap-sm flex-1">
         <h3 class="mg-section__title mg-section__title--xs text-wrap-balance truncate-2 m-0">
-          {{ card.title }}
+          {{ 'catalogId' in card ? card.presentationName : card.title }}
         </h3>
 
-        @if (card.body) {
-          <app-rich-content [content]="card.body" />
+        @let body = 'catalogId' in card ? description(card, card.descriptionId) : card.body;
+        @if (body) {
+          <app-rich-content [content]="body" />
         }
       </div>
-
-      @if (card.price; as price) {
-        <app-price-value
-          [price]="price"
-          [locale]="locale()"
-          [accent]="true"
-        />
+      @if ('catalogId' in card) {
+        <app-commercial-reference-prices [product]="card" [entries]="card.data.prices" [locale]="locale()" [accent]="true" />
       }
     </article>
   }
 </div>
-
-@if (hasPrices() && pricingFootnote()) {
-  <p class="mg-section__subtitle mg-section__subtitle--no-margin mg-section__subtitle--full mt-md">
-    {{ pricingFootnote() }}
-  </p>
-}

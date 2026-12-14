@@ -26,7 +26,7 @@ import {
 } from '../../../core/types/commercial-catalog';
 import type { CatalogServicePreset } from '../../../core/types/catalog-service-parameters';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
-import { CatalogContextPrices } from './catalog-context-prices';
+import { CatalogContextPrices } from '../../../common/commercial-page/catalog-context-prices';
 import { CatalogDescriptionsEditor } from './catalog-descriptions-editor';
 import { CatalogPricesEditor } from './catalog-prices-editor';
 import { CatalogServiceParameters } from './catalog-service-parameters';

@@ -1,88 +1,75 @@
-<section class="flex-col-start-stretch gap-md w-100">
-  <div class="flex-col-start-stretch gap-xs w-100">
-    <h2 class="mg-section__title mg-section__title--md m-0">
-      {{ i18n.commonLabels().publication }}
-    </h2>
-
-    <p class="m-0">{{ i18n.publication().description }}</p>
-  </div>
-
-  <form
-    class="mg-form flex-col-start-stretch gap-md w-100"
-    [formGroup]="form"
-    (ngSubmit)="publishPage()"
-    novalidate
-  >
-    <div class="flex-col-start-stretch gap-xs w-100">
-      <label class="small-caps" for="commercial-page-effective-from">
-        {{ commercialI18n.page().effectiveFrom }}
-      </label>
-
-      <p-datepicker
-        ngSkipHydration
-        class="w-100"
-        inputId="commercial-page-effective-from"
-        formControlName="effectiveFrom"
-        appendTo="body"
-        [showIcon]="true"
-      />
-
-      @if (
-        effectiveFromControl.touched &&
-        effectiveFromControl.hasError("required")
-      ) {
-        <small class="mg-contact-error">
-          {{ i18n.commonForm().required }}
-        </small>
-      }
-    </div>
-
-    @if (hasValidated()) {
-      @if (issues().length) {
-        <section class="flex-col-start-stretch gap-xs w-100">
-          <h3 class="mg-section__title mg-section__title--sm m-0">
-            {{ i18n.publication().validationIssues }}
-          </h3>
-
-          <ul class="mg-content-list m-0">
-            @for (issue of issues(); track $index) {
-              <li>
-                {{ ("common." + issue.messageKey) | transloco }}
-                <span class="d-block">
-                  <strong>{{ i18n.publication().issuePath }}:</strong>
-                  <code>{{ issue.path }}</code>
-                </span>
-              </li>
-            }
-          </ul>
-        </section>
-      } @else {
-        <span class="tag-badge tag-badge--success align-self-start">
-          {{ i18n.publication().validationReady }}
-        </span>
-      }
+<p-dialog
+  styleClass="mg-dialog mg-dialog--work mg-dialog--xl"
+  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
+  [modal]="true"
+  [visible]="true"
+  [header]="i18n.publication().dialogTitle"
+  [closable]="!busy()"
+  [closeOnEscape]="!busy()"
+  [dismissableMask]="!busy()"
+  [draggable]="false"
+  (visibleChange)="!$event && close()"
+>
+  <app-commercial-page-preview-content />
+  @if (preview.source() === 'published') {
+    @if (preview.failure()) {
+      <p role="alert">{{ i18n.publication().afterPublish }}</p>
+      <p-button severity="secondary" [label]="i18n.references().reload" icon="pi pi-cycle" (onClick)="preview.reloadDetail(onPublished)" />
     }
+  } @else {
+    <section class="flex-col-start-stretch gap-md w-100">
+      <div class="flex-col-start-stretch gap-xs w-100">
+        <h2 class="mg-section__title mg-section__title--md m-0">
+          {{ i18n.commonLabels().publication }}
+        </h2>
 
-    <div class="flex-row-end-center flex-wrap gap-sm w-100">
-      <p-button
-        type="button"
-        severity="secondary"
-        [outlined]="true"
-        [label]="i18n.publication().validate"
-        icon="pi pi-check-circle"
-        [loading]="isValidating()"
-        [disabled]="isBusy()"
-        (onClick)="validateDraft()"
-      />
+        <p class="m-0">{{ i18n.publication().description }}</p>
+      </div>
 
-      <p-button
-        type="submit"
-        severity="success"
-        [label]="i18n.commonActions().publish"
-        icon="pi pi-send"
-        [loading]="isPublishing()"
-        [disabled]="!canPublish()"
-      />
-    </div>
-  </form>
-</section>
+      <form
+        class="mg-form flex-col-start-stretch gap-md w-100"
+        [formGroup]="form"
+        (ngSubmit)="publishPage()"
+        novalidate
+      >
+        <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full w-100-sm">
+          <label class="small-caps" for="commercial-page-effective-from">
+            {{ commercialI18n.page().effectiveFrom }}
+          </label>
+
+          <p-datepicker
+            ngSkipHydration
+            class="w-100"
+            inputId="commercial-page-effective-from"
+            formControlName="effectiveFrom"
+            appendTo="body"
+            [readonlyInput]="true"
+            [showIcon]="true"
+          />
+
+          @if (date.touched && date.invalid) {
+            <small class="mg-contact-error">
+              {{ i18n.commonForm().required }}
+            </small>
+          }
+        </div>
+
+        @if (preview.plan()) {
+          <span class="tag-badge tag-badge--success align-self-start">{{ i18n.publication().validationReady }}</span>
+          @if (date.valid) {
+            <div class="flex-row-start-center gap-xs">
+              <p-checkbox inputId="commercial-page-approval" formControlName="confirmed" [binary]="true" />
+              <label for="commercial-page-approval">{{ i18n.publication().confirm }}</label>
+            </div>
+          }
+        }
+        <div class="flex-row-end-center flex-wrap gap-sm w-100">
+          <p-button type="button" severity="secondary" [outlined]="true" [label]="i18n.publication().validate"
+            icon="pi pi-cycle" [loading]="preview.loading()" [disabled]="busy()" (onClick)="refresh()" />
+          <p-button type="submit" severity="success" [label]="i18n.commonActions().publish" icon="pi pi-send"
+            [disabled]="busy() || !approval() || !preview.plan()" />
+        </div>
+      </form>
+    </section>
+  }
+</p-dialog>

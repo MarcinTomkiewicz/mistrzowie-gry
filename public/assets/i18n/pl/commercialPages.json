@@ -17,32 +17,6 @@
         "many": "minut",
         "other": "minuty"
       }
-    },
-    "sessions": {
-      "count": {
-        "one": "sesja",
-        "few": "sesje",
-        "many": "sesji",
-        "other": "sesji"
-      },
-      "perMonth": " / miesiąc"
-    },
-    "frequency": {
-      "oneTime": "jednorazowo",
-      "weeklyOnce": "raz w tygodniu",
-      "weeklyMany": "razy w tygodniu",
-      "monthlyOnce": "raz w miesiącu",
-      "monthlyMany": "razy w miesiącu"
-    },
-    "cooperationLength": {
-      "oneTime": "jednorazowo",
-      "minimum": "minimum",
-      "semesters": {
-        "one": "semestr",
-        "few": "semestry",
-        "many": "semestrów",
-        "other": "semestru"
-      }
     }
   },
   "productFieldKey": {
@@ -51,13 +25,64 @@
     "settlement": "Rozliczenie",
     "participantsMin": "Minimalna liczba uczestników",
     "participantsMax": "Maksymalna liczba uczestników",
-    "participantsPerFacilitatorMax": "Uczestnicy na prowadzącego",
-    "sessions": "Sesje",
     "frequency": "Częstotliwość",
     "cooperationLength": "Długość współpracy",
     "meetingCount": "Liczba spotkań",
     "includedAddons": "Dodatki w cenie",
     "participantPrice": "Cena za uczestnika",
-    "facilitatorPrice": "Cena za jednego Mistrza Gry"
+    "facilitatorPrice": "Cena za jednego Mistrza Gry",
+    "participants": "Uczestnicy na prowadzącego",
+    "meetings": "[PH] Spotkania i współpraca"
+  },
+  "pricing": {
+    "quantitySources": {
+      "one": "[PH] Jedna sztuka",
+      "manual": "[PH] Ilość ustalana ręcznie",
+      "sessions": "[PH] Sesje",
+      "facilitator_hours": "[PH] Godziny pracy prowadzących",
+      "days": "[PH] Dni",
+      "person_days": "[PH] Łączna liczba dni wszystkich osób",
+      "nights": "[PH] Noclegi",
+      "kilometers": "[PH] Długość trasy (km)",
+      "vehicle_kilometers": "[PH] Suma kilometrów przejechanych przez wszystkie pojazdy"
+    },
+    "chargeModes": {
+      "selected": "[PH] Wybrana stawka",
+      "reference": "[PH] Cena referencyjna za spotkanie",
+      "volume": "[PH] Jedna stawka dla całej ilości",
+      "graduated": "[PH] Kolejne jednostki według progów",
+      "flat": "[PH] Ryczałt dla zakresu"
+    },
+    "meetingCount": "[PH] Łączna liczba spotkań",
+    "priceVariant": "[PH] Wariant ceny",
+    "informationalRate": "[PH] Poza rozliczeniem",
+    "billingRate": "[PH] Stawka do rozliczenia",
+    "durationMinutes": "[PH] Czas trwania w minutach",
+    "frequency": "[PH] Częstotliwość",
+    "deductions": {
+      "breakfast": "[PH] Odliczenie za śniadanie",
+      "lunch": "[PH] Odliczenie za obiad",
+      "dinner": "[PH] Odliczenie za kolację"
+    },
+    "primary": "[PH] Cena główna",
+    "period": "[PH] Okres rozliczenia",
+    "defaultSelected": "[PH] Wybór domyślny",
+    "openTier": "[PH] bez limitu",
+    "missingVariant": "[PH] Brak powiązania z wariantem ceny",
+    "perMeeting": "[PH] Cena za spotkanie wyliczana z wariantu",
+    "quantityRange": "[PH] Zakres ilościowy",
+    "integerOnly": "[PH] Tylko liczby całkowite",
+    "fractional": "[PH] Możliwe ilości ułamkowe",
+    "multiplier": "[PH] Mnożnik",
+    "maxUnits": "[PH] Łączny limit jednostek",
+    "groupMax": "[PH] Limit jednostek na grupę prowadzącego",
+    "frequencySummary": {
+      "single": "{{meetings}} {{period}}",
+      "recurring": "{{meetings}} co {{period}}"
+    },
+    "participants": "[PH] Uczestnicy na jedną osobę prowadzącą",
+    "unitDuration": "[PH] Czas trwania jednej jednostki",
+    "selectedVariant": "[PH] Wybrany wariant",
+    "bands": "[PH] Progi czasowe"
   }
 }

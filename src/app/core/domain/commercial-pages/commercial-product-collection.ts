@@ -1,12 +1,12 @@
+import type { MaterializedReference } from '../../types/commercial-materialized';
 import type {
-  CommercialProductField,
-  CommercialRenderProduct,
+  CommercialLayoutField,
 } from '../../types/commercial-page-builder';
 
 export function selectCommercialProducts(
   productIds: readonly string[],
-  products: readonly CommercialRenderProduct[],
-): CommercialRenderProduct[] {
+  products: readonly MaterializedReference[],
+): MaterializedReference[] {
   const productsById = new Map(
     products.map((product) => [product.id, product] as const),
   );
@@ -26,8 +26,8 @@ export function selectCommercialProducts(
 
 export function selectCommercialProductFields(
   fieldIds: readonly string[],
-  fields: readonly CommercialProductField[],
-): CommercialProductField[] {
+  fields: readonly CommercialLayoutField[],
+): CommercialLayoutField[] {
   const fieldsById = new Map(
     fields.map((field) => [field.id, field] as const),
   );
@@ -44,16 +44,18 @@ export function selectCommercialProductFields(
 }
 
 export function commercialFieldsForProduct(
-  fields: readonly CommercialProductField[],
+  fields: readonly CommercialLayoutField[],
   productId: string,
-): CommercialProductField[] {
-  return fields.filter((field) =>
-    isCommercialProductFieldVisible(field, productId)
+): CommercialLayoutField[] {
+  return fields.filter(field =>
+    isCommercialProductFieldVisible(field, productId) &&
+    (field.key !== 'description' || field.descriptionRefs.some(link =>
+      link.productId === productId && link.descriptionId !== null)),
   );
 }
 
 export function commercialProductFieldLabel(
-  field: CommercialProductField,
+  field: CommercialLayoutField,
   productId: string,
   defaultLabel: string,
 ): string {
@@ -63,7 +65,7 @@ export function commercialProductFieldLabel(
 }
 
 export function isCommercialProductFieldVisible(
-  field: CommercialProductField,
+  field: CommercialLayoutField,
   productId: string,
 ): boolean {
   return field.productIds === null || field.productIds.includes(productId);

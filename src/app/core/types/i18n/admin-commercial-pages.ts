@@ -1,13 +1,13 @@
 import type { CommercialActionAppearance } from '../commercial-page';
 import type {
   CommercialBlockType,
+  CommercialProductKind,
   CommercialButtonLayout,
   CommercialCardOrientation,
   CommercialProductCollectionBlock,
   CommercialSectionSurface,
   CommercialTextAlign,
 } from '../commercial-page-builder';
-import type { CommercialProductKind } from '../commercial-product';
 
 export type AdminCommercialPagesListPageTranslations = {
   title: string;
@@ -69,6 +69,10 @@ export type AdminCommercialPagesEditorToastTranslations = {
 };
 
 export type AdminCommercialPagesPreviewPageTranslations = {
+  unsaved: string;
+  draft: string;
+  published: string;
+  revision: string;
   seoTitle: string;
   badge: string;
   persistedBadge: string;
@@ -79,6 +83,8 @@ export type AdminCommercialPagesPreviewPageTranslations = {
 };
 
 export type AdminCommercialPagesPublicationTranslations = {
+  confirm: string;
+  afterPublish: string;
   dialogTitle: string;
   description: string;
   validate: string;

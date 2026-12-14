@@ -17,7 +17,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
 @Component({
   selector: 'app-commercial-catalog-shell',
   imports: [ReactiveFormsModule, RouterOutlet, RouteTabShell, ButtonModule, SelectModule, CatalogPublication],
-  providers: [provideTranslocoScope('adminCommercialCatalog', 'common'), CommercialCatalogFacade],
+  providers: [provideTranslocoScope('adminCommercialCatalog', 'commercialPages', 'common'), CommercialCatalogFacade],
   template: `
     <app-route-tab-shell [heading]="nav().commercialCatalog"
       [seoTitle]="nav().commercialCatalog" [canonicalUrl]="pageUrl" [tabs]="tabs()">
@@ -40,7 +40,9 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
             </div>
           </div>
         }
-        <router-outlet #outlet="outlet" (activate)="activateTab(outlet.activatedRouteData['view'])" />
+        @if (copy.snapshot && copy.chargeModes) {
+          <router-outlet #outlet="outlet" (activate)="activateTab(outlet.activatedRouteData['view'])" />
+        }
       </div>
     </app-route-tab-shell>
     @if (publicationOpen()) {

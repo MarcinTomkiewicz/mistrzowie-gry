@@ -1,9 +1,9 @@
 import type { ISeoStructuredDataNode } from '../../interfaces/i-seo';
-import type { CommercialPageBuilderDocument } from '../../types/commercial-page-builder';
+import type { PublicCommercialPageDocument } from '../../types/commercial-page';
 import { createPageStructuredData } from '../../utils/structured-data';
 
 export function createCommercialPageStructuredData(
-  document: CommercialPageBuilderDocument,
+  document: PublicCommercialPageDocument,
   canonicalUrl: string,
 ): ISeoStructuredDataNode {
   return createPageStructuredData({

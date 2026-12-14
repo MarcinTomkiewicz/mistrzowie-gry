@@ -55,11 +55,13 @@ export function readCatalogSettlementPartyName(value: unknown, path: string): st
   return name;
 }
 
-export const readNullableFingerprint = createEdgeNullableReader((value, path) => {
+export function readFingerprint(value: unknown, path: string): string {
   const fingerprint = readEdgeString(value, path);
   assertEdgeContract(/^[0-9a-f]{32}$/.test(fingerprint), path, 'a catalog fingerprint');
   return fingerprint;
-});
+}
+
+export const readNullableFingerprint = createEdgeNullableReader(readFingerprint);
 
 export function readCatalogRevision(value: unknown, path: string): number {
   const revision = readEdgeNonNegativeInteger(value, path);

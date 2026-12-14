@@ -17,13 +17,16 @@ const issueCodes = [
 
 const readDiagnostic = catalogOptionalObject({ reason: readEdgeString, token: readEdgeString });
 
-export const readImpactIssues = createEdgeArrayReader((value, path): CatalogImpactIssue => {
+function readIssue(value: unknown, path: string, page: boolean): CatalogImpactIssue {
   const { code, path: location, messageKey, ...extra } = readEdgeObject(value, path);
-  const issue = readEdgeLiteral(code, path + '.code', issueCodes);
+  const issue = page && code === 'preview_required' ? code : readEdgeLiteral(code, path + '.code', issueCodes);
   const suffix = issue.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
   assertEdgeContract(messageKey === 'commercial.validation.' + suffix, path + '.messageKey', 'the matching validation key');
   return { code: issue, path: readEdgeString(location, path + '.path'), messageKey, ...readDiagnostic(extra, path) };
-});
+}
+
+export const readImpactIssues = createEdgeArrayReader((value, path) => readIssue(value, path, false));
+export const readPageIssues = createEdgeArrayReader((value, path) => readIssue(value, path, true));
 
 export const readDocumentIds = catalogUniqueArray(readCatalogId, (id) => id);
 
@@ -59,4 +62,19 @@ export function toCatalogPublicationError(error: unknown): CatalogPublicationErr
     if (failure instanceof SyntaxError || failure instanceof EdgeFunctionError) return { kind: 'contract', detail: error.message };
     throw failure;
   }
+}
+
+export function toPagePublicationError(error: unknown): CatalogPublicationError & { code?: string } {
+  if (!(error instanceof RpcError)) return toCatalogPublicationError(error);
+  const { code, message: detail, details } = error;
+  if ((code === '22023' || code === '23514') && details?.trimStart().startsWith('[')) {
+    try {
+      const issues = readPageIssues(JSON.parse(details), 'detail');
+      return { kind: code === '22023' ? 'invalid' : 'incomplete', code, detail, diagnostic: { issues } };
+    } catch (failure) {
+      if (failure instanceof SyntaxError || failure instanceof EdgeFunctionError) return { kind: 'contract', code, detail };
+      throw failure;
+    }
+  }
+  return { ...toCatalogPublicationError(error), code };
 }

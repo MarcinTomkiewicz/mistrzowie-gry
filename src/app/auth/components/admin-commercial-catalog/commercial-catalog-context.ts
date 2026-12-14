@@ -13,7 +13,7 @@ import {
 import { CatalogContextAddon } from './catalog-context-addon';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
 import { CatalogContextParameters } from './catalog-context-parameters';
-import { CatalogContextPrices } from './catalog-context-prices';
+import { CatalogContextPrices } from '../../../common/commercial-page/catalog-context-prices';
 import type { CatalogTariffLinks } from './catalog-list-rows';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 

@@ -151,25 +151,12 @@
 </div>
 
 @if (publicationPage(); as page) {
-  <p-dialog
-    styleClass="mg-dialog mg-dialog--work mg-dialog--md"
-    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
-    [modal]="true"
-    [visible]="true"
-    [header]="i18n.publication().dialogTitle"
-    [closable]="!isPublicationBusy()"
-    [closeOnEscape]="!isPublicationBusy()"
-    [dismissableMask]="!isPublicationBusy()"
-    [draggable]="false"
-    (visibleChange)="onPublicationVisibleChange($event)"
-  >
-    <app-commercial-page-publication
-      [pageId]="page.id"
-      [locale]="page.locale"
-      [effectiveFrom]="page.effectiveFrom"
-      [autoValidate]="true"
-      (busyChange)="onPublicationBusyChange($event)"
-      (published)="onPublished()"
-    />
-  </p-dialog>
+  <app-commercial-page-publication
+    [pageId]="page.id"
+    [locale]="page.locale"
+    [draftRevision]="page.draftRevision"
+    [effectiveFrom]="page.effectiveFrom"
+    (closed)="publicationPage.set(null)"
+    (published)="onPublished()"
+  />
 }

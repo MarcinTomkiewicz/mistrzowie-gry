@@ -1,9 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 
+import type { MaterializedReference } from '../../core/types/commercial-materialized';
 import type {
   CommercialProductCollectionCardsBlock as CommercialProductCollectionCardsBlockModel,
-  CommercialProductField,
-  CommercialRenderProduct,
+  CommercialLayoutField,
 } from '../../core/types/commercial-page-builder';
 import {
   commercialFieldsForProduct,
@@ -21,40 +21,24 @@ import { CommercialProductFieldValue } from './commercial-product-field-value';
 export class CommercialProductCollectionCards {
   readonly block =
     input.required<CommercialProductCollectionCardsBlockModel>();
-  readonly products = input.required<readonly CommercialRenderProduct[]>();
+  readonly products = input.required<readonly MaterializedReference[]>();
   readonly locale = input.required<string>();
   private readonly i18n = createCommercialPageI18n();
 
   protected readonly cards = computed(() =>
-    this.products().map((product) => {
-      const fields = commercialFieldsForProduct(
-        this.block().fields,
-        product.id,
-      );
-      const priceField = fields.find((field) => field.key === 'price') ?? null;
-      const descriptionField =
-        fields.find((field) => field.key === 'description') ?? null;
-      const nameVisible = fields.some((field) => field.key === 'name');
-
-      return {
-        product,
-        nameVisible,
-        priceField,
-        descriptionField,
-        hasPrimaryContent: nameVisible || !!priceField || !!descriptionField,
-        metadataFields: fields.filter(
-          (field) =>
-            field.key !== 'name' &&
-            field.key !== 'price' &&
-            field.key !== 'description',
-        ),
-      };
-    }),
+    this.products().map(product => ({
+      product,
+      fields: commercialFieldsForProduct(this.block().fields, product.id),
+    })),
   );
 
+  protected hasNameLabel(field: CommercialLayoutField, product: MaterializedReference): boolean {
+    return field.label !== null || field.labelOverrides.some(item => item.productId === product.id);
+  }
+
   protected labelFor(
-    field: CommercialProductField,
-    product: CommercialRenderProduct,
+    field: CommercialLayoutField,
+    product: MaterializedReference,
   ): string {
     return commercialProductFieldLabel(
       field,

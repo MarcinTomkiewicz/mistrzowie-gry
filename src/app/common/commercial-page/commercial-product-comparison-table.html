@@ -7,7 +7,7 @@
     <tr class="hide-down-sm">
       <th scope="col"></th>
       @for (product of products(); track product.id) {
-        <th scope="col">{{ product.name }}</th>
+        <th scope="col">{{ product.presentationName }}</th>
       }
     </tr>
   </ng-template>
@@ -36,7 +36,7 @@
         @for (product of products(); track product.id) {
           <td class="mg-responsive-table__cell">
             <span class="mg-responsive-table__label small-caps font-bold">
-              {{ product.name }}
+              {{ product.presentationName }}
             </span>
             <div class="mg-responsive-table__value">
               <app-commercial-product-comparison-value

@@ -7,7 +7,7 @@
       />
     </div>
   </section>
-} @else if (hasLoadError()) {
+} @else if (!detail() && !preview.document()) {
   <section class="mg-section mg-section--full">
     <div class="mg-container flex-col-start-stretch gap-md">
       <section class="mg-card flex-col-start-stretch gap-sm p-md w-100">
@@ -16,13 +16,14 @@
         </h1>
 
         <p class="m-0">{{ i18n.previewPage().loadErrorDescription }}</p>
+        <app-commercial-page-preview-content />
 
         <div class="flex-row-start-center flex-wrap gap-sm">
           <p-button
             severity="secondary"
             [label]="i18n.commonActions().retry"
             icon="pi pi-cycle"
-            (onClick)="loadPreview()"
+            (onClick)="refresh.next()"
           />
 
           <p-button
@@ -36,38 +37,31 @@
       </section>
     </div>
   </section>
-} @else if (document(); as pageDocument) {
-  <div class="mg-container mt-xl">
+} @else {
+  <div class="mg-container mt-xl mb-xl flex-col-start-stretch gap-md">
     <div class="mg-card flex-row-between-center flex-col-start-stretch-sm gap-sm p-md w-100">
-      <div class="flex-col-start-start gap-xs">
-        <span class="tag-badge tag-badge--success">
-          {{ i18n.previewPage().persistedBadge }}
-        </span>
-
-        <p class="m-0">{{ i18n.previewPage().persistedReady }}</p>
+      <p-button severity="secondary" [outlined]="true" [label]="i18n.previewPage().backToEditor"
+        icon="pi pi-arrow-left" (onClick)="goToEditor()" />
+      <div class="flex-row-end-center flex-wrap gap-sm">
+        <p-button severity="secondary" [label]="i18n.commonActions().refresh" icon="pi pi-cycle"
+          [disabled]="preview.loading()" (onClick)="refresh.next()" />
+        @if (detail() && preview.source() !== 'published') {
+          <p-button severity="success" [label]="i18n.commonActions().publish" icon="pi pi-send"
+            [disabled]="preview.loading()" (onClick)="publicationOpen.set(true)" />
+        }
       </div>
-
-      <p-button
-        severity="secondary"
-        [outlined]="true"
-        [label]="i18n.previewPage().backToEditor"
-        icon="pi pi-arrow-left"
-        (onClick)="goToEditor()"
-      />
     </div>
+    @if (!detail()) { <p role="alert">{{ i18n.publication().afterPublish }}</p> }
+    <app-commercial-page-preview-content />
   </div>
-
-  <app-commercial-page-renderer [document]="pageDocument" />
-
-  <div class="mg-container mb-xl">
-    <section class="mg-card p-md w-100">
-      <app-commercial-page-publication
-        [pageId]="pageDocument.page.id"
-        [locale]="pageDocument.page.locale"
-        [effectiveFrom]="pageDocument.page.effectiveFrom"
-        [autoValidate]="true"
-        (published)="onPublished()"
-      />
-    </section>
-  </div>
+}
+@if (publicationOpen() && detail(); as current) {
+  <app-commercial-page-publication
+    [pageId]="current.page.id"
+    [locale]="current.page.locale"
+    [draftRevision]="current.draftRevision"
+    [effectiveFrom]="current.effectiveFrom"
+    (closed)="publicationOpen.set(false)"
+    (published)="onPublished($event)"
+  />
 }

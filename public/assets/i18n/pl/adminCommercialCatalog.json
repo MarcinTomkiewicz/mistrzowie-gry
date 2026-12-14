@@ -32,9 +32,6 @@
       "label": "[PH] Dostępność i ilość",
       "availability": "[PH] Dostępność",
       "quantitySource": "[PH] Sposób ustalania ilości",
-      "multiplier": "[PH] Mnożnik",
-      "maxUnits": "[PH] Łączny limit jednostek",
-      "groupMax": "[PH] Limit jednostek na grupę prowadzącego",
       "capHelp": "[PH] Puste pole oznacza brak limitu.",
       "chooseSource": "[PH] Wybierz sposób ustalania ilości odpowiedni dla tej dostępności.",
       "invalidVariant": "[PH] Wybierz aktywną stawkę bez procentów i zgodny okres rozliczenia. Tylko standard bez cen może pozostać bez wariantu.",
@@ -84,11 +81,9 @@
       "sections": "[PH] Sekcje",
       "capacity": "[PH] Liczba miejsc",
       "allProducts": "[PH] Wszystkie pozycje w kolekcji",
-      "unitDuration": "[PH] Czas trwania jednej jednostki",
       "constants": "[PH] Użyte stałe",
       "included": "[PH] Dodatki w cenie",
       "audienceTax": "[PH] Brutto lub netto zależnie od odbiorcy",
-      "selectedVariant": "[PH] Wybrany wariant",
       "unpublished": "[PH] Nieopublikowana",
       "confirm": "[PH] Opublikować teraz katalog w wersji {{revision}} i wybrane strony ({{count}})? Zmiany obejmą także pozostałe dokumenty oznaczone w podglądzie.",
       "success": "[PH] Opublikowano katalog i zatwierdzone zmiany.",
@@ -166,16 +161,11 @@
       "duplicateName": "[PH] Aktywne podmioty muszą mieć różne nazwy."
     },
     "durationAndParticipants": "[PH] Czas trwania i uczestnicy",
-    "meetingsAndCooperation": "[PH] Spotkania i współpraca",
     "organization": "[PH] Organizacja",
     "priceParameters": "[PH] Parametry dodatkowe",
-    "durationMinutes": "[PH] Czas trwania w minutach",
-    "frequency": "[PH] Częstotliwość",
     "frequencyCount": "[PH] Liczba spotkań",
     "cooperation": "[PH] Długość współpracy",
-    "meetingCount": "[PH] Łączna liczba spotkań",
     "serviceParameters": {
-      "participants": "[PH] Uczestnicy na jedną osobę prowadzącą",
       "facilitators": "[PH] Prowadzący dla całej usługi",
       "meetingPreset": "[PH] Standard spotkań",
       "unit": "[PH] Jednostka czasu",
@@ -188,10 +178,6 @@
       "rangeRequired": "[PH] Podaj co najmniej jedną granicę. Dolna granica nie może przekraczać górnej.",
       "meetingsRequired": "[PH] Podaj liczbę spotkań, częstotliwość lub długość współpracy.",
       "example": "[PH] Przykład: {{value}}",
-      "frequencySummary": {
-        "single": "{{meetings}} {{period}}",
-        "recurring": "{{meetings}} co {{period}}"
-      },
       "standards": "[PH] Standardy świadczeń",
       "tableParameters": "[PH] Parametry",
       "presets": {
@@ -217,12 +203,8 @@
     "prices": "[PH] Warianty cenowe",
     "noPrices": "[PH] Brak wariantów cenowych.",
     "addPrice": "[PH] Dodaj wariant ceny",
-    "priceVariant": "[PH] Wariant ceny",
-    "missingVariant": "[PH] Brak powiązania z wariantem ceny",
     "priceLabel": "[PH] Nazwa wariantu",
-    "primary": "[PH] Cena główna",
     "primaryHelp": "[PH] Wyróżnia tę stawkę jako główną cenę pozycji katalogowej.",
-    "period": "[PH] Okres rozliczenia",
     "periodHelp": "[PH] Ustal, czy stawka dotyczy np. sesji czy miesiąca.",
     "chargeMode": "[PH] Sposób naliczania ceny",
     "billingRules": "[PH] Zasady rozliczenia",
@@ -236,13 +218,8 @@
     "priceStatus": "[PH] Status wariantu",
     "tierSource": "[PH] Podstawa progu",
     "tierHelp": "[PH] Pierwszy próg zacznij od 1. Każdy kolejny zacznij od poprzedniego maksimum + 1. Ostatni zostaw bez górnego limitu.",
-    "openTier": "[PH] bez limitu",
-    "quantityRange": "[PH] Zakres ilościowy",
     "variantPermissions": "[PH] Parametry, które można zmieniać w wariantach cenowych",
     "referenceSource": "[PH] Wariant źródłowy",
-    "perMeeting": "[PH] Cena za spotkanie wyliczana z wariantu",
-    "integerOnly": "[PH] Tylko liczby całkowite",
-    "fractional": "[PH] Możliwe ilości ułamkowe",
     "logisticsPolicies": {
       "label": "Polityki logistyczne",
       "description": "[PH] Ustal progi czasowe, taryfy i odliczenia za posiłki. Sprawdź dietę dla jednej osoby i dnia.",
@@ -255,7 +232,6 @@
       "invalid": "[PH] Nie udało się zapisać polityk. Sprawdź nazwy, progi, odliczenia i taryfy. Zmiany pozostały w formularzu.",
       "relations": "[PH] Sprawdź powiązania progów z aktywnymi taryfami dla wybranego celu.",
       "reserved": "[PH] Taryfa personelu musi pozostać powiązana z co najmniej jedną polityką. Możesz zarchiwizować zapisaną politykę.",
-      "bands": "[PH] Progi czasowe",
       "addBand": "[PH] Dodaj próg",
       "invalidBand": "[PH] Podaj pełne minuty. Koniec progu nie może poprzedzać jego początku i musi zostawić miejsce na kolejny próg.",
       "tariff": "[PH] Taryfa i wariant ceny",
@@ -292,11 +268,6 @@
       "client_charge": "[PH] Opłaty klienta",
       "personnel_reimbursement": "[PH] Zwrot kosztów personelu"
     },
-    "deductions": {
-      "breakfast": "[PH] Odliczenie za śniadanie",
-      "lunch": "[PH] Odliczenie za obiad",
-      "dinner": "[PH] Odliczenie za kolację"
-    },
     "saved": "[PH] Zapisano wersję roboczą katalogu.",
     "categorySaved": "[PH] Zapisano kategorię",
     "categoryPreview": "[PH] Podgląd kategorii",
@@ -308,9 +279,6 @@
     "noAvailableAddons": "[PH] Brak dostępnych dodatków.",
     "unavailableAddons": "[PH] Niedostępne dodatki",
     "contextDetails": "[PH] Szczegóły pozycji",
-    "informationalRate": "[PH] Poza rozliczeniem",
-    "billingRate": "[PH] Stawka do rozliczenia",
-    "defaultSelected": "[PH] Wybór domyślny",
     "appliedCategoryRule": "[PH] Zastosowano regułę kategorii",
     "appliedProductRule": "[PH] Zastosowano regułę produktu",
     "errors": {
@@ -343,24 +311,6 @@
       "variant": "[PH] Wariant",
       "logistics": "[PH] Logistyka",
       "standard": "[PH] Standard"
-    },
-    "chargeModes": {
-      "selected": "[PH] Wybrana stawka",
-      "reference": "[PH] Cena referencyjna za spotkanie",
-      "volume": "[PH] Jedna stawka dla całej ilości",
-      "graduated": "[PH] Kolejne jednostki według progów",
-      "flat": "[PH] Ryczałt dla zakresu"
-    },
-    "quantitySources": {
-      "one": "[PH] Jedna sztuka",
-      "manual": "[PH] Ilość ustalana ręcznie",
-      "sessions": "[PH] Sesje",
-      "facilitator_hours": "[PH] Godziny pracy prowadzących",
-      "days": "[PH] Dni",
-      "person_days": "[PH] Łączna liczba dni wszystkich osób",
-      "nights": "[PH] Noclegi",
-      "kilometers": "[PH] Długość trasy (km)",
-      "vehicle_kilometers": "[PH] Suma kilometrów przejechanych przez wszystkie pojazdy"
     }
   }
 }

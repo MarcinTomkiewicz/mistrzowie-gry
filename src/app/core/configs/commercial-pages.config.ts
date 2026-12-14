@@ -4,6 +4,7 @@ import type {
 } from '../types/commercial-page';
 import type {
   CommercialBlockType,
+  CommercialProductKind,
   CommercialButtonLayout,
   CommercialCardOrientation,
   CommercialCardsBlock,
@@ -13,7 +14,6 @@ import type {
   CommercialSectionSurface,
   CommercialTextAlign,
 } from '../types/commercial-page-builder';
-import type { CommercialProductKind } from '../types/commercial-product';
 import type { CommonNavTranslations } from '../types/i18n/common';
 
 export const COMMERCIAL_PAGE_DEFAULT_LOCALE = 'pl';

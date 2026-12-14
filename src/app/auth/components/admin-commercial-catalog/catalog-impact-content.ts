@@ -17,7 +17,7 @@ import { formatNumber } from '../../../core/utils/number-format';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages/admin-commercial-pages.i18n';
 import { CatalogContextDescriptions } from './catalog-context-descriptions';
 import { CatalogContextParameters } from './catalog-context-parameters';
-import { CatalogContextPrices } from './catalog-context-prices';
+import { CatalogContextPrices } from '../../../common/commercial-page/catalog-context-prices';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 
 type Block = MaterializedPageSection['blocks'][number];
@@ -85,26 +85,7 @@ export class CatalogImpactContent {
   }
 
   protected policyDetails(policy: CatalogPolicy, prices: readonly MaterializedPrice[]): string[] {
-    const copy = this.i18n.copy();
-    const values = this.i18n.values();
-    const { availability, defaultSelected, quantitySource, includedQuantity } = policy;
-    const lines = [
-      `${copy.availability[availability]} - ${this.i18n.quantitySources()[quantitySource]}`,
-      `${copy.defaultSelected}: ${defaultSelected ? values.yes : values.no}`,
-    ];
-    if (includedQuantity) {
-      const { billingPeriod, multiplier, maxUnits, priceVariantId } = includedQuantity;
-      const limit = quantitySource === 'participants_per_facilitator' ? copy.addonPolicy.groupMax : copy.addonPolicy.maxUnits;
-      const variant = priceVariantId
-        ? identified(prices.find((entry) => entry.id === priceVariantId)?.label, priceVariantId)
-        : values.notApplicable;
-      lines.push(
-        `${copy.period}: ${this.i18n.agreementPeriods()[billingPeriod]}`,
-        `${copy.addonPolicy.multiplier}: ${multiplier} - ${limit}: ${maxUnits ?? copy.openTier}`,
-        `${copy.priceVariant}: ${variant}`,
-      );
-    }
-    return lines;
+    return this.i18n.policyDetails(policy, id => identified(prices.find(entry => entry.id === id)?.label, id));
   }
 
   protected productLabel(id: string): string {
@@ -117,11 +98,7 @@ export class CatalogImpactContent {
   }
 
   protected fieldLabel(field: Field): string {
-    switch (field.key) {
-      case 'meetings': return this.i18n.copy().meetingsAndCooperation;
-      case 'facilitators': return this.i18n.labels().facilitatorCount;
-      default: return this.page.productFieldLabel(field.key);
-    }
+    return this.page.productFieldLabel(field.key);
   }
 
   protected comparisonField(fields: readonly Field[], id: string): string {

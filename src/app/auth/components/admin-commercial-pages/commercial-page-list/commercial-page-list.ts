@@ -1,12 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
-import { provideTranslocoScope } from '@jsverse/transloco';
+import { provideTranslocoScope, TranslocoService } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
 import { TableModule } from 'primeng/table';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 
+import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../../core/configs/commercial-pages.config';
 import { CommercialPageAdmin } from '../../../../core/services/commercial-page-admin/commercial-page-admin';
 import { UiToast } from '../../../../core/services/ui-toast/ui-toast';
 import type { CommercialPageAdminListItem } from '../../../../core/types/commercial-page-admin';
@@ -22,27 +23,27 @@ import { CommercialPagePublication } from '../commercial-page-publication/commer
   selector: 'app-commercial-page-list',
   imports: [
     ButtonModule,
-    DialogModule,
     RouterLink,
     TableModule,
     LoadingOverlay,
     CommercialPagePublication,
   ],
   templateUrl: './commercial-page-list.html',
-  providers: [provideTranslocoScope('adminCommercialPages', 'common')],
+  providers: [provideTranslocoScope('adminCommercialPages', 'commercialPages', 'common')],
 })
 export class CommercialPageList {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
   private readonly pages = inject(CommercialPageAdmin);
   private readonly router = inject(Router);
   private readonly toast = inject(UiToast);
 
   protected readonly i18n = createAdminCommercialPagesI18n();
   protected readonly rows = signal<CommercialPageAdminListItem[]>([]);
-  protected readonly isLoading = signal(true);
+  protected readonly isLoading = signal(false);
   protected readonly hasLoadError = signal(false);
   protected readonly publicationPage =
     signal<CommercialPageAdminListItem | null>(null);
-  protected readonly isPublicationBusy = signal(false);
 
   protected readonly rowVms = computed(() => {
     const draftStatus = this.i18n.draftStatus();
@@ -74,14 +75,16 @@ export class CommercialPageList {
   }
 
   protected loadPages(): void {
+    if (this.isLoading()) return;
     this.isLoading.set(true);
     this.hasLoadError.set(false);
 
-    this.pages
-      .getList()
-      .pipe(finalize(() => this.isLoading.set(false)))
+    forkJoin({
+      pages: this.pages.getList(),
+      labels: this.transloco.load(`commercialPages/${COMMERCIAL_PAGE_DEFAULT_LOCALE}`),
+    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: (pages) => this.rows.set(pages),
+        next: ({ pages }) => this.rows.set(pages),
         error: () => {
           const toast = this.i18n.listToast();
 
@@ -104,27 +107,10 @@ export class CommercialPageList {
   }
 
   protected openPublication(page: CommercialPageAdminListItem): void {
-    if (page.previewedRevision !== page.draftRevision) {
-      this.previewPage(page);
-      return;
-    }
-
-    this.isPublicationBusy.set(false);
-    this.publicationPage.set(page);
-  }
-
-  protected onPublicationVisibleChange(visible: boolean): void {
-    if (!visible && !this.isPublicationBusy()) {
-      this.publicationPage.set(null);
-    }
-  }
-
-  protected onPublicationBusyChange(isBusy: boolean): void {
-    this.isPublicationBusy.set(isBusy);
+    if (!this.isLoading() && !this.publicationPage()) this.publicationPage.set(page);
   }
 
   protected onPublished(): void {
-    this.isPublicationBusy.set(false);
     this.publicationPage.set(null);
     this.loadPages();
   }

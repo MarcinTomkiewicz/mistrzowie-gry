@@ -1,9 +1,6 @@
 import { Component, input } from '@angular/core';
 
-import type {
-  CommercialBuilderSection,
-  CommercialRenderProduct,
-} from '../../core/types/commercial-page-builder';
+import type { MaterializedPageSection, MaterializedReference } from '../../core/types/commercial-materialized';
 import { CommercialPageBlock } from './commercial-page-block';
 import { CommercialSectionHeader } from './commercial-section-header';
 
@@ -14,8 +11,7 @@ import { CommercialSectionHeader } from './commercial-section-header';
   templateUrl: './commercial-page-section.html',
 })
 export class CommercialPageSection {
-  readonly section = input.required<CommercialBuilderSection>();
-  readonly products = input.required<readonly CommercialRenderProduct[]>();
+  readonly section = input.required<MaterializedPageSection>();
+  readonly products = input.required<readonly MaterializedReference[]>();
   readonly locale = input.required<string>();
-  readonly pricingFootnote = input.required<string | null>();
 }

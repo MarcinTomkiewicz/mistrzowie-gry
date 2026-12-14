@@ -4,80 +4,80 @@ import type { CatalogListView } from '../../../core/configs/commercial-catalog.c
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
 import type { CatalogRuleField } from '../../../core/factories/commercial-catalog/catalog-rule-form';
 import {
-  createCommonActionsI18n, createCommonCommercialI18n, createCommonDurationUnitI18n, createCommonEntityStatusesI18n,
-  createCommonLabelsI18n, createCommonPriceI18n,
-  createCommonStatusI18n, createCommonTableI18n, createCommonValuesI18n,
+  createCommonActionsI18n, createCommonDurationUnitI18n,
+  createCommonStatusI18n, createCommonTableI18n,
 } from '../../../core/translations/common.i18n';
-import { createScopedObjectI18n } from '../../../core/translations/scoped.i18n';
+import { createCommercialPricingI18n } from '../../../core/translations/commercial-pricing.i18n';
+import { createCommercialPageI18n } from '../../../core/translations/commercial-pages.i18n';
+import { createScopedObjectI18n, createScopedSectionsI18n } from '../../../core/translations/scoped.i18n';
 import type { CatalogPublicationError } from '../../../core/types/catalog-publication';
 import type {
   CatalogAddon, CatalogCategory, CatalogChargeMode, CatalogIssue,
-  CatalogLogisticsPolicy, CatalogLogisticsPurpose, CatalogMealDeductions, CatalogPolicy, CatalogPriceEntry, CatalogTierSource, CatalogVersion,
+  CatalogLogisticsPolicy, CatalogLogisticsPurpose, CatalogMealDeductions, CatalogPolicy, CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import type {
-  CatalogCooperationLength, CatalogCooperationUnit, CatalogFrequency, CatalogParameterRange,
   CatalogServicePresetKind,
 } from '../../../core/types/catalog-service-parameters';
-import { formatNumber, formatOptionalNumberRange, formatPluralNumber } from '../../../core/utils/number-format';
 import { formatCurrency, formatPrice } from '../../../core/utils/price-format';
 
 type CatalogCopy = typeof import('../../../../../public/assets/i18n/pl/adminCommercialCatalog.json')['copy'];
 
+export function createCommercialPublicationErrorsI18n() {
+  const { publication, errors } = createScopedSectionsI18n<{
+    publication: CatalogCopy['publication']['errors'];
+    errors: CatalogCopy['errors'];
+  }>('adminCommercialCatalog', { publication: 'copy.publication.errors', errors: 'copy.errors' });
+  return computed<Record<CatalogPublicationError['kind'], string>>(() => ({
+    ...publication(),
+    forbidden: errors().forbidden, contract: errors().contract, failed: errors().failed,
+  }));
+}
+
 export function createCommercialCatalogI18n() {
   const local = createScopedObjectI18n<CatalogCopy>('adminCommercialCatalog', 'copy');
-  const labels = createCommonLabelsI18n();
-  const values = createCommonValuesI18n();
-  const entityStatuses = createCommonEntityStatusesI18n();
-  const price = createCommonPriceI18n();
-  const commercial = createCommonCommercialI18n();
-  const copy = computed(() => ({
-    ...local(),
-    tax: price().tax,
-    availability: commercial().addonAvailability,
-  } satisfies {
-    tax: Record<CatalogCategory['data']['taxDisplayMode'], string>;
-    availability: Record<CatalogPolicy['availability'], string>;
-    addonClassifications: Record<CatalogAddon['data']['classification'], string>;
-    chargeHelp: Record<CatalogChargeMode, string>;
-    chargeModes: Record<CatalogChargeMode, string>;
-    deductions: Record<keyof CatalogMealDeductions, string>;
-    mealAllowance: {
-      provided: Record<keyof CatalogMealDeductions, string>;
-      payable: Record<CatalogLogisticsPurpose, string>;
+  const page = createCommercialPageI18n();
+  const pricing = createCommercialPricingI18n();
+  const { labels, entityStatuses, price, commercial, variantLabel } = pricing;
+  const copy = computed(() => {
+    const result = {
+      ...local(),
+      ...pricing.copy(),
+      meetingsAndCooperation: page.productFieldLabel('meetings'),
+      serviceParameters: { ...local().serviceParameters, participants: pricing.copy().participants },
+      addonPolicy: {
+        ...local().addonPolicy, multiplier: pricing.copy().multiplier,
+        maxUnits: pricing.copy().maxUnits, groupMax: pricing.copy().groupMax,
+      },
+      publication: {
+        ...local().publication, unitDuration: pricing.copy().unitDuration, selectedVariant: pricing.copy().selectedVariant,
+      },
+      logisticsPolicies: { ...local().logisticsPolicies, bands: pricing.copy().bands },
+      tax: price().tax,
+      availability: commercial().addonAvailability,
     };
-    errors: Record<CatalogIssue['kind'], string>;
-    logisticsPurposes: Record<CatalogLogisticsPurpose, string>;
-    serviceParameters: { presets: Record<CatalogServicePresetKind, { label: string; description: string }> };
-    versions: Record<CatalogVersion, string>;
-  }));
-  const tierSources = computed<Record<CatalogTierSource, string>>(() => ({
-    facilitators: labels().facilitator,
-    participants: labels().participants,
-    participants_per_facilitator: copy().serviceParameters.participants,
-  }));
-  const serviceUnits = computed<Record<CatalogCooperationUnit, string>>(() => {
-    const { day, week, semester, year } = labels();
-    return { day, week, month: price().editor.billingUnits.month, semester, year };
+    return result satisfies {
+      tax: Record<CatalogCategory['data']['taxDisplayMode'], string>;
+      availability: Record<CatalogPolicy['availability'], string>;
+      addonClassifications: Record<CatalogAddon['data']['classification'], string>;
+      chargeHelp: Record<CatalogChargeMode, string>;
+      chargeModes: Record<CatalogChargeMode, string>;
+      deductions: Record<keyof CatalogMealDeductions, string>;
+      mealAllowance: {
+        provided: Record<keyof CatalogMealDeductions, string>;
+        payable: Record<CatalogLogisticsPurpose, string>;
+      };
+      errors: Record<CatalogIssue['kind'], string>;
+      logisticsPurposes: Record<CatalogLogisticsPurpose, string>;
+      serviceParameters: { participants: string; presets: Record<CatalogServicePresetKind, { label: string; description: string }> };
+      versions: Record<CatalogVersion, string>;
+    };
   });
-
-  const billingPeriods = computed(() => {
-    const { session, event } = labels();
-    const { day, week, month, semester, year } = serviceUnits();
-    return { session, day, week, month, semester, package: price().editor.billingUnits.package, event, year };
-  });
-
-  function variantLabel(entries: readonly Pick<CatalogPriceEntry, 'id' | 'label'>[], id: string) {
-    const index = entries.findIndex((entry) => entry.id === id);
-    return index < 0 ? copy().missingVariant : `${index + 1}. ${entries[index].label || copy().priceVariant}`;
-  }
 
   return {
+    ...pricing,
     copy,
     publicationTax: computed(() => ({ ...copy().tax, audience_dependent: copy().publication.audienceTax })),
-    publicationErrors: computed<Record<CatalogPublicationError['kind'], string>>(() => ({
-      ...copy().publication.errors,
-      forbidden: copy().errors.forbidden, contract: copy().errors.contract, failed: copy().errors.failed,
-    })),
+    publicationErrors: createCommercialPublicationErrorsI18n(),
     ruleFields: computed<Record<CatalogRuleField, string>>(() => ({
       name: labels().name, descriptions: copy().descriptions.label, prices: copy().prices,
       duration: labels().duration, participants: copy().serviceParameters.participants,
@@ -91,15 +91,8 @@ export function createCommercialCatalogI18n() {
       addons: copy().createAddon, logistics: copy().createTariff,
     })),
     actions: createCommonActionsI18n(),
-    labels,
     status: createCommonStatusI18n(),
     table: createCommonTableI18n(),
-    values,
-    entityStatuses,
-    priceStatuses: computed(() => ({
-      active: entityStatuses().active.feminine,
-      planned: entityStatuses().planned.feminine,
-    })),
     minutes: createCommonDurationUnitI18n(),
     purposes: computed(() => catalogOptions(copy().logisticsPurposes)),
     policyLabel: ({ data }: CatalogLogisticsPolicy) => data.archived
@@ -113,35 +106,6 @@ export function createCommercialCatalogI18n() {
     },
     mealUnits: computed(() => price().presentation.units),
     mealAmount: (value: number) => formatCurrency(value, 'PLN', COMMERCIAL_PAGE_DEFAULT_LOCALE),
-    mealPercent: (value: number) => formatNumber(value, COMMERCIAL_PAGE_DEFAULT_LOCALE, { maximumFractionDigits: 4 }) + '%',
-    billingPeriods,
-    agreementPeriods: computed(() => ({ ...billingPeriods(), one_time: values().oneTime })),
-    variantLabel,
-    tierSources,
-    serviceUnits,
-    frequencyLabel: ({ count, interval, unit }: CatalogFrequency) => {
-      const { frequencySummary } = copy().serviceParameters;
-      const { meetingForms, periodForms } = commercial();
-      const locale = COMMERCIAL_PAGE_DEFAULT_LOCALE;
-      const meetings = formatPluralNumber(count, meetingForms, locale);
-      if (interval === 1) {
-        const period = unit === 'week' ? values().weekly : values().monthly;
-        return frequencySummary.single.replace('{{meetings}}', meetings).replace('{{period}}', period.toLocaleLowerCase(locale));
-      }
-      const period = formatPluralNumber(interval, periodForms[unit], locale);
-      return frequencySummary.recurring.replace('{{meetings}}', meetings).replace('{{period}}', period);
-    },
-    cooperationLabel: ({ mode, count, unit }: CatalogCooperationLength) =>
-      `${values()[mode]} ${formatPluralNumber(count, commercial().periodForms[unit], COMMERCIAL_PAGE_DEFAULT_LOCALE)}`,
-    rangeLabel: ({ min, max }: CatalogParameterRange) => {
-      const { from, to } = labels();
-      return formatOptionalNumberRange(min, max, from, to, COMMERCIAL_PAGE_DEFAULT_LOCALE) ?? values().notProvided;
-    },
-    quantitySources: computed<Record<CatalogPolicy['quantitySource'], string>>(() => ({
-      ...copy().quantitySources,
-      ...tierSources(),
-      hours: labels().hours,
-    })),
   };
 }
 

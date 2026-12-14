@@ -1,220 +1,103 @@
-import {
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
+import { Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-
-import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
-import { EMPTY, finalize, switchMap } from 'rxjs';
+import { DialogModule } from 'primeng/dialog';
+import { map } from 'rxjs';
 
-import { CommercialPageAdmin } from '../../../../core/services/commercial-page-admin/commercial-page-admin';
-import { Navigation } from '../../../../core/services/navigation/navigation';
+import { CommercialPagePreviews } from '../../../../core/facades/commercial-pages/commercial-page-previews';
 import { UiToast } from '../../../../core/services/ui-toast/ui-toast';
 import { createCommercialPageI18n } from '../../../../core/translations/commercial-pages.i18n';
-import type { CommercialPagePublicationIssue } from '../../../../core/types/commercial-page-admin';
 import type {
-  CommercialPageBuilderDocument,
-} from '../../../../core/types/commercial-page-builder';
-import { parseIsoDate, toIsoDate } from '../../../../core/utils/date';
+  CommercialPageApproval, CommercialPagePublicationReceipt, CommercialPageRevisionRequest,
+} from '../../../../core/types/commercial-page-admin';
+import { isValidIsoDate, parseIsoDate, toIsoDate } from '../../../../core/utils/date';
+import { setControlEnabled } from '../../../../core/utils/form-controls';
+import { validDateValidator } from '../../../../core/validators/form-value.validator';
 import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
+import { CommercialPagePreviewContent } from '../commercial-page-preview-content';
 
 @Component({
   selector: 'app-commercial-page-publication',
-  imports: [ReactiveFormsModule, TranslocoPipe, ButtonModule, DatePickerModule],
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, DialogModule, CommercialPagePreviewContent],
+  providers: [CommercialPagePreviews],
   templateUrl: './commercial-page-publication.html',
 })
 export class CommercialPagePublication {
-  private readonly pages = inject(CommercialPageAdmin);
-  private readonly navigation = inject(Navigation);
   private readonly toast = inject(UiToast);
-  private readonly destroyRef = inject(DestroyRef);
 
   readonly pageId = input.required<string>();
   readonly locale = input.required<string>();
-  readonly effectiveFrom = input<string | null>(null);
-  readonly autoValidate = input(false);
-
-  readonly busyChange = output<boolean>();
-  readonly published = output<CommercialPageBuilderDocument>();
+  readonly draftRevision = input.required<number>();
+  readonly effectiveFrom = input.required<string | null>();
+  readonly closed = output<void>();
+  readonly published = output<CommercialPagePublicationReceipt>();
 
   protected readonly i18n = createAdminCommercialPagesI18n();
   protected readonly commercialI18n = createCommercialPageI18n();
-  protected readonly effectiveFromControl = new FormControl<Date | null>(null, {
-    validators: [Validators.required],
-  });
+  protected readonly preview = inject(CommercialPagePreviews);
+  protected readonly date = new FormControl<Date | null>(null, [
+    Validators.required,
+    validDateValidator(),
+  ]);
   protected readonly form = new FormGroup({
-    effectiveFrom: this.effectiveFromControl,
+    effectiveFrom: this.date,
+    confirmed: new FormControl(false, { nonNullable: true, validators: Validators.requiredTrue }),
   });
-  protected readonly issues = signal<CommercialPagePublicationIssue[]>([]);
-  protected readonly hasValidated = signal(false);
-  protected readonly isValidating = signal(false);
-  protected readonly isPublishing = signal(false);
-  protected readonly isBusy = computed(
-    () => this.isValidating() || this.isPublishing(),
-  );
+  private readonly request = computed<CommercialPageRevisionRequest>(() => ({
+    pageId: this.pageId(), locale: this.locale(), draftRevision: this.draftRevision(),
+  }));
+  protected readonly busy = this.preview.loading;
+  protected readonly onPublished = (receipt: CommercialPagePublicationReceipt) => this.published.emit(receipt);
 
-  private readonly effectiveFromValue = toSignal(
-    this.effectiveFromControl.valueChanges,
-    { initialValue: this.effectiveFromControl.value },
-  );
-
-  protected readonly canPublish = computed(
-    () =>
-      this.hasValidated() &&
-      !this.issues().length &&
-      !!this.effectiveFromValue() &&
-      !this.isBusy(),
-  );
-
-  private readonly emitBusyChange = effect(() => {
-    this.busyChange.emit(this.isBusy());
-  });
+  protected readonly approval = toSignal(this.form.controls.confirmed.valueChanges.pipe(
+    map((confirmed): CommercialPageApproval | null => {
+      const plan = this.preview.plan();
+      const date = this.date.value;
+      if (!confirmed || !plan || !date || this.date.invalid) return null;
+      const effectiveFrom = toIsoDate(date);
+      return isValidIsoDate(effectiveFrom) ? { ...plan, effectiveFrom } : null;
+    }),
+  ));
 
   constructor() {
+    effect(() => setControlEnabled(this.form, !this.busy()));
+    this.date.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.form.controls.confirmed.reset());
     effect(() => {
-      const pageId = this.pageId();
-      const locale = this.locale();
+      const request = this.request();
       const effectiveFrom = this.effectiveFrom();
-      const autoValidate = this.autoValidate();
-
-      this.effectiveFromControl.reset(parseIsoDate(effectiveFrom));
-      this.resetValidation();
-
-      if (autoValidate && pageId && locale) {
-        untracked(() => this.validateDraft(false));
-      }
+      untracked(() => {
+        this.preview.clear();
+        this.form.reset({ effectiveFrom: parseIsoDate(effectiveFrom) });
+        this.preview.prepare(request, false);
+      });
     });
   }
 
-  protected validateDraft(announce = true): void {
-    if (this.isBusy()) return;
-
-    this.isValidating.set(true);
-
-    this.validateCurrentDraft()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isValidating.set(false)),
-      )
-      .subscribe({
-        next: (issues) => {
-          this.applyValidation(issues);
-          if (announce) this.showValidationToast(issues);
-        },
-        error: () => this.showValidationError(),
-      });
+  protected refresh(): void {
+    if (this.busy() || this.preview.receipt()) return;
+    this.form.controls.confirmed.reset();
+    this.preview.prepare(this.request(), true);
   }
 
   protected publishPage(): void {
-    this.effectiveFromControl.markAsTouched();
+    const approval = this.approval();
+    if (this.busy() || !approval || !this.form.valid || !this.date.value ||
+      approval.effectiveFrom !== toIsoDate(this.date.value)) return;
 
-    const effectiveFrom = this.effectiveFromValue();
-    if (!this.canPublish() || !effectiveFrom) return;
-
-    this.isPublishing.set(true);
-
-    this.validateCurrentDraft()
-      .pipe(
-        switchMap((issues) => {
-          this.applyValidation(issues);
-
-          if (issues.length) {
-            this.showValidationToast(issues);
-            return EMPTY;
-          }
-
-          return this.pages.publish(
-            this.pageId(),
-            toIsoDate(effectiveFrom),
-            this.locale(),
-          );
-        }),
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isPublishing.set(false)),
-      )
-      .subscribe({
-        next: (result) => {
-          if (!result.published) {
-            this.resetValidation();
-            if (result.issues.length) {
-              this.applyValidation(result.issues);
-            }
-            this.showPublishError();
-            return;
-          }
-
-          const toast = this.i18n.publicationToast();
-
-          this.toast.success({
-            summary: toast.publishSuccessSummary,
-            detail: toast.publishSuccessDetail,
-          });
-          this.navigation.refreshCommercialPages();
-          this.published.emit(result.document);
-        },
-        error: () => this.showPublishError(),
-      });
+    this.form.controls.confirmed.reset();
+    this.preview.publish(approval, () => {
+      const toast = this.i18n.publicationToast();
+      this.toast.success({ summary: toast.publishSuccessSummary, detail: toast.publishSuccessDetail });
+    }, this.onPublished);
   }
 
-  private validateCurrentDraft() {
-    this.resetValidation();
-    return this.pages.validateDraft(this.pageId(), this.locale());
-  }
-
-  private resetValidation(): void {
-    this.issues.set([]);
-    this.hasValidated.set(false);
-  }
-
-  private applyValidation(issues: CommercialPagePublicationIssue[]): void {
-    this.issues.set(issues);
-    this.hasValidated.set(true);
-  }
-
-  private showValidationToast(
-    issues: CommercialPagePublicationIssue[],
-  ): void {
-    const toast = this.i18n.publicationToast();
-
-    if (issues.length) {
-      this.toast.danger({
-        summary: toast.validationBlockedSummary,
-        detail: toast.validationBlockedDetail,
-      });
-      return;
-    }
-
-    this.toast.success({
-      summary: toast.validationReadySummary,
-      detail: toast.validationReadyDetail,
-    });
-  }
-
-  private showValidationError(): void {
-    const toast = this.i18n.publicationToast();
-
-    this.toast.danger({
-      summary: toast.validationFailedSummary,
-      detail: toast.validationFailedDetail,
-    });
-  }
-
-  private showPublishError(): void {
-    const toast = this.i18n.publicationToast();
-
-    this.toast.danger({
-      summary: toast.publishFailedSummary,
-      detail: toast.publishFailedDetail,
-    });
+  protected close(): void {
+    if (this.busy()) return;
+    const document = this.preview.receipt();
+    if (document) this.published.emit({ document, detail: null });
+    else this.closed.emit();
   }
 }

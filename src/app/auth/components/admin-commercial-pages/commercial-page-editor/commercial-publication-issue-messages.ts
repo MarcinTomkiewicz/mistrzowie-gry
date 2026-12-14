@@ -15,7 +15,7 @@ import type { CommercialPagePublicationIssue } from '../../../../core/types/comm
             {{ ('common.' + issue.messageKey) | transloco }}
               @if (issue.reason) { <code>{{ issue.reason }}</code> }
               @if (issue.token) { <code>{{ issue.token }}</code> }
-              @if (showPath()) { <code>{{ issue.path }}</code> }
+              @if (showPath()) { <code>{{ issue.code }} - {{ issue.path }} - {{ issue.messageKey }}</code> }
           </small>
         }
       </div>

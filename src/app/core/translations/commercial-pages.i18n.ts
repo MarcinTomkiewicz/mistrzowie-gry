@@ -3,7 +3,7 @@ import type {
   CommercialProductFieldLabelsTranslations,
   CommercialProductValueTranslations,
 } from '../types/i18n/commercial-pages';
-import type { CommercialProductFieldKey } from '../types/commercial-product';
+import type { MaterializedFieldKey } from '../types/commercial-materialized';
 import {
   createCommonLabelsI18n,
   createCommonValuesI18n,
@@ -27,7 +27,7 @@ export function createCommercialPageI18n() {
     ...sections,
     commonLabels,
     commonValues,
-    productFieldLabel: (key: CommercialProductFieldKey): string => {
+    productFieldLabel: (key: MaterializedFieldKey): string => {
       const labels = commonLabels();
 
       switch (key) {
@@ -39,12 +39,8 @@ export function createCommercialPageI18n() {
           return labels.price;
         case 'duration':
           return labels.duration;
-        case 'participants':
-          return labels.participants;
-        case 'facilitatorCount':
+        case 'facilitators':
           return labels.facilitatorCount;
-        case 'tableCount':
-          return labels.tableCount;
         default:
           return sections.productFieldKey()[key];
       }

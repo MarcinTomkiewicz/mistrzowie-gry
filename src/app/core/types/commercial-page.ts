@@ -1,3 +1,5 @@
+import type { MaterializedPageContent } from './commercial-materialized';
+
 export type CommercialPageKey =
   | 'individual-offer'
   | 'business-offer'
@@ -17,8 +19,7 @@ export type PublicCommercialPageNavItem = {
 export type CommercialTaxDisplayMode =
   | 'gross'
   | 'net'
-  | 'audience_dependent'
-  | 'none';
+  | 'audience_dependent';
 
 export type CommercialActionAppearance =
   | 'primary'
@@ -32,10 +33,6 @@ export type CommercialPageEditorSeo = {
   ogDescription: string | null;
 };
 
-export type CommercialPageSeo = CommercialPageEditorSeo & {
-  canonicalUrl: string;
-};
-
 export type CommercialPageIdentity = {
   id: string;
   key: CommercialPageKey;
@@ -45,13 +42,23 @@ export type CommercialPageIdentity = {
   taxDisplayMode: CommercialTaxDisplayMode;
 };
 
-export type CommercialPage = CommercialPageIdentity & {
-  slug: string;
+type PageBody = Pick<MaterializedPageContent, 'constants' | 'products' | 'sections'>;
+
+type CommercialPage = CommercialPageIdentity & Omit<MaterializedPageContent, keyof PageBody> & {
   requestedSlug: string;
   resolvedFromAlias: boolean;
-  heading: string;
-  lead: string | null;
-  seo: CommercialPageSeo;
+  seo: MaterializedPageContent['seo'] & { canonicalUrl: string };
   effectiveFrom: string | null;
   publishedAt: string | null;
+};
+
+export type CommercialPageDocument = PageBody & { page: CommercialPage };
+
+export type PublicCommercialPageDocument = CommercialPageDocument & {
+  page: {
+    heading: string;
+    seo: CommercialPageEditorSeo;
+    effectiveFrom: string;
+    publishedAt: string;
+  };
 };

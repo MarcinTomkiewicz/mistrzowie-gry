@@ -1,0 +1,41 @@
+@let item = product();
+@let copy = i18n.copy();
+@let policy = item.data.addonPolicy;
+@if (showPolicy() && policy) {
+  @for (line of policyDetails(policy, item.data.prices); track $index) { <small>{{ line }}</small> }
+}
+@if (entries().length) {
+  <app-catalog-context-prices [entries]="entries()" [locale]="locale()" [accent]="accent()"
+    [selectedId]="item.priceVariantId" [taxMode]="item.taxDisplayMode"
+    [informational]="policy !== null && policy.availability !== 'paid'" />
+}
+@if (showIncluded()) {
+  @for (addon of item.includedAddons; track addon.id) {
+    <strong>{{ addon.name }}</strong>
+    @let prices = addon.priceVariant ? [addon.priceVariant] : [];
+    @for (line of policyDetails(addon.policy, prices); track $index) { <small>{{ line }}</small> }
+    @if (addon.unitDurationMinutes !== null) {
+      <small>{{ copy.unitDuration }}: {{ addon.unitDurationMinutes }} {{ minutes().minutesShort }}</small>
+    }
+    @if (prices.length) {
+      <app-catalog-context-prices [entries]="prices" [locale]="locale()" [taxMode]="item.taxDisplayMode"
+        [informational]="true" />
+    }
+  }
+}
+@if (showPolicy()) {
+  @for (mealPolicy of item.mealPolicies; track mealPolicy.id) {
+    <strong>{{ mealPolicy.name }}</strong>
+    @for (band of mealPolicy.mealBands; track band.minMinutes) {
+      @if (band.itemId === item.catalogId && (!item.priceVariantId || item.priceVariantId === band.priceVariantId)) {
+        <small>
+          {{ copy.bands }}: {{ i18n.rangeLabel({ min: band.minMinutes, max: band.maxMinutes }) }}
+          {{ minutes().minutesShort }} - {{ i18n.variantLabel(item.data.prices, band.priceVariantId) }}
+        </small>
+      }
+    }
+    @for (meal of meals; track meal) {
+      <small>{{ copy.deductions[meal] }}: {{ i18n.mealPercent(mealPolicy.mealDeductions[meal]) }}</small>
+    }
+  }
+}

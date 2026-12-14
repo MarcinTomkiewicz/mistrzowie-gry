@@ -6,9 +6,11 @@
     <app-breadcrumbs class="d-block mb-xl" [items]="breadcrumbs()" />
 
     <header class="mg-section__header">
-      <h1 class="mg-section__title text-wrap-balance truncate-2">
-        {{ page.heading }}
-      </h1>
+      @if (page.heading) {
+        <h1 class="mg-section__title text-wrap-balance truncate-2">
+          {{ page.heading }}
+        </h1>
+      }
 
       @if (page.lead) {
         <p class="mg-section__subtitle">{{ page.lead }}</p>
@@ -28,7 +30,6 @@
         [section]="section"
         [products]="data.products"
         [locale]="page.locale"
-        [pricingFootnote]="pricingFootnote()"
       />
     }
   </div>
