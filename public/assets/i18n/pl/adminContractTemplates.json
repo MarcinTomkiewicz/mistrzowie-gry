@@ -181,8 +181,6 @@
     "templateNameUnavailable": "Nie znaleziono nazwy wzoru umowy.",
     "familyNameUnavailable": "Nie znaleziono nazwy rodzaju umowy. Kod:",
     "operationalLink": "Powiązane z",
-    "reservation": "Rezerwacja sesji",
-    "entitlement": "Uprawnienie klienta",
     "empty": "Nie zapisano jeszcze żadnych umów.",
     "loadFailed": "Nie udało się wczytać archiwum umów. Spróbuj ponownie.",
     "downloadFailed": "Nie udało się pobrać zapisanej umowy. Spróbuj ponownie.",

@@ -171,8 +171,6 @@ export class ContractAgreementActions {
       party_label: label.trim(),
       party_email: email.trim() || null,
       counterparty_id: edit ? edit.counterparty_id : counterpartyId === 'new' ? null : counterpartyId,
-      session_reservation_id: edit?.session_reservation_id ?? null,
-      customer_entitlement_id: edit?.customer_entitlement_id ?? null,
       staffing_realization_id: edit ? edit.staffing_realization_id : staffingRealizationId,
     }, series);
   }

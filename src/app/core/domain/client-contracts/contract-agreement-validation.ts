@@ -60,17 +60,16 @@ export function isAgreementUpload(value: unknown): value is ContractAgreementUpl
   if (document_id === null ? !isId(operation_id) || expected_version_id !== null :
     !isVersionTarget(operation_id, document_id, expected_version_id)) return false;
   if (!isRecord(data) || !exactKeys(data, [
-    'counterparty_id', 'party_kind', 'party_label', 'party_email', 'session_reservation_id', 'customer_entitlement_id',
+    'counterparty_id', 'party_kind', 'party_label', 'party_email',
     'staffing_realization_id', 'contract_date', 'values', 'catalog_terms',
   ])) return false;
-  const links = [data['session_reservation_id'], data['customer_entitlement_id'], data['staffing_realization_id']];
-  const values = data['values'];
-  return (data['counterparty_id'] === null ? document_id === null : isId(data['counterparty_id'])) &&
-    CONTRACT_PARTY_KINDS.some((kind) => kind === data['party_kind']) && isContractLabel(data['party_label']) &&
-    (data['party_email'] === null || isContractEmail(data['party_email'])) &&
-    links.every((link) => link === null || isId(link)) && links.filter(Boolean).length <= 1 &&
-    (document_id !== null || (links[0] === null && links[1] === null)) &&
-    data['catalog_terms'] === null && isValidIsoDate(data['contract_date']) && isContractValuesShape(values);
+  const { counterparty_id, party_kind, party_label, party_email, staffing_realization_id,
+    contract_date, values, catalog_terms } = data;
+  return (counterparty_id === null ? document_id === null : isId(counterparty_id)) &&
+    CONTRACT_PARTY_KINDS.some((kind) => kind === party_kind) && isContractLabel(party_label) &&
+    (party_email === null || isContractEmail(party_email)) &&
+    (staffing_realization_id === null || isId(staffing_realization_id)) &&
+    catalog_terms === null && isValidIsoDate(contract_date) && isContractValuesShape(values);
 }
 
 export function isContractUploadState(value: unknown): value is ContractUploadState {

@@ -80,7 +80,7 @@ export class ContractAgreementArchiveFacade {
       if (staffingId !== null && row.staffing_realization_id !== staffingId) continue;
       if (query && ![
         row.contract_number, row.party_label, row.party_email, row.download_filename, row.signed_download_filename,
-        row.counterparty_id, row.document_id, row.staffing_realization_id, row.session_reservation_id, row.customer_entitlement_id,
+        row.counterparty_id, row.document_id, row.staffing_realization_id,
       ].some((value) => value?.toLocaleLowerCase('pl').includes(query))) continue;
       const group = groups.get(row.counterparty_id);
       if (group) group.push(row);

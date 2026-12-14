@@ -98,12 +98,6 @@
                   @if (row.staffing_realization_id; as id) {
                     {{ staffingLabels?.get(id) || agreement.staffing }}
                     <small>{{ id }}</small>
-                  } @else if (row.session_reservation_id; as id) {
-                    {{ copy.reservation }}
-                    <small>{{ id }}</small>
-                  } @else if (row.customer_entitlement_id; as id) {
-                    {{ copy.entitlement }}
-                    <small>{{ id }}</small>
                   } @else {
                     {{ agreement.noStaffing }}
                   }

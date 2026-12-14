@@ -81,15 +81,8 @@ const version = {
   counterparty_id: readEdgeUuid,
   version_id: readEdgeUuid,
   version_number: readEdgePositiveInteger,
-  session_reservation_id: readNullableUuid,
-  customer_entitlement_id: readNullableUuid,
   staffing_realization_id: readNullableUuid,
 };
-
-function checkLinks(row: ContractAgreementEdit | ContractArchivedAgreement, path: string): void {
-  assertEdgeContract([row.session_reservation_id, row.customer_entitlement_id, row.staffing_realization_id]
-    .filter((id) => id !== null).length <= 1, path, 'at most one operational link');
-}
 
 const readArchivedAgreement = createStrictEdgeObjectReader({
   ...version,
@@ -110,7 +103,6 @@ const readArchivedAgreement = createStrictEdgeObjectReader({
 
 const readArchive = createEdgeArrayReader((value, path): ContractArchivedAgreement => {
   const row = readArchivedAgreement(value, path);
-  checkLinks(row, path);
   const signed = row.signed_artifact_id !== null;
   assertEdgeContract(signed === (row.signed_at !== null) && signed === (row.signed_download_filename !== null) &&
     (!signed || (row.signed_artifact_id !== row.document_id && row.signed_artifact_id !== row.version_id)) &&
@@ -150,9 +142,7 @@ export function readAgreementEdit(value: unknown, path: string): ContractAgreeme
   const values = row.values;
   assertEdgeContract(matchesContractNumber(row.contract_number, row.series, row.contract_date) &&
     isContractValues(values, row.configuration), path, 'the original series, year and all manual field values');
-  const edit = { ...row, values };
-  checkLinks(edit, path);
-  return edit;
+  return { ...row, values };
 }
 
 export const readAgreementTemplateDownload = createStrictEdgeObjectReader({

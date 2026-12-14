@@ -19,13 +19,11 @@ export type ContractCounterparty = ContractPartySnapshot & {
   created_at: string;
 };
 
-type ContractAgreementLinks = {
-  session_reservation_id: string | null;
-  customer_entitlement_id: string | null;
+type AgreementMetadata = ContractPartySnapshot & {
   staffing_realization_id: string | null;
 };
 
-export type ContractAgreementDetails = ContractPartySnapshot & ContractAgreementLinks & {
+export type ContractAgreementDetails = AgreementMetadata & {
   counterparty_id: string | null;
   contract_date: string;
 };
@@ -113,7 +111,7 @@ export type ContractUploadReceipt = ContractAgreementReceipt | (Registration & {
   contract_number: string | null;
 });
 
-export type ContractAgreementEdit = ContractVersion & ContractPartySnapshot & ContractAgreementLinks & {
+export type ContractAgreementEdit = ContractVersion & AgreementMetadata & {
   template_revision: number;
   template_sha256: string;
   configuration: ContractTemplateConfiguration;
@@ -124,7 +122,7 @@ export type ContractAgreementEdit = ContractVersion & ContractPartySnapshot & Co
   catalog_snapshot: Readonly<Record<string, unknown>> | null;
 };
 
-export type ContractArchivedAgreement = ContractDocument & ContractPartySnapshot & ContractAgreementLinks & {
+export type ContractArchivedAgreement = ContractDocument & AgreementMetadata & {
   template_family: string;
   pdf_sha256: string;
   size_bytes: number;
