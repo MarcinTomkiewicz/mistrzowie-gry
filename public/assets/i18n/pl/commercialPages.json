@@ -31,7 +31,24 @@
     "meetings": "[PH] Spotkania i współpraca"
   },
   "pricing": {
-    "audienceTax": "[PH] Brutto lub netto zależnie od odbiorcy",
+    "audienceTax": "Brutto lub netto zależnie od odbiorcy",
+    "indicativeRate": "Stawka informacyjna",
+    "perPerson": "za osobę",
+    "perVehicle": "za każdy pojazd",
+    "allowance": {
+      "participants": "na uczestnika",
+      "facilitators": "na osobę prowadzącą",
+      "participants_per_facilitator": "na uczestnika w grupie prowadzącego",
+      "totalLimit": "maksymalnie {{count}} łącznie",
+      "groupLimit": "maksymalnie {{count}} na grupę",
+      "piece": "szt.",
+      "sessionForms": {
+        "one": "sesja",
+        "few": "sesje",
+        "many": "sesji",
+        "other": "sesji"
+      }
+    },
     "quantitySources": {
       "one": "[PH] Jedna sztuka",
       "manual": "[PH] Ilość ustalana ręcznie",
@@ -46,18 +63,18 @@
     "chargeModes": {
       "selected": "[PH] Wybrana stawka",
       "reference": "[PH] Cena referencyjna za spotkanie",
-      "volume": "[PH] Jedna stawka dla całej ilości",
-      "graduated": "[PH] Kolejne jednostki według progów",
-      "flat": "[PH] Ryczałt dla zakresu"
+      "volume": "Jedna stawka dla całej ilości",
+      "graduated": "Kolejne jednostki według progów",
+      "flat": "Ryczałt dla zakresu"
     },
     "meetingCount": "[PH] Łączna liczba spotkań",
     "priceVariant": "[PH] Wariant ceny",
     "informationalRate": "[PH] Poza rozliczeniem",
     "billingRate": "[PH] Stawka do rozliczenia",
     "deductions": {
-      "breakfast": "[PH] Odliczenie za śniadanie",
-      "lunch": "[PH] Odliczenie za obiad",
-      "dinner": "[PH] Odliczenie za kolację"
+      "breakfast": "Odliczenie za śniadanie",
+      "lunch": "Odliczenie za obiad",
+      "dinner": "Odliczenie za kolację"
     },
     "primary": "[PH] Cena główna",
     "period": "[PH] Okres rozliczenia",

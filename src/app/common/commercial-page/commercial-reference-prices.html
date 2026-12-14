@@ -6,15 +6,16 @@
     @for (entry of group.variants; track entry.id) {
       <div>
         @if (entry.label) { <div>{{ entry.label }}</div> }
-        @if (entry.scope) { <div>{{ entry.scope }}</div> }
         @if (entry.terms) { <div>{{ entry.terms }}</div> }
-        @if (entry.price; as price) {
+        @if (entry.scope) {
+          <div>{{ entry.scope }}</div>
+        } @else if (entry.price; as price) {
           <app-price-value [price]="price" [locale]="locale()" [accent]="accent()" [precisePercentage]="true">
-            @if (entry.period) { <span>&ngsp;{{ entry.period }}</span> }
+            @if (entry.conditions) { <span>&ngsp;{{ entry.conditions }}</span> }
             @if (entry.tax) { <span>&ngsp;({{ entry.tax }})</span> }
           </app-price-value>
         } @else {
-          <span>{{ i18n.price().presentation.notProvided }} {{ entry.period }}</span>
+          <span>{{ i18n.price().presentation.notProvided }} {{ entry.conditions }}</span>
         }
         @for (detail of entry.meals; track detail.meal.id) {
           <div>{{ detail.meal.name }} - {{ detail.ranges }}</div>

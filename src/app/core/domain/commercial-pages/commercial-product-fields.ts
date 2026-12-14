@@ -4,6 +4,7 @@ import type { MaterializedFieldKey, MaterializedPrice, MaterializedReference } f
 import type { CommercialLayoutField } from '../../types/commercial-page-builder';
 import type { CommercialPriceGroup, CommercialProductFieldPresentation } from '../../types/commercial-page-presentation';
 import { formatDuration } from '../../utils/duration-format';
+import { formatPluralNumber } from '../../utils/number-format';
 
 export function commercialDescription(product: MaterializedReference, id: string | null) {
   if (id === null) return null;
@@ -32,21 +33,20 @@ export function commercialFieldPresentation(
     }
     case 'duration': return text(duration === null ? null : formatDuration(duration, page.productValues().duration, locale));
     case 'participants': return text(participants && pricing.rangeLabel(participants));
-    case 'participantsMin':
-    case 'participantsMax': {
-      const bound = field.key === 'participantsMin' ? participants?.min : participants?.max;
-      return text(bound == null ? null : page.productFieldLabel('participants') + ': ' + bound);
-    }
+    case 'participantsMin': return text(participants?.min);
+    case 'participantsMax': return text(participants?.max);
     case 'facilitators': return text(facilitators && pricing.rangeLabel(facilitators));
-    case 'meetingCount': return text(meetings?.meetingCount);
     case 'frequency': return text(meetings?.frequency && pricing.frequencyLabel(meetings.frequency));
     case 'cooperationLength':
       return text(meetings?.cooperationLength && pricing.cooperationLabel(meetings.cooperationLength));
+    case 'meetingCount':
     case 'meetings': {
       if (!meetings) return null;
       const { meetingCount, frequency, cooperationLength } = meetings;
+      const count = meetingCount === null ? null : formatPluralNumber(meetingCount, pricing.commercial().meetingForms, locale);
+      if (field.key === 'meetingCount') return text(count);
       return text([
-        meetingCount !== null ? page.productFieldLabel('meetingCount') + ': ' + meetingCount : null,
+        count,
         frequency && pricing.frequencyLabel(frequency),
         cooperationLength && pricing.cooperationLabel(cooperationLength),
       ].filter(Boolean).join(' - '));
@@ -64,14 +64,19 @@ export function commercialFieldPresentation(
   }
 }
 
-export function hasCommercialAmount({ price }: MaterializedPrice): boolean {
-  return price !== null && ('unit' in price || price.type === 'percentage');
+export function isIncludedPrice(group: CommercialPriceGroup, entry: MaterializedPrice): boolean {
+  return group.policy?.includedQuantity?.priceVariantId === entry.id;
+}
+
+export function hasCommercialAmount(group: CommercialPriceGroup, entry: MaterializedPrice): boolean {
+  const { price } = entry;
+  return !isIncludedPrice(group, entry) && price !== null && ('unit' in price || price.type === 'percentage');
 }
 
 export function commercialPriceGroups(product: MaterializedReference, key: MaterializedFieldKey): CommercialPriceGroup[] {
   if (key === 'includedAddons') {
     return product.includedAddons.map(({ id, name, policy, unitDurationMinutes, priceVariant }) => ({
-      id, name, policy, unitDurationMinutes, entries: priceVariant ? [priceVariant] : [],
+      id, fieldKey: key, name, policy, unitDurationMinutes, entries: priceVariant ? [priceVariant] : [],
     }));
   }
 
@@ -79,7 +84,8 @@ export function commercialPriceGroups(product: MaterializedReference, key: Mater
   const policy = product.data.addonPolicy;
   if (!entries.length && !(key === 'price' && policy)) return [];
   return [{
-    id: product.id, name: null, entries, policy, unitDurationMinutes: null, mealPolicies: product.mealPolicies,
+    id: product.id, fieldKey: key, name: null, entries, policy, mealPolicies: product.mealPolicies,
+    unitDurationMinutes: policy?.includedQuantity ? product.data.duration : null,
   }];
 }
 

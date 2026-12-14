@@ -1,9 +1,10 @@
 import type { CatalogPolicy } from './commercial-catalog';
-import type { MaterializedPrice, MaterializedReference } from './commercial-materialized';
+import type { MaterializedFieldKey, MaterializedPrice, MaterializedReference } from './commercial-materialized';
 import type { RichContent } from './rich-content';
 
 export type CommercialPriceGroup = {
   id: string;
+  fieldKey: MaterializedFieldKey;
   name: string | null;
   policy: CatalogPolicy | null;
   unitDurationMinutes: number | null;

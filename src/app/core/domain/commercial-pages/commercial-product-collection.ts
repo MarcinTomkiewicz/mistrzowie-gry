@@ -65,7 +65,7 @@ export function commercialTaxModes(
   const modes = new Set<MaterializedTaxMode>();
   for (const product of products) {
     const hasAmount = (key: MaterializedFieldKey) =>
-      commercialPriceGroups(product, key).some(group => group.entries.some(hasCommercialAmount));
+      commercialPriceGroups(product, key).some(group => group.entries.some(entry => hasCommercialAmount(group, entry)));
     const visible = fields
       ? commercialFieldsForProduct(fields, product.id).some(field => hasAmount(field.key))
       : hasAmount('price');

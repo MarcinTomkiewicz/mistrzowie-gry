@@ -25,8 +25,6 @@ export class CommercialReferencePrices {
   protected readonly i18n = createCommercialPricingI18n();
   protected readonly meals = CATALOG_MEALS;
   protected readonly rows = computed(() => this.groups().map(group =>
-    commercialPricePresentation(
-      group, this.product(), this.mixedTax(), this.i18n, this.page.productValues().duration, this.locale(),
-    ),
+    commercialPricePresentation(group, this.product(), this.mixedTax(), this.i18n, this.page, this.locale()),
   ));
 }
