@@ -21,7 +21,7 @@ function readNull(value: unknown, path: string): null {
 const readExistingItem = createStrictEdgeObjectReader({
   coreId: readEdgeUuid, coreKey: readEdgeString, action: readEventCoreDispositionAction, reason: readExistingEventCoreDispositionReason,
   everPublished: readEdgeBoolean, archived: readEdgeBoolean, archivedAt: readEdgeNullableTimestamp,
-  participantHistoryCount: readEdgeNonNegativeInteger, legacyReservationCount: readEdgeNonNegativeInteger,
+  participantHistoryCount: readEdgeNonNegativeInteger,
   offlineOccupied: readEdgeNonNegativeInteger, storageObjectCount: readEdgeNonNegativeInteger,
   coverReferenceCount: readEdgeNonNegativeInteger, notificationReferenceCount: readEdgeNonNegativeInteger,
   linkedStaffingCount: readEdgeNonNegativeInteger, revision: readEventCoreDispositionHash,

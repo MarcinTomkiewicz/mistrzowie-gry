@@ -1,8 +1,7 @@
 import { DEFAULT_TIMEZONE } from '../configs/time.config';
 import type { ISelectOption } from '../interfaces/i-select-option';
 import { HOUR_IN_MS } from '../types/hour-offset';
-import { isValidDate, parseIsoDate } from './date';
-import { parseTimeLabelToMinutes } from './time-format';
+import { isValidDate } from './date';
 
 const DAY_IN_MS = 24 * HOUR_IN_MS;
 
@@ -89,34 +88,6 @@ export function timeZoneDateToTimestamp(
     : candidates[0];
 
   return timestamp === undefined ? null : new Date(timestamp).toISOString();
-}
-
-export function createLocalDateTimeRangeIso(
-  dateIso: string,
-  startTime: string,
-  durationHours: number,
-): { startsAt: string; endsAt: string } {
-  const startMinutes = parseTimeLabelToMinutes(startTime);
-  if (startMinutes === null) throw new Error(`Invalid start time: ${startTime}`);
-
-  const date = parseIsoDate(dateIso);
-  if (!date) throw new Error(`Invalid date: ${dateIso}`);
-
-  const hours = Math.floor(startMinutes / 60);
-  const minutes = startMinutes % 60;
-  const startsAt = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    hours,
-    minutes,
-  );
-  const endsAt = new Date(startsAt.getTime() + durationHours * HOUR_IN_MS);
-
-  return {
-    startsAt: startsAt.toISOString(),
-    endsAt: endsAt.toISOString(),
-  };
 }
 
 export function getTimeZoneWallTime(timestamp: number, timeZone: string): number {

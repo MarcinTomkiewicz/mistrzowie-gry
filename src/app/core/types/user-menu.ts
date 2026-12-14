@@ -1,6 +1,5 @@
 export type UserMenuItemId =
   | 'edit-profile'
-  | 'session-reservation'
   | 'coworker-records'
   | 'gm-profile'
   | 'gm-staffing'
@@ -25,7 +24,6 @@ export type BuildUserMenuArgs = {
   gmZoneTitle: string;
   administrationTitle: string;
   editProfileLabel: string;
-  sessionReservationLabel: string;
   coworkerRecordsLabel: string;
   gmProfileLabel: string;
   gmStaffingLabel: string;

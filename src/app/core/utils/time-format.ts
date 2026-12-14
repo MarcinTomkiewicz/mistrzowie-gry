@@ -62,13 +62,6 @@ export function getTimeRangeBounds(
   return { startTime: first.startTime, endTime: last.endTime, startDayOffset: first.startDayOffset, endDayOffset: last.endDayOffset };
 }
 
-export function formatDateTimeAsTimeLabel(date: Date): string {
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-
-  return `${hours}:${minutes}`;
-}
-
 export function parseTimeLabelToMinutes(value: unknown): number | null {
   if (!isValidTime(value)) {
     return null;

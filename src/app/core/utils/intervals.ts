@@ -1,8 +1,4 @@
-import { NumericInterval } from '../types/interval';
-
-export function ceilToTimeStep(value: number, stepMs: number): number {
-  return Math.ceil(value / stepMs) * stepMs;
-}
+import type { NumericInterval } from '../types/interval';
 
 export function doTimeRangesOverlap(
   left: NumericInterval,

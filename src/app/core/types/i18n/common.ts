@@ -10,7 +10,6 @@ export type CommonCtaTranslations = {
   learnMore: string;
   seeOffer: string;
   seePricing: string;
-  bookSession: string;
   signUp: string;
   sendMessage: string;
   goBack: string;

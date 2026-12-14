@@ -73,7 +73,6 @@ export interface ExistingEventCoreDisposition {
   archived: boolean;
   archivedAt: string | null;
   participantHistoryCount: number;
-  legacyReservationCount: number;
   offlineOccupied: number;
   storageObjectCount: number;
   coverReferenceCount: number;

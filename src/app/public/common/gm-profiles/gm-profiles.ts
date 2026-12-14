@@ -16,7 +16,6 @@ export class GmProfiles {
   private readonly storage = inject(Storage);
 
   readonly profiles = input.required<readonly IGmPublicProfile[]>();
-  readonly selectedProfileId = input<string | null>(null);
 
   readonly profileSelected = output<IGmPublicProfile>();
   readonly placeholderImageSrc = '/logo/logoMG-transparent.png';

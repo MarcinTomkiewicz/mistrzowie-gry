@@ -36,7 +36,6 @@ export class UserMenuPanel {
       gmZoneTitle: this.i18n.userMenu().gmZoneSectionTitle,
       administrationTitle: this.i18n.userMenu().administrationSectionTitle,
       editProfileLabel: this.i18n.commonNav().editProfile,
-      sessionReservationLabel: this.i18n.commonCta().bookSession,
       coworkerRecordsLabel: this.i18n.commonNav().coworkerRecords,
       gmProfileLabel: this.i18n.commonNav().gmProfile,
       gmStaffingLabel: this.i18n.commonNav().gmStaffing,

@@ -1,33 +1,18 @@
 @let labels = cta();
 
 <div class="flex-col-start-start">
-  @if (richContent(); as content) {
-    <div
-      [class.truncate-3]="collapsed()"
-      [class.mg-section__subtitle]="muted()"
-      [class.mg-section__subtitle--full]="muted()"
-    >
-      <app-rich-content
-        [content]="content"
-        [sectionSpacing]="richContentSectionSpacing()"
-      />
-    </div>
-  } @else {
-    <p
-      class="lh-18 m-0"
-      [class.truncate-3]="collapsed()"
-      [class.mg-section__subtitle]="muted()"
-      [class.mg-section__subtitle--full]="muted()"
-    >
-      {{ text() }}
-    </p>
-  }
+  <div [class.truncate-3]="collapsed()">
+    <app-rich-content
+      [content]="richContent()"
+      [sectionSpacing]="richContentSectionSpacing()"
+    />
+  </div>
 
   @if (expandable()) {
     <p-button
       styleClass="arcane"
       [label]="expanded() ? labels.showLess : labels.showMore"
-      [icon]="icon()"
+      icon="pi pi-lever"
       iconPos="right"
       size="small"
       class="align-self-end"

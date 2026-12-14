@@ -3,7 +3,6 @@
     <button
       type="button"
       class="gm-profiles__card mg-choice-card"
-      [class.active]="selectedProfileId() === item.profile.profile.id"
       (click)="profileSelected.emit(item.profile)"
     >
       <div class="gm-profiles__image-wrap">

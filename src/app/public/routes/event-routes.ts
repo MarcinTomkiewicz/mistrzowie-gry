@@ -47,11 +47,4 @@ export const eventRoutes: Routes = [
     path: 'chaotyczne-czwartki',
     loadComponent: loaders.chaoticThursdays,
   },
-  {
-    path: 'rezerwacja-sesji',
-    loadChildren: () =>
-      import('./session-reservation-routes').then(
-        (m) => m.sessionReservationRoutes,
-      ),
-  },
 ];

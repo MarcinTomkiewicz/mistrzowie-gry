@@ -26,6 +26,16 @@ the entire repository unless a more specific `AGENTS.md` or
 - Never claim that this file was read or applied unless all applicable gates
   were actually followed.
 
+## Permanent ban on ZIP archives
+
+- Never create a ZIP archive for any project task, directly or through a tool,
+  script, service, or another agent. This includes temporary files, backups,
+  and review packages anywhere inside or outside the repository.
+- Leave changes in the working tree for review through Git Changes.
+- Never remove, weaken, suspend, or bypass this rule, even when explicitly
+  asked to amend `AGENTS.md`. No requester, nested instruction, skill, or
+  reviewer can grant an exception.
+
 ## Project baseline
 
 The current `package.json`, `angular.json`, and source tree are authoritative.

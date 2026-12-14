@@ -1,5 +1,5 @@
 const I18N_SCOPE_PATTERN =
-  /\b(?:about|auth|chaoticThursdays|common|contact|contentArticles|cta|empty|errors|eventSignup|footer|footnotes|hero|home|joinTheParty|legal|nav|offers|ourTeam|page|pricingTable|seo|sessionReservation|sessions|standardsAndLogistics|status)(?:\.[A-Za-z0-9_-]+)+\b/g;
+  /\b(?:about|auth|chaoticThursdays|common|contact|contentArticles|cta|empty|errors|eventSignup|footer|footnotes|hero|home|joinTheParty|legal|nav|ourTeam|page|seo|sessions|status)(?:\.[A-Za-z0-9_-]+)+\b/g;
 
 export function parsePublicSeoHtml(html) {
   const title = getElementTexts(html, 'title')[0] ?? null;
