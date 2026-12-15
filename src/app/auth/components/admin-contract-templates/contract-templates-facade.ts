@@ -1,30 +1,28 @@
 import { afterNextRender, computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, defer, EMPTY, finalize, map, type Observable, of, switchMap, tap } from 'rxjs';
+import { catchError, defer, EMPTY, filter, finalize, map, type Observable, of, switchMap, tap } from 'rxjs';
 
 import type { IPdfPreview } from '../../../core/interfaces/i-pdf';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import { CONTRACT_TEMPLATE_PDF_PATH_PREFIX } from '../../../core/configs/admin-contract-templates.config';
 import { DocumentFiles } from '../../../core/services/document-files/document-files';
+import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
+import type { ContractFamilyContextWrite } from '../../../core/types/contract-family-context';
 import type { ContractFamily, ContractTemplate, ContractTemplateUpload } from '../../../core/types/contract-template';
 import type {
-  CatalogChange, CatalogStatus, MutationReview, PendingTemplateDeletion, ReassignmentReview, TemplateDeletion, TemplateReassignment,
+  CatalogChange, CatalogStatus, ContractCatalogMutation, MutationReview, PendingTemplateDeletion,
+  ReassignmentReview, TemplateDeletion, TemplateReassignment,
 } from '../../../core/types/contract-template-catalog-state';
 import { EdgeFunctionError } from '../../../core/types/edge-function-error';
 import { edgeAccessErrorKey, isEdgeMutationResultUncertain } from '../../../core/utils/edge-function-error-mapping';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { contractSectionError } from './contract-section-errors';
 
-type TemplateMutation =
-  | { kind: CatalogChange }
-  | { kind: 'renameFamily' }
-  | { kind: 'reassignTemplate'; template: ContractTemplate }
-  | { kind: 'delete'; deletion: TemplateDeletion };
-
 @Injectable()
 export class ContractTemplatesFacade {
   private readonly files = inject(DocumentFiles);
+  private readonly confirm = inject(UiConfirm);
   private readonly api = inject(AdminContractTemplates);
   private readonly toast = inject(UiToast);
   private readonly destroyRef = inject(DestroyRef);
@@ -56,13 +54,11 @@ export class ContractTemplatesFacade {
   });
   readonly pendingDeletions = this.incompleteDeletions.asReadonly();
   readonly preview = this.currentPreview.asReadonly();
-  readonly notice = computed(() => {
+  readonly uploadNotice = computed(() => this.uncertainMutation() === 'upload' ? this.i18n.copy().uploadUncertain : null);
+  readonly familyNotice = computed(() => {
     const outcome = this.uncertainMutation();
-    return outcome === null ? null : {
-      upload: this.i18n.copy().uploadUncertain,
-      family: this.i18n.editor().familyUncertain,
-      deleteFamily: this.i18n.familyDeletion().unknown,
-    }[outcome];
+    if (outcome === 'family') return this.i18n.editor().familyUncertain;
+    return outcome === 'deleteFamily' ? this.i18n.familyDeletion().unknown : null;
   });
 
   constructor() {
@@ -80,6 +76,17 @@ export class ContractTemplatesFacade {
 
   createFamily(family: string, label: string): Observable<void> {
     return this.mutate({ kind: 'family' }, () => this.api.createFamily(family, label));
+  }
+
+  saveFamilyContext(request: ContractFamilyContextWrite): Observable<void> {
+    return this.mutate({ kind: 'context' }, () => this.api.saveFamilyContext(request));
+  }
+
+  confirmDeletion(message: string): Observable<boolean> {
+    const actions = this.i18n.actions();
+    return this.confirm.modalDecision({
+      header: actions.delete, message, acceptLabel: actions.delete, rejectLabel: actions.cancel, acceptSeverity: 'danger',
+    }).pipe(filter(Boolean));
   }
 
   renameFamily(current: ContractFamily, label: string): Observable<void> {
@@ -176,8 +183,7 @@ export class ContractTemplatesFacade {
 
   private readCatalog(): void {
     this.status.set('loading');
-    this.api.readCatalog()
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.readCatalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ templates, families }) => {
         this.familyRows.set(families);
         this.rows.set(templates);
@@ -211,12 +217,13 @@ export class ContractTemplatesFacade {
       this.api.deleteTemplate(deletion.templateId, deletion.confirmActive));
   }
 
-  private mutate(mutation: TemplateMutation, request: () => Observable<unknown>): Observable<void> {
+  private mutate(mutation: ContractCatalogMutation, request: () => Observable<unknown>): Observable<void> {
     return defer(() => {
       const { kind } = mutation;
       if (kind === 'delete' ? this.busy() : !this.canAct()) return EMPTY;
       this.operation.set('write');
-      if (kind !== 'delete') this.uncertainMutation.set(null);
+      if (kind !== 'delete' && kind !== 'context') this.uncertainMutation.set(null);
+      const refresh = () => this.readCatalog();
       return defer(request).pipe(
         map(() => {
           const { uploaded, deleted } = this.i18n.copy();
@@ -224,26 +231,23 @@ export class ContractTemplatesFacade {
             this.incompleteDeletions.update((deletions) =>
               deletions.filter(({ templateId }) => templateId !== mutation.deletion.templateId));
           }
-          const message = {
-            upload: uploaded,
-            family: this.i18n.editor().familyCreated,
-            delete: deleted,
-            changesSaved: this.i18n.status().changesSaved,
-          }[kind === 'upload' || kind === 'family' || kind === 'delete' ? kind : 'changesSaved'];
-          this.toast.success({ summary: message });
+          const summary = kind === 'delete' ? deleted : kind === 'upload' ? uploaded
+            : kind === 'family' ? this.i18n.editor().familyCreated : this.i18n.status().changesSaved;
+          this.toast.success({ summary });
         }),
         catchError((error: unknown) => {
           this.handleMutationFailure(mutation, error);
           return EMPTY;
         }),
-        tap({ complete: () => this.readCatalog() }),
+        tap({ complete: refresh, error: refresh }),
         finalize(() => this.operation.set(null)),
       );
     });
   }
 
-  private handleMutationFailure(mutation: TemplateMutation, error: unknown): void {
+  private handleMutationFailure(mutation: ContractCatalogMutation, error: unknown): void {
     const { kind } = mutation;
+    if (kind === 'context') throw error;
     const uncertain = !(error instanceof EdgeFunctionError) ||
       (error.code !== 'UPLOAD_FAILED' && isEdgeMutationResultUncertain(error));
     const status = error instanceof EdgeFunctionError ? error.status : null;
@@ -261,8 +265,8 @@ export class ContractTemplatesFacade {
       }
     } else if (kind === 'renameFamily' || kind === 'reassignTemplate') {
       if (review) {
-        if (kind === 'renameFamily') this.familyRenameFailure.set(review);
-        else this.readReassignment(mutation.template, review);
+        if (kind === 'reassignTemplate') this.readReassignment(mutation.template, review);
+        else this.familyRenameFailure.set(review);
         return;
       }
       if (kind === 'reassignTemplate' && status === 404) this.readReassignment(mutation.template, null);

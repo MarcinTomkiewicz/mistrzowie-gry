@@ -1,0 +1,165 @@
+@let copy = i18n.copy();
+@let actions = i18n.actions();
+@let labels = i18n.labels();
+@let editor = i18n.editor();
+@let mapping = i18n.familyContext();
+@let values = i18n.values();
+@let saving = catalog.saving();
+@let canAct = catalog.canAct();
+@let readError = catalog.loadFailed() ? copy.loadFailed : links.readError();
+@let noPublication = links.snapshot()?.published === null;
+
+<div class="position-relative flex-col-start-stretch gap-md w-100 min-w-0" [attr.aria-busy]="catalog.busy() || links.loading()">
+  <app-loading-overlay [visible]="catalog.loading() || saving"
+    [label]="saving ? i18n.status().saving : i18n.status().loading" />
+
+  @if (catalog.familyNotice(); as notice) {
+    <section class="mg-card w-100" role="status"><p class="m-0">{{ notice }}</p></section>
+  }
+  <app-contract-family-read-state [error]="readError" [loading]="links.loading()"
+    [noPublication]="noPublication" (retry)="catalog.refresh()" />
+  @if (!catalog.loading() && !catalog.loadFailed()) {
+    <div class="flex-row-end-center flex-wrap gap-sm">
+      <p-button type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-cycle"
+        [label]="actions.refresh" [disabled]="!canAct || links.loading()" (onClick)="catalog.refresh()" />
+      <p-button type="button" size="small" severity="success" icon="pi pi-plus" [label]="editor.addFamily"
+        [disabled]="!canAct" (onClick)="openFamilyDialog({ mode: 'create' })" />
+    </div>
+
+    @if (rows().length) {
+      <app-contract-family-table [rows]="rows()" [canAct]="canAct" [canEditMapping]="links.canEdit()"
+        (editMappingRequested)="links.open($event)" (renameRequested)="openFamilyDialog({ mode: 'rename', family: $event })"
+        (deleteRequested)="confirmFamilyDeletion($event)" />
+    } @else {
+      <section class="mg-card w-100" role="status"><p class="m-0 muted-text">{{ i18n.empty().title }}</p></section>
+    }
+  }
+</div>
+
+@if (familyDialog(); as dialog) {
+  @let renaming = dialog.mode === 'rename';
+  <p-dialog [visible]="true" [modal]="true" appendTo="body" [header]="renaming ? editor.renameFamily : editor.addFamily"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--sm" [draggable]="false" [closable]="!saving"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
+    [closeOnEscape]="!saving" [closeAriaLabel]="actions.close" (visibleChange)="$event ? null : closeFamilyDialog()">
+    @if (catalog.loading()) {
+      <p class="m-0" role="status">{{ i18n.status().loading }}</p>
+    } @else if (catalog.loadFailed()) {
+      <app-read-error [message]="copy.loadFailed" [label]="actions.retry" icon="" size="small" (retry)="catalog.refresh()" />
+    }
+    <form class="mg-form flex-col-start-stretch gap-sm" [formGroup]="familyForm" (ngSubmit)="saveFamily()" novalidate>
+      @if (renaming && catalog.renameIssue(); as issue) {
+        <div class="flex-col-start-stretch gap-xs" role="alert">
+          <p class="m-0 error-text">{{ issue === 'conflict' ? editor.renameFamilyConflict : editor.renameFamilyUnknown }}</p>
+          @if (catalog.canAct() && familyForRename(); as current) {
+            <p class="m-0 text-wrap-anywhere">{{ editor.currentFamilyName }}: <strong>{{ current.label }}</strong></p>
+          }
+        </div>
+      }
+      @if (renaming && catalog.canAct() && !familyForRename()) {
+        <p class="m-0 error-text" role="alert">{{ copy.familySelectionChanged }}</p>
+      }
+      <p-iftalabel class="w-px-300 w-100-sm min-w-0">
+        <input pInputText pSize="small" id="contract-family-label" class="w-100" formControlName="name"
+          [pAutoFocus]="true" [attr.maxlength]="renaming ? null : nameLimit"
+          [attr.aria-invalid]="familyName.dirty && familyName.invalid" required />
+        <label for="contract-family-label">{{ labels.name }}</label>
+      </p-iftalabel>
+      @if (familyName.dirty && familyName.invalid) {
+        <small class="error-text">{{ i18n.form().invalid }}</small>
+      }
+      <div class="flex-row-end-center gap-sm">
+        <p-button type="button" size="small" severity="secondary" [label]="actions.cancel"
+          [disabled]="catalog.saving()" (onClick)="closeFamilyDialog()" />
+        <p-button type="submit" size="small" severity="success" [label]="renaming ? actions.save : actions.add"
+          [disabled]="!canSaveFamily()" [loading]="catalog.saving()" />
+      </div>
+    </form>
+  </p-dialog>
+}
+
+@if (links.editing(); as edit) {
+  @let form = links.form;
+  @let unlocked = !saving && !links.changed();
+  @let categoryId = form.controls.categoryId.value;
+  @let issue = links.review();
+  <p-dialog [visible]="true" [modal]="true" [header]="mapping.edit" appendTo="body"
+    styleClass="mg-dialog mg-dialog--work mg-dialog--md" [draggable]="false" [resizable]="false"
+    [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
+    [closable]="unlocked" [closeOnEscape]="unlocked" [closeAriaLabel]="actions.close" (visibleChange)="$event ? null : closeMapping()">
+    <form class="mg-form flex-col-start-stretch gap-md min-w-0" [formGroup]="form" [attr.aria-busy]="saving"
+      (ngSubmit)="links.save()" novalidate>
+      <strong class="text-wrap-anywhere">{{ edit.family.label }}</strong>
+      @if (issue) {
+        <p class="m-0 error-text" role="alert">{{ issue }}</p>
+        <app-contract-family-read-state [error]="readError" [loading]="links.loading()"
+          [noPublication]="noPublication" (retry)="catalog.refresh()" />
+        @if (canAct && !current()) {
+          <p class="m-0 error-text" role="alert">{{ copy.familySelectionChanged }}</p>
+        }
+      }
+      @if (current(); as row) {
+        @if (row.mapping; as saved) {
+          <section class="mg-card flex-col-start-stretch gap-xs text-wrap-anywhere">
+            <strong>{{ mapping.current }} - {{ row.family.label }}</strong>
+            <span>{{ saved.mode }}</span>
+            @if (saved.category) {
+              <span>{{ labels.category }}: {{ saved.category }}</span>
+              <app-contract-family-products [products]="saved.products" [emptyLabel]="values.notAvailable" />
+            }
+            @if (issue && links.canEdit()) {
+              <div><p-button type="button" size="small" severity="secondary" [label]="mapping.reload"
+                (onClick)="links.open(row.family)" /></div>
+            }
+          </section>
+        }
+      }
+
+      <div class="flex-col-start-stretch gap-xs min-w-0">
+        <label id="contract-category-label" for="contract-category">{{ labels.category }}</label>
+        <p-select size="small" class="w-100" inputId="contract-category" ariaLabelledBy="contract-category-label"
+          formControlName="categoryId" [options]="links.categories()" optionLabel="data.name" optionValue="id"
+          [placeholder]="categoryId ? actions.select : values.unlinked" [emptyMessage]="i18n.empty().noResults"
+          [invalid]="form.hasError('category')" appendTo="body" />
+        @if (categoryId && !issue) {
+          <small class="muted-text">{{ mapping.changeCategory }}</small>
+        }
+      </div>
+
+      @if (form.hasError('category') || form.hasError('products')) {
+        <small class="error-text" role="alert">{{ mapping.repair }}</small>
+        @if (form.hasError('products')) {
+          <div><p-button type="button" size="small" severity="danger" [outlined]="true"
+            [label]="mapping.removeUnavailable" (onClick)="links.removeUnavailable()" /></div>
+        }
+      } @else if (categoryId) {
+        <div class="flex-col-start-stretch gap-xs min-w-0">
+          <label id="contract-products-label" for="contract-products">{{ mapping.products }}</label>
+          <p-multiselect size="small" class="w-100" inputId="contract-products" ariaLabelledBy="contract-products-label"
+            formControlName="productIds" [options]="links.products()" optionLabel="data.name" optionValue="id"
+            display="chip" [filter]="false" [placeholder]="actions.select" [emptyMessage]="i18n.empty().noResults" appendTo="body" />
+        </div>
+        <div class="flex-row-start-center gap-xs">
+          <p-checkbox size="small" inputId="contract-category-only" formControlName="allowCategoryOnly" [binary]="true" />
+          <label for="contract-category-only">{{ mapping.allowCategoryOnly }}</label>
+        </div>
+        @if (form.hasError('mode')) {
+          <small class="error-text" role="alert">{{ mapping.choose }}</small>
+        }
+      } @else if (edit.context.categoryId) {
+        <p class="m-0" role="status">{{ mapping.unlinkPending }}</p>
+      }
+
+      <div class="flex-row-end-center flex-wrap gap-sm">
+        @if (categoryId && !issue) {
+          <p-button type="button" size="small" severity="danger" [outlined]="true"
+            [label]="mapping.unlink" [disabled]="saving" (onClick)="links.unlink()" />
+        }
+        <p-button type="button" size="small" severity="secondary" [label]="actions.cancel"
+          [disabled]="saving" (onClick)="closeMapping()" />
+        <p-button type="submit" size="small" severity="success" [label]="actions.save"
+          [disabled]="!links.canSave()" [loading]="saving" />
+      </div>
+    </form>
+  </p-dialog>
+}

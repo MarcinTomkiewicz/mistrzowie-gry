@@ -37,6 +37,31 @@
       "STORAGE_OBJECTS": "W systemie nadal znajdują się pliki związane z tym rodzajem umowy."
     }
   },
+  "familyContext": {
+    "edit": "[PH] Edytuj powiązanie",
+    "activeTemplate": "[PH] Aktywny wzór",
+    "products": "[PH] Dozwolone produkty",
+    "allowCategoryOnly": "[PH] Zezwól na umowę bez produktu",
+    "categoryOnly": "[PH] Tylko kategoria",
+    "required": "[PH] Produkt wymagany",
+    "optional": "[PH] Produkt opcjonalny",
+    "not_published": "[PH] Brak w publikacji",
+    "category_mismatch": "[PH] Produkt w innej kategorii",
+    "category_unavailable": "[PH] Kategoria niedostępna",
+    "noPublication": "[PH] Katalog nie został jeszcze opublikowany. Edycja powiązań jest niedostępna.",
+    "loadFailed": "[PH] Nie udało się wczytać powiązań z katalogiem.",
+    "stale": "[PH] Dane rodzajów umów i katalogu nie są spójne. Odśwież widok przed edycją powiązań.",
+    "choose": "[PH] Wybierz co najmniej jeden produkt lub zezwól na umowę bez produktu.",
+    "changeCategory": "[PH] Po zmianie kategorii wybierz produkty lub ponownie zezwól na umowę bez produktu.",
+    "repair": "[PH] Powiązanie wymaga poprawy. Wybierz dostępną kategorię, usuń niedostępne produkty lub rozłącz powiązanie.",
+    "removeUnavailable": "[PH] Usuń niedostępne produkty",
+    "unlink": "[PH] Rozłącz powiązanie",
+    "unlinkPending": "[PH] Zapis usunie powiązanie z kategorią i wszystkimi produktami.",
+    "current": "[PH] Zapisane powiązanie",
+    "conflict": "[PH] Nie można zapisać powiązania. Sprawdź aktualne dane rodzaju umowy i dostępność produktów.",
+    "unknown": "[PH] Nie udało się potwierdzić zapisu powiązania. Sprawdź aktualne dane przed kolejną zmianą.",
+    "reload": "[PH] Zastąp moje zmiany aktualnymi danymi"
+  },
   "reassignment": {
     "title": "Zmień rodzaj umowy",
     "description": "Wybierz rodzaj umowy, do którego ma należeć ten wzór. Jego treść i ustawienia pozostaną bez zmian.",

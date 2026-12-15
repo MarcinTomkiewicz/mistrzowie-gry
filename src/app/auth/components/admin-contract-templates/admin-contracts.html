@@ -1,9 +1,9 @@
 @let title = i18n.nav().adminContracts;
 @let catalogTitle = i18n.copy().title;
 @let preparationTitle = i18n.preparation().title;
+@let familiesTitle = i18n.copy().familiesTitle;
 @let archiveTitle = i18n.archive().title;
-@let copyReady = !!(title && catalogTitle && preparationTitle && archiveTitle);
-@let blocksExit = preparation.save.blocksExit();
+@let copyReady = !!(title && catalogTitle && preparationTitle && familiesTitle && archiveTitle);
 
 <section class="mg-section mg-section--full">
   <div class="mg-container position-relative flex-col-start-stretch gap-lg w-100 min-w-0"
@@ -17,17 +17,23 @@
 
       <p-tabs #tabs [value]="activeTab()" (valueChange)="selectTab(tabs, $event)" [scrollable]="true" class="w-100 min-w-0">
         <p-tablist>
-          <p-tab value="templates" [disabled]="blocksExit || archiveLocked()">{{ catalogTitle }}</p-tab>
-          <p-tab value="prepare" [disabled]="archiveLocked() || (catalog.busy() && !blocksExit)">{{ preparationTitle }}</p-tab>
-          <p-tab value="archive" [disabled]="blocksExit">{{ archiveTitle }}</p-tab>
+          <p-tab value="prepare" [disabled]="activeTab() !== 'prepare' && (locked() || catalog.busy())">{{ preparationTitle }}</p-tab>
+          <p-tab value="templates" [disabled]="activeTab() !== 'templates' && locked()">{{ catalogTitle }}</p-tab>
+          <p-tab value="families" [disabled]="activeTab() !== 'families' && locked()">{{ familiesTitle }}</p-tab>
+          <p-tab value="archive" [disabled]="activeTab() !== 'archive' && locked()">{{ archiveTitle }}</p-tab>
         </p-tablist>
         <p-tabpanels>
-          <p-tabpanel value="templates">
-            <app-contract-template-catalog />
-          </p-tabpanel>
           <p-tabpanel value="prepare">
             @if (activeTab() === 'prepare') {
               <app-contract-preparation />
+            }
+          </p-tabpanel>
+          <p-tabpanel value="templates">
+            <app-contract-template-catalog />
+          </p-tabpanel>
+          <p-tabpanel value="families">
+            @if (activeTab() === 'families') {
+              <app-contract-families />
             }
           </p-tabpanel>
           <p-tabpanel value="archive">

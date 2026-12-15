@@ -1,0 +1,38 @@
+@let copy = i18n.copy();
+@let labels = i18n.labels();
+@let table = i18n.table();
+
+<p-table size="small" [value]="rows()" dataKey="template.template_id" tableStyleClass="mg-responsive-table">
+  <ng-template #header>
+    <tr class="hide-down-sm">
+      <th scope="col" class="small-caps" pSortableColumn="template.original_filename">
+        {{ labels.document }} <p-sortIcon field="template.original_filename" />
+      </th>
+      <th scope="col" class="small-caps" pSortableColumn="familyLabel">
+        {{ copy.family }} <p-sortIcon field="familyLabel" />
+      </th>
+      <th scope="col" class="small-caps" pSortableColumn="statusLabel">
+        {{ labels.status }} <p-sortIcon field="statusLabel" />
+      </th>
+      <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #sorticon let-sortOrder>
+    <i class="pi warn-text" [class.pi-ascending]="sortOrder === 1"
+      [class.pi-descending]="sortOrder !== 1" aria-hidden="true"></i>
+  </ng-template>
+  <ng-template #body let-row>
+    @let template = row.template;
+    <tr class="mg-responsive-table__row">
+      <th scope="row" class="mg-responsive-table__row-heading">
+        <strong class="text-wrap-anywhere">{{ template.original_filename }}</strong>
+      </th>
+      <td appResponsiveTableCell [label]="copy.family">{{ row.familyLabel }}</td>
+      <td appResponsiveTableCell [label]="labels.status"><span [class]="row.statusClass">{{ row.statusLabel }}</span></td>
+      <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions" valueClass="flex-row-end-center flex-wrap gap-xs">
+        <app-document-operations [items]="row.menu" [disabled]="!canAct()"
+          [label]="table.actions + ' - ' + template.original_filename" />
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

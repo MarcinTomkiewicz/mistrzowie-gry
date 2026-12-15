@@ -26,6 +26,7 @@ export function createAdminContractTemplatesI18n() {
       copy: 'catalog',
       calculation: 'calculation',
       familyDeletion: 'familyDeletion',
+      familyContext: 'familyContext',
       reassignment: 'reassignment',
       preparation: 'preparation',
       agreement: 'agreement',

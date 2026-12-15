@@ -1,0 +1,58 @@
+@let actions = i18n.actions();
+@let labels = i18n.labels();
+@let table = i18n.table();
+@let editor = i18n.editor();
+@let mapping = i18n.familyContext();
+@let values = i18n.values();
+
+<p-table size="small" [value]="rows()" dataKey="family.family_id" tableStyleClass="mg-responsive-table">
+  <ng-template #header>
+    <tr class="hide-down-sm">
+      <th scope="col" class="small-caps">{{ labels.name }}</th>
+      <th scope="col" class="small-caps">{{ labels.category }}</th>
+      <th scope="col" class="small-caps">{{ mapping.products }}</th>
+      <th scope="col" class="small-caps">{{ labels.status }}</th>
+      <th scope="col" class="small-caps">{{ mapping.activeTemplate }}</th>
+      <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-row>
+    @let family = row.family;
+    @let link = row.mapping;
+    <tr class="mg-responsive-table__row">
+      <th scope="row" class="mg-responsive-table__row-heading text-wrap-anywhere">
+        <strong>{{ family.label }}</strong>
+        @if (!family.can_delete) {
+          <ul class="m-0 text-sm">
+            @for (reason of row.deletionReasons; track $index) { <li>{{ reason }}</li> }
+          </ul>
+        }
+      </th>
+      <td appResponsiveTableCell [label]="labels.category" valueClass="text-wrap-anywhere">
+        {{ link ? (link.category ?? values.notApplicable) : values.unspecified }}
+      </td>
+      <td appResponsiveTableCell [label]="mapping.products" valueClass="text-wrap-anywhere">
+        @if (link) {
+          <app-contract-family-products [products]="link.products" [emptyLabel]="values.notAvailable" />
+        } @else {
+          {{ values.unspecified }}
+        }
+      </td>
+      <td appResponsiveTableCell [label]="labels.status">{{ link?.mode ?? values.unspecified }}</td>
+      <td appResponsiveTableCell [label]="mapping.activeTemplate" valueClass="text-wrap-anywhere">
+        {{ row.template ?? values.notAvailable }}
+      </td>
+      <td appResponsiveTableCell [label]="table.actions" class="mg-responsive-table__cell--actions"
+        valueClass="flex-row-end-center flex-wrap gap-xs">
+        <p-button type="button" size="small" severity="secondary" [label]="mapping.edit"
+          [ariaLabel]="mapping.edit + ' - ' + family.label" [disabled]="!canEditMapping()" (onClick)="editMappingRequested.emit(family)" />
+        <p-button type="button" size="small" severity="secondary" icon="pi pi-scroll-quill" [outlined]="true"
+          [ariaLabel]="editor.renameFamily + ' - ' + family.label" [title]="editor.renameFamily"
+          [disabled]="!canAct()" (onClick)="renameRequested.emit(family)" />
+        <p-button type="button" size="small" severity="danger" icon="pi pi-demolish" [outlined]="true"
+          [ariaLabel]="actions.delete + ' - ' + family.label" [title]="actions.delete"
+          [disabled]="!canAct() || !family.can_delete" (onClick)="deleteRequested.emit(family)" />
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

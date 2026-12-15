@@ -1,4 +1,9 @@
 import type {
+  ContractFamilyContexts,
+  ContractFamilyContextWrite,
+  SavedContractFamilyContext,
+} from "../../../src/app/core/types/contract-family-context.ts";
+import type {
   ContractConfiguration,
   ContractFamily,
   ContractTemplate,
@@ -22,6 +27,8 @@ export const CLIENT_CONTRACTS_BUCKET = "client-contracts";
 
 export const RPC = {
   listFamilies: "list_admin_contract_families",
+  listFamilyContexts: "list_admin_contract_family_contexts",
+  saveFamilyContext: "save_admin_contract_family_context",
   createFamily: "create_admin_contract_family",
   renameFamily: "rename_admin_contract_family",
   deleteFamily: "delete_admin_contract_family",
@@ -82,6 +89,11 @@ export type ClientContractsDatabase = {
     Views: Record<never, never>;
     Functions: {
       [RPC.listFamilies]: Rpc<never, ContractFamily>;
+      [RPC.listFamilyContexts]: { Args: never; Returns: ContractFamilyContexts };
+      [RPC.saveFamilyContext]: {
+        Args: { [K in keyof ContractFamilyContextWrite as `p_${K}`]: ContractFamilyContextWrite[K] };
+        Returns: SavedContractFamilyContext;
+      };
       [RPC.createFamily]: Rpc<{ p_family: string; p_label: string }, ContractFamily>;
       [RPC.renameFamily]: Rpc<
         FamilyExpectationArgs & { p_label: string },

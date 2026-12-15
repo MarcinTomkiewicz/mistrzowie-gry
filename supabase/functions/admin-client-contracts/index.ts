@@ -59,11 +59,16 @@ const authenticatedFetch = withSupabase(
       );
       switch (action.action) {
         case "listFamilies":
+        case "listFamilyContexts":
         case "listTemplates":
         case "listAgreements":
         case "listCounterparties":
           return successResponse(
             await readDocumentRpc(RPC[action.action], client.rpc(RPC[action.action])),
+          );
+        case "saveFamilyContext":
+          return successResponse(
+            await readDocumentRpc(RPC.saveFamilyContext, client.rpc(RPC.saveFamilyContext, action.args)),
           );
         case "createFamily":
         case "renameFamily":

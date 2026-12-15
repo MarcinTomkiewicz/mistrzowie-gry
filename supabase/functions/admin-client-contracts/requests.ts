@@ -1,4 +1,5 @@
 import { CONTRACT_FAMILY_KEY, CONTRACT_PDF_SHA256 } from "../../../src/app/core/configs/client-contracts.config.ts";
+import { contractFamilyMode } from "../../../src/app/core/domain/client-contracts/contract-families.ts";
 import {
   isContractConfiguration,
   isContractFamilyLabel,
@@ -26,9 +27,34 @@ export function parseJsonRequest(value: unknown) {
     case "listTemplates":
     case "listAgreements":
     case "listFamilies":
+    case "listFamilyContexts":
     case "listCounterparties":
       requireKeys(source, []);
       return { action } as const;
+    case "saveFamilyContext": {
+      requireKeys(source, [
+        "family_id", "expected_revision", "expected_catalog_revision", "category_id", "allow_category_only", "product_ids",
+      ]);
+      const categoryId = source["category_id"] === null ? null : readId(source["category_id"]);
+      const allowCategoryOnly = readBoolean(source["allow_category_only"]);
+      const products = source["product_ids"];
+      if (!Array.isArray(products)) throw new DocumentRequestError();
+      const productIds = products.map(readId);
+      if (new Set(productIds).size !== productIds.length || !contractFamilyMode(categoryId, allowCategoryOnly, productIds.length)) {
+        throw new DocumentRequestError();
+      }
+      return {
+        action,
+        args: {
+          p_family_id: readId(source["family_id"]),
+          p_expected_revision: readRevision(source["expected_revision"]),
+          p_expected_catalog_revision: readRevision(source["expected_catalog_revision"]),
+          p_category_id: categoryId,
+          p_allow_category_only: allowCategoryOnly,
+          p_product_ids: productIds,
+        },
+      } as const;
+    }
     case "createFamily":
       requireKeys(source, ["family", "label"]);
       return {

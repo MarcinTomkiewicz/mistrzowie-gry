@@ -19,9 +19,11 @@ import {
   readTemplateDownload,
   readTemplates,
 } from '../../reads/client-contracts/admin-contract-templates.contract';
+import { readFamilyContexts, savedFamilyContextReader } from '../../reads/client-contracts/contract-family-context.contract';
 import { contractFormSectionsReader } from '../../reads/client-contracts/contract-form-sections.contract';
 import { readVerifiedContractPdf } from '../../reads/client-contracts/verified-contract-pdf';
 import type { ContractArtifact } from '../../types/contract-agreement';
+import type { ContractFamilyContextWrite } from '../../types/contract-family-context';
 import type { ContractFormSection, ContractFormSectionContext, ContractFormSectionsState } from '../../types/contract-form-sections';
 import type {
   ContractConfiguration, ContractFamily, ContractTemplate, ContractFamilyExpectation, ContractFamilyWrite, ContractTemplateUpload,
@@ -65,6 +67,14 @@ export class AdminContractTemplates {
         catalog.templates.every(({ family }) => keys.has(family)), 'catalog', 'consistent contract families and templates');
       return catalog;
     }));
+  }
+
+  listFamilyContexts() {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, { action: 'listFamilyContexts' }, readFamilyContexts);
+  }
+
+  saveFamilyContext(request: ContractFamilyContextWrite) {
+    return this.backend.invokeEdgeData(CONTRACTS_ENDPOINT, { action: 'saveFamilyContext', ...request }, savedFamilyContextReader(request));
   }
 
   createFamily(family: string, label: string) {
