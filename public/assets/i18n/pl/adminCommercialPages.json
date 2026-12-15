@@ -2,7 +2,7 @@
   "list": {
     "page": {
       "title": "Strony ofertowe",
-      "subtitle": "[PH] Zarządzaj wersjami roboczymi pięciu stałych stron ofertowych.",
+      "subtitle": "Tutaj możesz edytować pięć stron ofertowych, sprawdzić, jak będą wyglądały, i opublikować gotowe wersje.",
       "emptyTitle": "Brak stron ofertowych",
       "emptyDescription": "Nie znaleziono stron dostępnych do edycji.",
       "loadErrorTitle": "Nie udało się załadować stron ofertowych"
@@ -19,82 +19,82 @@
   },
   "constants": {
     "page": {
-      "title": "Stałe globalne",
-      "subtitle": "[PH] Zarządzaj stałymi używanymi na stronach, w dokumentach wspólnych i w katalogu.",
-      "create": "Dodaj stałą",
+      "title": "Wspólne wartości",
+      "subtitle": "Zapisuj w jednym miejscu informacje, które powtarzają się w ofertach, katalogu i dokumentach wspólnych, np. czas trwania sesji. Zamiast zmieniać każdą treść osobno, wystarczy zmienić i opublikować wspólną wartość.",
+      "create": "Dodaj wspólną wartość",
       "publishAll": "Opublikuj wszystkie zmiany",
-      "emptyTitle": "Brak stałych globalnych",
-      "emptyDescription": "Dodaj pierwszą stałą globalną.",
-      "loadErrorTitle": "Nie udało się załadować stałych"
+      "emptyTitle": "Nie dodano jeszcze wspólnych wartości",
+      "emptyDescription": "Dodaj wartość, której chcesz używać w różnych treściach.",
+      "loadErrorTitle": "Nie udało się wczytać wspólnych wartości"
     },
     "table": {
-      "constant": "Stała",
+      "constant": "Nazwa wartości",
       "type": "Typ",
-      "usage": "Użycie",
-      "draftUsage": "Drafty stron",
+      "usage": "Wykorzystanie",
+      "draftUsage": "Wersje robocze stron",
       "publishedUsage": "Opublikowane strony",
-      "used": "[PH] Używana",
-      "draftSharedUsage": "[PH] Wersje robocze dokumentów wspólnych",
-      "publishedSharedUsage": "[PH] Opublikowane dokumenty wspólne",
-      "catalogDraftUsage": "[PH] Katalog roboczy",
-      "catalogPublishedUsage": "[PH] Opublikowany katalog",
+      "used": "W użyciu",
+      "draftSharedUsage": "Wersje robocze dokumentów wspólnych",
+      "publishedSharedUsage": "Opublikowane dokumenty wspólne",
+      "catalogDraftUsage": "Wersja robocza katalogu",
+      "catalogPublishedUsage": "Opublikowany katalog",
       "updatedAt": "Zaktualizowano",
       "updatedBy": "Zaktualizował"
     },
     "editor": {
-      "createTitle": "Nowa stała globalna",
-      "editTitle": "Edycja stałej globalnej",
-      "token": "Token",
-      "tokenHint": "[PH] Wpisz nazwę bez nawiasów, np. czas-sesji. Gotowy token otrzyma postać [czas-sesji].",
+      "createTitle": "Nowa wspólna wartość",
+      "editTitle": "Edycja wspólnej wartości",
+      "token": "Znacznik",
+      "tokenHint": "Wpisz nazwę znacznika bez nawiasów, np. czas-sesji. W treściach wstawiaj [czas-sesji] zamiast konkretnej wartości. Po jej zmianie i opublikowaniu nie trzeba będzie poprawiać każdej treści osobno.",
       "type": "Typ wartości",
-      "value": "Wartość draftu",
-      "durationUnit": "Jednostka edycji czasu",
-      "identityLocked": "[PH] Tokenu i typu nie można zmienić, ponieważ stała jest już używana."
+      "value": "Wartość (wersja robocza)",
+      "durationUnit": "Jednostka czasu",
+      "identityLocked": "Nie możesz zmienić znacznika ani typu wartości, kiedy jest już używana w katalogu lub dokumentach."
     },
     "actions": {
-      "copyToken": "Kopiuj token",
-      "deleteUnavailable": "Używanej stałej nie można usunąć."
+      "copyToken": "Kopiuj znacznik",
+      "deleteUnavailable": "Nie można usunąć wartości, która jest wykorzystywana w katalogu lub dokumentach."
     },
     "status": {
-      "draftChanged": "Draft zmieniony",
-      "draftCurrent": "Draft zgodny z publikacją",
-      "noChanges": "[PH] Wybrane stałe nie mają zmian do opublikowania.",
-      "changedConstants": "[PH] Opublikowane stałe",
-      "affectedDocuments": "[PH] Dokumenty objęte zmianą",
-      "documentIds": "[PH] Identyfikatory dokumentów"
+      "draftChanged": "Niezapublikowane zmiany",
+      "draftCurrent": "Zgodna z opublikowaną wartością",
+      "noChanges": "Wybrane wartości nie mają zmian do opublikowania.",
+      "changedConstants": "Opublikowane wartości",
+      "affectedDocuments": "Zaktualizowane dokumenty",
+      "documentIds": "Pokaż identyfikatory dokumentów"
     },
     "toast": {
-      "loadFailedDetail": "Lista stałych globalnych nie została pobrana.",
-      "invalidResponse": "[PH] Serwer zwrócił nieprawidłowe dane stałych.",
-      "invalidInput": "[PH] Sprawdź dane stałej. Zmiana typu wymaga zgodności z opublikowaną wartością. Używana stała musi zachować token i typ.",
-      "invalidSelection": "[PH] Wybierz co najmniej jedną stałą. Każdą stałą można wskazać tylko raz.",
-      "duplicateToken": "[PH] Ten token jest już zajęty. Wpisz inny token.",
-      "invalidPublication": "[PH] Publikację blokują błędy w opublikowanym katalogu lub dokumentach.",
-      "invalidCandidate": "[PH] Po zmianie stałych katalog lub dokumenty nie spełniałyby wymagań publikacji.",
-      "saveSuccessSummary": "Zapisano draft stałej",
-      "saveSuccessDetail": "Wersja robocza stałej została zapisana.",
-      "saveFailedSummary": "Nie udało się zapisać stałej",
-      "saveFailedDetail": "Wersja robocza stałej nie została zapisana.",
-      "publishSuccessSummary": "Opublikowano stałe",
-      "publishSuccessDetail": "Wybrane wersje robocze stałych zostały opublikowane.",
-      "publishFailedSummary": "Nie udało się opublikować stałych",
-      "publishFailedDetail": "Wersje robocze stałych nie zostały opublikowane.",
-      "deleteSuccessSummary": "Usunięto stałą",
-      "deleteSuccessDetail": "Nieużywana stała została usunięta.",
-      "deleteFailedSummary": "Nie udało się usunąć stałej",
-      "deleteFailedDetail": "Stała nie została usunięta.",
-      "copySuccessSummary": "Skopiowano token",
-      "copySuccessDetail": "Token {{token}} jest w schowku.",
-      "copyFailedSummary": "Nie udało się skopiować tokenu",
-      "copyFailedDetail": "Przeglądarka nie udostępniła schowka."
+      "loadFailedDetail": "Spróbuj wczytać listę ponownie.",
+      "invalidResponse": "Nie udało się odczytać wspólnych wartości. Spróbuj odświeżyć listę.",
+      "invalidInput": "Sprawdź dane w formularzu. Nie możesz zmienić znacznika ani typu wartości, która jest już używana. Jeśli zmieniasz typ nieużywanej wartości, jej opublikowana treść musi odpowiadać nowemu typowi.",
+      "invalidSelection": "Wybierz co najmniej jedną wspólną wartość. Każdą możesz wybrać tylko raz.",
+      "duplicateToken": "Taki znacznik jest już używany. Wpisz inną nazwę.",
+      "invalidPublication": "Przed opublikowaniem nowych wartości popraw błędy w opublikowanym katalogu lub dokumentach.",
+      "invalidCandidate": "Po zmianie tych wartości w katalogu lub dokumentach pojawiłyby się błędy blokujące publikację. Sprawdź wprowadzone dane i miejsca, w których ich używasz.",
+      "saveSuccessSummary": "Zapisano wersję roboczą wartości",
+      "saveSuccessDetail": "Aby zmiana była widoczna w opublikowanych treściach, opublikuj nową wartość.",
+      "saveFailedSummary": "Nie udało się zapisać wartości",
+      "saveFailedDetail": "Sprawdź dane w formularzu i spróbuj ponownie.",
+      "publishSuccessSummary": "Opublikowano wspólne wartości",
+      "publishSuccessDetail": "Nowe wartości obowiązują już w opublikowanych treściach, które z nich korzystają.",
+      "publishFailedSummary": "Nie udało się opublikować wartości",
+      "publishFailedDetail": "Odśwież listę i sprawdź stan wartości przed kolejną próbą publikacji.",
+      "deleteSuccessSummary": "Usunięto wspólną wartość",
+      "deleteSuccessDetail": "Wartość nie była wykorzystywana w katalogu ani w dokumentach.",
+      "deleteFailedSummary": "Nie udało się usunąć wartości",
+      "deleteFailedDetail": "Odśwież listę przed kolejną próbą.",
+      "copySuccessSummary": "Skopiowano znacznik",
+      "copySuccessDetail": "Możesz teraz wkleić {{token}} w wybranym miejscu treści.",
+      "copyFailedSummary": "Nie udało się skopiować znacznika",
+      "copyFailedDetail": "Przeglądarka nie udostępniła schowka. Możesz skopiować znacznik ręcznie."
     },
     "confirmation": {
-      "delete": "Usunąć stałą {{token}}? Tej operacji nie można cofnąć."
+      "delete": "Czy usunąć wspólną wartość {{token}}? Tej czynności nie można cofnąć."
     },
     "validation": {
-      "token": "[PH] Token musi zaczynać się małą literą i może zawierać małe litery, cyfry oraz segmenty rozdzielone myślnikami.",
-      "duration": "[PH] Podaj dodatni czas odpowiadający pełnej liczbie minut.",
-      "text": "[PH] Podaj niepusty tekst bez zagnieżdżonych tokenów."
+      "token": "Nazwa znacznika musi zaczynać się małą literą i może zawierać małe litery oraz cyfry. Do oddzielenia części nazwy używaj pojedynczych myślników, np. czas-sesji-1.",
+      "duration": "Podaj czas większy od zera, który można zapisać jako pełną liczbę minut.",
+      "text": "Wpisz tekst. Nie może on zawierać znaczników odwołujących się do innych wspólnych wartości."
     },
     "valueType": {
       "integer": "Liczba całkowita",
@@ -104,7 +104,7 @@
   "editor": {
     "page": {
       "title": "Edycja strony ofertowej",
-      "subtitle": "[PH] Edytuj metadane, produkty i sekcje wersji roboczej.",
+      "subtitle": "Wybierz produkty i dodatki z katalogu, uzupełnij treść i ustawienia oraz ustal układ strony.",
       "loadErrorTitle": "Nie udało się załadować strony ofertowej"
     },
     "steps": {
@@ -117,35 +117,35 @@
     },
     "metadata": {
       "sectionTitle": "Treść strony",
-      "draftSlug": "Slug draftu",
-      "slugPattern": "Slug może zawierać małe litery i cyfry rozdzielone pojedynczymi myślnikami.",
+      "draftSlug": "Końcówka adresu (slug) - wersja robocza",
+      "slugPattern": "W końcówce adresu strony (slug) używaj małych liter i cyfr. Poszczególne części możesz oddzielić pojedynczym myślnikiem.",
       "heading": "Nagłówek strony",
-      "menuLabel": "[PH] Etykieta w menu (opcjonalna)"
+      "menuLabel": "Nazwa strony w menu (opcjonalna)"
     },
     "seo": {
       "ogTitle": "Tytuł Open Graph",
       "ogDescription": "Opis Open Graph"
     },
     "references": {
-      "context": "[PH] Kontekst dodatku",
-      "categoryContext": "[PH] Bez kontekstu produktu",
-      "allPrices": "[PH] Wszystkie warianty cenowe",
-      "noDescription": "[PH] Bez opisu",
-      "catalogCard": "[PH] Pozycja z katalogu",
-      "linkedDescription": "[PH] Opis z katalogu",
-      "linkedInUse": "[PH] Przed usunięciem zmień powiązanie w bloku tekstowym.",
-      "missing": "[PH] Pozycja jest niedostępna w tym kontekście. Sprawdź kategorię, produkt i wariant ceny.",
-      "unavailableDescription": "[PH] Wybrany opis jest niedostępny. Zmień wybór.",
-      "unavailableCategory": "[PH] Wybierz aktywną kategorię oferty.",
-      "invalid": "[PH] Sprawdź pozycje katalogu i powiązania opisów w układzie strony.",
-      "refresh": "[PH] Nie można potwierdzić danych katalogu. Odśwież katalog, aby sprawdzić powiązania.",
-      "refreshCatalog": "[PH] Odśwież katalog",
-      "allProducts": "[PH] Wszystkie pozycje kolekcji",
-      "unchanged": "[PH] Wersja robocza nie zawiera nowych zmian.",
-      "afterSave": "[PH] Serwer potwierdził zapis, ale nie udało się odczytać aktualnej wersji. Odśwież stronę przed dalszą edycją.",
-      "reload": "[PH] Wczytaj aktualną wersję strony",
-      "discard": "[PH] Wczytanie aktualnej wersji zastąpi niezapisane zmiany w formularzu.",
-      "contract": "[PH] Serwer zwrócił nieprawidłowe dane strony."
+      "context": "Ustawienia dodatku dla produktu",
+      "categoryContext": "Ustawienia dla całej kategorii",
+      "allPrices": "Wszystkie warianty cenowe",
+      "noDescription": "Bez opisu",
+      "catalogCard": "Pozycja katalogu",
+      "linkedDescription": "Opis z katalogu",
+      "linkedInUse": "Aby usunąć tę pozycję, najpierw zmień odwołanie do jej opisu w bloku tekstowym.",
+      "missing": "Wybrana pozycja lub wariant ceny są niedostępne. Sprawdź kategorię i produkt, dla których dokonano wyboru.",
+      "unavailableDescription": "Ten opis nie jest już dostępny. Wybierz inny opis.",
+      "unavailableCategory": "Wybierz kategorię oferty, która jest aktywna w katalogu.",
+      "invalid": "Sprawdź, czy wszystkie użyte produkty, dodatki i ich opisy są nadal dostępne w katalogu i poprawnie przypisane na stronie.",
+      "refresh": "Nie udało się sprawdzić aktualnych danych katalogu. Odśwież katalog, aby upewnić się, że wybrane pozycje i opisy są nadal dostępne.",
+      "refreshCatalog": "Odśwież katalog",
+      "allProducts": "Wszystkie produkty i dodatki w kolekcji",
+      "unchanged": "Nie wprowadzono zmian od ostatniego zapisu wersji roboczej.",
+      "afterSave": "Zmiany zostały zapisane, ale nie udało się wczytać aktualnych danych strony. Wczytaj stronę ponownie przed dalszą edycją.",
+      "reload": "Wczytaj aktualną wersję strony",
+      "discard": "Jeśli wczytasz aktualną wersję strony, utracisz zmiany, których jeszcze nie zapisano.",
+      "contract": "Nie udało się odczytać danych strony. Spróbuj wczytać ją ponownie."
     },
     "products": {
       "sectionTitle": "Produkty i dodatki",
@@ -159,7 +159,7 @@
     },
     "section": {
       "lead": "Lead sekcji",
-      "surface": "[PH] Powierzchnia sekcji",
+      "surface": "Wygląd sekcji",
       "textAlign": "Wyrównanie tekstu",
       "blocks": "Bloki",
       "emptyBlocks": "Sekcja nie zawiera żadnych bloków.",
@@ -187,22 +187,22 @@
       "products": "Pozycje w kolekcji",
       "presentation": "Sposób prezentacji",
       "fields": "Dane wyświetlane w kolekcji",
-      "fieldsHint": "[PH] Każdy wpis określa, które dane pozycji kolekcja wyświetla i dla których pozycji.",
+      "fieldsHint": "Wybierz, jakie informacje o produktach i dodatkach mają się pojawić w kolekcji. Dla każdej informacji możesz wskazać konkretne pozycje, przy których będzie widoczna.",
       "emptyFields": "Kolekcja nie zawiera żadnych pól.",
       "fieldKey": "Pole danych",
       "fieldLabel": "Domyślna etykieta",
-      "visibleProducts": "[PH] Pozycje pokazujące pole",
-      "labelOverrides": "[PH] Etykiety per pozycja",
+      "visibleProducts": "Pozycje, dla których informacja będzie widoczna",
+      "labelOverrides": "Osobne etykiety dla wybranych pozycji",
       "addLabelOverride": "Dodaj etykietę pozycji",
       "overrideLabel": "Etykieta pozycji",
-      "duplicateLabelOverride": "[PH] Pozycja może mieć najwyżej jedną własną etykietę w danym polu.",
-      "staleProductReference": "[PH] Widoczność pól i etykiety muszą wskazywać pozycje należące do kolekcji.",
+      "duplicateLabelOverride": "Dla każdej pozycji możesz ustawić tylko jedną własną etykietę tej informacji.",
+      "staleProductReference": "W ustawieniach widoczności i etykiet wybrano pozycje, które nie należą już do kolekcji. Popraw ich wybór.",
       "selectedCount": "Wybrano: {0}",
       "customizeField": "Dostosuj widoczność i etykiety",
       "hideCustomization": "Ukryj ustawienia dodatkowe",
-      "incompleteField": "[PH] Uzupełnij domyślną etykietę i wybierz pozycje, dla których dane mają być widoczne.",
+      "incompleteField": "Wpisz domyślną etykietę i wskaż, przy których pozycjach ta informacja ma być widoczna.",
       "comparison": "Układ tabeli porównawczej",
-      "comparisonHint": "[PH] Nagłówki kolumn są pobierane automatycznie z nazw wybranych produktów i dodatków.",
+      "comparisonHint": "Nagłówkami kolumn będą nazwy produktów i dodatków wybranych do tej kolekcji.",
       "emptyComparisonSections": "Tabela nie zawiera żadnej sekcji porównania.",
       "addComparisonSection": "Dodaj sekcję porównania",
       "comparisonSectionHeading": "Nagłówek sekcji (opcjonalny)",
@@ -210,7 +210,7 @@
       "emptyComparisonRows": "Sekcja nie zawiera żadnych wierszy.",
       "comparisonRowLabel": "Etykieta wiersza",
       "comparisonRowFields": "Dane w wierszu",
-      "incompleteComparison": "[PH] Każdy wiersz wymaga etykiety i co najmniej jednego istniejącego pola danych."
+      "incompleteComparison": "Dla każdego wiersza wpisz etykietę i wybierz przynajmniej jedną informację spośród pól dodanych do kolekcji."
     },
     "table": {
       "columns": "Kolumny",
@@ -236,9 +236,9 @@
     },
     "toast": {
       "loadFailedDetail": "Dane strony ofertowej nie zostały pobrane.",
-      "saveSuccessSummary": "Zapisano draft strony ofertowej",
-      "saveSuccessDetail": "Zmiany wersji roboczej zostały zapisane.",
-      "saveFailedSummary": "Nie udało się zapisać draftu strony ofertowej",
+      "saveSuccessSummary": "Zapisano wersję roboczą strony",
+      "saveSuccessDetail": "Otwórz aktualny podgląd strony przed publikacją.",
+      "saveFailedSummary": "Nie udało się zapisać wersji roboczej strony",
       "saveFailedDetail": "Zmiany wersji roboczej nie zostały zapisane."
     }
   },
@@ -247,43 +247,43 @@
       "seoTitle": "Podgląd wersji roboczej strony ofertowej",
       "badge": "Podgląd wersji roboczej",
       "persistedBadge": "Podgląd zapisanej wersji",
-      "persistedReady": "[PH] Bieżąca zapisana wersja została sprawdzona w podglądzie i może zostać użyta do publikacji.",
+      "persistedReady": "Możesz przejść do publikacji zapisanej wersji strony.",
       "loadErrorTitle": "Nie udało się załadować podglądu",
       "loadErrorDescription": "Podgląd wersji roboczej nie został pobrany.",
       "backToEditor": "Wróć do edytora",
-      "unsaved": "[PH] Podgląd niezapisanych zmian",
-      "draft": "[PH] Robocze wersje katalogu i stałych",
-      "published": "[PH] Opublikowane wersje katalogu i stałych",
-      "revision": "[PH] Rewizja strony"
+      "unsaved": "Podgląd niezapisanych zmian",
+      "draft": "Wersje robocze katalogu i wspólnych wartości",
+      "published": "Opublikowane wersje katalogu i wspólnych wartości",
+      "revision": "Wersja strony"
     }
   },
   "publication": {
     "panel": {
       "dialogTitle": "Publikuj stronę ofertową",
-      "description": "[PH] Sprawdź draft na serwerze, wybierz datę obowiązywania i opublikuj bieżącą wersję.",
+      "description": "Sprawdź, czy zapisana wersja strony jest gotowa do publikacji. Wybierz datę, od której oferta ma obowiązywać, i potwierdź publikację.",
       "validate": "Sprawdź gotowość",
-      "validationReady": "Draft jest gotowy do publikacji.",
+      "validationReady": "Strona jest gotowa do publikacji.",
       "validationIssues": "Problemy blokujące publikację",
       "issuePath": "Ścieżka",
-      "confirm": "[PH] Zatwierdzam tę wersję strony i wybraną datę obowiązywania.",
-      "afterPublish": "[PH] Strona została opublikowana. Nie udało się odczytać aktualnej wersji. Wczytaj ją ponownie przed edycją."
+      "confirm": "Potwierdzam, że chcę opublikować tę wersję strony z wybraną datą obowiązywania oferty.",
+      "afterPublish": "Strona została opublikowana, ale nie udało się wczytać jej aktualnych danych. Wczytaj ją ponownie przed dalszą edycją."
     },
     "toast": {
-      "validationReadySummary": "Draft gotowy do publikacji",
-      "validationReadyDetail": "Walidacja serwerowa nie wykryła problemów.",
+      "validationReadySummary": "Strona gotowa do publikacji",
+      "validationReadyDetail": "Potwierdź wybraną wersję strony i datę obowiązywania oferty.",
       "validationBlockedSummary": "Publikacja zablokowana",
-      "validationBlockedDetail": "Usuń problemy wskazane przez walidację serwerową.",
-      "validationFailedSummary": "Nie udało się sprawdzić draftu",
-      "validationFailedDetail": "Walidacja serwerowa nie została wykonana.",
+      "validationBlockedDetail": "Popraw błędy wskazane w wynikach sprawdzenia.",
+      "validationFailedSummary": "Nie udało się sprawdzić gotowości do publikacji",
+      "validationFailedDetail": "Spróbuj ponownie sprawdzić stronę przed publikacją.",
       "publishSuccessSummary": "Opublikowano stronę ofertową",
-      "publishSuccessDetail": "Strona ofertowa została opublikowana.",
+      "publishSuccessDetail": "Nowa wersja strony jest już dostępna dla użytkowników.",
       "publishFailedSummary": "Nie udało się opublikować strony",
-      "publishFailedDetail": "Publikacja nie została wykonana."
+      "publishFailedDetail": "Odśwież stronę i sprawdź jej stan przed kolejną próbą publikacji."
     }
   },
   "draftStatus": {
-    "dirty": "Zmieniony draft",
-    "clean": "Zgodny z publikacją"
+    "dirty": "Niezapublikowane zmiany",
+    "clean": "Zgodna z opublikowaną wersją"
   },
   "actionAppearance": {
     "primary": "Główny",

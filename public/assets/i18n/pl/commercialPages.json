@@ -3,7 +3,7 @@
     "effectiveFrom": "Oferta obowiązuje od"
   },
   "productValues": {
-    "notAvailable": "N/D",
+    "notAvailable": "Brak",
     "duration": {
       "hours": {
         "one": "godzina",
@@ -27,12 +27,12 @@
     "participantsMax": "Maksymalna liczba uczestników",
     "participantPrice": "Cena za uczestnika",
     "facilitatorPrice": "Cena za jednego Mistrza Gry",
-    "participants": "Uczestnicy na prowadzącego",
-    "meetings": "[PH] Spotkania i współpraca"
+    "participants": "Liczba uczestników na prowadzącego",
+    "meetings": "Spotkania i długość współpracy"
   },
   "pricing": {
     "audienceTax": "Brutto lub netto zależnie od odbiorcy",
-    "indicativeRate": "Stawka informacyjna",
+    "indicativeRate": "Cena informacyjna (bez osobnej opłaty)",
     "perPerson": "za osobę",
     "perVehicle": "za każdy pojazd",
     "allowance": {
@@ -50,51 +50,51 @@
       }
     },
     "quantitySources": {
-      "one": "[PH] Jedna sztuka",
-      "manual": "[PH] Ilość ustalana ręcznie",
-      "sessions": "[PH] Sesje",
-      "facilitator_hours": "[PH] Godziny pracy prowadzących",
-      "days": "[PH] Dni",
-      "person_days": "[PH] Łączna liczba dni wszystkich osób",
-      "nights": "[PH] Noclegi",
-      "kilometers": "[PH] Długość trasy (km)",
-      "vehicle_kilometers": "[PH] Suma kilometrów przejechanych przez wszystkie pojazdy"
+      "one": "Jedna jednostka rozliczeniowa (stała podstawa)",
+      "manual": "Ilość ustalana przy rozliczeniu",
+      "sessions": "Liczba sesji",
+      "facilitator_hours": "Łączna liczba godzin pracy wszystkich prowadzących",
+      "days": "Liczba dni",
+      "person_days": "Suma dni dla wszystkich osób",
+      "nights": "Liczba noclegów",
+      "kilometers": "Długość trasy w kilometrach",
+      "vehicle_kilometers": "Łączna liczba kilometrów przejechanych przez wszystkie pojazdy"
     },
     "chargeModes": {
-      "selected": "[PH] Wybrana stawka",
-      "reference": "[PH] Cena referencyjna za spotkanie",
-      "volume": "Jedna stawka dla całej ilości",
-      "graduated": "Kolejne jednostki według progów",
-      "flat": "Ryczałt dla zakresu"
+      "selected": "Stawka wybierana do rozliczenia",
+      "reference": "Przeliczenie ceny na jedno spotkanie",
+      "volume": "Jednakowa stawka za każdą jednostkę",
+      "graduated": "Kolejne jednostki według progów cenowych",
+      "flat": "Ryczałt zależny od ilości"
     },
-    "meetingCount": "[PH] Łączna liczba spotkań",
-    "priceVariant": "[PH] Wariant ceny",
-    "informationalRate": "[PH] Poza rozliczeniem",
-    "billingRate": "[PH] Stawka do rozliczenia",
+    "meetingCount": "Łączna liczba spotkań",
+    "priceVariant": "Wariant ceny",
+    "informationalRate": "Cena informacyjna (bez osobnej opłaty)",
+    "billingRate": "Cena do rozliczenia",
     "deductions": {
       "breakfast": "Odliczenie za śniadanie",
       "lunch": "Odliczenie za obiad",
       "dinner": "Odliczenie za kolację"
     },
-    "primary": "[PH] Cena główna",
-    "period": "[PH] Okres rozliczenia",
-    "defaultSelected": "[PH] Wybór domyślny",
-    "openTier": "[PH] bez limitu",
-    "missingVariant": "[PH] Brak powiązania z wariantem ceny",
-    "perMeeting": "[PH] Cena za spotkanie wyliczana z wariantu",
-    "quantityRange": "[PH] Zakres ilościowy",
-    "integerOnly": "[PH] Tylko liczby całkowite",
-    "fractional": "[PH] Możliwe ilości ułamkowe",
-    "multiplier": "[PH] Mnożnik",
-    "maxUnits": "[PH] Łączny limit jednostek",
-    "groupMax": "[PH] Limit jednostek na grupę prowadzącego",
+    "primary": "Cena główna",
+    "period": "Okres rozliczenia",
+    "defaultSelected": "Wybierany domyślnie",
+    "openTier": "bez limitu",
+    "missingVariant": "Nie znaleziono wybranego wariantu ceny",
+    "perMeeting": "Cena za spotkanie obliczana z wybranej stawki",
+    "quantityRange": "Zakres ilości dla danej stawki",
+    "integerOnly": "Tylko pełne jednostki rozliczeniowe",
+    "fractional": "Można podać ilość z częścią ułamkową (np. 2,5)",
+    "multiplier": "Liczba jednostek w cenie (np. sesji na uczestnika)",
+    "maxUnits": "Łączny limit jednostek w cenie",
+    "groupMax": "Limit jednostek w cenie na grupę",
     "frequencySummary": {
       "single": "{{meetings}} {{period}}",
       "recurring": "{{meetings}} co {{period}}"
     },
-    "participants": "[PH] Uczestnicy na jedną osobę prowadzącą",
-    "unitDuration": "[PH] Czas trwania jednej jednostki",
-    "selectedVariant": "[PH] Wybrany wariant",
-    "bands": "[PH] Progi czasowe"
+    "participants": "Liczba uczestników na prowadzącego",
+    "unitDuration": "Czas trwania pojedynczego świadczenia",
+    "selectedVariant": "Wybrany wariant",
+    "bands": "Przedziały czasu"
   }
 }

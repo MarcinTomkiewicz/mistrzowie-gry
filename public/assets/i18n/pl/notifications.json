@@ -2,7 +2,7 @@
   "ui": {
     "title": "Powiadomienia",
     "markAllRead": "Oznacz jako przeczytane",
-    "dismissAllRead": "Usuń wszystkie przeczytane",
+    "dismissAllRead": "Usuń przeczytane",
     "empty": "Brak powiadomień",
     "goTo": "Przejdź",
     "buttonLabel": "Otwórz powiadomienia",
@@ -18,17 +18,17 @@
     "signed_document_accepted": "Podpisany dokument został zaakceptowany",
     "onboarding_completed": "Onboarding został zakończony",
     "shared_documents_assigned": "Przydzielono dokumenty wspólne",
-    "shared_documents_acknowledged": "Potwierdzono zapoznanie z dokumentem wspólnym",
-    "staffing_self_application_submitted": "[PH] Nowe zgłoszenie MG {{gmDisplayName}} do realizacji „{{realizationName}}”.",
-    "staffing_self_application_accepted": "[PH] Zgłoszenie MG {{gmDisplayName}} do realizacji „{{realizationName}}” zostało zaakceptowane.",
-    "staffing_self_application_rejected": "[PH] Zgłoszenie MG {{gmDisplayName}} do realizacji „{{realizationName}}” zostało odrzucone.",
-    "staffing_admin_proposal_created": "[PH] Nowa propozycja udziału MG {{gmDisplayName}} w realizacji „{{realizationName}}”.",
-    "staffing_admin_proposal_accepted": "[PH] Propozycja udziału w realizacji „{{realizationName}}” została przyjęta przez MG {{gmDisplayName}}.",
-    "staffing_admin_proposal_rejected": "[PH] Propozycja udziału w realizacji „{{realizationName}}” została odrzucona przez MG {{gmDisplayName}}.",
-    "staffing_candidate_message_created": "[PH] Nowa wiadomość w rozmowie dotyczącej udziału MG {{gmDisplayName}} w realizacji „{{realizationName}}”.",
-    "staffing_final_plan_changed": "[PH] Zmieniono finalny plan udziału MG {{gmDisplayName}} w realizacji „{{realizationName}}”.",
-    "staffing_candidate_session_proposals_changed": "[PH] MG {{gmDisplayName}} zmienił propozycje sesji w realizacji „{{realizationName}}”.",
-    "gm_availability_month_reminder": "Vlad przypomina:\n Uzupełnij swoją dyspozycyjność na miesiąc: {{targetMonth}}.",
-    "work_log_month_reminder": "Vlad przypomina:\n Uzupełnij swoją ewidencję czasu pracy za miesiąc: {{targetMonth}}."
+    "shared_documents_acknowledged": "Potwierdzono zapoznanie się z dokumentem wspólnym",
+    "staffing_self_application_submitted": "{{gmDisplayName}} zgłasza udział w zleceniu \"{{realizationName}}\".",
+    "staffing_self_application_accepted": "{{gmDisplayName}}, potwierdziliśmy Twój udział w zleceniu \"{{realizationName}}\".",
+    "staffing_self_application_rejected": "{{gmDisplayName}}, Twoje zgłoszenie do zlecenia \"{{realizationName}}\" zostało odrzucone.",
+    "staffing_admin_proposal_created": "{{gmDisplayName}}, masz nową propozycję udziału w zleceniu \"{{realizationName}}\".",
+    "staffing_admin_proposal_accepted": "{{gmDisplayName}} przyjmuje propozycję udziału w zleceniu \"{{realizationName}}\".",
+    "staffing_admin_proposal_rejected": "{{gmDisplayName}} odrzuca propozycję udziału w zleceniu \"{{realizationName}}\".",
+    "staffing_candidate_message_created": "Nowa wiadomość w rozmowie o zleceniu \"{{realizationName}}\" ({{gmDisplayName}}).",
+    "staffing_final_plan_changed": "{{gmDisplayName}}, zmienił się plan Twojego udziału w zleceniu \"{{realizationName}}\".",
+    "staffing_candidate_session_proposals_changed": "Zmieniono propozycje sesji w zleceniu \"{{realizationName}}\" ({{gmDisplayName}}).",
+    "gm_availability_month_reminder": "Vlad przypomina:\nUzupełnij dyspozycyjność na {{targetMonth}}.",
+    "work_log_month_reminder": "Vlad przypomina:\nUzupełnij ewidencję czasu pracy za {{targetMonth}}."
   }
 }

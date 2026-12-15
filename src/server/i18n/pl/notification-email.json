@@ -54,57 +54,57 @@
     "ctaLabel": "Otwórz onboarding"
   },
   "staffing_self_application_submitted": {
-    "subjectLabel": "Nowe zgłoszenie do zlecenia „{{realizationName}}”",
+    "subjectLabel": "Nowe zgłoszenie do zlecenia \"{{realizationName}}\"",
     "heading": "Nowe zgłoszenie: {{gmDisplayName}}",
-    "body": "MG {{gmDisplayName}} zgłasza udział w zleceniu „{{realizationName}}”. Sprawdź szczegóły zgłoszenia.",
+    "body": "MG {{gmDisplayName}} zgłasza udział w zleceniu \"{{realizationName}}\". Sprawdź szczegóły zgłoszenia.",
     "ctaLabel": "Zobacz zgłoszenie"
   },
   "staffing_self_application_accepted": {
-    "subjectLabel": "Zaakceptowano zgłoszenie do zlecenia „{{realizationName}}”",
+    "subjectLabel": "Zaakceptowano zgłoszenie do zlecenia \"{{realizationName}}\"",
     "heading": "Potwierdzono udział MG {{gmDisplayName}}",
-    "body": "Zgłoszenie MG {{gmDisplayName}} do zlecenia „{{realizationName}}” zostało zaakceptowane. Szczegóły znajdziesz w zakładce „Udział”.",
+    "body": "Zgłoszenie MG {{gmDisplayName}} do zlecenia \"{{realizationName}}\" zostało zaakceptowane. Szczegóły znajdziesz w zakładce \"Udział\".",
     "ctaLabel": "Zobacz udział"
   },
   "staffing_self_application_rejected": {
-    "subjectLabel": "Odrzucono zgłoszenie do zlecenia „{{realizationName}}”",
+    "subjectLabel": "Odrzucono zgłoszenie do zlecenia \"{{realizationName}}\"",
     "heading": "Zgłoszenie MG {{gmDisplayName}} odrzucone",
-    "body": "Zgłoszenie MG {{gmDisplayName}} do zlecenia „{{realizationName}}” zostało odrzucone. Szczegóły znajdziesz w zakładce „Udział”.",
+    "body": "Zgłoszenie MG {{gmDisplayName}} do zlecenia \"{{realizationName}}\" zostało odrzucone. Szczegóły znajdziesz w zakładce \"Udział\".",
     "ctaLabel": "Zobacz udział"
   },
   "staffing_admin_proposal_created": {
-    "subjectLabel": "Propozycja udziału w zleceniu „{{realizationName}}”",
+    "subjectLabel": "Propozycja udziału w zleceniu \"{{realizationName}}\"",
     "heading": "Nowa propozycja dla {{gmDisplayName}}",
-    "body": "Dla MG {{gmDisplayName}} przygotowano propozycję udziału w zleceniu „{{realizationName}}”. Przejdź do zakładki „Udział”, aby zapoznać się ze szczegółami i podjąć decyzję.",
+    "body": "Dla MG {{gmDisplayName}} przygotowano propozycję udziału w zleceniu \"{{realizationName}}\". Przejdź do zakładki \"Udział\", aby zapoznać się ze szczegółami i podjąć decyzję.",
     "ctaLabel": "Zobacz udział"
   },
   "staffing_admin_proposal_accepted": {
-    "subjectLabel": "Przyjęto propozycję udziału w zleceniu „{{realizationName}}”",
+    "subjectLabel": "Przyjęto propozycję udziału w zleceniu \"{{realizationName}}\"",
     "heading": "Propozycja przyjęta: {{gmDisplayName}}",
-    "body": "Propozycja udziału MG {{gmDisplayName}} w zleceniu „{{realizationName}}” została przyjęta. Sprawdź aktualny stan obsady.",
+    "body": "Propozycja udziału MG {{gmDisplayName}} w zleceniu \"{{realizationName}}\" została przyjęta. Sprawdź aktualny stan obsady.",
     "ctaLabel": "Zobacz szczegóły"
   },
   "staffing_admin_proposal_rejected": {
-    "subjectLabel": "Odrzucono propozycję udziału w zleceniu „{{realizationName}}”",
+    "subjectLabel": "Odrzucono propozycję udziału w zleceniu \"{{realizationName}}\"",
     "heading": "Propozycja odrzucona: {{gmDisplayName}}",
-    "body": "Propozycja udziału MG {{gmDisplayName}} w zleceniu „{{realizationName}}” została odrzucona. Sprawdź szczegóły propozycji.",
+    "body": "Propozycja udziału MG {{gmDisplayName}} w zleceniu \"{{realizationName}}\" została odrzucona. Sprawdź szczegóły propozycji.",
     "ctaLabel": "Zobacz szczegóły"
   },
   "staffing_candidate_message_created": {
-    "subjectLabel": "Nowa wiadomość dotycząca zlecenia „{{realizationName}}”",
+    "subjectLabel": "Nowa wiadomość dotycząca zlecenia \"{{realizationName}}\"",
     "heading": "Nowa wiadomość dotycząca udziału MG {{gmDisplayName}}",
-    "body": "W rozmowie dotyczącej udziału MG {{gmDisplayName}} w zleceniu „{{realizationName}}” pojawiła się nowa wiadomość. Otwórz rozmowę, aby ją przeczytać.",
+    "body": "W rozmowie dotyczącej udziału MG {{gmDisplayName}} w zleceniu \"{{realizationName}}\" pojawiła się nowa wiadomość. Otwórz rozmowę, aby ją przeczytać.",
     "ctaLabel": "Otwórz rozmowę"
   },
   "staffing_final_plan_changed": {
-    "subjectLabel": "Zmieniono plan sesji i obsady zlecenia „{{realizationName}}”",
+    "subjectLabel": "Zmieniono plan sesji i obsady zlecenia \"{{realizationName}}\"",
     "heading": "Zmieniono plan udziału MG {{gmDisplayName}}",
-    "body": "Zmieniono plan sesji lub harmonogram udziału MG {{gmDisplayName}} w zleceniu „{{realizationName}}”. Sprawdź aktualne informacje o zleceniu.",
+    "body": "Zmieniono plan sesji lub harmonogram udziału MG {{gmDisplayName}} w zleceniu \"{{realizationName}}\". Sprawdź aktualne informacje o zleceniu.",
     "ctaLabel": "Zobacz zlecenie"
   },
   "staffing_candidate_session_proposals_changed": {
-    "subjectLabel": "Zmieniono propozycje sesji w zleceniu „{{realizationName}}”",
+    "subjectLabel": "Zmieniono propozycje sesji w zleceniu \"{{realizationName}}\"",
     "heading": "Zmieniono propozycje sesji MG {{gmDisplayName}}",
-    "body": "Zaktualizowano propozycje sesji MG {{gmDisplayName}} w zleceniu „{{realizationName}}”. Sprawdź propozycje dla poszczególnych bloków.",
+    "body": "Zaktualizowano propozycje sesji MG {{gmDisplayName}} w zleceniu \"{{realizationName}}\". Sprawdź propozycje dla poszczególnych bloków.",
     "ctaLabel": "Zobacz propozycje sesji"
   },
   "gm_availability_month_reminder": {
