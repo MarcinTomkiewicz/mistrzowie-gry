@@ -1,4 +1,4 @@
-import { Component, computed, inject, output } from '@angular/core';
+import { Component, computed, inject, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -17,6 +17,7 @@ import { createUserMenuPanelI18n } from './user-menu-panel.i18n';
   standalone: true,
   imports: [RouterLink, ButtonModule, DividerModule, SkeletonModule],
   templateUrl: './user-menu-panel.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('auth', 'common')],
 })
 export class UserMenuPanel {

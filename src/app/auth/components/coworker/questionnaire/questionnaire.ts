@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -86,6 +86,7 @@ interface QuestionnaireSaveIntent {
     QuestionnairePersonal,
   ],
   templateUrl: './questionnaire.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(COWORKER_QUESTIONNAIRE_SCOPE, 'common')],
 })
 export class Questionnaire {

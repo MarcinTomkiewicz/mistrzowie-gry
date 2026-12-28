@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, linkedSignal, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -47,6 +47,7 @@ type CatalogSettingsEdit = { snapshot: CatalogState } & (
     ReactiveFormsModule, RouterLink, ButtonModule, LoadingOverlay,
     CatalogSettlementParties, CatalogServicePresets, CatalogDescriptionDefinitions, CatalogLogisticsPolicies, CatalogMealAllowance,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-catalog-settings.html',
 })
 export class CommercialCatalogSettings {

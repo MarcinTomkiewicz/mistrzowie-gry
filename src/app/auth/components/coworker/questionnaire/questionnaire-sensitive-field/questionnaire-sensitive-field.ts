@@ -1,4 +1,4 @@
-import { Component, effect, input, signal } from '@angular/core';
+import { Component, effect, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
@@ -22,6 +22,7 @@ import { createQuestionnaireI18n } from '../questionnaire.i18n';
     BankAccountInput,
     QuestionnaireFieldErrors,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-sensitive-field.html',
 })
 export class QuestionnaireSensitiveField {

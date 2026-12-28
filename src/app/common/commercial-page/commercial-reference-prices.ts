@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { commercialPricePresentation } from '../../core/domain/commercial-pages/commercial-price-presentation';
 import { createCommercialPageI18n } from '../../core/translations/commercial-pages.i18n';
@@ -12,6 +12,7 @@ import { PriceValue } from '../price-value/price-value';
   selector: 'app-commercial-reference-prices',
   imports: [PriceValue],
   templateUrl: './commercial-reference-prices.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-sm min-w-0 text-wrap-anywhere' },
 })
 export class CommercialReferencePrices {

@@ -55,16 +55,16 @@
       <p-table class="w-100" size="small" [value]="filteredRows()" dataKey="id"
         tableStyleClass="mg-responsive-table mg-responsive-table--fixed"
         [paginator]="true" [rows]="pageSize()" [rowsPerPageOptions]="rowsPerPageOptions"
-        [alwaysShowPaginator]="false" [first]="first()" (firstChange)="first.set($event)"
-        (rowsChange)="pageSize.set($event)"
+        [alwaysShowPaginator]="false" [first]="first()" (firstChange)="first.set($event ?? 0)"
+        (rowsChange)="pageSize.set($event ?? pageSize())"
         [customSort]="true" [sortField]="sortField()" [sortOrder]="sortOrder()" (sortFunction)="onSort($event)">
         <ng-template #header>
           <tr class="hide-down-sm">
             <th scope="col" class="small-caps w-20" pSortableColumn="displayName">
-              {{ i18n.commonLabels().coworker }} <p-sortIcon field="displayName" />
+              {{ i18n.commonLabels().coworker }} <p-sort-icon field="displayName" />
             </th>
             <th scope="col" class="small-caps w-px-150" pSortableColumn="status">
-              {{ i18n.commonLabels().status }} <p-sortIcon field="status" />
+              {{ i18n.commonLabels().status }} <p-sort-icon field="status" />
             </th>
             <th scope="col" class="small-caps">{{ i18n.adminDetail().questionnaireBadge }}</th>
             <th scope="col" class="small-caps text-center">
@@ -82,7 +82,7 @@
               </div>
             </th>
             <th scope="col" class="small-caps text-center" pSortableColumn="pendingActions">
-              {{ copy.pendingActions }} <p-sortIcon field="pendingActions" />
+              {{ copy.pendingActions }} <p-sort-icon field="pendingActions" />
             </th>
             <th scope="col" class="small-caps text-right w-px-150">{{ i18n.commonTable().actions }}</th>
           </tr>

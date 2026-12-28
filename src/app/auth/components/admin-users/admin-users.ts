@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 
@@ -24,7 +24,7 @@ import { getAppRoleLabel } from '../../../core/utils/app-role-labels';
 import { getUserDisplayName } from '../../../core/utils/user-display';
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
 import { AdminUserDialog } from './admin-user-dialog/admin-user-dialog';
-import { AdminUserProfileStatusToggleComponent } from './admin-user-profile-status-toggle/admin-user-profile-status-toggle';
+import { AdminUserProfileStatusToggle } from './admin-user-profile-status-toggle/admin-user-profile-status-toggle';
 import { createAdminUsersI18n } from './admin-users.i18n';
 import { getVisibleAdminUserRows } from './admin-user-rows';
 import {
@@ -46,9 +46,10 @@ import {
     ToggleSwitchModule,
     LoadingOverlay,
     AdminUserDialog,
-    AdminUserProfileStatusToggleComponent,
+    AdminUserProfileStatusToggle,
   ],
   templateUrl: './admin-users.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminUsers', 'common')],
 })
 export class AdminUsers {

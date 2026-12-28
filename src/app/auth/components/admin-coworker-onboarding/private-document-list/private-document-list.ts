@@ -1,5 +1,5 @@
 import { ResponsiveTableCell } from '../../../common/responsive-table-cell/responsive-table-cell';
-import { Component, computed, effect, input, output, type OnChanges, type SimpleChanges } from '@angular/core';
+import { Component, computed, effect, input, output, type OnChanges, type SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import type { MenuItem } from 'primeng/api';
@@ -50,6 +50,7 @@ export interface PrivateDocumentDownloadBatch {
     ResponsiveTableCell, ReactiveFormsModule, ButtonModule, CheckboxModule, FloatLabelModule, InputTextModule,
     ProgressBarModule, SelectModule, TableModule, ToggleSwitchModule, DocumentOperations,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './private-document-list.html',
 })
 export class PrivateDocumentList implements OnChanges {

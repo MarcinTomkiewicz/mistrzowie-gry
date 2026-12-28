@@ -1,4 +1,4 @@
-<p-tabs [value]="activeTab()?.id">
+<p-tabs [value]="$safeNavigationMigration(activeTab()?.id)">
   <div class="hide-down-sm">
     <p-tablist>
       @for (tab of tabs(); track tab.id) {

@@ -10,6 +10,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -52,6 +53,7 @@ function createInitialTransform(): ImageTransform {
     SliderModule,
   ],
   templateUrl: './crop-image-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './crop-image-dialog.scss',
 })
 export class CropImageDialog {

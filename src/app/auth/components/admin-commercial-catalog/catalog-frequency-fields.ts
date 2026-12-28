@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { CheckboxModule } from 'primeng/checkbox';
@@ -15,6 +15,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-frequency-fields',
   imports: [ReactiveFormsModule, CheckboxModule, InputNumberModule, SelectModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @let group = form().controls;
     @let value = group.value.controls;

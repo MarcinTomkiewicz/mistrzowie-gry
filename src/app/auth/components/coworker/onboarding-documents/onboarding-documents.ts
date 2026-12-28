@@ -1,5 +1,5 @@
 import { DocumentFiles } from '../../../../core/services/document-files/document-files';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -38,6 +38,7 @@ import {
     CoworkerSharedDocuments,
   ],
   templateUrl: './onboarding-documents.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(COWORKER_ONBOARDING_SCOPE, 'common')],
 })
 export class OnboardingDocuments {

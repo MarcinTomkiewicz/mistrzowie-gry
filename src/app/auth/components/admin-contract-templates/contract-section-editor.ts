@@ -1,4 +1,4 @@
-import { Component, computed, type ElementRef, inject, input, viewChild, viewChildren } from '@angular/core';
+import { Component, computed, type ElementRef, inject, input, viewChild, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -15,6 +15,7 @@ import type { ContractFieldIndex } from './contract-configuration-fields';
   selector: 'app-contract-section-editor',
   imports: [ReactiveFormsModule, ContractEditorBlock, ButtonModule, InputTextModule, SelectModule],
   templateUrl: './contract-section-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-contents' },
 })
 export class ContractSectionEditor {

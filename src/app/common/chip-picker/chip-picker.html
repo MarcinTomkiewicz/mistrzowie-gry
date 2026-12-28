@@ -5,8 +5,7 @@
       type="text"
       class="w-100"
       [placeholder]="searchPlaceholder()"
-      [disabled]="disabled()"
-      (input)="onSearch($event)"
+      [formControl]="searchControl"
     />
   </div>
 }

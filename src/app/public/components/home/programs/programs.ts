@@ -1,4 +1,4 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
 import { ButtonModule } from 'primeng/button';
@@ -17,6 +17,7 @@ type UiProgramCard = IProgramCard & { id: number };
   standalone: true,
   imports: [RouterModule, ButtonModule, AnimateOnScrollModule],
   templateUrl: './programs.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('home', 'common')],
 })
 export class Programs {

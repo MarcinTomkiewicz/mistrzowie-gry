@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +18,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-description-requirement-fields',
   imports: [ReactiveFormsModule, ButtonModule, SelectModule, TreeSelectModule, CatalogDescriptionTargets],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-description-requirement-fields.html',
 })
 export class CatalogDescriptionRequirementFields {

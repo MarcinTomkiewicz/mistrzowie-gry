@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { TableModule } from 'primeng/table';
 
@@ -18,6 +18,7 @@ import { CommercialProductFieldValue } from './commercial-product-field-value';
   selector: 'app-commercial-product-collection-table',
   imports: [TableModule, CommercialProductFieldValue],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-product-collection-table.html',
 })
 export class CommercialProductCollectionTable {

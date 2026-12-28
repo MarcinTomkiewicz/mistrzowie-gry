@@ -1,5 +1,5 @@
 @let copy = i18n.copy();
-@let activeDayId = day()?.occurrenceId;
+@let activeDayId = $safeNavigationMigration(day()?.occurrenceId);
 <div class="flex-col-start-stretch gap-md w-100 min-w-0">
   <div class="flex-row-start-center gap-sm w-100 min-w-0 overflow-x-auto" role="group" [attr.aria-label]="copy.selectOccurrence">
     @for (date of days(); track date.occurrenceId) {

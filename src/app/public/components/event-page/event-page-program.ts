@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, ErrorHandler, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, ErrorHandler, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -38,6 +38,7 @@ const offlineErrorKeys: Readonly<Record<string, keyof EventPageOfflineSeatsTrans
     ButtonModule, MessageModule, EventSlots, GmProfileDialog, LoadingOverlay, OccurrenceSwitcher,
     SessionDialog, EventParticipantSignup,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './event-page-program.html',
 })
 export class EventPageProgram {

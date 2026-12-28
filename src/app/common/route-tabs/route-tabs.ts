@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, input, output, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NavigationCancel, NavigationEnd, NavigationError, Router, RouterLink } from '@angular/router';
@@ -16,6 +16,7 @@ import type { RouteTabDefinition } from '../../core/types/route-tab';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, SelectModule, TabsModule],
   templateUrl: './route-tabs.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common')],
 })
 export class RouteTabs {

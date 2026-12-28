@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { RadioButtonModule } from 'primeng/radiobutton';
@@ -18,6 +18,7 @@ import { QuestionnaireFieldErrors } from './questionnaire-field-errors';
     RadioButtonModule,
     QuestionnaireFieldErrors,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-choice-field.html',
 })
 export class QuestionnaireChoiceField {

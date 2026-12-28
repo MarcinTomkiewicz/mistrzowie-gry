@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { FormArray } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +18,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
     CommercialSectionEditor,
     CommercialPublicationIssueMessages,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-page-sections-editor.html',
 })
 export class CommercialPageSectionsEditor {

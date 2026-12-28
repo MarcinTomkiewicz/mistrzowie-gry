@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 
@@ -18,6 +18,7 @@ import {
   selector: 'app-coworker-shared-documents',
   imports: [ButtonModule, TableModule, DocumentOperations],
   templateUrl: './coworker-shared-documents.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-sm w-100 min-w-0' },
 })
 export class CoworkerSharedDocuments {

@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { AutoFocus } from 'primeng/autofocus';
@@ -36,6 +36,7 @@ import { ContractTemplatesFacade } from './contract-templates-facade';
     MultiSelectModule, SelectModule, LoadingOverlay, ReadError, ContractFamilyProducts, ContractFamilyReadState, ContractFamilyTable,
   ],
   providers: [ContractFamilyContextsFacade],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-families.html',
 })
 export class ContractFamilies {

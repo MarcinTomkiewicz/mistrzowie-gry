@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { SelectModule } from 'primeng/select';
@@ -12,6 +12,7 @@ import { CommercialProductSummary } from './commercial-product-summary';
 @Component({
   selector: 'app-commercial-product-editor',
   imports: [ReactiveFormsModule, IftaLabelModule, SelectModule, CommercialProductSummary],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-product-editor.html',
 })
 export class CommercialProductEditor {

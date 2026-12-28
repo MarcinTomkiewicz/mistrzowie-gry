@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { buildSiteUrl } from '../../../core/config/site';
 import { Seo } from '../../../core/services/seo/seo';
@@ -12,6 +12,7 @@ import { createRegisterI18n } from './register.i18n';
   standalone: true,
   imports: [CommonModule, ProfileForm, LoginForm],
   templateUrl: './register.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './register.scss',
 })
 export class Register {

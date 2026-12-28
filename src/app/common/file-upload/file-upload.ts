@@ -10,6 +10,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import type { FormControl } from '@angular/forms';
@@ -55,6 +56,7 @@ function createInitialSelectedState(): FileUploadSelectedImageState {
     FileUploadModule,
     ImageModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './file-upload.html',
 })
 export class FileUpload {

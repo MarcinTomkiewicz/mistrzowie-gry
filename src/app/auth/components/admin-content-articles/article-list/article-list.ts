@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -33,6 +33,7 @@ import { createAdminContentArticleListI18n } from './article-list.i18n';
     LoadingOverlay,
   ],
   templateUrl: './article-list.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminContentArticles', 'common')],
 })
 export class ArticleList {

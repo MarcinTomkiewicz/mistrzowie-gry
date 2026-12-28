@@ -1,4 +1,4 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { TableModule } from 'primeng/table';
@@ -16,6 +16,7 @@ import { createStaffingRealizationBoardI18n } from './staffing-realization-board
 @Component({
   selector: 'app-staffing-realization-availability',
   imports: [ButtonModule, DialogModule, TableModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './staffing-realization-availability.html',
 })
 export class StaffingRealizationAvailability {

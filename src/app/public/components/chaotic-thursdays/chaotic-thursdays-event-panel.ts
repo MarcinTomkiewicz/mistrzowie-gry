@@ -6,6 +6,7 @@ import {
   input,
   OnInit,
   output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -44,6 +45,7 @@ import { createChaoticThursdaysI18n } from './chaotic-thursdays.i18n';
     LoadingOverlay,
     OccurrenceSwitcher,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './chaotic-thursdays-event-panel.html',
 })
 export class ChaoticThursdaysEventPanel implements OnInit {

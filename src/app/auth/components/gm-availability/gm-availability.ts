@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormArray, ReactiveFormsModule } from '@angular/forms';
 
@@ -62,6 +63,7 @@ import { GmAvailabilityFacade } from './gm-availability-facade';
     InfoDialog,
   ],
   templateUrl: './gm-availability.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [GmAvailabilityFacade, provideTranslocoScope(GM_AVAILABILITY_SCOPE, 'common')],
 })
 export class GmAvailability {

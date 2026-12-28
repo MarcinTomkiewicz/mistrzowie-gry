@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, output } from '@angular/core';
+import { Component, computed, effect, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -14,6 +14,7 @@ import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18
 @Component({
   selector: 'app-contract-placement-properties',
   imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputNumberModule, SelectModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-placement-properties.html',
 })
 export class ContractPlacementProperties {

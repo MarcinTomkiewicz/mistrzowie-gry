@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { CheckboxModule } from 'primeng/checkbox';
@@ -22,6 +22,7 @@ import { createQuestionnaireI18n } from '../questionnaire.i18n';
     QuestionnaireChoiceField,
     QuestionnaireFieldErrors,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-insurance-elections.html',
 })
 export class QuestionnaireInsuranceElections {

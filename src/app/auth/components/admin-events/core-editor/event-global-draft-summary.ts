@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 
 import type {
@@ -23,6 +23,7 @@ import { EventGlobalDiagnosticMessages, selectEventGlobalDiagnosticIssues } from
   selector: 'app-event-global-draft-summary',
   imports: [ButtonModule, EventGlobalPolicySummary, EventGlobalTimeBlocksSummary, EventGlobalDiagnosticMessages],
   templateUrl: './event-global-draft-summary.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-md w-100 min-w-0' },
 })
 export class EventGlobalDraftSummary {

@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -20,6 +20,7 @@ import { createStaffingRealizationBoardI18n } from './staffing-realization-board
 @Component({
   selector: 'app-staffing-admin-proposal',
   imports: [ReactiveFormsModule, ButtonModule, DialogModule, MultiSelectModule, SelectModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './staffing-admin-proposal.html',
 })
 export class StaffingAdminProposal {

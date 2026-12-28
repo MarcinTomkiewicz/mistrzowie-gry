@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, input, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -38,6 +38,7 @@ import { UNIVERSAL_CALENDAR_CONFIG } from './universal-calendar.config';
   imports: [ButtonModule, PopoverModule, TooltipModule],
   templateUrl: './universal-calendar.html',
   styleUrl: './universal-calendar.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common')],
 })
 export class UniversalCalendar {
@@ -181,7 +182,7 @@ export class UniversalCalendar {
         return;
       }
 
-      if (popover.overlayVisible) {
+      if (popover.overlayVisible()) {
         if (popover.target === target) {
           this.pendingDayDetails = null;
           popover.hide();

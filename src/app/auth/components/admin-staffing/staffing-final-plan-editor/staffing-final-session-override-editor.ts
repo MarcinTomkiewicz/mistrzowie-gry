@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -13,6 +13,7 @@ import { createStaffingFinalPlanEditorI18n } from './staffing-final-plan-editor.
 @Component({
   selector: 'app-staffing-final-session-override-editor',
   imports: [ReactiveFormsModule, FloatLabelModule, InputNumberModule, InputTextModule, SelectModule, TextareaModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './staffing-final-session-override-editor.html',
 })
 export class StaffingFinalSessionOverrideEditor {

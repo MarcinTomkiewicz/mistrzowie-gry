@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -15,6 +15,7 @@ import { EventGlobalScheduleController } from './event-global-schedule-controlle
   selector: 'app-event-global-schedule-editor',
   imports: [MessageModule, EventScheduleEditor, ButtonModule, RouterLink],
   templateUrl: './event-global-schedule-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalScheduleEditor {

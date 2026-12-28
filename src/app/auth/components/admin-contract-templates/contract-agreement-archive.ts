@@ -1,4 +1,4 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -28,6 +28,7 @@ import { ContractAgreementArchiveFacade } from './contract-agreement-archive-fac
     PdfViewerDialog, ReadError, ResponsiveTableCell, SelectModule, TableModule,
   ],
   templateUrl: './contract-agreement-archive.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [ContractAgreementArchiveFacade],
 })
 export class ContractAgreementArchive {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 import { IGmPublicProfile } from '../../../core/interfaces/i-gm-public-profile';
 import { Storage } from '../../../core/services/storage/storage';
@@ -10,6 +10,7 @@ import { getGmPublicProfileDisplayName } from '../../../core/utils/user-display'
   selector: 'app-gm-profiles',
   standalone: true,
   templateUrl: './gm-profiles.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './gm-profiles.scss',
 })
 export class GmProfiles {

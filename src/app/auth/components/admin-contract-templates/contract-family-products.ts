@@ -1,8 +1,9 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-contract-family-products',
   host: { class: 'd-contents' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (products().length) {
       <ul class="m-0">

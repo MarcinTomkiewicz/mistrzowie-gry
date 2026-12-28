@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, input, output, viewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { ButtonModule } from 'primeng/button';
 
@@ -7,6 +7,7 @@ import { createCommonActionsI18n } from '../../core/translations/common.i18n';
 @Component({
   selector: 'app-item-editor-actions',
   imports: [ButtonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './item-editor-actions.html',
 })
 export class ItemEditorActions {

@@ -6,6 +6,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { COMPOSITION_BUFFER_MODE, ReactiveFormsModule, type FormControl } from '@angular/forms';
@@ -50,6 +51,7 @@ import { RichContentInlineTargetEditor } from './rich-content-inline-target-edit
     RichContentInline, RichContentInlineTargetEditor,
   ],
   providers: [{ provide: COMPOSITION_BUFFER_MODE, useValue: false }],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './rich-content-inline-editor.html',
 })
 export class RichContentInlineEditor implements DoCheck {

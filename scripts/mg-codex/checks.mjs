@@ -92,6 +92,28 @@ function run(root, command, args) {
   const r = spawnSync(command, args, { cwd:root, stdio:'inherit', windowsHide:true });
   return { status: r.status === 0 && !r.error ? 'PASS' : 'FAIL', exitCode:r.status, ...(r.error ? {error:r.error.message} : {}) };
 }
+// Bound the Windows CreateProcessW command length conservatively, including
+// quoting/escaping overhead. Other systems benefit from bounded invocations too.
+// A failed batch is never a PASS, and no scope is expanded by batching.
+function runPathBatches(root, command, prefix, paths) {
+  const limit = 24000;
+  const cost = arg => 2 * arg.length + 3;
+  const fixed = cost(command) + prefix.reduce((sum,arg)=>sum+cost(arg),0);
+  const batches = [];
+  let batch = [], size = fixed;
+  for (const p of paths) {
+    const n = cost(p);
+    if (fixed + n > limit) return {status:'FAIL',exitCode:null,error:'Single path exceeds safe command-line budget'};
+    if (size+n > limit) { batches.push(batch); batch=[]; size=fixed; }
+    batch.push(p); size+=n;
+  }
+  if (batch.length) batches.push(batch);
+  for (let i=0; i<batches.length; i++) {
+    const result = run(root,command,[...prefix,...batches[i]]);
+    if (result.status !== 'PASS') return {...result,batches:batches.length,failedBatch:i+1};
+  }
+  return {status:'PASS',exitCode:0,batches:batches.length};
+}
 export function npm(root, args) {
   // All arguments are fixed tokens or strictly validated relative spec paths.
   if (process.platform === 'win32') {
@@ -115,7 +137,7 @@ export function format(root, paths) {
   if (!list.length) return { status:'N/A' };
   if (!configured || !bin) return { status:'NOT AVAILABLE' };
   // Explicit paths, no glob or directory expansion; -- prevents option confusion.
-  return run(root,process.execPath,[bin,'--write','--',...list.map(p => file(root,p))]);
+  return runPathBatches(root,process.execPath,[bin,'--write','--'],list.map(p=>file(root,p)));
 }
 export function lint(root, paths) {
   const configured = fs.readdirSync(root).some(n => /^eslint\.config\.|^\.eslintrc(?:\.|$)/.test(n)) || JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).eslintConfig;
@@ -123,5 +145,5 @@ export function lint(root, paths) {
   const list = paths.filter(p => authored(p) && /\.(?:[cm]?[jt]sx?|html)$/i.test(p) && fs.existsSync(file(root,p)));
   if (!list.length) return { status:'N/A' };
   if (!configured || !bin) return { status:'NOT AVAILABLE' };
-  return run(root,process.execPath,[bin,'--',...list.map(p => file(root,p))]);
+  return runPathBatches(root,process.execPath,[bin,'--'],list.map(p=>file(root,p)));
 }

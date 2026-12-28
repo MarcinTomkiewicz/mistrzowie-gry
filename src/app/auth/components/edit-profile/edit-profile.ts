@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 
@@ -12,6 +12,7 @@ import { createEditProfileI18n } from './edit-profile.i18n';
   standalone: true,
   imports: [ProfileForm],
   templateUrl: './edit-profile.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('auth', 'common')],
 })
 export class EditProfile {

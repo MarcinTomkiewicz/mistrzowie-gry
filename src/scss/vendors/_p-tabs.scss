@@ -3,13 +3,20 @@
 @use "abstracts/mixins" as m;
 
 :where(.p-tabs) {
+  .p-select-label {
+    @include m.menu-typography;
+  }
+
   .p-tablist {
+    --p-tabs-active-bar-background: light-dark(#{v.$color-form-border-focus}, #{v.$color-primary});
     background: var(--mg-form-bg);
     border-color: var(--mg-form-border);
   }
 
   .p-tab {
-    color: var(--mg-form-label);
+    @include m.menu-typography;
+    font-weight: 600;
+    color: v.$color-form-label;
   }
 
   .p-tab:hover {
@@ -23,9 +30,9 @@
   }
 
   .p-tab[aria-selected="true"] {
-    color: var(--mg-form-text);
-    background: var(--mg-form-bg-hover);
-    border-color: var(--mg-form-border-focus);
+    color: var(--p-highlight-color);
+    background: light-dark(var(--p-highlight-background), v.$color-form-bg-hover);
+    border-color: var(--p-tabs-active-bar-background);
   }
 
   .p-tabpanels {

@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
@@ -38,6 +38,7 @@ type ConstantAction = 'save' | 'delete' | 'publish';
     CommercialConstantEditor,
   ],
   templateUrl: './commercial-constant-list.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminCommercialPages', 'common')],
 })
 export class CommercialConstantList {

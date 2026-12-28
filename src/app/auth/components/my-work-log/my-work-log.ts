@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
@@ -63,6 +64,7 @@ import { MyWorkLogFacade } from './my-work-log-facade';
     InfoDialog,
   ],
   templateUrl: './my-work-log.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [MyWorkLogFacade, provideTranslocoScope(MY_WORK_LOG_SCOPE, 'common')],
 })
 export class MyWorkLog {

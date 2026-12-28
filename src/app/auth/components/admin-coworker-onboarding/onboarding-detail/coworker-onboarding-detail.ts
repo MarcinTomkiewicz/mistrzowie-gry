@@ -1,5 +1,5 @@
 import { DocumentFiles } from '../../../../core/services/document-files/document-files';
-import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -49,6 +49,7 @@ import {
     PrivateDocuments,
   ],
   templateUrl: './coworker-onboarding-detail.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(COWORKER_ONBOARDING_SCOPE, 'common')],
 })
 export class CoworkerOnboardingDetail {

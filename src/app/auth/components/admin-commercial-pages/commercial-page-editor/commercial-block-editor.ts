@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CheckboxModule } from 'primeng/checkbox';
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -37,6 +37,7 @@ import { CommercialTableBlockEditor } from './commercial-table-block-editor';
     RichContentEditor,
     CommercialTableBlockEditor,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-block-editor.html',
 })
 export class CommercialBlockEditor {

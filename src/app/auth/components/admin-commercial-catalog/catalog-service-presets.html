@@ -173,7 +173,7 @@
 
 <ng-template #inline let-cell="cell" let-field="field" let-label="label" let-text="text"
   let-editor="editor" let-editorContext="editorContext">
-  <p-inplace [active]="inlineFields().has(cell)" [disabled]="entries.disabled"
+  <p-inplace [appCatalogInlineEdit]="inlineFields().has(cell)" [disabled]="entries.disabled"
     [pt]="{ display: { id: cell + '-display', 'aria-label': actions.edit + ' - ' + label + ' - ' + text } }"
     (onActivate)="openInline(cell, field)" (onDeactivate)="closeInline(cell)">
     <ng-template #display>

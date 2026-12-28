@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { TableModule } from 'primeng/table';
 
@@ -13,6 +13,7 @@ import { RichContent } from '../rich-content/rich-content';
   selector: 'app-commercial-table-block',
   imports: [TableModule, RichContent],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-table-block.html',
 })
 export class CommercialTableBlock {

@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, input } from '@angular/core';
+import { Component, computed, effect, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -27,6 +27,7 @@ const kinds: readonly ContractCalculation['kind'][] = [
 @Component({
   selector: 'app-contract-calculation-editor',
   imports: [ReactiveFormsModule, NgTemplateOutlet, InputNumberModule, InputTextModule, SelectModule, TextareaModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-calculation-editor.html',
 })
 export class ContractCalculationEditor {

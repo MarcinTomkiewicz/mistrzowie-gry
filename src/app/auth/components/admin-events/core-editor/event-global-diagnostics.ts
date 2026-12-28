@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, output, signal, TemplateRef, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal, TemplateRef, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -18,6 +18,7 @@ import { EventGlobalDraftController } from './event-global-draft-controller';
   selector: 'app-event-global-diagnostics',
   imports: [ButtonModule, DialogModule, MessageModule],
   templateUrl: './event-global-diagnostics.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-contents' },
 })
 export class EventGlobalDiagnostics {

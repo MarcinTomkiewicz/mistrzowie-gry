@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -19,6 +19,7 @@ import { createFooterI18n } from './footer.i18n';
   imports: [RouterLink, NgOptimizedImage],
   templateUrl: './footer.html',
   styleUrl: './footer.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common', 'footer')],
 })
 export class Footer {

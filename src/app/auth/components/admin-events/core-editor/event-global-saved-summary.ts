@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, contentChild, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { afterNextRender, Component, computed, contentChild, DestroyRef, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -33,6 +33,7 @@ import { EventGlobalSaveSummary } from './event-global-save-summary';
   selector: 'app-event-global-saved-summary',
   imports: [NgTemplateOutlet, ButtonModule, MessageModule, TableModule, EventGlobalDraftSummary, EventAdminTimeline, EventGlobalPagePreview],
   templateUrl: './event-global-saved-summary.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-md w-100 min-w-0' },
 })
 export class EventGlobalSavedSummary {

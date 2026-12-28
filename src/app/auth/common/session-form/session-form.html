@@ -89,7 +89,6 @@
           [min]="1"
           [max]="5"
           [useGrouping]="false"
-          styleClass="w-100"
           inputStyleClass="w-100"
         />
 
@@ -108,7 +107,6 @@
           [min]="1"
           [max]="5"
           [useGrouping]="false"
-          styleClass="w-100"
           inputStyleClass="w-100"
         />
 
@@ -126,7 +124,6 @@
           formControlName="minAge"
           [min]="0"
           [useGrouping]="false"
-          styleClass="w-100"
           inputStyleClass="w-100"
         />
 
@@ -350,9 +347,8 @@
 
       <app-chip-picker
         [options]="languageOptions()"
-        [selected]="form.controls.languageIds.getRawValue()"
+        [formControl]="form.controls.languageIds"
         [searchable]="false"
-        (selectedChange)="onLanguagesChange($event)"
       />
     </div>
 
@@ -361,9 +357,8 @@
 
       <app-chip-picker
         [options]="styleOptions()"
-        [selected]="form.controls.gmStyleIds.getRawValue()"
+        [formControl]="form.controls.gmStyleIds"
         [searchable]="false"
-        (selectedChange)="onStylesChange($event)"
       />
     </div>
 
@@ -372,9 +367,8 @@
 
       <app-chip-picker
         [options]="triggerOptions()"
-        [selected]="form.controls.triggerIds.getRawValue()"
+        [formControl]="form.controls.triggerIds"
         [searchable]="true"
-        (selectedChange)="onTriggersChange($event)"
       />
     </div>
   </div>

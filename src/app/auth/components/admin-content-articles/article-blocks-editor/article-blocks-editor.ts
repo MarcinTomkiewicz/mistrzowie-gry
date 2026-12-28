@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -44,6 +45,7 @@ import { createAdminContentArticleEditorI18n } from '../article-editor/article-e
     TextareaModule,
     ImageUpload,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './article-blocks-editor.html',
 })
 export class ArticleBlocksEditor {

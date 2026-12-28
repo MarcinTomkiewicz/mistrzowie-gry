@@ -62,7 +62,7 @@
             <td id="contract-placement-properties" class="w-100" [attr.colspan]="table.hasOptions ? 2 : 1">
               @if (entry && properties) {
                 <app-contract-placement-properties [placement]="selected" [field]="entry.field"
-                  [fieldLabel]="entry.label" [group]="placementGroup()" [editable]="editable()" [capacity]="placementRepeat()?.capacity"
+                  [fieldLabel]="entry.label" [group]="placementGroup()" [editable]="editable()" [capacity]="$safeNavigationMigration(placementRepeat()?.capacity)"
                   [form]="properties" [conditionFields]="placementConditionFields()" (removed)="removePlacement()" />
               } @else {
                 <div class="mg-card flex-row-between-center flex-wrap gap-sm">

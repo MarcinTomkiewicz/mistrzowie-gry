@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
@@ -18,6 +18,7 @@ import { sameScheduleBlocks } from './event-global-schedule-state';
   imports: [ReactiveFormsModule, MessageModule, SelectModule, ToggleSwitchModule,
     EventGlobalTimeBlocks, EventGlobalTimeBlocksSummary, ContextHelp],
   templateUrl: './event-dated-blocks-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventDatedBlocksEditor {

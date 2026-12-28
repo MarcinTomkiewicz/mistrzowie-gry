@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 
@@ -81,6 +82,7 @@ import { createSessionFormI18n } from './session-form.i18n';
     TextareaModule,
   ],
   templateUrl: './session-form.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('sessions', 'common')],
 })
 export class SessionForm {
@@ -221,18 +223,6 @@ export class SessionForm {
 
   onSystemClear(): void {
     setControlValue(this.form.controls.systemId, null);
-  }
-
-  onStylesChange(gmStyleIds: string[]): void {
-    setControlValue(this.form.controls.gmStyleIds, gmStyleIds);
-  }
-
-  onTriggersChange(triggerIds: string[]): void {
-    setControlValue(this.form.controls.triggerIds, triggerIds);
-  }
-
-  onLanguagesChange(languageIds: string[]): void {
-    setControlValue(this.form.controls.languageIds, languageIds);
   }
 
   onImageValueChange(file: File | null): void {

@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, output, signal, TemplateRef, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal, TemplateRef, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -20,6 +20,7 @@ import { EventGlobalPolicyError } from './policy/event-global-policy-state';
   selector: 'app-event-global-save-summary',
   imports: [ButtonModule, MessageModule, EventGlobalDiagnostics],
   templateUrl: './event-global-save-summary.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-contents' },
 })
 export class EventGlobalSaveSummary {

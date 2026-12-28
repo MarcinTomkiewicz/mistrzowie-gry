@@ -1,6 +1,6 @@
 import { ResponsiveTableCell } from '../../../common/responsive-table-cell/responsive-table-cell';
 import { ReadError } from '../../../common/read-error/read-error';
-import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -39,6 +39,7 @@ import { getOnboardingMutationErrorToast } from '../../../common/onboarding-erro
     TableModule, LoadingOverlay, DocumentOperations,
   ],
   templateUrl: './document-categories.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(COWORKER_ONBOARDING_SCOPE, 'common')],
 })
 export class DocumentCategories {

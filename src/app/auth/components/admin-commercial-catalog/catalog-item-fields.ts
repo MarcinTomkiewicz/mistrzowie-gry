@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input, linkedSignal, viewChild } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { switchMap } from 'rxjs';
@@ -49,6 +49,7 @@ type ItemTab = 'data' | 'service' | 'prices';
     CatalogContextDescriptions, CatalogContextPrices,
   ],
   templateUrl: './catalog-item-fields.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-contents' },
 })
 export class CatalogItemFields {

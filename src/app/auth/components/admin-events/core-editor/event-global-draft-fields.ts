@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, input } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -26,6 +26,7 @@ import { EventGlobalCityFields } from './event-global-city-fields';
     InputTextModule, TextareaModule, ToggleSwitchModule, ContextHelp, CharacterCounter, EventScheduleEditor, EventPriceFields, EventSignupFields,
     EventGlobalTimeBlocks, EventGlobalDraftDateBlocks, EventGlobalCityFields],
   templateUrl: './event-global-draft-fields.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-md w-100 min-w-0' },
 })
 export class EventGlobalDraftFields {

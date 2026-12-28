@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -18,6 +18,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
 @Component({
   selector: 'app-catalog-service-parameters',
   imports: [ReactiveFormsModule, InputNumberModule, SelectModule, CatalogMeetingFields, CatalogRangeFields],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-service-parameters.html',
 })
 export class CatalogServiceParameters {

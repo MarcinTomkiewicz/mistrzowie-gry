@@ -112,8 +112,8 @@
   </div>
 </nav>
 
-<p-popover #navPopover styleClass="mg-popover" (onHide)="closeDropdown()">
-  <ul class="m-0 p-sm flex-col-start-stretch gap-xs">
+<p-popover #navPopover styleClass="mg-popover mg-popover--nav" (onHide)="closeDropdown()">
+  <ul class="m-0 px-0 py-sm flex-col-start-stretch gap-xs">
     @for (child of activeChildren(); track trackByMenuItem($index, child)) {
       <li class="li--unset">
         <a

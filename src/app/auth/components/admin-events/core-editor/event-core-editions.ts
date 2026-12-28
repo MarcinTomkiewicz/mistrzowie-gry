@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -25,6 +25,7 @@ import { selectEventGlobalDiagnosticIssues } from './event-global-diagnostic-mes
   selector: 'app-event-core-editions',
   imports: [ReactiveFormsModule, ButtonModule, MessageModule, FloatLabelModule, SelectModule, EventGlobalCityFields, LoadingOverlay],
   templateUrl: './event-core-editions.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100' },
 })
 export class EventCoreEditions {

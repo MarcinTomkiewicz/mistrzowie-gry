@@ -272,9 +272,16 @@
   }
 }
 
-/* Badge variant helper - bez color.scale */
+@mixin menu-typography {
+  font-family: v.$font-family-body;
+  font-size: map.get(v.$font-sizes, "sm");
+  line-height: v.$line-height-base;
+}
+
 @mixin badge-variant($c, $bg-alpha: 0.12, $border-lightness: 10%) {
-  color: color-mix(in srgb, $c 85%, white);
-  border-color: color-mix(in srgb, $c 75%, white);
+  --mg-badge-accent: #{$c};
+  color: color-mix(in srgb, $c 35%, v.$color-text);
+  background-color: color-mix(in srgb, $c ($bg-alpha * 100%), v.$color-bg-surface);
+  border-color: color-mix(in srgb, $c (65% - $border-lightness), v.$color-text);
   box-shadow: 0 0 6px color-mix(in srgb, $c 25%, transparent);
 }

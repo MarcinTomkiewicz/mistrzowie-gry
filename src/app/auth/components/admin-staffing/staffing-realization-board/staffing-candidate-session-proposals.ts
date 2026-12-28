@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { finalize } from 'rxjs';
 
@@ -15,6 +15,7 @@ import { createStaffingRealizationBoardI18n } from './staffing-realization-board
 @Component({
   selector: 'app-staffing-candidate-session-proposals',
   imports: [ButtonModule, LoadingOverlay, SessionDetails],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './staffing-candidate-session-proposals.html',
 })
 export class StaffingCandidateSessionProposals {

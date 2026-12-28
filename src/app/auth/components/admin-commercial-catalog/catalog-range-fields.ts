@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -10,6 +10,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-range-fields',
   imports: [ReactiveFormsModule, InputNumberModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @let group = form();
     @let id = controlId();

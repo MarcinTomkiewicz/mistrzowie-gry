@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 
@@ -6,6 +6,7 @@ import { TooltipModule } from 'primeng/tooltip';
   selector: 'app-context-help',
   standalone: true,
   imports: [ButtonModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './context-help.html',
 })
 export class ContextHelp {

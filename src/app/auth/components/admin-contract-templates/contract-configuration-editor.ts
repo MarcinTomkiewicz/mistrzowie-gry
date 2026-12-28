@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, viewChild, viewChildren } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, viewChild, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { type AbstractControl, FormControl, ReactiveFormsModule, ValueChangeEvent } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -49,6 +49,7 @@ import { ContractValuesForm } from './contract-values-form';
     ContractEditorBlock, ContractConfigurationLayout, ContractFieldEditor, ContractGeneratedPdf, ContractGroupEditor, ContractSectionEditor, ContractValuesForm,
   ],
   providers: [ContractConfigurationFacade, ContractAgreementSave, ContractPreparationFacade, ContractSectionsController],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-configuration-editor.html',
 })
 export class ContractConfigurationEditor {

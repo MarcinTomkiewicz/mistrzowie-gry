@@ -8,6 +8,7 @@ import {
   input,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { renderPdfPageToCanvas, reportPdfError } from '../../core/utils/pdf';
@@ -15,6 +16,7 @@ import { renderPdfPageToCanvas, reportPdfError } from '../../core/utils/pdf';
 @Component({
   selector: 'app-pdf-thumbnail',
   templateUrl: './pdf-thumbnail.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pdf-thumbnail.scss',
 })
 export class PdfThumbnail {

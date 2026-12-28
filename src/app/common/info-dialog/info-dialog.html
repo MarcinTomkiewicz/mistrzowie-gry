@@ -7,7 +7,7 @@
   maximizeIcon="pi pi-expand"
   minimizeIcon="pi pi-contract"
 >
-  <ng-template pTemplate="header">
+  <ng-template #header>
       @if (title()) {
         <h2 class="mg-section__title m-0">
           {{ title() }}
@@ -23,7 +23,7 @@
 
   <app-rich-content [content]="resolvedContent()" />
 
-  <ng-template pTemplate="footer">
+  <ng-template #footer>
     <div class="mt-md">
       <p-button
         [label]="resolvedCloseLabel()"

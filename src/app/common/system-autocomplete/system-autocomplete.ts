@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   takeUntilDestroyed,
@@ -29,6 +30,7 @@ import { normalizeText } from '../../core/utils/normalize-text';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, AutoCompleteModule],
   templateUrl: './system-autocomplete.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './system-autocomplete.scss',
 })
 export class SystemAutocomplete {

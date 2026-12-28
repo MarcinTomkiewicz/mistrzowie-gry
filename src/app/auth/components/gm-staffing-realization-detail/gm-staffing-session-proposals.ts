@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, effect, inject, untracked } from '@angular/core';
+import { Component, DestroyRef, effect, inject, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
 import { catchError, EMPTY, startWith, Subject, switchMap } from 'rxjs';
@@ -15,6 +15,7 @@ import { createGmStaffingRealizationDetailI18n } from './gm-staffing-realization
 @Component({
   selector: 'app-gm-staffing-session-proposals',
   imports: [NgTemplateOutlet, ButtonModule, LoadingOverlay, StaffingSessionSelector],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './gm-staffing-session-proposals.html',
 })
 export class GmStaffingSessionProposals {

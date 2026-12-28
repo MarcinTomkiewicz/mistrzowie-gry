@@ -1,6 +1,7 @@
 import {
   Component, computed, DestroyRef, inject, input, output, signal, viewChild,
   type OnChanges, type SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
@@ -39,6 +40,7 @@ export type PrivateDocumentMutation =
   selector: 'app-admin-private-documents',
   imports: [ButtonModule, PrivateDocumentBatch, PrivateDocumentEditor, PrivateDocumentList],
   templateUrl: './private-documents.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-lg w-100 min-w-0' },
 })
 export class PrivateDocuments implements OnChanges {

@@ -3,6 +3,7 @@ import {
   ViewEncapsulation,
   afterNextRender,
   output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ToastModule } from 'primeng/toast';
 
@@ -12,6 +13,7 @@ import { ToastModule } from 'primeng/toast';
   imports: [ToastModule],
   template: '<p-toast></p-toast>',
   styleUrl: './toast-host.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class ToastHost {

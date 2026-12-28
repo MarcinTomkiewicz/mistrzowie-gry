@@ -10,6 +10,7 @@ import {
   signal,
   type TemplateRef,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, filter, map, of, switchMap } from 'rxjs';
@@ -34,6 +35,7 @@ import { PdfViewerViewport } from './pdf-viewer-viewport';
   standalone: true,
   imports: [CommonModule, DialogModule, ButtonModule, PdfViewerViewport],
   templateUrl: './pdf-viewer-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pdf-viewer-dialog.scss',
 })
 export class PdfViewerDialog {

@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, output, TemplateRef } from '@angular/core';
+import { Component, computed, input, output, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { StepperModule } from 'primeng/stepper';
 
 import { createEventCoreEditorI18n } from './core-editor.i18n';
@@ -8,6 +8,7 @@ import { createEventCoreEditorI18n } from './core-editor.i18n';
   selector: 'app-event-global-steps',
   imports: [NgTemplateOutlet, StepperModule],
   templateUrl: './event-global-steps.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalSteps {

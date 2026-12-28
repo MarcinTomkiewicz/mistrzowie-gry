@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -22,6 +22,7 @@ import { createEventCatalogI18n } from './event-catalog.i18n';
   selector: 'app-event-catalog',
   imports: [Breadcrumbs, ButtonModule, LoadingOverlay, RouterLink, TableModule],
   templateUrl: './event-catalog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [EventCatalogFacade, provideTranslocoScope('eventCatalog', 'common')],
 })
 export class EventCatalog implements OnInit {

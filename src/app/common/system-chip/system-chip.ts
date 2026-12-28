@@ -3,6 +3,7 @@ import {
   computed,
   input,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { Popover, PopoverModule } from 'primeng/popover';
@@ -16,6 +17,7 @@ import { normalizeText } from '../../core/utils/normalize-text';
   standalone: true,
   imports: [TooltipModule, PopoverModule],
   templateUrl: './system-chip.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './system-chip.scss',
 })
 export class SystemChip {

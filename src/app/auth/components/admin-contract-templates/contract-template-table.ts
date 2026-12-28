@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { TableModule } from 'primeng/table';
 
 import type { ContractTemplateRow } from '../../../core/types/contract-template-catalog-state';
@@ -10,6 +10,7 @@ import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18
   selector: 'app-contract-template-table',
   imports: [TableModule, ResponsiveTableCell, DocumentOperations],
   host: { class: 'd-block w-100 overflow-x-auto' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-template-table.html',
 })
 export class ContractTemplateTable {

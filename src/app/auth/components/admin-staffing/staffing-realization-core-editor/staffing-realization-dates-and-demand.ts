@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -29,6 +29,7 @@ import { createStaffingRealizationCoreEditorI18n } from './staffing-realization-
     InputNumberModule,
   ],
   templateUrl: './staffing-realization-dates-and-demand.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     provideTranslocoScope('adminStaffing', STAFFING_SCOPE, 'common'),
   ],

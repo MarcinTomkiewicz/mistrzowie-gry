@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { DeployUpdate } from './core/services/deploy-update/deploy-update';
 import { NotificationFacade } from './core/facades/notifications/notification-facade';
@@ -9,6 +9,7 @@ import { AppShell } from './public/components/app-shell/app-shell';
   standalone: true,
   imports: [AppShell],
   templateUrl: './app.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.scss',
 })
 export class App {

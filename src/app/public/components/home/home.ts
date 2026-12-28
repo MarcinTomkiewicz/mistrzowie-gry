@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 
@@ -22,6 +22,7 @@ import { SeoRichText } from './seo-rich-text/seo-rich-text';
   imports: [HeroCarousel, Problems, Programs, SeoRichText],
   templateUrl: './home.html',
   styleUrl: './home.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common')],
 })
 export class Home {

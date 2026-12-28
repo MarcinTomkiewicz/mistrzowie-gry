@@ -1,9 +1,10 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 
 @Component({
   selector: 'app-questionnaire-field-errors',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-field-errors.html',
 })
 export class QuestionnaireFieldErrors {

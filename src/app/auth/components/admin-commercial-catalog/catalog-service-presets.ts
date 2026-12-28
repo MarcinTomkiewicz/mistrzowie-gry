@@ -1,6 +1,7 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, inject, Injector, input, linkedSignal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -27,6 +28,7 @@ import { createCommonDurationUnitI18n } from '../../../core/translations/common.
 import type { CatalogServicePresetKind } from '../../../core/types/catalog-service-parameters';
 import { CATALOG_MAX_INTEGER, type CatalogDocument } from '../../../core/types/commercial-catalog';
 import { ResponsiveTableCell } from '../../common/responsive-table-cell/responsive-table-cell';
+import { CatalogInlineEdit } from './catalog-inline-edit';
 import { CatalogMeetingFields } from './catalog-meeting-fields';
 import { CatalogRangeFields } from './catalog-range-fields';
 import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
@@ -36,8 +38,9 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
   imports: [
     NgTemplateOutlet, ReactiveFormsModule, ButtonModule, CheckboxModule, InplaceModule, InputNumberModule, InputTextModule,
     TableModule, ResponsiveTableCell,
-    CatalogMeetingFields, CatalogRangeFields,
+    CatalogInlineEdit, CatalogMeetingFields, CatalogRangeFields,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-service-presets.html',
 })
 export class CatalogServicePresets {

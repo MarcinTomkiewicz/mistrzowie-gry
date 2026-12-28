@@ -54,7 +54,7 @@
           [rowTrackBy]="trackRow" [paginator]="true" [rows]="pageSize()" [rowsPerPageOptions]="[10, 25, 50]"
           paginatorDropdownAppendTo="body" [alwaysShowPaginator]="true"
           [showCurrentPageReport]="visibleRows.length > 0" currentPageReportTemplate="{first}-{last} / {totalRecords}"
-          [first]="first()" (firstChange)="first.set($event)" (rowsChange)="pageSize.set($event)">
+          [first]="first()" (firstChange)="first.set($event ?? 0)" (rowsChange)="pageSize.set($event ?? pageSize())">
           <ng-template #header>
             <tr class="hide-down-sm">
               <th scope="col" class="small-caps">{{ labels.name }}</th>

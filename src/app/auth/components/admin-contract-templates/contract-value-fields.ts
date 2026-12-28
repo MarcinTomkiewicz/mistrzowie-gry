@@ -1,4 +1,4 @@
-import { Component, computed, input, viewChildren } from '@angular/core';
+import { Component, computed, input, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -20,6 +20,7 @@ import { ContractTimeInput } from './contract-time-input';
     InputNumberModule, InputTextModule, SelectModule, TextareaModule,
   ],
   templateUrl: './contract-value-fields.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-md min-w-0' },
 })
 export class ContractValueFields {

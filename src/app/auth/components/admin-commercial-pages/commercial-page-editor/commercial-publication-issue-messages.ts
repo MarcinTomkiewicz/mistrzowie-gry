@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -7,6 +7,7 @@ import type { CommercialPagePublicationIssue } from '../../../../core/types/comm
 @Component({
   selector: 'app-commercial-publication-issue-messages',
   imports: [TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (issues().length) {
       <div class="flex-col-start-stretch gap-xs w-100">

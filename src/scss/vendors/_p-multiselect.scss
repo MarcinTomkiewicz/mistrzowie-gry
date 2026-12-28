@@ -76,7 +76,6 @@
 .p-multiselect .p-multiselect-chip {
   border: 1px solid v.$color-border;
   border-radius: 999px;
-  background: color-mix(in srgb, v.$color-arcane 12%, var(--mg-form-bg));
   font-size: map.get(v.$font-sizes, "xs");
   font-weight: 700;
   letter-spacing: 0.2px;
@@ -98,6 +97,7 @@
 
 .p-multiselect-header,
 .p-multiselect-option {
+  @include m.menu-typography;
   color: var(--mg-form-text);
 }
 
@@ -117,13 +117,6 @@
   mask-size: unset;
   -webkit-mask-image: unset;
   mask-image: unset;
-}
-
-.p-multiselect-option:hover,
-.p-multiselect-option.p-focus,
-.p-multiselect-option-selected {
-  background: var(--mg-form-border-hover);
-  color: var(--mg-form-text);
 }
 
 .p-multiselect-empty-message {

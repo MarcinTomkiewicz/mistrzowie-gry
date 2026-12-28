@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type {
   CommercialTextAlign,
@@ -6,6 +6,7 @@ import type {
 
 @Component({
   selector: 'app-commercial-section-header',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (heading() || lead()) {
       <header

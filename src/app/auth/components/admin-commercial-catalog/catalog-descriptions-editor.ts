@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { afterNextRender, Component, computed, DestroyRef, inject, Injector, input, linkedSignal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, inject, Injector, input, linkedSignal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 
@@ -24,6 +24,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-descriptions-editor',
   imports: [ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TableModule, ResponsiveTableCell, RichContentEditor],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-descriptions-editor.html',
 })
 export class CatalogDescriptionsEditor {

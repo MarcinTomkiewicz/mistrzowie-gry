@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -30,6 +30,7 @@ import type { BillingUnit, PercentageBasis, PriceType } from '../../core/types/p
     InputTextModule,
     SelectModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './price-editor.html',
 })
 export class PriceEditor {

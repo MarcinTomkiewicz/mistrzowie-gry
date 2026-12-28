@@ -4,13 +4,13 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { MgPrimePreset } from './primeng/mg-primeng.preset';
 
 import { routes } from './app.routes';
-import { provideClientHydration } from '@angular/platform-browser';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideClientHydration, withNoIncrementalHydration } from '@angular/platform-browser';
+import { provideHttpClient } from '@angular/common/http';
 import { provideTransloco } from '@jsverse/transloco';
 import { TranslocoHttpLoader } from './core/loaders/transloco.loader';
 import { SUPABASE_CONFIG } from './core/configs/supabase.config';
@@ -25,13 +25,14 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     provideRouter(
       routes,
+      withRouterConfig({ paramsInheritanceStrategy: 'emptyOnly' }),
       withInMemoryScrolling({
         scrollPositionRestoration: 'enabled',
         anchorScrolling: 'enabled',
       }),
     ),
-    provideClientHydration(),
-    provideHttpClient(withFetch()),
+    provideClientHydration(withNoIncrementalHydration()),
+    provideHttpClient(),
     provideTransloco({
       config: {
         availableLangs: ['pl'],
@@ -42,6 +43,7 @@ export const appConfig: ApplicationConfig = {
       loader: TranslocoHttpLoader,
     }),
     providePrimeNG({
+      license: environment.primeUiLicense,
       translation: {
         ...primeNg,
         clear: actions.clear,

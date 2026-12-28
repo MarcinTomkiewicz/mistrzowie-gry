@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -31,6 +31,7 @@ import { StaffingRealizationFinalization } from '../staffing-realization-finaliz
   imports: [ReactiveFormsModule, ButtonModule, CheckboxModule,
     MessageModule, SelectModule, LoadingOverlay, StaffingReadinessTarget, StaffingRealizationFinalization],
   templateUrl: './staffing-recruitment-policy-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminStaffing', 'common')],
 })
 export class StaffingRecruitmentPolicyEditor {

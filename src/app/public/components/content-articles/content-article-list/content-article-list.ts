@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 
@@ -27,6 +27,7 @@ import { createContentArticlesI18n } from '../content-articles.i18n';
   standalone: true,
   imports: [RouterModule, ButtonModule, Breadcrumbs, LoadingOverlay],
   templateUrl: './content-article-list.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('contentArticles', 'common')],
 })
 export class ContentArticleList implements OnInit {

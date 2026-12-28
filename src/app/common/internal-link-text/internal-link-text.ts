@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { parseInternalLinkText } from '../../core/domain/internal-link/internal-link-markup';
@@ -7,6 +7,7 @@ import { parseInternalLinkText } from '../../core/domain/internal-link/internal-
   selector: 'app-internal-link-text',
   standalone: true,
   imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './internal-link-text.html',
 })
 export class InternalLinkText {

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ContextHelp } from '../../../../../common/context-help/context-help';
 
 import { EventPriceFields } from '../../event-price-fields/event-price-fields';
@@ -9,6 +9,7 @@ import { EventGlobalPolicyFacade } from './event-global-policy-facade';
   selector: 'app-event-global-price-editor',
   imports: [EventPriceFields, ContextHelp],
   templateUrl: './event-global-price-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalPriceEditor {

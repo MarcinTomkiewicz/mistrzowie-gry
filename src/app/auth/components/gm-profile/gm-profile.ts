@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
@@ -26,7 +26,6 @@ import {
   FileUploadOptions,
   FileUploadTexts,
 } from '../../../core/types/file-upload';
-import { setControlValue } from '../../../core/utils/form-controls';
 import { resolveLanguageFlagClass } from '../../../core/utils/language';
 import { normalizeText } from '../../../core/utils/normalize-text';
 import { CharacterCounter } from '../../../common/character-counter/character-counter';
@@ -51,6 +50,7 @@ import { createGmProfileI18n } from './gm-profile.i18n';
     TextareaModule,
   ],
   templateUrl: './gm-profile.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('auth', 'common')],
 })
 export class GmProfile {
@@ -214,14 +214,6 @@ export class GmProfile {
           });
         },
       });
-  }
-
-  onStylesChange(gmStyleIds: string[]): void {
-    setControlValue(this.form.controls.gmStyleIds, gmStyleIds);
-  }
-
-  onLanguagesChange(languageIds: string[]): void {
-    setControlValue(this.form.controls.languageIds, languageIds);
   }
 
   showQuoteError(): boolean {

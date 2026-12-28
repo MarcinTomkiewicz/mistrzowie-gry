@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 
 import type { AdminGlobalEventPageFieldError } from '../../../../core/interfaces/i-admin-global-event-preview';
@@ -81,6 +81,7 @@ export function eventGlobalServerIssue(value: unknown, i18n: DiagnosticI18n, cit
       </p>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-contents' },
 })
 export class EventGlobalDiagnosticMessages {

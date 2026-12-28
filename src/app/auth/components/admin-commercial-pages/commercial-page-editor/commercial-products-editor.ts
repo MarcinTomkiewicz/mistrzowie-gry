@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
@@ -15,6 +15,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
 @Component({
   selector: 'app-commercial-products-editor',
   imports: [ButtonModule, DialogModule, CommercialProductEditor, CommercialProductSummary, CommercialPublicationIssueMessages],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-products-editor.html',
 })
 export class CommercialProductsEditor {

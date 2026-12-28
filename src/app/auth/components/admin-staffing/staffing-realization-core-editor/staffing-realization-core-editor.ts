@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -54,6 +54,7 @@ import { StaffingReadinessTarget } from '../staffing-readiness-target';
     StaffingReadinessTarget,
   ],
   templateUrl: './staffing-realization-core-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     provideTranslocoScope('adminStaffing', STAFFING_SCOPE, 'common'),
   ],

@@ -1,7 +1,7 @@
 import { PDF_UPLOAD_OPTIONS } from '../../../../../core/configs/pdf-upload.config';
 import { COWORKER_DOCUMENT_MAX_FILE_SIZE } from '../../../../../core/configs/coworker-document.config';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, input, output } from '@angular/core';
+import { Component, computed, effect, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -34,6 +34,7 @@ import {
     CheckboxModule, FloatLabelModule, InputTextModule, SelectModule, TableModule, ToggleSwitchModule,
     DocumentOperations, FileUpload,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './coworker-private-documents.html',
 })
 export class CoworkerPrivateDocuments {

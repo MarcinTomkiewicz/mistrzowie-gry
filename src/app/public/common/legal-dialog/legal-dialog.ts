@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 import { ButtonModule } from 'primeng/button';
 
@@ -10,6 +10,7 @@ import { RichContent } from '../../../common/rich-content/rich-content';
   standalone: true,
   imports: [ButtonModule, RichContent],
   templateUrl: './legal-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './legal-dialog.scss',
 })
 export class LegalDialog {

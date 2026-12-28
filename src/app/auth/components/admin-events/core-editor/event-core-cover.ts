@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -19,6 +19,7 @@ import { EventCoreMetadataController } from './event-core-metadata-controller';
 @Component({
   selector: 'app-event-core-cover',
   imports: [ImageUpload, ButtonModule, MessageModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section class="mg-card flex-col-start-stretch gap-md p-md w-100 min-w-0">
       <h2 class="mg-section__title mg-section__title--md m-0">{{ i18n.commonLabels().cover }}</h2>

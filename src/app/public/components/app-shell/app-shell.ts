@@ -3,6 +3,7 @@ import {
   computed,
   inject,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { provideTranslocoScope, TranslocoPipe } from '@jsverse/transloco';
@@ -28,6 +29,7 @@ import { Navbar } from '../navbar/navbar';
   imports: [RouterOutlet, TranslocoPipe, LazyMountHost, Navbar, Footer, LegalDialog],
   providers: [provideTranslocoScope('common')],
   templateUrl: './app-shell.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app-shell.scss',
 })
 export class AppShell {

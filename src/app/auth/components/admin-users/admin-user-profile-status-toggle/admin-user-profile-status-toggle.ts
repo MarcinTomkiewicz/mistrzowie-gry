@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, input, output } from '@angular/core';
+import { Component, effect, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -12,9 +12,10 @@ import { setControlEnabled } from '../../../../core/utils/form-controls';
   selector: 'app-admin-user-profile-status-toggle',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, ToggleSwitchModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './admin-user-profile-status-toggle.html',
 })
-export class AdminUserProfileStatusToggleComponent {
+export class AdminUserProfileStatusToggle {
   readonly profile = input<IGmProfile | null>(null);
   readonly statusKey = input.required<AdminUserProfileStatusKey>();
   readonly disabled = input(false);

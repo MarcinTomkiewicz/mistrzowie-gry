@@ -1,4 +1,4 @@
-import { afterNextRender, Component, DestroyRef, effect, inject, untracked, viewChild } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, effect, inject, untracked, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -23,6 +23,7 @@ import { ContractValuesForm } from './contract-values-form';
     ButtonModule, ReactiveFormsModule, ReadError, SelectModule, LoadingOverlay,
     ContractValuesForm, ContractGeneratedPdf, ContractAgreementActions,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-preparation.html',
 })
 export class ContractPreparation {

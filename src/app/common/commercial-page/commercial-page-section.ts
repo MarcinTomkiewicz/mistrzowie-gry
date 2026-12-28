@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type { MaterializedPageSection, MaterializedReference } from '../../core/types/commercial-materialized';
 import { CommercialPageBlock } from './commercial-page-block';
@@ -8,6 +8,7 @@ import { CommercialSectionHeader } from './commercial-section-header';
   selector: 'app-commercial-page-section',
   imports: [CommercialPageBlock, CommercialSectionHeader],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-page-section.html',
 })
 export class CommercialPageSection {

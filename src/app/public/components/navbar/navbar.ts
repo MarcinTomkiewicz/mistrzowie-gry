@@ -11,6 +11,7 @@ import {
   inject,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -53,6 +54,7 @@ interface CloseableOverlayComponent {
   ],
   templateUrl: './navbar.html',
   styleUrl: './navbar.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common', NOTIFICATIONS_SCOPE)],
 })
 export class Navbar {

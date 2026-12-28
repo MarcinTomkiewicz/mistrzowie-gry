@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, input, output } from '@angular/core';
+import { Component, effect, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
@@ -44,6 +44,7 @@ import {
     SelectModule,
     ToggleSwitchModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './admin-user-dialog.html',
 })
 export class AdminUserDialog {

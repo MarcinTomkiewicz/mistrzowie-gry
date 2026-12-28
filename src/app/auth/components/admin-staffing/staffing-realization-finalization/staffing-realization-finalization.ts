@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -15,6 +15,7 @@ import { createStaffingRealizationFinalizationI18n } from './staffing-realizatio
 @Component({
   selector: 'app-staffing-realization-finalization',
   imports: [ButtonModule, MessageModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './staffing-realization-finalization.html',
 })
 export class StaffingRealizationFinalization {

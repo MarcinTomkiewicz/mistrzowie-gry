@@ -1,4 +1,4 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 
@@ -11,6 +11,7 @@ import { RouteTabShell } from '../../common/route-tab-shell/route-tab-shell';
   selector: 'app-admin-content-shell',
   imports: [RouterOutlet, RouteTabShell],
   providers: [provideTranslocoScope('common')],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-route-tab-shell
       [heading]="nav().contentAdministration"

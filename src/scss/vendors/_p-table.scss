@@ -1,3 +1,4 @@
+@use "sass:map";
 @use "../abstracts/variables" as v;
 @use "../abstracts/mixins" as m;
 
@@ -8,6 +9,9 @@
 
 .p-datatable .p-datatable-table {
   border-spacing: 0;
+  font-family: v.$font-family-body;
+  font-size: map.get(v.$font-sizes, "sm");
+  line-height: v.$line-height-base;
 }
 
 :root .p-datatable-thead th {

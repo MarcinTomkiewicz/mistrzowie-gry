@@ -1,4 +1,4 @@
-import { Component, inject, output } from '@angular/core';
+import { Component, inject, output, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { provideTranslocoScope, TranslocoPipe } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -20,6 +20,7 @@ import { formatTimestampLabel } from '../../../core/utils/date';
   selector: 'app-notification-panel',
   imports: [ButtonModule, TranslocoPipe],
   templateUrl: './notification-panel.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(NOTIFICATIONS_SCOPE, 'common')],
 })
 export class NotificationPanel {

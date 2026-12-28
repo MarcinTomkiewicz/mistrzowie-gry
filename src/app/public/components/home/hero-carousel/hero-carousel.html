@@ -10,17 +10,21 @@
       @if (activeSlide(); as active) {
         <div class="mg-hero__media mg-card">
           <div class="mg-hero__stage">
-            <img
-              class="mg-hero__img"
-              [ngSrc]="active.imageSrc"
-              ngSrcset="320w, 480w, 680w, 960w"
-              [alt]="active.imageAlt"
-              width="597"
-              height="373"
-              sizes="(max-width: 1023px) calc(100vw - 3rem), 600px"
-              [loaderParams]="heroImageLoaderParams"
-              [priority]="activeIndex() === 0"
-            />
+            @for (slide of slides(); track slide.id) {
+              @if (slide === active) {
+                <img
+                  class="mg-hero__img"
+                  [ngSrc]="slide.imageSrc"
+                  ngSrcset="320w, 480w, 680w, 960w"
+                  [alt]="slide.imageAlt"
+                  width="597"
+                  height="373"
+                  sizes="(max-width: 1023px) calc(100vw - 3rem), 600px"
+                  [loaderParams]="heroImageLoaderParams"
+                  [priority]="$first"
+                />
+              }
+            }
 
             <a
               class="mg-hero__stretched-link"

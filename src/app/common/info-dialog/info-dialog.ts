@@ -3,6 +3,7 @@ import {
   computed,
   input,
   output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +19,7 @@ import { createInfoDialogI18n } from './info-dialog.i18n';
   standalone: true,
   imports: [DialogModule, ButtonModule, RichContent],
   templateUrl: './info-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './info-dialog.scss',
 })
 export class InfoDialog {

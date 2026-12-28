@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -31,6 +31,7 @@ const INITIAL_PORTAL_STATE: CoworkerPortalState = { status: 'loading' };
   standalone: true,
   imports: [RouterOutlet, ButtonModule, RouteTabShell],
   templateUrl: './coworker-shell.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(COWORKER_SHELL_SCOPE, 'common')],
 })
 export class CoworkerShell {

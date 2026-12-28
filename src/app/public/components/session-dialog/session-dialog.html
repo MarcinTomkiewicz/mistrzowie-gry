@@ -16,7 +16,7 @@
       [gmDisplayName]="gmDisplayName()"
     />
   }
-  <ng-template pTemplate="header">
+  <ng-template #header>
     <div class="flex-row-start-center flex-wrap gap-xs">
       <h2 class="mg-section__title mg-section__title--md m-0">
         {{ session()?.title ?? '' }}
@@ -33,7 +33,7 @@
       }
     </div>
   </ng-template>
-  <ng-template pTemplate="footer">
+  <ng-template #footer>
     <div class="flex-row-end-center">
       <p-button
         [label]="i18n.actions().close"

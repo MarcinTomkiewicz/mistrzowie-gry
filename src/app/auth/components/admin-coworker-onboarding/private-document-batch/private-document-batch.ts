@@ -1,6 +1,6 @@
 import { PDF_UPLOAD_OPTIONS } from '../../../../core/configs/pdf-upload.config';
 import { COWORKER_DOCUMENT_MAX_FILE_SIZE } from '../../../../core/configs/coworker-document.config';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import {
   FormArray,
   FormControl,
@@ -41,6 +41,7 @@ import { PdfThumbnail } from '../../../../common/pdf-thumbnail/pdf-thumbnail';
     FileUpload,
     PdfThumbnail,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './private-document-batch.html',
 })
 export class PrivateDocumentBatch {

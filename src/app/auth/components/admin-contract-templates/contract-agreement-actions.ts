@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, PristineChangeEvent, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -24,6 +24,7 @@ import { ContractPreparationFacade } from './contract-preparation-facade';
   selector: 'app-contract-agreement-actions',
   imports: [ButtonModule, DatePickerModule, DialogModule, IftaLabelModule, InputTextModule, ReactiveFormsModule, ReadError, SelectModule],
   templateUrl: './contract-agreement-actions.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-contents' },
 })
 export class ContractAgreementActions {

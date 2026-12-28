@@ -7,7 +7,7 @@
 @let saving = catalog.saving();
 @let canAct = catalog.canAct();
 @let readError = catalog.loadFailed() ? copy.loadFailed : links.readError();
-@let noPublication = links.snapshot()?.published === null;
+@let noPublication = $safeNavigationMigration(links.snapshot()?.published) === null;
 
 <div class="position-relative flex-col-start-stretch gap-md w-100 min-w-0" [attr.aria-busy]="catalog.busy() || links.loading()">
   <app-loading-overlay [visible]="catalog.loading() || saving"

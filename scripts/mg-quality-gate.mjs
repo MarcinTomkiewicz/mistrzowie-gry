@@ -6,7 +6,7 @@ import { forms, naming, signalCompatibility, whitespace, loc, format, lint, npm 
 const print = data => console.log(JSON.stringify(data, null, 2));
 const unique = arr => [...new Set(arr)].sort();
 const commands = {
-  preflight: ['ticket','kind','file','read','ui-analogue','expected-dirty'],
+  preflight: ['ticket','kind','file','read','ui-analogue','expected-dirty','manifest-stdin'],
   format: ['ticket'],
   verify: ['ticket','ssr','test','require-regression','non-usage','reason','signal-support'],
   lessons: [],
@@ -17,14 +17,36 @@ function parse(argv, allowed) {
   for (let i=0; i<argv.length; i++) {
     const key = argv[i].replace(/^--/,'');
     if (!argv[i].startsWith('--') || !allowed.includes(key)) throw Error('Unexpected option ' + argv[i]);
-    if (['ssr','require-regression'].includes(key)) { values[key] = [true]; continue; }
+    if (['ssr','require-regression','manifest-stdin'].includes(key)) { values[key] = [true]; continue; }
     const value = argv[++i];
     if (!value || value.startsWith('--')) throw Error('Missing value for --' + key);
     (values[key] ||= []).push(value);
   }
   return values;
 }
+// Large exact-path lists are data, not command-line arguments. Only the four
+// existing list options are accepted through stdin; ticket and kind stay on CLI.
+function withPreflightManifest(args) {
+  if (!args['manifest-stdin']) return args;
+  const keys = ['file','read','ui-analogue','expected-dirty'];
+  if (keys.some(key => Object.hasOwn(args, key))) throw Error('Do not mix manifest lists with CLI path options');
+  const input = JSON.parse(fs.readFileSync(0,'utf8').replace(/^\uFEFF/,''));
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) throw Error('Expected a JSON object on stdin');
+  const merged = {...args};
+  for (const key of Object.keys(input)) {
+    if (!keys.includes(key)) throw Error('Unexpected manifest key: ' + key);
+    if (!Array.isArray(input[key])) throw Error('Manifest ' + key + ' must be a path array');
+    for (const p of input[key]) {
+      if (typeof p !== 'string' || !p || p.trim() !== p || /[\x00-\x1f*?<>|:]/.test(p) || p.split(/[\\/]/).some(part => !part || part === '.' || part === '..')) {
+        throw Error('Manifest requires exact repository-relative file paths: ' + JSON.stringify(p));
+      }
+    }
+    merged[key] = input[key];
+  }
+  return merged;
+}
 function preflight(root, args, ticket) {
+  args = withPreflightManifest(args);
   const current = snapshot(root);
   const old = getTicket(root,ticket);
   const baseline = old?.baseline || current;
@@ -55,8 +77,8 @@ function verify(root, args, ticket, state) {
   // Include authorized pre-existing dirty files in scope (e.g. review repair).
   const paths = unique([...changed(state.baseline,before), ...Object.keys(before)].filter(p => state.scope.includes(p)));
   const angular = state.kind === 'angular';
-  const realAngular = paths.some(p => /^(?:src\/|angular\.json$|tsconfig[^/]*\.json$)/i.test(p) || p === 'scripts/build-ssr.mjs');
-  if (realAngular && !angular) throw Error('Angular source/config in scope requires --kind angular');
+  const realAngular = paths.some(p => /^(?:src\/|angular\.json$|tsconfig[^/]*\.json$|package(?:-lock)?\.json$)/i.test(p) || p === 'scripts/build-ssr.mjs');
+  if (realAngular && !angular) throw Error('Angular source/config or root package manifest in scope requires --kind angular');
   const dismissals = new Map();
   const claims = args['non-usage'] || [], reasons = args.reason || [];
   if (claims.length !== reasons.length) throw Error('One --reason for every --non-usage');

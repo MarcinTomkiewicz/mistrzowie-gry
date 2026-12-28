@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
@@ -29,6 +29,7 @@ import { CommercialPagePublication } from '../commercial-page-publication/commer
     CommercialPagePublication,
   ],
   templateUrl: './commercial-page-list.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminCommercialPages', 'commercialPages', 'common')],
 })
 export class CommercialPageList {

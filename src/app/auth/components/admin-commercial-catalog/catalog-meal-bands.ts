@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { afterNextRender, Component, computed, inject, Injector, input } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, input, ChangeDetectionStrategy } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 import { switchMap } from 'rxjs';
@@ -20,6 +20,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-meal-bands',
   imports: [ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, PriceEditor],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-meal-bands.html',
 })
 export class CatalogMealBands {

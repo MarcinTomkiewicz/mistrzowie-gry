@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { MenuItem } from 'primeng/api';
@@ -30,6 +30,7 @@ import { ContractTemplatesFacade } from './contract-templates-facade';
     ReactiveFormsModule, ButtonModule, DialogModule, ReadError, FileUpload, LoadingOverlay, PdfViewerDialog,
     ContractConfigurationEditor, ContractFamilySelect, ContractTemplateTable,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-template-catalog.html',
 })
 export class ContractTemplateCatalog {

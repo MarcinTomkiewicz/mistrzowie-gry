@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { TranslocoService } from '@jsverse/transloco';
@@ -26,6 +26,7 @@ import { createQuestionnaireI18n } from '../questionnaire.i18n';
     QuestionnaireCatalogAutocomplete,
     QuestionnaireFieldErrors,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-address-fields.html',
 })
 export class QuestionnaireAddressFields {

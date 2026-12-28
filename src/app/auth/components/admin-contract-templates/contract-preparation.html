@@ -64,7 +64,7 @@
       @case ('ready') {
         @if (template.snapshot.revision.configuration; as configuration) {
           <app-contract-values-form [configuration]="configuration" [boundaries]="template.sections"
-            [initialValues]="template.edit?.values" [contractNumber]="facade.contractNumber()"
+            [initialValues]="$safeNavigationMigration(template.edit?.values)" [contractNumber]="facade.contractNumber()"
             [busy]="facade.generating()" [locked]="contextLocked"
             [submitLabel]="copy.generate" (valuesChange)="facade.invalidate()"
             (submitted)="facade.generate(template.snapshot, $event)" />

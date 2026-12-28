@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { finalize } from 'rxjs';
 
@@ -54,6 +55,7 @@ import {
     WorkLogExport,
   ],
   templateUrl: './work-log-overview.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(WORK_LOG_OVERVIEW_SCOPE, 'common')],
 })
 export class WorkLogOverview {

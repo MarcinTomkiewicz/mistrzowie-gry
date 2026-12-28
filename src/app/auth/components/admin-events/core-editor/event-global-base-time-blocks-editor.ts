@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MessageModule } from 'primeng/message';
 
 import { ContextHelp } from '../../../../common/context-help/context-help';
@@ -12,6 +12,7 @@ import { EventGlobalTimeBlocksSummary } from './event-global-time-blocks-summary
   selector: 'app-event-global-base-time-blocks-editor',
   imports: [MessageModule, EventGlobalTimeBlocks, EventGlobalTimeBlocksSummary, ContextHelp],
   templateUrl: './event-global-base-time-blocks-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalBaseTimeBlocksEditor {

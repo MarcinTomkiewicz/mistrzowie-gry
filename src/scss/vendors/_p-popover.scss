@@ -1,5 +1,6 @@
 @use "sass:map";
 @use "abstracts/variables" as v;
+@use "abstracts/mixins" as m;
 
 /* =========================================================
    PrimeNG - Popover (MG)
@@ -13,7 +14,7 @@
   color: v.$color-text;
 }
 
-.p-popover-content[data-pc-section="content"] {
+.p-popover-content {
   background: v.$color-bg-surface;
   color: v.$color-text;
 }
@@ -35,8 +36,8 @@
   border-top-color: v.$color-border;
 }
 
-/* DARK/default: delikatny wash primary na surface */
-.p-popover-content[data-pc-section="content"] .mg-popover-menu__link {
+.p-popover-content .mg-popover-menu__link {
+  @include m.menu-typography;
   display: block;
   padding: map.get(v.$spacings, "xs") map.get(v.$spacings, "sm");
   border-radius: v.$radius-sm;
@@ -46,47 +47,23 @@
     background-color v.$transition-fast,
     color v.$transition-fast;
 
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      background-color: color-mix(
-        in srgb,
-        v.$color-bg-surface 85%,
-        v.$color-primary
-      );
-    }
+  &.is-active {
+    background-color: var(--p-highlight-background);
+    border: 1px solid v.$color-secondary;
+  }
+
+  &:hover,
+  &:focus {
+    background-color: v.$color-primary;
+    color: v.$color-white;
   }
 
   &:focus-visible {
-    outline: 0;
-    background-color: color-mix(
-      in srgb,
-      v.$color-bg-surface 78%,
-      v.$color-primary
-    );
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
   }
 }
 
-/* LIGHT: papier → hover musi iść w ink, inaczej ginie */
-html[data-theme="light"]
-  .p-popover-content[data-pc-section="content"]
-  .mg-popover-menu__link {
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      background-color: color-mix(in srgb, v.$color-paper-bg 82%, v.$color-ink);
-    }
-  }
-
-  &:focus-visible {
-    background-color: color-mix(in srgb, v.$color-paper-bg 74%, v.$color-ink);
-    color: v.$color-ink;
-  }
-}
-.p-popover-content[data-pc-section="content"] .mg-popover-menu__link.is-active {
-  background-color: color-mix(
-    in srgb,
-    v.$color-bg-surface 72%,
-    v.$color-primary
-  );
-  color: v.$color-text;
-  border: 1px solid v.$color-secondary;
+.p-popover.mg-popover--nav {
+  min-inline-size: 15rem;
 }

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -24,6 +24,7 @@ import { StaffingFinalSessionOverrideEditor } from './staffing-final-session-ove
 @Component({
   selector: 'app-staffing-final-plan-assignment-editor',
   imports: [ReactiveFormsModule, ButtonModule, SelectModule, LoadingOverlay, SessionDetails, StaffingFinalSessionOverrideEditor],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './staffing-final-plan-assignment-editor.html',
 })
 export class StaffingFinalPlanAssignmentEditor {

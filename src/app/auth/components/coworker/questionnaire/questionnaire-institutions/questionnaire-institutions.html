@@ -35,10 +35,9 @@
         errorId="questionnaire-tax-office-error"
       />
       @if (form().controls.taxOffice.value?.kind === 'legacy') {
-        <p-message
-          severity="warn"
-          [text]="i18n.status().legacyInstitutionNotice + ' (' + form().controls.taxOffice.value?.name + ')'"
-        />
+        <p-message severity="warn">
+          {{ i18n.status().legacyInstitutionNotice + ' (' + $safeNavigationMigration(form().controls.taxOffice.value?.name) + ')' }}
+        </p-message>
       }
     </div>
 
@@ -68,10 +67,9 @@
         errorId="questionnaire-nfz-branch-error"
       />
       @if (form().controls.nfzBranch.value?.kind === 'legacy') {
-        <p-message
-          severity="warn"
-          [text]="i18n.status().legacyInstitutionNotice + ' (' + form().controls.nfzBranch.value?.name + ')'"
-        />
+        <p-message severity="warn">
+          {{ i18n.status().legacyInstitutionNotice + ' (' + $safeNavigationMigration(form().controls.nfzBranch.value?.name) + ')' }}
+        </p-message>
       }
     </div>
   </div>

@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -13,6 +13,7 @@ import { createCommonAccessibilityI18n } from '../../../core/translations/common
   imports: [ReactiveFormsModule, ToggleSwitchModule],
   templateUrl: './theme-switch.html',
   styleUrl: './theme-switch.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common')],
 })
 export class ThemeSwitch {

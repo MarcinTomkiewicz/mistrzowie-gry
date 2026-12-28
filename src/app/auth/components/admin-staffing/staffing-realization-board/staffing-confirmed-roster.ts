@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -18,6 +18,7 @@ import { createStaffingRealizationBoardI18n } from './staffing-realization-board
 @Component({
   selector: 'app-staffing-confirmed-roster',
   imports: [ButtonModule, TableModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './staffing-confirmed-roster.html',
 })
 export class StaffingConfirmedRoster {

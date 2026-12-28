@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
+import { afterNextRender, Component, computed, effect, inject, input, linkedSignal, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -29,6 +29,7 @@ import { createEventCoreEditorI18n } from './core-editor.i18n';
   selector: 'app-event-global-page-preview',
   imports: [ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, TabsModule, OccurrenceSwitcher, EventSlots, SessionDialog],
   providers: [provideTranslocoScope('eventPage', 'common')],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './event-global-page-preview.html',
 })
 export class EventGlobalPagePreview {

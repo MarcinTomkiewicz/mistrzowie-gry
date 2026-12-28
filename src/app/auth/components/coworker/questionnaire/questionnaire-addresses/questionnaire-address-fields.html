@@ -132,8 +132,7 @@
 </div>
 
 @if (form().controls.legacyCountryName.value; as legacyCountryName) {
-  <p-message
-    severity="warn"
-    [text]="i18n.status().legacyCountryNotice + ' (' + legacyCountryName + ')'"
-  />
+  <p-message severity="warn">
+    {{ i18n.status().legacyCountryNotice + ' (' + legacyCountryName + ')' }}
+  </p-message>
 }

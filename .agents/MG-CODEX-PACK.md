@@ -1,4 +1,4 @@
-# Mistrzowie Gry - Codex Pack 1.0 (2026-12-28)
+# Mistrzowie Gry - Codex Pack 1.1 (2026-12-28)
 
 Pakiet WYŁĄCZNIE repozytoryjny dla MarcinTomkiewicz/mistrzowie-gry. Nie instaluje pluginu ECC, nic nie wysyła do usług zewnętrznych, nie instaluje zależności i nie zmienia globalnego Codexa. Inspiracja: Affaan Mustafa i współtwórcy, Everything Claude Code (https://github.com/affaan-m/everything-claude-code), analizowana rewizja 292c2a2396ab88bf441be853fc5fbcd9a6ac6714. Procedury są napisane dla MG, nie są kopią całego upstream. Punkt odniesienia MG: master 55178e40c2ce3d85ab575cd7c05da966c64a3663. Stałe zakazy z AGENTS.md pozostały nienaruszone.
 
@@ -53,7 +53,7 @@ Przykład CLI, wykonywany przez Codex, nie przez Marcina przy każdym tasku:
     node scripts/mg-quality-gate.mjs verify --ticket <ticket>
     node scripts/mg-quality-gate.mjs receipt --ticket <ticket>
 
-Dodaj --ticket z UserPromptSubmit do preflight, jeżeli hook go przekazał. Można powtórzyć --file, --read, --expected-dirty (tylko zatwierdzone przez usera), --ui-analogue. --ssr uruchamia drugi build, --test <ścieżka.spec.ts> można powtórzyć; --require-regression nie pozwala uzyskać receipt bez testu. Dokładne polecenia i statusy są w skryptach i skillach. Kontroluj lifecycle aktualnych npm scripts przed uruchomieniem; skrypt nie jest sandboxem. Bramka nie wykonuje npm ci, deploy ani aktualizacji zależności.
+Dodaj --ticket z UserPromptSubmit do preflight, jeżeli hook go przekazał. Można powtórzyć --file, --read, --expected-dirty (tylko zatwierdzone przez usera), --ui-analogue. --ssr uruchamia drugi build, --test <ścieżka.spec.ts> można powtórzyć; --require-regression nie pozwala uzyskać receipt bez testu. Dla dużego zakresu użyj `preflight --kind angular --manifest-stdin` i przekaż UTF-8 JSON przez stdin (klucze `file`, `read`, opcjonalnie `ui-analogue`, `expected-dirty`; wartości to tablice dokładnych ścieżek względnych). Nie mieszaj flag ścieżek CLI z manifestem ani nie umieszczaj całego manifestu w argumencie procesu. Przykład PowerShell jest w `mg-codex-gateguard`. Format i lint dzielą długie listy dokładnych ścieżek na bezpieczne partie; błąd którejkolwiek blokuje PASS. Zmiany root `package.json`/`package-lock.json` wymagają kind angular; aktualizacja frameworka wymaga także `--ssr`. Dokładne polecenia i statusy są w skryptach i skillach. Kontroluj lifecycle aktualnych npm scripts przed uruchomieniem; skrypt nie jest sandboxem. Bramka nie wykonuje npm ci, deploy ani aktualizacji zależności.
 
 ## Co wymusza mechanika, a czego nie może dowieść
 

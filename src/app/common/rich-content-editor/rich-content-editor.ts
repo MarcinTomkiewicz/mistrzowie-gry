@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, input, viewChildren } from '@angular/core';
+import { Component, input, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, type AbstractControl, type FormArray } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -35,6 +35,7 @@ import { RichContentInlineEditor } from './rich-content-inline-editor';
     ItemEditorActions,
     RichContentInlineEditor,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './rich-content-editor.html',
 })
 export class RichContentEditor {

@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -20,6 +20,7 @@ import { createGmStaffingRealizationDetailI18n } from './gm-staffing-realization
   selector: 'app-gm-staffing-realization-detail',
   imports: [RouterLink, RouterOutlet, ButtonModule, LoadingOverlay, RouteTabShell],
   templateUrl: './gm-staffing-realization-detail.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     GmStaffingRealizationFacade,
     provideTranslocoScope(GM_STAFFING_SCOPE, STAFFING_SCOPE, 'adminStaffing', 'common'),

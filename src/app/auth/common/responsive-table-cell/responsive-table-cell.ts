@@ -1,8 +1,9 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'td[appResponsiveTableCell]',
   host: { class: 'mg-responsive-table__cell' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (label(); as label) {
       <span class="mg-responsive-table__label small-caps font-bold">{{ label }}</span>

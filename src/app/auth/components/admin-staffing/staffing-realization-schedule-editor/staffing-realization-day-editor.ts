@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -38,6 +38,7 @@ import { StaffingRealizationSlotEditor } from './staffing-realization-slot-edito
     StaffingRealizationSlotEditor,
   ],
   templateUrl: './staffing-realization-day-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     provideTranslocoScope('adminStaffing', STAFFING_SCOPE, 'common'),
   ],

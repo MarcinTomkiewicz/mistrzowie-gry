@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -16,6 +16,7 @@ import { EventGlobalDiagnosticMessages, selectEventGlobalDiagnosticIssues } from
   selector: 'app-event-global-rules-editor',
   imports: [NgTemplateOutlet, ReactiveFormsModule, InputNumberModule, ToggleSwitchModule, EventSignupFields, ContextHelp, EventGlobalDiagnosticMessages],
   templateUrl: './event-global-rules-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalRulesEditor {

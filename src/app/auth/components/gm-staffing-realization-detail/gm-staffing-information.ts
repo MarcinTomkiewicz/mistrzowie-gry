@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { STATUS_BADGE_CLASS } from '../../../core/configs/badge-class.config';
 import { GmStaffingRealizationFacade } from '../../../core/facades/staffing/gm-staffing-realization-facade';
@@ -8,6 +8,7 @@ import { createGmStaffingRealizationDetailI18n } from './gm-staffing-realization
 
 @Component({
   selector: 'app-gm-staffing-information',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './gm-staffing-information.html',
 })
 export class GmStaffingInformation {

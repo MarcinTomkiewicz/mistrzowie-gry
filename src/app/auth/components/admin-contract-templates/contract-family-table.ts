@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 
@@ -12,6 +12,7 @@ import { ContractFamilyProducts } from './contract-family-products';
   selector: 'app-contract-family-table',
   imports: [ButtonModule, TableModule, ResponsiveTableCell, ContractFamilyProducts],
   host: { class: 'd-block w-100 overflow-x-auto' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-family-table.html',
 })
 export class ContractFamilyTable {

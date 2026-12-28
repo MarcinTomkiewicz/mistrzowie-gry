@@ -1,5 +1,5 @@
 import { JsonPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { provideTranslocoScope } from '@jsverse/transloco';
 
 import { CommercialTableBlock } from '../../../common/commercial-page/commercial-table-block';
@@ -31,6 +31,7 @@ type Field = Extract<Block, { type: 'product_collection' }>['fields'][number];
   ],
   providers: [provideTranslocoScope('adminCommercialPages', 'commercialPages')],
   templateUrl: './catalog-impact-content.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-sm min-w-0 text-wrap-anywhere' },
 })
 export class CatalogImpactContent {

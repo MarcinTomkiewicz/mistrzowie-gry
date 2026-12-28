@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -17,6 +17,7 @@ import { EventParticipantSignupFacade } from './event-participant-signup-facade'
 @Component({
   selector: 'app-event-participant-signup',
   imports: [ReactiveFormsModule, ButtonModule, DialogModule, FloatLabelModule, InputTextModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './event-participant-signup.html',
 })
 export class EventParticipantSignup {

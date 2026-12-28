@@ -1,7 +1,7 @@
 @let copy = i18n.creation();
 @let details = coreView();
 @let location = editionView();
-@let changed = changes()?.sections;
+@let changed = $safeNavigationMigration(changes()?.sections);
 <div [class]="step() === 6 ? 'grid-2-1 grid-items-start gap-md w-100 min-w-0' : 'flex-col-start-stretch gap-md w-100 min-w-0'">
   @if (step() !== 4) {
     <div class="flex-col-start-stretch gap-md min-w-0">

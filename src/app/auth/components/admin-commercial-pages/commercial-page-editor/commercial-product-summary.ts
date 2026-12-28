@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { CommercialPageCatalog } from '../../../../core/facades/commercial-pages/commercial-page-catalog';
 import type { CommercialReferenceForm } from '../../../../core/types/commercial-page-editor-form';
@@ -10,6 +10,7 @@ import { createAdminCommercialPagesI18n } from '../admin-commercial-pages.i18n';
 @Component({
   selector: 'app-commercial-product-summary',
   imports: [CatalogContextParameters, CatalogContextPrices],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-product-summary.html',
 })
 export class CommercialProductSummary {

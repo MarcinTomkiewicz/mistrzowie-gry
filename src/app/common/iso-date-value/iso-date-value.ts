@@ -21,7 +21,7 @@ export class IsoDateValue implements ControlValueAccessor {
 
   registerOnChange(change: (value: string | string[]) => void): void {
     this.picker.registerOnChange((value: unknown) => {
-      if (this.picker.selectionMode === 'multiple') {
+      if (this.picker.selectionMode() === 'multiple') {
         const dates = value === null ? [] : value;
         if (!Array.isArray(dates) || !dates.every(isValidDate)) throw new Error('Invalid date selection.');
         const selection = [...new Set(toIsoDates(dates))].sort();

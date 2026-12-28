@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { UniversalCalendar } from '../../../common/universal-calendar/universal-calendar';
 import { IUniversalCalendarDay } from '../../../core/interfaces/i-universal-calendar';
@@ -62,6 +62,7 @@ function createReservationDays(): IUniversalCalendarDay[] {
   selector: 'app-universal-calendar-preview',
   standalone: true,
   imports: [UniversalCalendar],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './universal-calendar-preview.html',
 })
 export class UniversalCalendarPreview {

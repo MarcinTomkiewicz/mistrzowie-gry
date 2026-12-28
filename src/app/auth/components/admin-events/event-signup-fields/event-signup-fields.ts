@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { CheckboxModule } from 'primeng/checkbox';
 import { RadioButtonModule } from 'primeng/radiobutton';
@@ -12,6 +12,7 @@ import { resolveParticipantSignupKindLabel } from '../participant-signup-kind-op
   selector: 'app-event-signup-fields',
   imports: [ReactiveFormsModule, CheckboxModule, RadioButtonModule, ContextHelp],
   templateUrl: './event-signup-fields.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventSignupFields {

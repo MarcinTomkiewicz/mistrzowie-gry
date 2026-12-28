@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { CatalogImpactIssue } from '../../../core/types/catalog-publication';
@@ -6,6 +6,7 @@ import type { CatalogImpactIssue } from '../../../core/types/catalog-publication
 @Component({
   selector: 'app-catalog-impact-issues',
   imports: [TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <ul class="mg-content-list flex-col-start-stretch gap-xs m-0">
       @for (issue of issues(); track $index) {

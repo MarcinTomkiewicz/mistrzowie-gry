@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DatePicker, DatePickerModule } from 'primeng/datepicker';
@@ -17,6 +17,7 @@ import { createEventCoreEditorI18n } from './core-editor.i18n';
   imports: [ReactiveFormsModule, ButtonModule, DatePickerModule,
     InputNumberModule, InputTextModule, TooltipModule, ContextHelp],
   templateUrl: './event-global-time-blocks.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalTimeBlocks {
@@ -27,15 +28,15 @@ export class EventGlobalTimeBlocks {
   protected readonly i18n = createEventCoreEditorI18n();
 
   protected canShowScheduleError(control: AbstractControl, picker: DatePicker): boolean {
-    return !picker.overlayVisible && (this.validationAttempted() || (control.touched && control.dirty));
+    return !picker.overlayVisible() && (this.validationAttempted() || (control.touched && control.dirty));
   }
 
   protected showTimeRangeError(block: AbstractControl, start: DatePicker, end: DatePicker): boolean {
-    return block.hasError('timeRange') && !end.overlayVisible && this.canShowScheduleError(block, start);
+    return block.hasError('timeRange') && !end.overlayVisible() && this.canShowScheduleError(block, start);
   }
 
   protected confirmTime(picker: DatePicker): void {
-    if (this.blocks().disabled || !picker.overlayVisible) return;
+    if (this.blocks().disabled || !picker.overlayVisible()) return;
     picker.updateTime();
     picker.hideOverlay();
   }

@@ -1,8 +1,9 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-character-counter',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './character-counter.html',
 })
 export class CharacterCounter {

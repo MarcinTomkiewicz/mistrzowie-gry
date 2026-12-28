@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { InputTextModule } from 'primeng/inputtext';
@@ -16,6 +16,7 @@ import { createStaffingRealizationScheduleEditorI18n } from './staffing-realizat
   selector: 'app-staffing-realization-slot-editor',
   imports: [ReactiveFormsModule, InputTextModule, DatePickerModule, ItemEditorActions],
   templateUrl: './staffing-realization-slot-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     provideTranslocoScope('adminStaffing', STAFFING_SCOPE, 'common'),
   ],

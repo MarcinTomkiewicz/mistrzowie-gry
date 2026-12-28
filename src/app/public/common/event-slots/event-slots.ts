@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input, output, type TemplateRef } from '@angular/core';
+import { Component, computed, inject, input, output, type TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -18,6 +18,7 @@ import { SystemChip } from '../../../common/system-chip/system-chip';
   imports: [NgTemplateOutlet, ButtonModule, SkeletonModule, SystemChip],
   templateUrl: './event-slots.html',
   styleUrl: './event-slots.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('sessions', 'common')],
 })
 export class EventSlots {

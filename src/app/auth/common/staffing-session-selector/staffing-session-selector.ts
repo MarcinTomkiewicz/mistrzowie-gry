@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -28,6 +28,7 @@ import { createStaffingSessionSelectorI18n } from './staffing-session-selector.i
   selector: 'app-staffing-session-selector',
   imports: [ReactiveFormsModule, ButtonModule, DialogModule, SelectModule, LoadingOverlay, SessionDetails, SessionForm],
   templateUrl: './staffing-session-selector.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(GM_STAFFING_SCOPE, 'gmSessions', 'common')],
 })
 export class StaffingSessionSelector {

@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { AccordionModule } from 'primeng/accordion';
 
@@ -12,6 +12,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-context-addon',
   imports: [AccordionModule, CatalogContextDescriptions, CatalogContextParameters, CatalogContextPrices],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @let copy = i18n.copy();
     @let item = addon();

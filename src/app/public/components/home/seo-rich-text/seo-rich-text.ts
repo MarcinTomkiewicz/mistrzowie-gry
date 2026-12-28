@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 
@@ -16,6 +16,7 @@ import { createSeoRichTextI18n } from './seo-rich-text.i18n';
   standalone: true,
   imports: [AnimateOnScrollModule, InternalLinkText],
   templateUrl: './seo-rich-text.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('home', 'common')],
 })
 export class SeoRichText {

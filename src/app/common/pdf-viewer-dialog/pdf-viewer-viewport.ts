@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterRenderEffect, Component, ElementRef, computed, input, output, signal, type TemplateRef, untracked, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, computed, input, output, signal, type TemplateRef, untracked, viewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import type {
   IPdfPinchGesture,
@@ -20,6 +20,7 @@ type ViewportAnchor = IPdfViewportAnchor & { centerAfterResize?: boolean };
   selector: 'app-pdf-viewer-viewport',
   imports: [NgTemplateOutlet],
   templateUrl: './pdf-viewer-viewport.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pdf-viewer-viewport.scss',
 })
 export class PdfViewerViewport {

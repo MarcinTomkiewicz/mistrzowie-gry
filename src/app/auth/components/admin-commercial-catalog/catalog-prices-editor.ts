@@ -1,9 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, inject, Injector, input, signal, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, input, signal, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 
-import { AccordionModule } from 'primeng/accordion';
+import { AccordionModule, type AccordionValue } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -40,6 +40,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
     InputNumberModule, InputTextModule, SelectModule, TableModule,
     ResponsiveTableCell, ItemEditorActions, PriceEditor, PriceValue, CatalogFrequencyFields,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-prices-editor.html',
 })
 export class CatalogPricesEditor {
@@ -173,7 +174,7 @@ export class CatalogPricesEditor {
     if (this.expandedPrice() === id) this.expandedPrice.set(null);
   }
 
-  protected selectParameters(id: string, value: string | number | string[] | number[] | null | undefined): void {
+  protected selectParameters(id: string, value: AccordionValue): void {
     this.expandedParameters.set(value === 'parameters' ? id : null);
   }
 

@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 
@@ -51,6 +51,7 @@ import { createChaoticThursdaysI18n } from './chaotic-thursdays.i18n';
   ],
   templateUrl: './chaotic-thursdays.html',
   styleUrl: './chaotic-thursdays.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     provideTranslocoScope('chaoticThursdays', 'eventPage', 'common'),
     ChaoticThursdaysFacade,

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { type Tabs, TabsModule } from 'primeng/tabs';
 import { isObservable, of, switchMap } from 'rxjs';
@@ -17,6 +17,7 @@ import { ContractTemplatesFacade } from './contract-templates-facade';
   selector: 'app-admin-contracts',
   imports: [TabsModule, LoadingOverlay, ContractTemplateCatalog, ContractPreparation, ContractFamilies, ContractAgreementArchive],
   templateUrl: './admin-contracts.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [ContractTemplatesFacade, ContractAgreementSave, ContractPreparationFacade, provideTranslocoScope(ADMIN_CONTRACT_TEMPLATES_SCOPE, 'common')],
 })
 export class AdminContracts {

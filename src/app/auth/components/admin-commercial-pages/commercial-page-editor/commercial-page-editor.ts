@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -48,6 +48,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
     CommercialPageSeoEditor, CommercialProductsEditor, CommercialPublicationIssueMessages,
   ],
   templateUrl: './commercial-page-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     CommercialPageCatalog,
     CommercialPagePreviews,

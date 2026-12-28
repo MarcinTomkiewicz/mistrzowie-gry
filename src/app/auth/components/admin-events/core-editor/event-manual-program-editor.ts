@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, output } from '@angular/core';
+import { Component, computed, DestroyRef, inject, output, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -28,6 +28,7 @@ import { EventManualActivityEditor } from './event-manual-activity-editor';
   imports: [ReactiveFormsModule, ButtonModule, DatePickerModule, FloatLabelModule, InputNumberModule, MessageModule, SelectModule,
     EventManualRpgEditor, EventManualActivityEditor],
   templateUrl: './event-manual-program-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventManualProgramEditor {

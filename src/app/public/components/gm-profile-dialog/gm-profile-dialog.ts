@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
@@ -58,6 +59,7 @@ interface IGmProfileDialogTabOption {
   ],
   templateUrl: './gm-profile-dialog.html',
   styleUrl: './gm-profile-dialog.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('ourTeam', 'common', 'sessions')],
 })
 export class GmProfileDialog<

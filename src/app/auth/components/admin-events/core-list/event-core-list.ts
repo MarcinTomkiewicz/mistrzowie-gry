@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, effect, inject, signal, type TemplateRef, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, inject, signal, type TemplateRef, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -34,6 +34,7 @@ import { EventCoreDispositionController } from './event-core-disposition-control
   imports: [RouterLink, ReactiveFormsModule, ButtonModule, CheckboxModule, ChipModule,
     MessageModule, TableModule, ToggleSwitchModule, TooltipModule, LoadingOverlay],
   templateUrl: './core-list.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminEvents', 'common'), EventCoreActivationController, EventCoreDispositionController],
 })
 export class EventCoreList {

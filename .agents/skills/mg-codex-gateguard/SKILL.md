@@ -13,6 +13,15 @@ Declare exact repository-relative file paths (including planned new paths, delet
 node scripts/mg-quality-gate.mjs preflight --kind angular --file src/app/feature/example.ts --read src/app/feature/example.ts --read AGENTS.md
 ```
 
+For a large, already reviewed scope, do not place hundreds of path arguments or a giant JSON literal in the process command line. Send the exact lists as UTF-8 JSON via stdin. Example for PowerShell, with `$fileScope` and `$readEvidence` containing only previously established and read exact repo-relative paths:
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+@{ file = @($fileScope); read = @($readEvidence) } | ConvertTo-Json -Compress -Depth 4 | node scripts/mg-quality-gate.mjs preflight --kind angular --manifest-stdin
+```
+
+Include the hook's `--ticket` if provided. Optional manifest arrays are `ui-analogue` and `expected-dirty` (only user-accepted paths). Both `file` and `read` evidence are required as for ordinary CLI use; `ui-analogue` may provide evidence. Do not mix path flags with manifest lists; no ticket/kind, wildcards, directories, guessed paths or authorization in the JSON. Do not automate widening scope from search results. The same normalizer, path checks, prior-scope retention, baseline, dirty checks, evidence hashing and receipt apply. No temporary manifest file in the repo.
+
 If Codex's hook supplies a ticket, include `--ticket <ticket>`. Use `--kind other` for non-Angular. Include `--ui-analogue <path>` for actual UI analogue, or describe why no credible analogue exists in the task notes; use `--expected-dirty <exact-path>` only when explicitly accepted by the user. The command records existing evidence file hashes and exact scope, not semantic proof or permission. For a necessary new path within the same outcome, repeat preflight with the complete original scope plus that path and concrete evidence; never add a new functional goal. Hook denies apply_patch outside registered paths and rejects recognized reserved operations. Do not bypass hook via shell, alternative tool, agent or script. If no hook is supported/trusted, still use explicit preflight and verification ticket.
 
 If unable to establish facts, report BLOCKED with one concrete missing input/handoff. A path existing or grep matching is not a substitute for reading and understanding it.

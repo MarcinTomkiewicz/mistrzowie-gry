@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -22,6 +22,7 @@ import { createGmStaffingHubI18n } from './gm-staffing-hub.i18n';
   selector: 'app-gm-staffing-hub',
   imports: [RouterLink, ButtonModule, LoadingOverlay],
   templateUrl: './gm-staffing-hub.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(GM_STAFFING_SCOPE, STAFFING_SCOPE, 'common')],
 })
 export class GmStaffingHub {

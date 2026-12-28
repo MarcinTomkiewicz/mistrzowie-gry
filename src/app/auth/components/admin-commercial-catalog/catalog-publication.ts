@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -28,6 +28,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
     ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, DialogModule, TableModule,
     LoadingOverlay, ResponsiveTableCell, CatalogImpact, CatalogImpactIssues,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-publication.html',
 })
 export class CatalogPublication {

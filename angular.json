@@ -109,7 +109,13 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "inlineStyleLanguage": "scss",
+            "externalDependencies": ["../flags/*"],
             "assets": [
+              {
+                "glob": "**/*.svg",
+                "input": "node_modules/flag-icons/flags",
+                "output": "/flags"
+              },
               {
                 "glob": "**/*",
                 "input": "public",

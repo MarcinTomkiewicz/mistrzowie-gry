@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -17,6 +17,7 @@ import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18
 @Component({
   selector: 'app-contract-pagination-editor',
   imports: [ReactiveFormsModule, NgTemplateOutlet, DialogModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, SelectModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-pagination-editor.html',
 })
 export class ContractPaginationEditor {

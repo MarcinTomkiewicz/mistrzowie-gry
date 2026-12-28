@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -36,6 +36,7 @@ import { createStaffingRealizationListI18n } from './staffing-realization-list.i
     InputTextModule, SelectModule, TableModule, ToggleSwitchModule, LoadingOverlay,
   ],
   templateUrl: './staffing-realization-list.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminStaffing', STAFFING_SCOPE, 'common')],
 })
 export class StaffingRealizationList {

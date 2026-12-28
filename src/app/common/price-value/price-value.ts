@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import {
   createCommonLabelsI18n,
@@ -10,6 +10,7 @@ import { formatPrice } from '../../core/utils/price-format';
 @Component({
   selector: 'app-price-value',
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './price-value.html',
 })
 export class PriceValue {

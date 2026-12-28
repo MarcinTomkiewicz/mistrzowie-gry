@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type { MaterializedReference } from '../../core/types/commercial-materialized';
 import type {
@@ -22,6 +22,7 @@ import { CommercialProductComparisonTable } from './commercial-product-compariso
     CommercialProductComparisonTable,
   ],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-product-collection.html',
 })
 export class CommercialProductCollection {

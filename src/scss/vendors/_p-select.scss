@@ -1,3 +1,5 @@
+@use "../abstracts/mixins" as m;
+
 :where(.mg-form, form, .mg-card form, div) {
   .p-select {
     background: var(--mg-form-bg);
@@ -50,6 +52,7 @@
 }
 
 .p-select-option {
+  @include m.menu-typography;
   color: var(--mg-form-text);
 
   &::before {
@@ -69,18 +72,4 @@
     -webkit-mask-image: unset;
     mask-image: unset;
   }
-}
-
-.p-select-option:hover {
-  background: var(--mg-form-border-hover);
-}
-
-.p-select-option.p-select-option-selected {
-  background: var(--mg-form-border-hover);
-  color: var(--mg-form-text);
-}
-
-.p-select-option:not(.p-select-option-selected):not(.p-disabled).p-focus {
-  background: var(--mg-form-border-hover);
-  color: var(--mg-form-text);
 }

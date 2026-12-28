@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 
@@ -29,6 +29,7 @@ import { EventSignupSessionEditor } from './event-signup-session-editor';
   ],
   templateUrl: './event-signup-form.html',
   styleUrl: './event-signup-form.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     EventSignupFormFacade,
     provideTranslocoScope('eventSignup', 'common', 'sessions'),

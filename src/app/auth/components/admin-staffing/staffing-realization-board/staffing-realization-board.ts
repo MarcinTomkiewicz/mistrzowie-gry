@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -33,6 +33,7 @@ import { createStaffingRealizationBoardI18n } from './staffing-realization-board
   selector: 'app-staffing-realization-board',
   imports: [NgTemplateOutlet, ButtonModule, DialogModule, TableModule, LoadingOverlay, StaffingRealizationAvailability, StaffingAdminProposal, StaffingFinalPlanEditor, StaffingCandidateDiscussion, StaffingCandidateSessionProposals, StaffingConfirmedRoster],
   templateUrl: './staffing-realization-board.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminStaffing', STAFFING_SCOPE, GM_STAFFING_SCOPE, 'common')],
 })
 export class StaffingRealizationBoard {

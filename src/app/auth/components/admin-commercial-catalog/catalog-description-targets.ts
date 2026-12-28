@@ -1,5 +1,4 @@
 import { Directive, inject, input } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { type ControlValueAccessor, type FormControl, NgControl } from '@angular/forms';
 
 import type { TreeNode } from 'primeng/api';
@@ -29,14 +28,14 @@ export class CatalogDescriptionTargets implements ControlValueAccessor {
 
   constructor() {
     inject(NgControl, { self: true }).valueAccessor = this;
-    this.picker.onShow.pipe(takeUntilDestroyed()).subscribe(() => this.project(this.targets().control.value));
-    this.picker.onNodeSelect.pipe(takeUntilDestroyed()).subscribe(({ node }) => this.toggle(node, true));
-    this.picker.onNodeUnselect.pipe(takeUntilDestroyed()).subscribe(({ node }) => this.toggle(node, false));
+    this.picker.onShow.subscribe(() => this.project(this.targets().control.value));
+    this.picker.onNodeSelect.subscribe(({ node }) => this.toggle(node, true));
+    this.picker.onNodeUnselect.subscribe(({ node }) => this.toggle(node, false));
   }
 
   writeValue(targets: CatalogDescriptionTarget[]): void {
     this.picker.writeValue(targets.map(this.targets().nodeFor));
-    if (this.picker.overlayVisible) this.project(targets);
+    if (this.picker.overlayVisible()) this.project(targets);
   }
 
   registerOnChange(change: (value: CatalogDescriptionTarget[]) => void): void {
@@ -54,7 +53,7 @@ export class CatalogDescriptionTargets implements ControlValueAccessor {
 
   // PrimeNG creates the tree lazily. Replay only explicit choices through its checkbox propagation.
   private project(targets: CatalogDescriptionTarget[]): void {
-    const tree = this.picker.treeViewChild;
+    const tree = this.picker.treeViewChild();
     if (!tree) return;
     this.picker.resetPartialSelected();
     tree.selection.set([]);
@@ -65,7 +64,7 @@ export class CatalogDescriptionTargets implements ControlValueAccessor {
   }
 
   private toggle(node: TreeNode<CatalogDescriptionTarget>, selected: boolean): void {
-    const tree = this.picker.treeViewChild;
+    const tree = this.picker.treeViewChild();
     if (!tree || !node.data) throw new TypeError('Invalid catalog description target event.');
     const { control, nodeFor } = this.targets();
     const next = control.value.flatMap((target) => {

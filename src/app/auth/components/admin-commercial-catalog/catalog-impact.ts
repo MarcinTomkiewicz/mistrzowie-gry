@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -14,6 +14,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-impact',
   imports: [ButtonModule, TableModule, ResponsiveTableCell, CatalogImpactContent, CatalogImpactIssues],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-impact.html',
 })
 export class CatalogImpact {

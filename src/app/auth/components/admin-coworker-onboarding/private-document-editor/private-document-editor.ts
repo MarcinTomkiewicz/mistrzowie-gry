@@ -1,4 +1,4 @@
-import { Component, input, output, type OnChanges, type SimpleChanges } from '@angular/core';
+import { Component, input, output, type OnChanges, type SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -19,6 +19,7 @@ export type PrivateDocumentEditKind = 'reject' | 'reclassify';
 @Component({
   selector: 'app-private-document-editor',
   imports: [ReactiveFormsModule, ButtonModule, DialogModule, IftaLabelModule, SelectModule, TextareaModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './private-document-editor.html',
 })
 export class PrivateDocumentEditor implements OnChanges {

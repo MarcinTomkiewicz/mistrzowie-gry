@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { ISelectOption } from '../../../../../core/interfaces/i-select-option';
 import { CoworkerQuestionnaireInsuranceForm } from '../../../../../core/types/coworker-questionnaire-form';
@@ -22,6 +22,7 @@ import { QuestionnaireInsuranceStatus } from './questionnaire-insurance-status';
     QuestionnaireInsuranceEmployment,
     QuestionnaireInsuranceStatus,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-insurance.html',
 })
 export class QuestionnaireInsurance {

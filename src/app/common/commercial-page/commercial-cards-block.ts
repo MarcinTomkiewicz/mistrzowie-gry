@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { commercialTaxModes } from '../../core/domain/commercial-pages/commercial-product-collection';
 import { commercialDescription, commercialPriceGroups } from '../../core/domain/commercial-pages/commercial-product-fields';
@@ -11,6 +11,7 @@ import { CommercialReferencePrices } from './commercial-reference-prices';
   selector: 'app-commercial-cards-block',
   imports: [RichContent, CommercialReferencePrices, CommercialPriceFootnotes],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-cards-block.html',
 })
 export class CommercialCardsBlock {

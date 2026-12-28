@@ -57,24 +57,24 @@
           <div class="w-100 overflow-x-auto">
             <p-table class="w-100" [value]="rowVms()" dataKey="item.id" tableStyleClass="mg-responsive-table"
               [paginator]="true" [rows]="pageSize()" [rowsPerPageOptions]="rowsPerPageOptions"
-              [alwaysShowPaginator]="false" [first]="first()" (firstChange)="first.set($event)"
-              (rowsChange)="pageSize.set($event)">
+              [alwaysShowPaginator]="false" [first]="first()" (firstChange)="first.set($event ?? 0)"
+              (rowsChange)="pageSize.set($event ?? pageSize())">
               <ng-template #header>
                 <tr class="hide-down-sm">
                   <th scope="col" class="small-caps" pSortableColumn="item.name">
-                    {{ labels.name }} <p-sortIcon field="item.name" />
+                    {{ labels.name }} <p-sort-icon field="item.name" />
                   </th>
                   <th scope="col" class="small-caps" pSortableColumn="item.startDate">
-                    {{ table.dates }} <p-sortIcon field="item.startDate" />
+                    {{ table.dates }} <p-sort-icon field="item.startDate" />
                   </th>
                   <th scope="col" class="small-caps" pSortableColumn="item.city">
-                    {{ labels.city }} <p-sortIcon field="item.city" />
+                    {{ labels.city }} <p-sort-icon field="item.city" />
                   </th>
                   <th scope="col" class="small-caps" pSortableColumn="typeLabel">
-                    {{ table.type }} <p-sortIcon field="typeLabel" />
+                    {{ table.type }} <p-sort-icon field="typeLabel" />
                   </th>
                   <th scope="col" class="small-caps" pSortableColumn="statusLabel">
-                    {{ labels.status }} <p-sortIcon field="statusLabel" />
+                    {{ labels.status }} <p-sort-icon field="statusLabel" />
                   </th>
                   <th scope="col" class="small-caps text-center">{{ table.staffingSummary }}</th>
                   <th scope="col" class="small-caps text-right">{{ i18n.commonTable().actions }}</th>

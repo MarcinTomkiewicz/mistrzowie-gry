@@ -1,4 +1,4 @@
-import { Component, effect, type ElementRef, input, output, viewChildren } from '@angular/core';
+import { Component, effect, type ElementRef, input, output, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -14,6 +14,7 @@ import { ContractEditorBlock } from './contract-editor-block';
 @Component({
   selector: 'app-contract-group-editor',
   imports: [ReactiveFormsModule, ContractEditorBlock, ButtonModule, InputNumberModule, InputTextModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-group-editor.html',
 })
 export class ContractGroupEditor {

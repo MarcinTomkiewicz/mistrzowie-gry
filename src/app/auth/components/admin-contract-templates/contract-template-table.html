@@ -6,13 +6,13 @@
   <ng-template #header>
     <tr class="hide-down-sm">
       <th scope="col" class="small-caps" pSortableColumn="template.original_filename">
-        {{ labels.document }} <p-sortIcon field="template.original_filename" />
+        {{ labels.document }} <p-sort-icon field="template.original_filename" />
       </th>
       <th scope="col" class="small-caps" pSortableColumn="familyLabel">
-        {{ copy.family }} <p-sortIcon field="familyLabel" />
+        {{ copy.family }} <p-sort-icon field="familyLabel" />
       </th>
       <th scope="col" class="small-caps" pSortableColumn="statusLabel">
-        {{ labels.status }} <p-sortIcon field="statusLabel" />
+        {{ labels.status }} <p-sort-icon field="statusLabel" />
       </th>
       <th scope="col" class="small-caps text-right">{{ table.actions }}</th>
     </tr>

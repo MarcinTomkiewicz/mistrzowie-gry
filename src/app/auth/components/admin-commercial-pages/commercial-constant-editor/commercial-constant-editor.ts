@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, output } from '@angular/core';
+import { Component, computed, effect, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 
@@ -41,6 +41,7 @@ import { createAdminCommercialConstantsI18n } from '../admin-commercial-constant
     SelectModule,
     SelectButtonModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-constant-editor.html',
 })
 export class CommercialConstantEditor {

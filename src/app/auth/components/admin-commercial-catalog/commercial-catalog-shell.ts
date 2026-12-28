@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterOutlet } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -18,6 +18,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
   selector: 'app-commercial-catalog-shell',
   imports: [ReactiveFormsModule, RouterOutlet, RouteTabShell, ButtonModule, SelectModule, CatalogPublication],
   providers: [provideTranslocoScope('adminCommercialCatalog', 'commercialPages', 'common'), CommercialCatalogFacade],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-route-tab-shell [heading]="nav().commercialCatalog"
       [seoTitle]="nav().commercialCatalog" [canonicalUrl]="pageUrl" [tabs]="tabs()">

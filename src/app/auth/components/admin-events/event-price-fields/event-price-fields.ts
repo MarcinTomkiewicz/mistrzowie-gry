@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, type FormControl } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
@@ -11,6 +11,7 @@ import { createEventCoreEditorI18n } from '../core-editor/core-editor.i18n';
   selector: 'app-event-price-fields',
   imports: [ReactiveFormsModule, InputNumberModule, SelectModule],
   templateUrl: './event-price-fields.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventPriceFields {

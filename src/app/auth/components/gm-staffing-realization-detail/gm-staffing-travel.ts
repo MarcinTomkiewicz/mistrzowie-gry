@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { GM_STAFFING_HUB_ROUTE } from '../../../core/configs/staffing-realization.config';
@@ -9,6 +9,7 @@ import { GmStaffingTravelTerms } from './gm-staffing-travel-terms';
 @Component({
   selector: 'app-gm-staffing-travel',
   imports: [GmStaffingTravelTerms],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './gm-staffing-travel.html',
 })
 export class GmStaffingTravel {

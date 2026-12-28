@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -34,6 +34,7 @@ import { createEventSignupI18n } from './event-signup.i18n';
   ],
   templateUrl: './event-signup.html',
   styleUrl: './event-signup.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     EventSignupPageFacade,
     provideTranslocoScope('eventSignup', 'common'),

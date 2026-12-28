@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 
@@ -25,6 +25,7 @@ export type CatalogSelection = ({ kind: 'category'; entry: CatalogCategory | nul
 @Component({
   selector: 'app-commercial-catalog-editor',
   imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, SelectModule, CatalogItemFields],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-catalog-editor.html',
 })
 export class CommercialCatalogEditor {

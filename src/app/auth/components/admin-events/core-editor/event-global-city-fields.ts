@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -13,6 +13,7 @@ import { createEventCoreEditorI18n } from './core-editor.i18n';
   selector: 'app-event-global-city-fields',
   imports: [ReactiveFormsModule, InputTextModule, SelectModule, ContextHelp, CharacterCounter],
   templateUrl: './event-global-city-fields.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalCityFields {

@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { provideTranslocoScope, TranslocoService } from '@jsverse/transloco';
@@ -19,6 +19,7 @@ import { CommercialPagePublication } from '../commercial-page-publication/commer
   selector: 'app-commercial-page-preview',
   imports: [ButtonModule, LoadingOverlay, CommercialPagePreviewContent, CommercialPagePublication],
   templateUrl: './commercial-page-preview.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CommercialPagePreviews, provideTranslocoScope('adminCommercialPages', 'commercialPages', 'common')],
 })
 export class CommercialPagePreview {

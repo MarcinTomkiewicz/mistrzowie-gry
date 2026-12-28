@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injector, signal, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injector, signal, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -38,6 +38,7 @@ type CatalogCategoryOrProductRow = Exclude<CatalogRow, { kind: 'addon' }>;
     LoadingOverlay, ResponsiveTableCell, DocumentOperations, ItemEditorActions,
     CommercialCatalogEditor, CommercialCatalogContext, CatalogAddonRules,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-catalog-list.html',
 })
 export class CommercialCatalogList {

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type { MaterializedPageSection, MaterializedReference } from '../../core/types/commercial-materialized';
 import { RichContent } from '../rich-content/rich-content';
@@ -19,6 +19,7 @@ import { CommercialTableBlock } from './commercial-table-block';
     CommercialTableBlock,
   ],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-page-block.html',
 })
 export class CommercialPageBlock {

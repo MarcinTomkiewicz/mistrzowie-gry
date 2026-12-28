@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 
@@ -16,6 +16,7 @@ import { OnboardingDetailTab } from './onboarding-detail-tab';
   standalone: true,
   imports: [RouterOutlet, RouteTabShell],
   templateUrl: './admin-coworker-shell.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [OnboardingDetailTab, provideTranslocoScope(ADMIN_COWORKER_SHELL_SCOPE, 'common')],
 })
 export class AdminCoworkerShell {

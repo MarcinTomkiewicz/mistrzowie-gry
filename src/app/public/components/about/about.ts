@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
 import { AnimateOnScrollModule } from 'primeng/animateonscroll';
@@ -23,6 +23,7 @@ import { createAboutI18n } from './about.i18n';
   ],
   templateUrl: './about.html',
   styleUrl: './about.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common', 'about')],
 })
 export class About {

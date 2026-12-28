@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, type TemplateRef } from '@angular/core';
+import { Component, computed, input, type TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { CheckboxModule } from 'primeng/checkbox';
@@ -17,6 +17,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
 @Component({
   selector: 'app-catalog-meeting-fields',
   imports: [NgTemplateOutlet, ReactiveFormsModule, CheckboxModule, InputNumberModule, SelectModule, CatalogFrequencyFields],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-meeting-fields.html',
 })
 export class CatalogMeetingFields {

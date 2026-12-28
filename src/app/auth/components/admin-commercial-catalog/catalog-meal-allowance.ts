@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, inject, input, type OnChanges } from '@angular/core';
+import { Component, computed, inject, input, type OnChanges, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { map, merge, of, Subject, switchMap, tap } from 'rxjs';
@@ -21,6 +21,7 @@ import { catalogOptions, createCommercialCatalogI18n } from './commercial-catalo
 @Component({
   selector: 'app-catalog-meal-allowance',
   imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputTextModule, SelectModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-meal-allowance.html',
 })
 export class CatalogMealAllowance implements OnChanges {

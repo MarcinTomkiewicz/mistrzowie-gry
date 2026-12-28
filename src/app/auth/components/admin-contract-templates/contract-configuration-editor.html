@@ -191,7 +191,7 @@
         </ul>
       }
 
-      @let boundaries = facade.sections.confirmed()?.sections;
+      @let boundaries = $safeNavigationMigration(facade.sections.confirmed()?.sections);
       @if (boundaries && state.pdfBytes && facade.exampleSource(); as example) {
         <app-contract-editor-block #previewBlock [heading]="copy.previewValues" [count]="example.configuration.fields.length" [expanded]="true">
           <app-contract-values-form [configuration]="example.configuration" [boundaries]="boundaries"

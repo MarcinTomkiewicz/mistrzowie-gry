@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type { MaterializedReference } from '../../core/types/commercial-materialized';
 import type { CommercialLayoutField } from '../../core/types/commercial-page-builder';
@@ -12,6 +12,7 @@ import { CommercialReferencePrices } from './commercial-reference-prices';
   selector: 'app-commercial-product-field-value',
   imports: [ExpandableText, CommercialReferencePrices],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-product-field-value.html',
 })
 export class CommercialProductFieldValue {

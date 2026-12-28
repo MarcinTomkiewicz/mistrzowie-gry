@@ -27,7 +27,7 @@
           icon="pi pi-send"
           [label]="i18n.page().publishAll"
           [disabled]="!draftConstants().length || isBusy()"
-          [loading]="action?.kind === 'publish' && action?.id === null"
+          [loading]="action?.kind === 'publish' && $safeNavigationMigration(action?.id) === null"
           (onClick)="publish()"
         />
         <p-button

@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, signal, viewChild, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, signal, viewChild, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { type AbstractControl, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -36,6 +36,7 @@ import { ContractPlacementProperties } from './contract-placement-properties';
   selector: 'app-contract-configuration-layout',
   imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, SelectModule, TableModule, ResponsiveTableCell,
     NgTemplateOutlet, ContractEditorBlock, PdfViewerDialog, ContractPaginationEditor, ContractPlacementOverlay, ContractPlacementProperties],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-configuration-layout.html',
 })
 export class ContractConfigurationLayout {

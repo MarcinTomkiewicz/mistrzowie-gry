@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
@@ -42,6 +42,7 @@ import { JoinThePartySummary } from './join-the-party-summary';
   ],
   templateUrl: './join-the-party.html',
   styleUrl: './join-the-party.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('joinTheParty', 'common')],
 })
 export class JoinTheParty {

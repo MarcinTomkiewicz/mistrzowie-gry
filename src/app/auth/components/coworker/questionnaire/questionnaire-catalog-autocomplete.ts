@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import {
   ControlValueAccessor,
   FormControl,
@@ -19,6 +19,7 @@ import { stringToSlug } from '../../../../core/utils/normalize-text';
   selector: 'app-questionnaire-catalog-autocomplete',
   standalone: true,
   imports: [ReactiveFormsModule, AutoCompleteModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-catalog-autocomplete.html',
 })
 export class QuestionnaireCatalogAutocomplete implements ControlValueAccessor {

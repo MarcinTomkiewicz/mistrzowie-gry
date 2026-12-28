@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type { MyStaffingTravelTerms } from '../../../core/interfaces/my-staffing-realization';
 import { formatNumber } from '../../../core/utils/number-format';
@@ -6,6 +6,7 @@ import { createGmStaffingTravelTermsI18n } from './gm-staffing-realization-detai
 
 @Component({
   selector: 'app-gm-staffing-travel-terms',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './gm-staffing-travel-terms.html',
 })
 export class GmStaffingTravelTerms {

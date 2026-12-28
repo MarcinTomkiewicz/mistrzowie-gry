@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -20,6 +20,7 @@ import { StaffingCandidateDiscussion } from '../../common/staffing-candidate-dis
 @Component({
   selector: 'app-gm-staffing-participation',
   imports: [ReactiveFormsModule, ButtonModule, MultiSelectModule, SelectModule, GmStaffingSessionProposals, StaffingCandidateDiscussion],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './gm-staffing-participation.html',
 })
 export class GmStaffingParticipation {

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { PriceValue } from '../../../common/price-value/price-value';
 import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial-pages.config';
@@ -11,6 +11,7 @@ import { createCommercialPricingI18n } from '../../../core/translations/commerci
 @Component({
   selector: 'app-catalog-context-prices',
   imports: [PriceValue],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @let copy = i18n.copy();
     @if (entries().length) {

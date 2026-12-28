@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { type FormControl, ReactiveFormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 
@@ -12,6 +12,7 @@ import type { ContractFamily } from '../../../core/types/contract-template';
     '[class.w-px-250]': 'compact()',
     '[class.w-100-sm]': 'compact()',
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <label [id]="inputId() + '-label'" [for]="inputId()">{{ label() }}</label>
     <p-select class="w-100" size="small" [inputId]="inputId()" [ariaLabelledBy]="inputId() + '-label'"

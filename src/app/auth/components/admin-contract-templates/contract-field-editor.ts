@@ -1,4 +1,4 @@
-import { Component, computed, effect, type ElementRef, input, output, viewChild } from '@angular/core';
+import { Component, computed, effect, type ElementRef, input, output, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -27,6 +27,7 @@ import { ContractTimeInput } from './contract-time-input';
   selector: 'app-contract-field-editor',
   imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, InputNumberModule, InputTextModule, SelectModule, TextareaModule, ItemEditorActions,
     ContractCalculationEditor, ContractTimeInput],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-field-editor.html',
 })
 export class ContractFieldEditor {

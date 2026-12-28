@@ -1,4 +1,4 @@
-import { Component, effect, inject, input } from '@angular/core';
+import { Component, effect, inject, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { Seo } from '../../../core/services/seo/seo';
 import type { RouteTabDefinition } from '../../../core/types/route-tab';
@@ -8,6 +8,7 @@ import { RouteTabs } from '../../../common/route-tabs/route-tabs';
   selector: 'app-route-tab-shell',
   standalone: true,
   imports: [RouteTabs],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './route-tab-shell.html',
 })
 export class RouteTabShell {

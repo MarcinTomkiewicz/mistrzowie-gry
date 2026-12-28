@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, input, linkedSignal, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, input, linkedSignal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { DatePicker } from 'primeng/datepicker';
 
@@ -10,6 +10,7 @@ import { normalizeTimeInput } from '../../../core/utils/time-format';
   selector: 'app-contract-time-input',
   imports: [DatePicker, ReactiveFormsModule],
   templateUrl: './contract-time-input.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'w-100 min-w-0' },
 })
 export class ContractTimeInput {
@@ -25,7 +26,7 @@ export class ContractTimeInput {
     afterRenderEffect(() => {
       if (this.typing()) return;
       // PrimeNG parses strings through a local Date, even when reattaching a control.
-      const element = this.picker().inputfieldViewChild?.nativeElement;
+      const element = this.picker().inputfieldViewChild()?.nativeElement;
       const text = this.control().value ?? '';
       if (element instanceof HTMLInputElement && typeof text === 'string' && element.value !== text) {
         element.value = text;
@@ -35,7 +36,7 @@ export class ContractTimeInput {
 
   protected openPicker(event: Event): void {
     const picker = this.picker();
-    if (this.control().disabled || !picker.focus || picker.overlayVisible) return;
+    if (this.control().disabled || !picker.focus() || picker.overlayVisible()) return;
     event.preventDefault();
     event.stopPropagation();
     picker.toggle();
@@ -43,7 +44,7 @@ export class ContractTimeInput {
 
   normalizeActive(): void {
     const picker = this.picker();
-    if (picker.focus) this.normalize(picker.inputfieldViewChild?.nativeElement);
+    if (picker.focus()) this.normalize(picker.inputfieldViewChild()?.nativeElement);
   }
 
   protected normalize(element: EventTarget | null): void {

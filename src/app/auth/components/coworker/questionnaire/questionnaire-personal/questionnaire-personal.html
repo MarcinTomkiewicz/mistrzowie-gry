@@ -214,10 +214,9 @@
         errorId="questionnaire-citizenship-error"
       />
       @if (unrecognizedCitizenship(); as citizenship) {
-        <p-message
-          severity="warn"
-          [text]="i18n.status().legacyCitizenshipNotice + ' (' + citizenship + ')'"
-        />
+        <p-message severity="warn">
+          {{ i18n.status().legacyCitizenshipNotice + ' (' + citizenship + ')' }}
+        </p-message>
       }
     </div>
 

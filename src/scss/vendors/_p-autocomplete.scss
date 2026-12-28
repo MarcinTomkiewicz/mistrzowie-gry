@@ -1,3 +1,5 @@
+@use "../abstracts/mixins" as m;
+
 :where(.mg-form, form, .mg-card form) {
   .p-autocomplete {
     width: 100%;
@@ -73,6 +75,7 @@
 }
 
 .p-autocomplete-option {
+  @include m.menu-typography;
   color: var(--mg-form-text);
   &::before {
     content: "";
@@ -97,22 +100,6 @@
   background: var(--mg-form-bg);
   color: var(--mg-form-text);
   border: 1px solid var(--mg-form-border);
-}
-
-.p-autocomplete-option:hover {
-  background: var(--mg-form-border-hover);
-}
-
-.p-autocomplete-option.p-autocomplete-option-selected {
-  background: var(--mg-form-border-hover);
-  color: var(--mg-form-text);
-}
-
-.p-autocomplete-option:not(.p-autocomplete-option-selected):not(
-    .p-disabled
-  ).p-focus {
-  background: var(--mg-form-border-hover);
-  color: var(--mg-form-text);
 }
 
 .p-autocomplete-empty-message {

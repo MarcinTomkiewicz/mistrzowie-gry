@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -49,6 +50,7 @@ import { createContentArticlesI18n } from '../content-articles.i18n';
     LoadingOverlay,
   ],
   templateUrl: './content-article-detail.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('contentArticles', 'common')],
 })
 export class ContentArticleDetail implements OnInit {

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
-import { AccordionModule } from 'primeng/accordion';
+import { AccordionModule, type AccordionValue } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmationService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -33,6 +33,7 @@ import { SystemChip } from '../system-chip/system-chip';
   ],
   templateUrl: './session-list.html',
   styleUrl: './session-list.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common', 'sessions')],
 })
 export class SessionList {
@@ -216,7 +217,7 @@ export class SessionList {
   }
 
   onMobileAccordionChange(
-    value: string | number | string[] | number[] | null | undefined,
+    value: AccordionValue,
   ): void {
     if (Array.isArray(value)) {
       this.mobileExpandedSessionId.set(

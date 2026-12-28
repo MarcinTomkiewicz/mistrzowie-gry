@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -19,6 +19,7 @@ import { EventGlobalDiagnosticMessages, selectEventGlobalDiagnosticIssues } from
   selector: 'app-event-global-policy-editor',
   imports: [ReactiveFormsModule, ButtonModule, MessageModule, EventGlobalPriceEditor, EventGlobalRulesEditor, EventGlobalDiagnosticMessages],
   templateUrl: './event-global-policy-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalPolicyEditor {

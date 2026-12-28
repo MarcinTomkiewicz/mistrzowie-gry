@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -26,6 +26,7 @@ import { createOurTeamI18n } from './our-team.i18n';
   standalone: true,
   imports: [LoadingOverlay, GmProfiles, GmProfileDialog],
   templateUrl: './our-team.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('ourTeam', 'common')],
 })
 export class OurTeam {

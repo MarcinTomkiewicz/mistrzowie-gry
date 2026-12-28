@@ -5,6 +5,7 @@ import {
   computed,
   effect,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -49,6 +50,7 @@ import { createEventPageI18n } from './event-page.i18n';
     RouterLink, RouteTabs,
   ],
   templateUrl: './event-page.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     EventPageFacade, EventParticipantAvailability, EventParticipantSignupFacade, EventProgramOfflineSeats,
     provideTranslocoScope('eventPage', 'common', 'sessions'),

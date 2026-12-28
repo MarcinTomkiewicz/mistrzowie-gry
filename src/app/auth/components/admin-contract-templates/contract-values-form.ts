@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, inject, Injector, input, output, viewChild, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, input, output, viewChild, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type FormArray, FormGroupDirective, PristineChangeEvent, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -23,6 +23,7 @@ type ContractRows = FormArray<ReturnType<typeof createContractRowForm>>;
   selector: 'app-contract-values-form',
   imports: [ReactiveFormsModule, ButtonModule, TooltipModule, ContractValueFields, ItemEditorActions],
   templateUrl: './contract-values-form.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { '[inert]': 'locked()', '[attr.aria-disabled]': 'locked()' },
 })
 export class ContractValuesForm {

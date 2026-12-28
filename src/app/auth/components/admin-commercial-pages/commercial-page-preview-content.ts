@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { provideTranslocoScope } from '@jsverse/transloco';
 
 import { CommercialPageRenderer } from '../../../common/commercial-page/commercial-page-renderer';
@@ -12,6 +12,7 @@ import { CommercialPublicationIssueMessages } from './commercial-page-editor/com
   imports: [CommercialPageRenderer, CommercialPublicationIssueMessages],
   providers: [provideTranslocoScope('adminCommercialCatalog', 'commercialPages')],
   host: { class: 'flex-col-start-stretch gap-sm w-100 min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @let copy = i18n.previewPage();
     @let source = preview.source();

@@ -6,6 +6,7 @@ import {
   inject,
   OnInit,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -37,6 +38,7 @@ import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay'
   selector: 'app-commercial-page',
   imports: [LoadingOverlay, CommercialPageRenderer],
   templateUrl: './commercial-page.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common')],
 })
 export class CommercialPage implements OnInit {

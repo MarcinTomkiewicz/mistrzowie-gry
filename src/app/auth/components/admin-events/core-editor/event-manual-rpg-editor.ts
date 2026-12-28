@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -17,6 +17,7 @@ import { EventManualProgramController } from './event-manual-program-controller'
 @Component({
   selector: 'app-event-manual-rpg-editor',
   imports: [ReactiveFormsModule, ButtonModule, FloatLabelModule, InputNumberModule, InputTextModule, SelectModule, SessionDetails],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './event-manual-rpg-editor.html',
 })
 export class EventManualRpgEditor {

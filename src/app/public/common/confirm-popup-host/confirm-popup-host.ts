@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, inject, viewChild } from '@angular/core';
+import { Component, DestroyRef, inject, viewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { ConfirmDialog, ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmPopupModule } from 'primeng/confirmpopup';
@@ -9,6 +9,7 @@ import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
   selector: 'app-confirm-popup-host',
   standalone: true,
   imports: [NgTemplateOutlet, ConfirmDialogModule, ConfirmPopupModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <p-confirmpopup />
     <p-confirmdialog

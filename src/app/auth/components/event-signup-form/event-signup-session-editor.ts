@@ -5,6 +5,7 @@ import {
   inject,
   input,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -51,6 +52,7 @@ import { createEventSignupFormI18n } from './event-signup-form.i18n';
     SessionList,
     SessionForm,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './event-signup-session-editor.html',
 })
 export class EventSignupSessionEditor {

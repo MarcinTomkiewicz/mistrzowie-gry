@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -32,6 +32,7 @@ import { createStaffingFinalPlanEditorI18n } from './staffing-final-plan-editor.
   selector: 'app-staffing-final-plan-editor',
   imports: [ReactiveFormsModule, ButtonModule, LoadingOverlay, SessionDetails, StaffingFinalPlanAssignmentEditor],
   templateUrl: './staffing-final-plan-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('sessions')],
 })
 export class StaffingFinalPlanEditor {

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -20,6 +20,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
     TextareaModule,
     CommercialPublicationIssueMessages,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-page-seo-editor.html',
 })
 export class CommercialPageSeoEditor {

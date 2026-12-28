@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { ImageModule } from 'primeng/image';
 
@@ -21,6 +21,7 @@ import { SystemChip } from '../system-chip/system-chip';
   imports: [ImageModule, PdfThumbnail, PdfViewerDialog, SystemChip],
   templateUrl: './session-details.html',
   styleUrl: './session-details.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('sessions', 'common')],
 })
 export class SessionDetails {

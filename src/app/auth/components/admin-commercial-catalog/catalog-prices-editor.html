@@ -23,7 +23,7 @@
       (onRowExpand)="expand($event.data.id)" (onRowCollapse)="collapse($event.data.id)"
       [paginator]="prices().length > 5" [rows]="pageSize()" [rowsPerPageOptions]="[5, 10, 25]"
       paginatorDropdownAppendTo="body" [alwaysShowPaginator]="true"
-      [first]="first()" (firstChange)="first.set($event)" (rowsChange)="pageSize.set($event)">
+      [first]="first()" (firstChange)="first.set($event ?? 0)" (rowsChange)="pageSize.set($event ?? pageSize())">
       <ng-template #header>
         <tr class="hide-down-sm">
           <th scope="col" class="small-caps">{{ copy.priceLabel }}</th>

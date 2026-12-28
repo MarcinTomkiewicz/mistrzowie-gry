@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import type { IPdfPageSurface, IPdfPointerPosition } from '../../../core/interfaces/i-pdf';
 import type { GeometryChange } from '../../../core/types/contract-pdf';
@@ -10,6 +10,7 @@ type Gesture = { pointerId: number; index: number | null; mode: 'draw' | 'move' 
 @Component({
   selector: 'app-contract-placement-overlay',
   templateUrl: './contract-placement-overlay.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: 'position-absolute inset-0',
     '[style.pointer-events]': 'editable() ? "auto" : "none"',

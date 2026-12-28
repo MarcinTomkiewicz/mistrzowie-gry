@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, linkedSignal, output, type TemplateRef } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, type TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
@@ -15,6 +15,7 @@ import { eventProgramScheduleWindow, layoutEventProgramSchedule } from './event-
   imports: [NgTemplateOutlet, ButtonModule, DialogModule],
   templateUrl: './event-program-schedule.html',
   styleUrl: './event-program-schedule.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventProgramSchedule {

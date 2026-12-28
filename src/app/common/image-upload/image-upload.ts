@@ -1,4 +1,4 @@
-import { Component, computed, input, output, viewChild } from '@angular/core';
+import { Component, computed, input, output, viewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import {
   IMAGE_UPLOAD_CROP_CONFIG,
@@ -19,6 +19,7 @@ import { FileUpload } from '../file-upload/file-upload';
   selector: 'app-image-upload',
   standalone: true,
   imports: [FileUpload],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './image-upload.html',
 })
 export class ImageUpload {

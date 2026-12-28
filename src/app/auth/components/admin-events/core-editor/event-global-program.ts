@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { afterNextRender, Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -26,6 +26,7 @@ import { EventAdminTimeline } from '../event-admin-timeline/event-admin-timeline
   selector: 'app-event-global-program',
   imports: [ReactiveFormsModule, ButtonModule, SelectModule, EventManualProgramEditor, EventAdminTimeline, LoadingOverlay],
   templateUrl: './event-global-program.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalProgram {

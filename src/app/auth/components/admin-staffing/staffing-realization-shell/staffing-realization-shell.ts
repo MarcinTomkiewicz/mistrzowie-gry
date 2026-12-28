@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject } from '@angular/core';
+import { Component, computed, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -15,6 +15,7 @@ import { createStaffingRealizationShellI18n } from './staffing-realization-shell
   standalone: true,
   imports: [RouterOutlet, RouteTabShell],
   templateUrl: './staffing-realization-shell.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('adminStaffing')],
 })
 export class StaffingRealizationShell {

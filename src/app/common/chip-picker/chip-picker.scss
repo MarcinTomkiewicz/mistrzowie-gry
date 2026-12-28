@@ -1,15 +1,21 @@
-.chip-picker__chip--disabled {
-  opacity: 0.55;
-  cursor: default;
-}
+@use "abstracts/variables" as v;
 
 button.tag-badge {
   cursor: pointer;
   appearance: none;
   transition:
     transform 0.15s ease,
-    opacity 0.15s ease,
     box-shadow 0.15s ease;
+
+  &[aria-pressed="false"] {
+    color: v.$color-text;
+    border-color: color-mix(in srgb, v.$color-text 45%, v.$color-bg-surface);
+  }
+
+  &[aria-pressed="true"] {
+    background-color: var(--mg-badge-accent);
+    color: v.$color-white;
+  }
 }
 
 button.tag-badge:hover:not(:disabled) {
@@ -22,5 +28,7 @@ button.tag-badge:focus-visible {
 }
 
 button.tag-badge:disabled {
+  border-style: dashed;
+  cursor: default;
   pointer-events: none;
 }

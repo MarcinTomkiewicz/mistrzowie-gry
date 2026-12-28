@@ -6,6 +6,7 @@ import {
   inject,
   input,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -53,6 +54,7 @@ import { createProfileFormI18n } from './profile-form.i18n';
     CharacterCounter,
   ],
   templateUrl: './profile-form.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('auth', 'common')],
 })
 export class ProfileForm {

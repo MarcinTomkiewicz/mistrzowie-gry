@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { ParticipantSignupKind } from '../../../../../core/enums/event';
 import type { EventGlobalPolicyInput } from '../../../../../core/interfaces/i-admin-global-event';
@@ -10,6 +10,7 @@ import { createEventCoreEditorI18n } from '../core-editor.i18n';
 
 @Component({
   selector: 'app-event-global-policy-summary',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './event-global-policy-summary.html',
 })
 export class EventGlobalPolicySummary {

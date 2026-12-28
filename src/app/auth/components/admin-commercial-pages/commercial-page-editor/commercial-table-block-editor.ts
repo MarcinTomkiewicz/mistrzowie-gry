@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
@@ -21,6 +21,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
 @Component({
   selector: 'app-commercial-table-block-editor',
   imports: [ReactiveFormsModule, ButtonModule, IftaLabelModule, InputTextModule, ItemEditorActions, RichContentEditor, CommercialPublicationIssueMessages],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-table-block-editor.html',
 })
 export class CommercialTableBlockEditor {

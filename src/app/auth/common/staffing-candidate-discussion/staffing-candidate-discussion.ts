@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -20,6 +20,7 @@ import { createStaffingCandidateDiscussionI18n } from './staffing-candidate-disc
 @Component({
   selector: 'app-staffing-candidate-discussion',
   imports: [ReactiveFormsModule, ButtonModule, FloatLabelModule, TextareaModule, LoadingOverlay],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './staffing-candidate-discussion.html',
 })
 export class StaffingCandidateDiscussion {

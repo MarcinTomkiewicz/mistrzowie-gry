@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -14,6 +14,7 @@ import { RichContent } from '../rich-content/rich-content';
   imports: [ButtonModule, RichContent],
   host: { class: 'd-block' },
   templateUrl: './expandable-text.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common')],
 })
 export class ExpandableText {

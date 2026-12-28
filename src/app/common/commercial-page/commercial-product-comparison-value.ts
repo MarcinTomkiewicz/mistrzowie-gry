@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type { MaterializedReference } from '../../core/types/commercial-materialized';
 import type {
@@ -15,6 +15,7 @@ import { CommercialProductFieldValue } from './commercial-product-field-value';
   selector: 'app-commercial-product-comparison-value',
   imports: [CommercialProductFieldValue],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-product-comparison-value.html',
 })
 export class CommercialProductComparisonValue {

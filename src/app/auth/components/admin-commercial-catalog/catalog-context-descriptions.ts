@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { AccordionModule } from 'primeng/accordion';
 
@@ -9,6 +9,7 @@ import type { CatalogDescription } from '../../../core/types/commercial-catalog'
   selector: 'app-catalog-context-descriptions',
   imports: [AccordionModule, RichContent],
   host: { class: 'd-contents' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (activeDescriptions().length) {
       <p-accordion [multiple]="true">

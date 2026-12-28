@@ -3,7 +3,7 @@ import { ResponsiveTableCell } from '../../../common/responsive-table-cell/respo
 import { ReadError } from '../../../common/read-error/read-error';
 import { PDF_UPLOAD_OPTIONS } from '../../../../core/configs/pdf-upload.config';
 import { COWORKER_DOCUMENT_MAX_FILE_SIZE } from '../../../../core/configs/coworker-document.config';
-import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormControl,
@@ -62,6 +62,7 @@ import { getOnboardingErrorMessage, getOnboardingMutationErrorToast } from '../.
     DocumentOperations,
   ],
   templateUrl: './shared-documents.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope(COWORKER_ONBOARDING_SCOPE, 'common')],
 })
 export class SharedDocuments {

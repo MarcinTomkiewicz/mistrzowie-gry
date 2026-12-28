@@ -5,6 +5,7 @@ import {
   DestroyRef,
   inject,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 
@@ -26,6 +27,7 @@ import {
   imports: [RouterModule, ButtonModule, NgOptimizedImage],
   templateUrl: './hero-carousel.html',
   styleUrl: './hero-carousel.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('home', 'common')],
 })
 export class HeroCarousel {

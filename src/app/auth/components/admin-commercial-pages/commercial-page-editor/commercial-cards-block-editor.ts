@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
@@ -31,6 +31,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
     ReactiveFormsModule, ButtonModule, CheckboxModule, IftaLabelModule, InputTextModule, SelectModule,
     ItemEditorActions, CommercialProductEditor, RichContentEditor, CommercialPublicationIssueMessages,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-cards-block-editor.html',
 })
 export class CommercialCardsBlockEditor {

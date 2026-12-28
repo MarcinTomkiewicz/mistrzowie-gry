@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type {
   CommercialFaqBlock as CommercialFaqBlockModel,
@@ -10,6 +10,7 @@ import { FaqAccordion } from '../faq-accordion/faq-accordion';
   selector: 'app-commercial-faq-block',
   imports: [FaqAccordion],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<app-faq-accordion [items]="items()" />`,
 })
 export class CommercialFaqBlock {

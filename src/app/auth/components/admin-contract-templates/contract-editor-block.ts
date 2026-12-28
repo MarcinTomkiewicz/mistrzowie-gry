@@ -1,10 +1,11 @@
-import { afterNextRender, Component, inject, Injector, input, model, signal } from '@angular/core';
+import { afterNextRender, Component, inject, Injector, input, model, signal, ChangeDetectionStrategy } from '@angular/core';
 import { AccordionModule } from 'primeng/accordion';
 
 @Component({
   selector: 'app-contract-editor-block',
   imports: [AccordionModule],
   templateUrl: './contract-editor-block.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block min-w-0 w-100' },
 })
 export class ContractEditorBlock {

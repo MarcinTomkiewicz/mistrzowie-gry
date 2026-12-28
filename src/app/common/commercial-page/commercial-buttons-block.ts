@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type {
   CommercialButtonsBlock as CommercialButtonsBlockModel,
@@ -10,6 +10,7 @@ import { CommercialActionLink } from './commercial-action-link';
   selector: 'app-commercial-buttons-block',
   imports: [NgClass, CommercialActionLink],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-buttons-block.html',
 })
 export class CommercialButtonsBlock {

@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { FloatLabelModule } from 'primeng/floatlabel';
@@ -14,6 +14,7 @@ import { EventManualProgramController } from './event-manual-program-controller'
 @Component({
   selector: 'app-event-manual-activity-editor',
   imports: [ReactiveFormsModule, ButtonModule, FloatLabelModule, InputNumberModule, InputTextModule, SelectModule, TextareaModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './event-manual-activity-editor.html',
 })
 export class EventManualActivityEditor {

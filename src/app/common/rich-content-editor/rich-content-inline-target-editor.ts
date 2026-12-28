@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonModule } from 'primeng/button';
@@ -41,6 +41,7 @@ import { richContentLinkHrefValidator } from '../../core/validators/rich-content
     ReactiveFormsModule, TranslocoPipe, ButtonModule, CheckboxModule,
     InputTextModule, SelectModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './rich-content-inline-target-editor.html',
 })
 export class RichContentInlineTargetEditor {

@@ -26,6 +26,27 @@
       transparent
     );
   }
+
+  // PrimeNG also renders primary buttons without a severity class.
+  &:focus-visible:not(:where(
+    .p-button-secondary, .p-button-success, .p-button-info, .p-button-danger,
+    .p-button-warn, .p-button-help, .p-button-contrast, .p-button-plain,
+    .p-button-link, .arcane, .link-like, .link-like-inline
+  )) {
+    outline: 2px solid var(--p-button-primary-focus-ring-color);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  &.p-button-danger:focus-visible {
+    outline: 2px solid var(--p-button-danger-focus-ring-color);
+    outline-offset: 2px;
+    box-shadow: none;
+
+    &.p-button-outlined {
+      outline-color: light-dark(#{v.$color-danger}, #{v.$color-white});
+    }
+  }
 }
 
 .small-icon.p-button,
@@ -128,20 +149,27 @@
    ========================================================= */
 
 :root {
-  /* SUCCESS */
-  --p-button-success-background: #{v.$color-success};
-  --p-button-success-border-color: #{v.$color-success};
-  --p-button-success-color: #{v.$color-white};
+  @each $name, $color in (
+    "primary": v.$color-primary,
+    "success": v.$color-success,
+    "danger": v.$color-danger
+  ) {
+    --p-button-#{$name}-background: #{$color};
+    --p-button-#{$name}-border-color: #{$color};
+    --p-button-#{$name}-color: #{v.$color-white};
+    --p-button-#{$name}-hover-color: var(--p-button-#{$name}-color);
+    --p-button-#{$name}-active-color: var(--p-button-#{$name}-color);
+    --p-button-#{$name}-hover-border-color: var(--p-button-#{$name}-hover-background);
+    --p-button-#{$name}-active-border-color: var(--p-button-#{$name}-active-background);
+  }
+
+  --p-button-primary-focus-ring-color: var(--p-button-outlined-primary-color);
+  --p-button-danger-focus-ring-color: var(--p-button-text-danger-color);
 
   /* INFO */
   --p-button-info-background: #{v.$color-info};
   --p-button-info-border-color: #{v.$color-info};
   --p-button-info-color: #{v.$color-white};
-
-  /* DANGER */
-  --p-button-danger-background: #{v.$color-danger};
-  --p-button-danger-border-color: #{v.$color-danger};
-  --p-button-danger-color: #{v.$color-white};
 
   /* WARN */
   --p-button-warn-background: #{v.$color-warn};
@@ -164,14 +192,34 @@
    ========================================================= */
 
 :root {
-  --p-button-outlined-success-border-color: #{v.$color-success};
-  --p-button-outlined-success-color: #{v.$color-success};
+  --p-button-outlined-primary-color: light-dark(#{v.$color-primary}, #{v.$color-white});
+  --p-button-outlined-primary-border-color: var(--p-button-outlined-primary-color);
+  --p-button-outlined-primary-hover-background: color-mix(in srgb, #{v.$color-primary} 12%, transparent);
+  --p-button-outlined-primary-active-background: color-mix(in srgb, #{v.$color-primary} 18%, transparent);
+
+  --p-button-outlined-success-color: light-dark(
+    #{v.$color-success},
+    color-mix(in srgb, #{v.$color-success} 38%, #{v.$color-white})
+  );
+  --p-button-outlined-success-border-color: var(--p-button-outlined-success-color);
+  --p-button-outlined-success-hover-background: color-mix(
+    in srgb,
+    #{v.$color-success} 10%,
+    #{v.$color-bg-surface}
+  );
+  --p-button-outlined-success-active-background: color-mix(
+    in srgb,
+    #{v.$color-success} 15%,
+    #{v.$color-bg-surface}
+  );
 
   --p-button-outlined-info-border-color: #{v.$color-info};
   --p-button-outlined-info-color: #{v.$color-info};
 
-  --p-button-outlined-danger-border-color: #{v.$color-danger};
   --p-button-outlined-danger-color: #{v.$color-danger};
+  --p-button-outlined-danger-border-color: var(--p-button-outlined-danger-color);
+  --p-button-outlined-danger-hover-background: var(--p-button-danger-background);
+  --p-button-outlined-danger-active-background: var(--p-button-danger-active-background);
 
   --p-button-outlined-warn-border-color: #{v.$color-warn};
   --p-button-outlined-warn-color: #{v.$color-warn};
@@ -188,14 +236,33 @@
   );
 }
 
+// PrimeNG uses the same outlined foreground token for every state.
+@each $state in hover, active {
+  .p-button-danger.p-button-outlined:not(:disabled):#{$state} {
+    --p-button-outlined-danger-color: var(--p-button-danger-color);
+    --p-button-outlined-danger-border-color: var(--p-button-outlined-danger-#{$state}-background);
+  }
+}
+
 /* =========================================================
    TEXT
    ========================================================= */
 
 :root {
-  --p-button-text-success-color: #{v.$color-success};
+  --p-button-text-primary-color: var(--p-button-outlined-primary-color);
+  --p-button-text-primary-hover-background: var(--p-button-outlined-primary-hover-background);
+  --p-button-text-primary-active-background: var(--p-button-outlined-primary-active-background);
+
+  --p-button-text-success-color: var(--p-button-outlined-success-color);
+  --p-button-text-success-hover-background: var(--p-button-outlined-success-hover-background);
+  --p-button-text-success-active-background: var(--p-button-outlined-success-active-background);
   --p-button-text-info-color: #{v.$color-info};
-  --p-button-text-danger-color: #{v.$color-danger};
+  --p-button-text-danger-color: light-dark(
+    #{v.$color-danger},
+    color-mix(in srgb, #{v.$color-danger} 38%, #{v.$color-white})
+  );
+  --p-button-text-danger-hover-background: color-mix(in srgb, #{v.$color-danger} 8%, transparent);
+  --p-button-text-danger-active-background: color-mix(in srgb, #{v.$color-danger} 14%, transparent);
   --p-button-text-warn-color: #{v.$color-warn};
   --p-button-text-help-color: #{v.$color-arcane};
   --p-button-text-secondary-color: #{v.$color-secondary};
@@ -206,74 +273,18 @@
    ========================================================= */
 
 :root {
-  /* SUCCESS */
-  --p-button-success-hover-background: color-mix(
-    in srgb,
-    #{v.$color-success} 88%,
-    black
-  );
-  --p-button-success-active-background: color-mix(
-    in srgb,
-    #{v.$color-success} 78%,
-    black
-  );
-
-  /* INFO */
-  --p-button-info-hover-background: color-mix(
-    in srgb,
-    #{v.$color-info} 88%,
-    black
-  );
-  --p-button-info-active-background: color-mix(
-    in srgb,
-    #{v.$color-info} 78%,
-    black
-  );
-
-  /* DANGER */
-  --p-button-danger-hover-background: color-mix(
-    in srgb,
-    #{v.$color-danger} 88%,
-    black
-  );
-  --p-button-danger-active-background: color-mix(
-    in srgb,
-    #{v.$color-danger} 78%,
-    black
-  );
-
-  --p-button-warn-hover-background: color-mix(
-    in srgb,
-    #{v.$color-warn} 88%,
-    black
-  );
-  --p-button-warn-active-background: color-mix(
-    in srgb,
-    #{v.$color-warn} 78%,
-    black
-  );
-
-  --p-button-help-hover-background: color-mix(
-    in srgb,
-    #{v.$color-arcane} 88%,
-    black
-  );
-  --p-button-help-active-background: color-mix(
-    in srgb,
-    #{v.$color-arcane} 78%,
-    black
-  );
-
-  --p-button-secondary-hover-background: color-mix(
-    in srgb,
-    #{v.$color-secondary} 88%,
-    black
-  );
-  --p-button-secondary-active-background: color-mix(
-    in srgb,
-    #{v.$color-secondary} 78%,
-    black
-  );
+  @each $name in primary, success, info, danger, warn, help, secondary {
+    --p-button-#{$name}-hover-background: color-mix(
+      in srgb,
+      var(--p-button-#{$name}-background) 88%,
+      black
+    );
+    --p-button-#{$name}-active-background: color-mix(
+      in srgb,
+      var(--p-button-#{$name}-background) 78%,
+      black
+    );
+  }
 }
 
 :root {

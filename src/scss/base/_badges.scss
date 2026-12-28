@@ -16,6 +16,7 @@
   @include m.flex($justify: center, $align: center, $inline: true, $flex: 0 0 auto);
 
   border: 1px solid v.$color-border;
+  font-family: v.$font-family-body;
   font-size: map.get(v.$font-sizes, "xs");
   padding: 3px 10px;
   border-radius: 999px;
@@ -30,6 +31,7 @@
 
 .tag-badge--primary { @include m.badge-variant(v.$color-primary, 0.10, 10%); }
 .tag-badge--success { @include m.badge-variant(v.$color-success, 0.14, 8%); }
+.tag-badge--ember,
 .tag-badge--danger  { @include m.badge-variant(v.$color-danger, 0.10, 6%); }
 .tag-badge--info    { @include m.badge-variant(v.$color-info,   0.10, 8%); }
 .tag-badge--warn    { @include m.badge-variant(v.$color-warn,   0.12, 10%); }

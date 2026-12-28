@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { ButtonModule } from 'primeng/button';
 
@@ -21,6 +21,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
     RichContentInlineEditor,
     CommercialPublicationIssueMessages,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-faq-block-editor.html',
 })
 export class CommercialFaqBlockEditor {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, type OnDestroy, type OnInit } from '@angular/core';
+import { Component, computed, inject, input, output, type OnDestroy, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
@@ -34,6 +34,7 @@ export type CatalogPreviewSelection =
     AccordionModule, ButtonModule, DialogModule, LoadingOverlay,
     CatalogContextAddon, CatalogContextDescriptions, CatalogContextParameters, CatalogContextPrices,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-catalog-context.html',
 })
 export class CommercialCatalogContext implements OnInit, OnDestroy {

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type {
   SummaryByFormat,
@@ -8,6 +8,7 @@ import type {
 @Component({
   selector: 'app-join-the-party-summary',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './join-the-party-summary.html',
 })
 export class JoinThePartySummary {

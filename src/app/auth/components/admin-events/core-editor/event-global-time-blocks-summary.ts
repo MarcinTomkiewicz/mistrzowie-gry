@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import type { GlobalTimeBlockInput } from '../../../../core/interfaces/i-admin-global-event';
 import { formatEventGlobalTimeBlockRange } from '../../../../core/factories/event-global-time-block-form.factory';
@@ -17,6 +17,7 @@ import { createEventCoreEditorI18n } from './core-editor.i18n';
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'flex-col-start-stretch gap-sm w-100 min-w-0' },
 })
 export class EventGlobalTimeBlocksSummary {

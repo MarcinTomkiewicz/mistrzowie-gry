@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, input, output, viewChild } from '@angular/core';
+import { Component, computed, input, output, viewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { ButtonModule } from 'primeng/button';
 import { Popover, PopoverModule } from 'primeng/popover';
@@ -10,6 +10,7 @@ import { IOccurrenceSwitcherOption } from '../../core/interfaces/i-occurrence-sw
   selector: 'app-occurrence-switcher',
   standalone: true,
   imports: [CommonModule, ButtonModule, PopoverModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './occurrence-switcher.html',
 })
 export class OccurrenceSwitcher {

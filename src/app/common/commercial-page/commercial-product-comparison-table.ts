@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { TableModule } from 'primeng/table';
 
@@ -15,6 +15,7 @@ import { CommercialProductComparisonValue } from './commercial-product-compariso
   selector: 'app-commercial-product-comparison-table',
   imports: [TableModule, CommercialProductComparisonValue],
   host: { class: 'd-block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-product-comparison-table.html',
 })
 export class CommercialProductComparisonTable {

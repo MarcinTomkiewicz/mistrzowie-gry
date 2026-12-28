@@ -108,8 +108,8 @@
   <p-popover
     #dayDetailsPopover
     styleClass="mg-popover"
-    showTransitionOptions=".08s cubic-bezier(0, 0, 0.2, 1)"
-    hideTransitionOptions="0ms"
+    [motionOptions]="{ leave: false }"
+    [style]="{ animationDuration: '80ms', animationTimingFunction: 'cubic-bezier(0, 0, 0.2, 1)' }"
     (onHide)="handleDayDetailsHide()"
   >
     @if (activeDayDetails(); as activeDay) {

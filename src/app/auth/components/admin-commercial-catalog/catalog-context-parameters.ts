@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { catalogSelectionPreset } from '../../../core/domain/commercial-catalog/catalog-service-presets';
 import type {
@@ -17,6 +17,7 @@ export type CatalogParameterSummary =
 
 @Component({
   selector: 'app-catalog-context-parameters',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-context-parameters.html',
 })
 export class CatalogContextParameters {

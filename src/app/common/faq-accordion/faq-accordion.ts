@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { AccordionModule } from 'primeng/accordion';
 
@@ -11,6 +11,7 @@ import { RichContentInline } from '../rich-content/rich-content-inline';
 @Component({
   selector: 'app-faq-accordion',
   imports: [AccordionModule, InternalLinkText, RichContent, RichContentInline],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './faq-accordion.html',
 })
 export class FaqAccordion {

@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, switchMap } from 'rxjs';
@@ -41,6 +41,7 @@ type RuleEdit = { rule: CatalogRule | null; revision: number; draft: CatalogDocu
     ReactiveFormsModule, ButtonModule, DialogModule, MultiSelectModule, TableModule, TreeSelectModule,
     LoadingOverlay, ResponsiveTableCell, CatalogItemFields, CommercialCatalogContext,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-addon-rules.html',
 })
 export class CatalogAddonRules {

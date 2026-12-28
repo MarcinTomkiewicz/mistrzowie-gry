@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, computed, DestroyRef, inject, input } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, DestroyRef, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { type FormArray, ReactiveFormsModule } from '@angular/forms';
 
@@ -20,6 +20,7 @@ import { createCommercialCatalogI18n } from './commercial-catalog.i18n';
 @Component({
   selector: 'app-catalog-settlement-parties',
   imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TableModule, ResponsiveTableCell],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './catalog-settlement-parties.html',
 })
 export class CatalogSettlementParties {

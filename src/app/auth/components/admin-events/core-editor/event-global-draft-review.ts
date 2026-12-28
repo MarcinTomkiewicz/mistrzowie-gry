@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { mapEventGlobalDraftToPayload, type EventGlobalDraftForm } from '../../../../core/factories/event-global-draft-form.factory';
 import { formatDateLabel, getWeekdayLabels } from '../../../../core/utils/date';
@@ -10,6 +10,7 @@ import { EventGlobalTimeBlocksSummary } from './event-global-time-blocks-summary
   selector: 'app-event-global-draft-review',
   imports: [EventGlobalPolicySummary, EventGlobalTimeBlocksSummary],
   templateUrl: './event-global-draft-review.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalDraftReview {

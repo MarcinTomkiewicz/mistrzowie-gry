@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { provideTranslocoScope } from '@jsverse/transloco';
 
 import { ButtonModule } from 'primeng/button';
@@ -12,6 +12,7 @@ import { createCommonLabelsI18n } from '../../../core/translations/common.i18n';
   standalone: true,
   imports: [CommonModule, ButtonModule],
   templateUrl: './work-log-export.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common')],
 })
 export class WorkLogExport {

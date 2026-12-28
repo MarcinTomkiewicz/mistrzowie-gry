@@ -1,4 +1,4 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -27,6 +27,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
     CommercialBlocksEditor,
     CommercialPublicationIssueMessages,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-section-editor.html',
 })
 export class CommercialSectionEditor {

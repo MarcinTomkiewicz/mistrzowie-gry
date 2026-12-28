@@ -97,9 +97,8 @@
 
       <app-chip-picker
         [options]="languageOptions()"
-        [selected]="form.controls.languageIds.getRawValue()"
+        [formControl]="form.controls.languageIds"
         [searchable]="false"
-        (selectedChange)="onLanguagesChange($event)"
       />
     </div>
 
@@ -108,10 +107,9 @@
 
       <app-chip-picker
         [options]="styleOptions()"
-        [selected]="form.controls.gmStyleIds.getRawValue()"
+        [formControl]="form.controls.gmStyleIds"
         [maxSelected]="5"
         [searchable]="false"
-        (selectedChange)="onStylesChange($event)"
       />
 
       @if (showStyleCountError()) {

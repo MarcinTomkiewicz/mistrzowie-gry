@@ -2,6 +2,7 @@ import {
   Component,
   input,
   output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { DialogModule } from 'primeng/dialog';
@@ -24,6 +25,7 @@ import { createSessionDialogI18n } from './session-dialog.i18n';
   ],
   templateUrl: './session-dialog.html',
   styleUrl: './session-dialog.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope('common')],
 })
 export class SessionDialog {

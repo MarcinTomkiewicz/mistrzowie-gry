@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -26,6 +26,7 @@ import { createQuestionnaireI18n } from '../questionnaire.i18n';
     QuestionnaireChoiceField,
     QuestionnaireFieldErrors,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-insurance-status.html',
 })
 export class QuestionnaireInsuranceStatus {

@@ -1,4 +1,4 @@
-import { Component, computed, effect, input } from '@angular/core';
+import { Component, computed, effect, input, ChangeDetectionStrategy } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -23,6 +23,7 @@ type Scope = 'dateTimeBlocks' | 'mainCityDateTimeBlocks';
   imports: [ReactiveFormsModule, ButtonModule, DatePickerModule, IsoDateValue,
     EventGlobalTimeBlocks, ContextHelp],
   templateUrl: './event-global-draft-date-blocks.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventGlobalDraftDateBlocks {

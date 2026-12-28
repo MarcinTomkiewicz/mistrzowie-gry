@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, output, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -23,6 +23,7 @@ import { CommercialPagePreviewContent } from '../commercial-page-preview-content
   selector: 'app-commercial-page-publication',
   imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule, DialogModule, CommercialPagePreviewContent],
   providers: [CommercialPagePreviews],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-page-publication.html',
 })
 export class CommercialPagePublication {

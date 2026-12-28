@@ -16,7 +16,7 @@
       : 'mg-dialog mg-dialog--md image-crop-dialog'
   "
 >
-  <ng-template pTemplate="header">
+  <ng-template #header>
     <div class="flex-col-start-stretch gap-xs min-w-0">
       <h3 class="mg-section__title mg-section__title--sm m-0">
         {{ texts().cropTitle }}
@@ -69,7 +69,7 @@
                 <p-progressbar
                   [value]="preparationProgress()"
                   [showValue]="false"
-                  styleClass="image-crop-dialog__progress-bar"
+                  class="image-crop-dialog__progress-bar"
                 />
               </div>
             </div>
@@ -162,7 +162,7 @@
     </div>
   </div>
 
-  <ng-template pTemplate="footer">
+  <ng-template #footer>
     <div class="flex-row-end-center gap-sm mt-md">
       <p-button
         type="button"

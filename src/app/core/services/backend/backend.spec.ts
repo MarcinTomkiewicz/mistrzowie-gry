@@ -169,6 +169,7 @@ describe('Backend', () => {
 
 function success<T>(data: T): PostgrestSingleResponse<T> {
   return {
+    success: true,
     data,
     error: null,
     count: null,
@@ -179,6 +180,7 @@ function success<T>(data: T): PostgrestSingleResponse<T> {
 
 function failure<T>(message: string): PostgrestSingleResponse<T> {
   return {
+    success: false,
     data: null,
     error: {
       message,

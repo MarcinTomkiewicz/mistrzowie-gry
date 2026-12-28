@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -52,6 +52,7 @@ import {
     LoadingOverlay,
   ],
   templateUrl: './gm-availability-overview.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     provideTranslocoScope(GM_AVAILABILITY_OVERVIEW_SCOPE, 'common'),
   ],

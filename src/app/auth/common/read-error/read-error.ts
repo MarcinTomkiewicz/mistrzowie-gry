@@ -1,10 +1,11 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-read-error',
   imports: [ButtonModule],
   host: { class: 'flex-col-start-stretch gap-sm', role: 'alert' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <p class="m-0 error-text">{{ message() }}</p>
     <p-button type="button" severity="secondary" [size]="size()" [icon]="icon()" [label]="label()"

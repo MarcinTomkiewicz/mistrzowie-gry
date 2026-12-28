@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, input, OnInit, viewChildren } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, OnInit, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -31,6 +31,7 @@ const ERROR_FIELDS: Record<string, readonly (keyof EventScheduleFormGroup['contr
   imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DatePickerModule,
     InputNumberModule, RadioButtonModule, SelectModule, IsoDateValue],
   templateUrl: './event-schedule-editor.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'd-block w-100 min-w-0' },
 })
 export class EventScheduleEditor implements OnInit {
@@ -107,7 +108,7 @@ export class EventScheduleEditor implements OnInit {
 
   protected showValidation(): boolean {
     const form = this.form();
-    return !this.pickers().some(picker => picker.overlayVisible) &&
+    return !this.pickers().some(picker => picker.overlayVisible()) &&
       (this.globalCalendar() ? this.validationAttempted() || (form.dirty && form.touched) : form.touched);
   }
 

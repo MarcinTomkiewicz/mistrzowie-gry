@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { provideTranslocoScope } from '@jsverse/transloco';
 
 import { createCommonCtaI18n } from '../../core/translations/common.i18n';
@@ -13,6 +13,7 @@ import { CommercialPageSection } from './commercial-page-section';
   selector: 'app-commercial-page-renderer',
   imports: [Breadcrumbs, CommercialPageSection],
   templateUrl: './commercial-page-renderer.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     provideTranslocoScope('commercialPages', 'common'),
   ],

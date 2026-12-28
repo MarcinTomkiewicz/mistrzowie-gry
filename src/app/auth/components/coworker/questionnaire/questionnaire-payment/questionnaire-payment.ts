@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -20,6 +20,7 @@ import { QuestionnaireSensitiveField } from '../questionnaire-sensitive-field/qu
     QuestionnaireFieldErrors,
     QuestionnaireSensitiveField,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './questionnaire-payment.html',
 })
 export class QuestionnairePayment {

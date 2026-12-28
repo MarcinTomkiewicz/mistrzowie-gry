@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -23,6 +23,7 @@ import { CommercialPublicationIssueMessages } from './commercial-publication-iss
     TextareaModule,
     CommercialPublicationIssueMessages,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './commercial-page-metadata-editor.html',
 })
 export class CommercialPageMetadataEditor {
