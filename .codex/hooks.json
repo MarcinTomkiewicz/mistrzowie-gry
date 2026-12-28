@@ -1,0 +1,59 @@
+{
+  "description": "MG GateGuard and delivery verification (local only)",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/mg-hook.mjs\"",
+            "commandWindows": "& node (Join-Path (& git rev-parse --show-toplevel) '.codex/hooks/mg-hook.mjs')",
+            "timeout": 30,
+            "statusMessage": "MG local gate"
+          }
+        ],
+        "matcher": "startup|resume"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/mg-hook.mjs\"",
+            "commandWindows": "& node (Join-Path (& git rev-parse --show-toplevel) '.codex/hooks/mg-hook.mjs')",
+            "timeout": 30,
+            "statusMessage": "MG local gate"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/mg-hook.mjs\"",
+            "commandWindows": "& node (Join-Path (& git rev-parse --show-toplevel) '.codex/hooks/mg-hook.mjs')",
+            "timeout": 30,
+            "statusMessage": "MG local gate"
+          }
+        ],
+        "matcher": ".*"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/mg-hook.mjs\"",
+            "commandWindows": "& node (Join-Path (& git rev-parse --show-toplevel) '.codex/hooks/mg-hook.mjs')",
+            "timeout": 30,
+            "statusMessage": "MG local gate"
+          }
+        ]
+      }
+    ]
+  }
+}

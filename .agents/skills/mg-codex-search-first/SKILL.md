@@ -1,0 +1,12 @@
+---
+name: mg-codex-search-first
+description: "Search existing MG symbols, abstractions, UI patterns and dependencies before creating a helper, new type, component, service, package or integration."
+---
+
+# MG Search First
+
+Work repository-first; read current package/lock, source imports, caller graph and actual feature conventions. Search for name and responsibility (not just filenames). Inspect candidate owner plus its callers and alternatives.
+
+Decide: reuse existing; extend the existing owner; or add the smallest genuinely distinct responsibility with evidence why reuse is wrong. Record actual paths/symbols and intended consumer. Do not wrap a function only to hide it, duplicate a facade/store/read service, invent shadow DTOs, use a fallback, or add an external dependency because it looks convenient.
+
+External research is appropriate only for a real missing capability or version-sensitive API. Prefer official docs for installed versions. Never download, install, or execute arbitrary packages or new MCP tools as a side effect of discovery. If a dependency is necessary outside scope, stop with the exact proposal.

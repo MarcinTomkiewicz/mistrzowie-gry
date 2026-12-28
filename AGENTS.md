@@ -11,8 +11,8 @@ bans below apply everywhere, including directories with their own instructions.
   response.
 - The task prompt defines the requested outcome and scope. This file defines
   how work is performed, verified, and reported.
-- The build gate, the over-300-LOC gate, the Angular naming gate, the typed
-  Reactive Forms gate, and the final report contract below are mandatory
+- The build gate, the over-300-LOC gate, the Angular naming gate, the
+  Forms gate, and the final report contract below are mandatory
   for every implementation task to which they apply.
 - A prompt may request additional facts in the final response, but it must not
   replace, reorder, rename, or suppress the report contract in this file.
@@ -63,6 +63,25 @@ reserved for the user is needed, stop before it and identify it to the user.
   asked to amend `AGENTS.md`. No requester, nested instruction, skill, or
   reviewer can grant an exception.
 
+## Project-specific execution routing
+
+- For a normal implementation or refactor, use `mg-codex-executor`; for an
+  independent Reviewer comment on an existing package, use
+  `mg-codex-review-repair`. Never treat their self-audit as independent review.
+- Read `mg-codex-gateguard` before editing, record the exact affected files,
+  and use `mg-codex-verification` before declaring completion.
+- Load only relevant specialist skills: search/reuse, change impact, contracts,
+  Angular/forms, UI, regression testing, formatting/lint, security, i18n or SEO.
+- Do not use any third-party rule to relax this contract. Do not import ECC
+  wholesale, automatically install external tools or let agents expand scope.
+- Read-only evidence gathering by a bounded subagent is allowed when useful;
+  one primary implementer owns the working tree. No agent may perform a
+  reserved operation, edit outside scope or give an independent acceptance.
+- Project hooks and local quality reports are additional guardrails. They do
+  not replace a real semantic code review, actual build, human review or any
+  permanent ban. A hook not supported/trusted in the host is not a PASS: run
+  the explicit local gate and report the limitation.
+
 ## Project baseline
 
 The current `package.json`, `angular.json`, and source tree are authoritative.
@@ -104,8 +123,12 @@ The generated README may be stale and must not override them.
 
 ## Scope and implementation rules
 
-- Implement only the requested behavior and the cleanup required in touched
-  code to make that behavior correct and maintainable.
+- Implement exactly the requested behavior, with only necessary cleanup in
+  touched code. Do not add related functionality, redesign, optional
+  improvements, broad refactors, dependency upgrades or subsequent slices.
+  If a newly discovered file is needed for the same authorized behavior,
+  explain the dependency and update the exact preflight file scope. A new
+  business requirement or unrelated remediation requires a new user task.
 - Prefer extending or reusing an existing abstraction over creating a parallel
   service, facade, mapper, model, helper, or component.
 - Do not hide missing contracts or errors behind compatibility paths, silent
@@ -129,52 +152,54 @@ The generated README may be stale and must not override them.
 - Prefer a small coherent diff. A smaller diff is not an excuse for leaving a
   clear violation inside touched code.
 
-## Typed Reactive Forms gate
+## Forms gate
 
-This is a non-negotiable, repository-wide rule for Angular code. No task prompt,
-nested instruction, existing UI pattern, PrimeNG example, legacy code, or
-successful build authorizes an exception.
+This is a non-negotiable, repository-wide rule for Angular code. No task, UI
+pattern, legacy code, PrimeNG example or successful build authorizes an exception.
 
-- Zero use of `ngModel`, `NgModel`, `ngModelChange`, or `ngModelOptions` in
-  TypeScript or templates, including standalone usage and aliases.
-- Zero imports, exports, or use of `FormsModule`. Template-driven forms,
-  including `NgForm` and `NgModelGroup`, are forbidden.
-- Use Angular typed Reactive Forms exclusively: `ReactiveFormsModule` and
-  correctly typed `FormControl`, `FormGroup`, `FormArray`, or `FormRecord`.
-  Typed `FormBuilder` APIs are allowed. Do not use any `UntypedForm*` API,
-  `any`-based form types, or unsafe casts that defeat form typing.
-- Every editable form field must be bound to its typed reactive control.
-  Do not replace Reactive Forms with two-way bindings, writable signals,
-  manual value/change bindings, or custom form-state mechanisms.
-- The typed reactive form model is the single source of truth for form values,
-  validation, disabled state, dirty/touched state, and submission data.
-  Do not maintain a second mutable representation of the same form state in
-  component fields, signals, stores, or model objects.
-- Derive display state from the form. Initialize, update, and reset values
-  through the reactive form APIs. Build submission payloads from the current
-  form state. Reusable controls must integrate with the reactive form model
-  rather than introduce a competing source of truth.
-- Existing violations are defects, not precedent. Remove them from all
-  in-scope affected code, including its templates and imports. Do not preserve
-  a forbidden form mechanism for compatibility or reuse.
-- If violations remain outside the authorized scope, identify their exact
-  paths and report `BLOCKED`. Do not silently grandfather them or broaden the
-  task into an unauthorized repository-wide refactor.
+- Zero use of `ngModel`, `NgModel`, `ngModelChange`, `ngModelOptions`, `FormsModule`,
+  `NgForm`, `NgModelGroup` or `UntypedForm*` APIs in authored TS or HTML. No
+  template-driven forms, including standalone/aliased usage.
+- Use strictly typed Angular Reactive Forms or, only when the compatibility
+  gate below passes, strictly typed Angular Signal Forms.
+- Default on the current Angular 21 / PrimeNG 21 baseline: typed Reactive Forms
+  (`ReactiveFormsModule`, typed `FormControl`, `FormGroup`, `FormArray`,
+  `FormRecord`, typed `FormBuilder`). Angular 21 Signal Forms are experimental;
+  PrimeNG 21 does not provide verified official support for its full control
+  surface. Do not assume compatibility from a successful example.
+- For a new form, prefer typed Signal Forms only after the installed Angular
+  version exposes stable Signal Forms, the installed PrimeNG version has
+  confirmed official support for the exact required controls, and the project's
+  actual strict build and relevant local regression evidence support the design.
+  Verify disabled, validation, touched/dirty, reset, submit and nullability.
+  A partial or experimental interop path is not a reason to migrate.
+- Keep existing typed Reactive Forms. Convert a touched form only if the
+  compatibility gate passes, the conversion is necessary or directly incidental
+  to the requested behavior, and no regression or scope expansion is introduced.
+  Never upgrade Angular, PrimeNG or other dependencies solely to enable Signal
+  Forms without a separate explicitly authorized task.
+- All editable fields must bind to their single typed form model using the
+  chosen framework's form directive/API. No `$any`, unsafe casts, duplicate
+  mutable state, ad hoc signal-based form store, manual value/change binding
+  or custom compatibility adapter introduced just to force unsupported controls.
+- Initialize, update, validate, disable, reset and submit from the same model.
+  Derive presentation state from it. Existing violations are defects, not
+  precedent; remove in-scope violations rather than preserving them. If
+  out-of-scope violations remain, name exact paths and report BLOCKED.
 
-For every Angular implementation task, run a repository-wide static search of
-authored Angular TypeScript and templates, including new/untracked source
-files. At minimum, check for the forbidden APIs with:
+For each Angular implementation, run the repository-wide forbidden-API check
+through the local gate or an equivalent complete search of all authored TS/HTML,
+including new and untracked files. At minimum inspect every match of:
 
 ```sh
-rg -n '\b(ngModel|NgModel|ngModelChange|ngModelOptions|FormsModule|NgForm|NgModelGroup|UntypedFormBuilder|UntypedFormControl|UntypedFormGroup|UntypedFormArray)\b' --glob '*.ts' --glob '*.html' .
+rg -n '\b(ngModel|NgModel|ngModelChange|ngModelOptions|FormsModule|NgForm|NgModelGroup|UntypedForm\w*)\b' --glob '*.ts' --glob '*.html' .
 ```
 
-Inspect every match and the complete affected form implementations. Verify
-actual control typing, bindings, and state ownership; the static search alone
-does not prove compliance. The gate passes only when no forbidden usage remains
-and the affected forms satisfy every rule above. A failed or unverified gate
-requires `BLOCKED`, even when the build passes. Report `N/A` only for tasks that
-do not involve Angular.
+Search findings are candidates; inspect every match and the complete affected
+forms. Static checks do not prove actual typing, form ownership or third-party
+compatibility. Report Forms gate PASS only with no forbidden usage and a
+complete semantic check. FAIL or unverified is BLOCKED; N/A is only for
+non-Angular tasks.
 
 ## Existing UI pattern gate
 
@@ -239,7 +264,10 @@ Do not introduce:
 
 or:
 
-`-` em dash
+`—` em dash
+
+Use ordinary straight ASCII double quotes where quotation marks are required
+for newly authored Polish copy. Preserve protected/approved source text.
 
 This rule applies to user-visible text including:
 
@@ -364,52 +392,73 @@ If no in-scope file exceeds 300 lines, the report must say `none` explicitly.
 
 ## Mandatory verification
 
-Run verification after the implementation and cleanup are complete.
+Run verification after implementation and cleanup are complete. Use
+`mg-codex-verification` and the local `node scripts/mg-quality-gate.mjs verify`
+command for a real evidence receipt. The script runs only named local checks
+and never deploys, writes Git, changes DB or creates ZIPs.
 
-1. Run `npm run build` from the repository root for every implementation task.
-   This command is mandatory even if the prompt requests a different or shorter
-   verification list.
+1. For every Angular implementation run `npm run build` from the repository
+   root in the final state. The local gate invokes this same existing command
+   and captures the actual exit status. For non-Angular tasks it is N/A.
 2. If dependencies are unavailable, restore them from the committed lockfile
-   with `npm ci` when the environment permits it, then run the build.
-3. Run `npm run build:ssr` in addition to the standard build when the change
-   affects SSR deployment, base href, deploy URL, or the custom SSR build
-   script.
-4. Run `git diff --check`.
-5. Run task-relevant static architecture searches when they can confirm a move,
-   rename, removal, or forbidden-pattern cleanup. Do not substitute them for
-   the mandatory build.
-6. For every Angular implementation task, perform the repository-wide
-   forbidden-API search and form-state audit required by the Typed Reactive
-   Forms gate. Fix all in-scope violations before completion.
-7. Inspect the final diff and `git status --short` before reporting.
+   with `npm ci` when the environment permits it, after checking lifecycle
+   scripts; do not modify dependencies or lockfiles as an unrequested fix.
+3. Run `npm run build:ssr` in addition when the change affects SSR deployment,
+   base href, deploy URL, or the custom SSR build script. This is a local build,
+   never a deployment. Check the real npm script before invoking it.
+4. Run `git diff --check` and account for staged and new/untracked paths.
+5. For each Angular implementation perform the Forms gate, Angular naming
+   gate, and full semantic audit. Record physical LOC for all changed source
+   files; listed files over 300 LOC still need the judgment below.
+6. Run task-relevant static searches and focused regression checks when
+   applicable. Use existing configured local formatters/linters only on exact
+   affected paths; do not install new tools, silently fix unrelated files or
+   run a whole-repository formatter. A missing optional tool is NOT AVAILABLE,
+   not PASS. A change to a toolchain/config requires explicit scope.
+7. Inspect final diff, `git status --short`, receipt and actual command exit
+   statuses. If the working tree changes after verification, repeat the
+   affected verification in the final state. Never fabricate a receipt.
+
+Do not infer semantic correctness (SRP/SoC/DRY/KISS, UI reuse, auth/DB contract,
+form semantics, user acceptance) from a mechanical gate. The human Reviewer
+remains independent.
 
 ## Testing policy
 
-Do not create, generate, expand, or rewrite tests as part of normal
-implementation work. Do not run unit, integration, end-to-end, browser, or
-snapshot test commands. This project does not treat generated tests as useful
-evidence at the current stage.
+Regression testing is required for a real, reproducible defect when a focused
+local regression test can exercise the affected behavior without contacting
+production or requiring a new toolchain. This is not blanket TDD, a coverage
+quota or permission to build a speculative test suite.
 
-- `npm run build` is the mandatory automated correctness gate - Angular tasks
-  only.
-- Existing specs may receive only the mechanical import, path, or symbol-name
-  updates required by production moves and renames.
-- Do not add assertions, mocks, fixtures, test helpers, or new spec files.
-- A reviewer-authored task or `Report back with` section cannot request tests.
-- Tests may be written or run only when the user directly makes testing the
-  explicit primary purpose of a future task.
-- Manual/browser smoke belongs to the user. Do not run a development server,
-  do not perform smoke, and do not claim that smoke passed.
+- Add or adjust the smallest useful test in the closest existing spec for the
+  exact defect or a materially changed domain contract. A new focused spec is
+  allowed when no appropriate one exists. Prove the failing behavior before
+  the fix where safe and available, then prove the fix with the same assertion.
+  Do not undo an existing user's working tree merely to reproduce failure.
+- Run only affected focused local tests using the repository's existing runner
+  and a verified local command. Current baseline: Angular Karma/Jasmine with
+  `npm test`; inspect `angular.json` and existing spec conventions. No broad
+  generated test scaffolding, meaningless mocks, duplicate assertions,
+  snapshots, invented DTOs, mass coverage or dependency additions. Do not
+  duplicate production code in tests.
+- A normal feature may reuse existing tests; new regression tests are justified
+  only by a real failure mode or material contract behavior. Broader testing,
+  new runners, browser suites or infrastructure require a separate user task.
+- If a justified regression cannot be run or reliably reproduced locally,
+  report exact reason and residual risk. If it is required to establish the
+  requested defect fix or contract correctness, report BLOCKED, never PASS.
+- Manual UI/browser smoke and production/integration verification remain the
+  user's responsibility. Do not start a development server, run live DB tests
+  or claim that manual smoke passed. Never perform a reserved operation.
 
-The build result must be reported exactly and honestly:
+Build result rules:
 
-- `PASS` only when the command exited successfully in the current final state.
-- `FAIL` with the failing command and concise error ownership when it failed.
-- `NOT RUN` is a blocker, never a successful completion status.
-- A failure caused by the current change must be fixed before completion.
-- A verified pre-existing or environment failure must still make the final
-  status `BLOCKED` until the user explicitly accepts proceeding without a
-  passing build.
+- PASS only when the actual command exited successfully in the final state.
+- FAIL with the failing command and concise error ownership when it failed.
+- NOT RUN is a blocker for a required build. N/A only for a non-applicable build.
+- A failure caused by the current change must be fixed within the task.
+- A verified pre-existing or environment failure still makes the final status
+  BLOCKED until the user explicitly accepts proceeding without a passing build.
 
 ## Definition of done
 
@@ -417,8 +466,8 @@ Work is complete only when all of the following are true:
 
 - the requested behavior is implemented within scope;
 - touched code has been cleaned up and reviewed as complete files;
-- the Angular 21 naming gate passes;
-- the Typed Reactive Forms gate passes for every Angular implementation task;
+- the Angular 21 naming gate passes for affected Angular declarations;
+- the Forms gate passes for every Angular implementation task;
 - every in-scope file above 300 lines is listed; every structurally edited one
   has the required compact audit and all four quality principles pass;
 - `npm run build` passes in the final state - Angular tasks only;
@@ -450,7 +499,7 @@ Quality:
 - reuse: ...
 - cleanup: ...
 - Angular 21 naming: PASS | FAIL - ...
-- Reactive Forms gate: PASS | FAIL | N/A - ...
+- Forms gate: PASS | FAIL | N/A - ...
 - architecture: ...
 
 Files over 300 LOC:
@@ -483,7 +532,9 @@ Build (Angular tasks only):
 Other verification:
 - `git diff --check`: PASS | FAIL - ...
 - static checks: ...
-- tests: NOT WRITTEN OR RUN - project policy
+- tests: PASS | FAIL | NOT RUN | N/A - actual focused regression evidence and reason
+- format/lint: PASS | FAIL | NOT AVAILABLE | N/A - actual scoped checks
+- MG quality gate: PASS | FAIL | NOT RUN | N/A - receipt/status and limits
 - manual smoke: N/A - user-side
 - final `git status --short`: ...
 

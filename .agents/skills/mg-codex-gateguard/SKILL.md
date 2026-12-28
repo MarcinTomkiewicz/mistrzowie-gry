@@ -1,0 +1,18 @@
+---
+name: mg-codex-gateguard
+description: "Before the first local edit and any added affected path in MG, gather concrete code/contract evidence, declare exact file scope and obtain the per-turn GateGuard receipt."
+---
+
+# MG GateGuard - facts before editing
+
+Start with read-only git status and relevant current instructions. Establish the user's exact outcome and non-goals, not a role's guesses. Inspect actual files, imports/callers, current service/facade/store/type ownership, existing analogue and contracts. A new file needs a known consumer and evidence no existing owner serves its purpose. A UI task needs the closest production TS/HTML/SCSS and parent. A data-bound task must use the authoritative RPC/Edge/generated contract or stop.
+
+Declare exact repository-relative file paths (including planned new paths, deletion and rename endpoints); no wildcard directories. List real files read. If dirty paths were already present, explain which belong to this package, and obtain explicit authority before accepting unrelated dirty paths. Do not assume a prior change is yours. Register the preflight (repeat flags per file):
+
+```text
+node scripts/mg-quality-gate.mjs preflight --kind angular --file src/app/feature/example.ts --read src/app/feature/example.ts --read AGENTS.md
+```
+
+If Codex's hook supplies a ticket, include `--ticket <ticket>`. Use `--kind other` for non-Angular. Include `--ui-analogue <path>` for actual UI analogue, or describe why no credible analogue exists in the task notes; use `--expected-dirty <exact-path>` only when explicitly accepted by the user. The command records existing evidence file hashes and exact scope, not semantic proof or permission. For a necessary new path within the same outcome, repeat preflight with the complete original scope plus that path and concrete evidence; never add a new functional goal. Hook denies apply_patch outside registered paths and rejects recognized reserved operations. Do not bypass hook via shell, alternative tool, agent or script. If no hook is supported/trusted, still use explicit preflight and verification ticket.
+
+If unable to establish facts, report BLOCKED with one concrete missing input/handoff. A path existing or grep matching is not a substitute for reading and understanding it.
