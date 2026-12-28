@@ -7,8 +7,8 @@ description: "Angular/PrimeNG/Transloco work in MG: forms compatibility, strict 
 
 Read package.json, package-lock.json and angular.json; use installed versions and production conventions. Read the root Forms gate in full. Follow official docs matching actual versions, not latest snippets.
 
-- Current baseline Angular 21/PrimeNG 21: strictly typed Reactive Forms. Angular 21 Signal Forms are experimental; PrimeNG 21 has no verified official full support. Do not upgrade packages or invent a compatibility shim to force adoption.
-- For future new forms only after stable Angular Signal Forms and official support for each exact installed PrimeNG control are evidenced, prefer typed Signal Forms. Validate type/nullability, value, disabled, validation, touched/dirty, reset, submit and real strict build. Existing Reactive Forms remain valid. Incidental conversion must preserve behavior and stay in scope.
+- Current baseline Angular 22/PrimeNG 22: all NEW forms must use strictly typed Signal Forms from the installed stable Angular API. No new Reactive Forms or ad hoc form state.
+- Verify the official support and installed API of each exact PrimeNG control, type/nullability, value, disabled, validation, touched/dirty, reset, submit and real strict build. Unsupported/unverified controls BLOCK the new form; no silent Reactive Forms fallback or compatibility shim. Existing typed Reactive Forms remain valid in legacy. Conversion is recommended when that form is touched, compatible and regression-free, not a bulk migration.
 - No template-driven forms, ngModel, FormsModule, UntypedForm*, $any or competing mutable form-state. The form system is the sole owner.
 - Standalone, typed inputs/outputs, appropriate signals/computed for derived display state and RxJS at existing async boundaries. Do not duplicate domain state via effects. Keep SSR-safe browser APIs behind existing abstractions.
 - Use project naming (domain class name and matching kebab-case file), existing facade/controller + backend boundary, PrimeNG and Transloco. Use mg-codex-ui for layout. No new framework, design system or CSS utility system.

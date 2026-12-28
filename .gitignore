@@ -46,3 +46,6 @@ testem.log
 .DS_Store
 Thumbs.db
 public/assets/i18n/MistrzowieGryTranslate.zip
+
+# MG Codex local tickets, hook evidence, temp and npm cache (never committed)
+/.mg-codex-state/

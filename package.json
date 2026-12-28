@@ -25,7 +25,9 @@
           "parser": "angular"
         }
       }
-    ]
+    ],
+    "singleQuote": true,
+    "endOfLine": "auto"
   },
   "private": true,
   "dependencies": {
@@ -56,6 +58,8 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
+    "@angular-eslint/eslint-plugin-template": "22.9.0",
+    "@angular-eslint/template-parser": "22.9.0",
     "@angular/build": "22.3.2",
     "@angular/cli": "22.3.2",
     "@angular/compiler-cli": "22.3.4",
@@ -64,6 +68,9 @@
     "@types/jasmine": "~5.1.0",
     "@types/node": "24.19.5",
     "@types/nodemailer": "^7.0.11",
+    "@typescript-eslint/eslint-plugin": "8.73.0",
+    "@typescript-eslint/parser": "8.73.0",
+    "eslint": "10.17.0",
     "istanbul-lib-instrument": "^6.0.3",
     "jasmine-core": "~5.7.0",
     "karma": "~6.4.0",
@@ -71,6 +78,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }

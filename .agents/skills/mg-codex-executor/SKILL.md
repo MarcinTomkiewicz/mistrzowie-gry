@@ -14,4 +14,4 @@ Read the current root and applicable local AGENTS.md. Treat the user's task as t
 5. Apply `mg-codex-format-lint` to changed paths, read complete final affected files and direct consumers, then apply `mg-codex-verification`. A successful mechanical check is not independent review.
 6. Use the fixed AGENTS.md final report, including actual gate results, residual blockers and one concrete handoff when needed. Leave working tree for Marcin. Never grant commit approval.
 
-When interrupted, use `mg-codex-context`; record only useful lessons through `mg-codex-learning`. Do not modify project rules automatically.
+At major phase boundaries or when interrupted, use compact checkpoints from `mg-codex-context`; no full handoff after routine tasks. record only useful lessons through `mg-codex-learning`. Do not modify project rules automatically.

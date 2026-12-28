@@ -81,16 +81,29 @@ reserved for the user is needed, stop before it and identify it to the user.
   not replace a real semantic code review, actual build, human review or any
   permanent ban. A hook not supported/trusted in the host is not a PASS: run
   the explicit local gate and report the limitation.
+- Trello is the source of technical tasks, task acceptance criteria, project
+  documentation, dependencies, and frozen contracts. For a task linked to
+  Trello, read the specified card and relevant evidence before editing; verify
+  it against current code and authoritative backend contracts. If essential
+  information is inaccessible, report the exact blocker. Treat Trello as
+  read-only in Codex. Never select or begin the next task on your own.
+- At major phase boundaries, capture a brief checkpoint using mg-codex-context.
+  Do not generate full handoffs after routine tasks. The fixed final report
+  remains mandatory; a checkpoint is not a delivery receipt or acceptance.
+- Use the repository-local ignored .mg-codex-state directory through the gate,
+  never as a source-edit scope. Do not edit tickets, receipts or hook evidence
+  manually, broaden sandbox permissions, or bypass trust/approvals. See the
+  pack documentation for doctor and host verification.
 
 ## Project baseline
 
 The current `package.json`, `angular.json`, and source tree are authoritative.
 The generated README may be stale and must not override them.
 
-- Angular 21 standalone application with strict TypeScript and strict template
+- Angular 22 standalone application with strict TypeScript and strict template
   checking.
 - Zoneless change detection, client hydration, and server-side rendering.
-- PrimeNG 21, Transloco, RxJS, and Supabase.
+- PrimeNG 22, Transloco, RxJS, and Supabase.
 - Production build: `npm run build` (`ng build`; the Angular application builder
   produces the browser and server output) - only for Angular frontend tasks.
 - Deployment/base-href SSR build: `npm run build:ssr` when the task affects SSR
@@ -160,24 +173,22 @@ pattern, legacy code, PrimeNG example or successful build authorizes an exceptio
 - Zero use of `ngModel`, `NgModel`, `ngModelChange`, `ngModelOptions`, `FormsModule`,
   `NgForm`, `NgModelGroup` or `UntypedForm*` APIs in authored TS or HTML. No
   template-driven forms, including standalone/aliased usage.
-- Use strictly typed Angular Reactive Forms or, only when the compatibility
-  gate below passes, strictly typed Angular Signal Forms.
-- Default on the current Angular 21 / PrimeNG 21 baseline: typed Reactive Forms
-  (`ReactiveFormsModule`, typed `FormControl`, `FormGroup`, `FormArray`,
-  `FormRecord`, typed `FormBuilder`). Angular 21 Signal Forms are experimental;
-  PrimeNG 21 does not provide verified official support for its full control
-  surface. Do not assume compatibility from a successful example.
-- For a new form, prefer typed Signal Forms only after the installed Angular
-  version exposes stable Signal Forms, the installed PrimeNG version has
-  confirmed official support for the exact required controls, and the project's
-  actual strict build and relevant local regression evidence support the design.
-  Verify disabled, validation, touched/dirty, reset, submit and nullability.
-  A partial or experimental interop path is not a reason to migrate.
-- Keep existing typed Reactive Forms. Convert a touched form only if the
-  compatibility gate passes, the conversion is necessary or directly incidental
-  to the requested behavior, and no regression or scope expansion is introduced.
-  Never upgrade Angular, PrimeNG or other dependencies solely to enable Signal
-  Forms without a separate explicitly authorized task.
+- All NEW forms must use strictly typed Angular Signal Forms
+  (`@angular/forms/signals`); Angular 22 exposes the stable form API.
+  Use the API and directives of the installed version, including FormField
+  where applicable. No new Reactive Forms or ad hoc signal-based form store.
+- Verify official support of the exact PrimeNG 22 controls actually used,
+  their installed API, and the project's strict build. Check value and
+  nullability, disabled, validation, touched/dirty, reset and submit with
+  relevant focused behavior evidence. If a necessary control is unsupported
+  or compatibility is unverified, report BLOCKED; do not silently fall back,
+  add a shim, or change the prescribed form system.
+- Existing strictly typed Reactive Forms are permitted in legacy code.
+  Migration to typed Signal Forms is recommended when the requested task
+  actually touches that form, the exact control compatibility is verified,
+  and behavior is preserved. It is not mandatory for untouched or otherwise
+  unrelated forms. Never perform a bulk migration or dependency upgrade
+  without an explicitly authorized task.
 - All editable fields must bind to their single typed form model using the
   chosen framework's form directive/API. No `$any`, unsafe casts, duplicate
   mutable state, ad hoc signal-based form store, manual value/change binding
@@ -200,6 +211,15 @@ forms. Static checks do not prove actual typing, form ownership or third-party
 compatibility. Report Forms gate PASS only with no forbidden usage and a
 complete semantic check. FAIL or unverified is BLOCKED; N/A is only for
 non-Angular tasks.
+The gate lists affected form candidates. When present, supply
+`--form-review` with the actual paths, new/legacy/converted/support-only
+classification and form ownership evidence. Newly appearing Reactive Forms
+candidates require a proven existing legacy source (`--legacy-source` exact
+tracked path, repeatable); this is for a moved/extracted/continued legacy
+form only, never permission to add a new Reactive Form. Signal Forms
+candidates require `--signal-support` with exact version/control and behavior
+evidence. The mechanical gate records these declarations and candidates; it
+cannot prove their semantic truth. Inspect the complete affected forms.
 
 ## Existing UI pattern gate
 
@@ -313,9 +333,9 @@ current task explicitly authorizes changing that exact copy.
 - Do not introduce `[APPROVED]`, `[OK]`, or any other approval marker into
   rendered copy. Approval is represented by the absence of `[PH]`.
 
-## Angular 21 naming gate
+## Angular 22 naming gate
 
-The Angular 21-era naming model used by this repository names an artifact for
+The repository naming model retained on Angular 22 used by this repository names an artifact for
 its domain responsibility and matches the file name to that TypeScript
 identifier. The decorator and implementation make the Angular artifact type
 clear; the class name must not repeat it.
@@ -413,8 +433,11 @@ and never deploys, writes Git, changes DB or creates ZIPs.
 6. Run task-relevant static searches and focused regression checks when
    applicable. Use existing configured local formatters/linters only on exact
    affected paths; do not install new tools, silently fix unrelated files or
-   run a whole-repository formatter. A missing optional tool is NOT AVAILABLE,
-   not PASS. A change to a toolchain/config requires explicit scope.
+   run a whole-repository formatter. The configured local Prettier and ESLint
+   are required when applicable. NOT AVAILABLE or NOT RUN blocks applicable
+   verification; N/A means no applicable changed files. Restore the locked
+   toolchain only with user-authorized dependency installation. A change to a
+   toolchain/config requires explicit scope.
 7. Inspect final diff, `git status --short`, receipt and actual command exit
    statuses. If the working tree changes after verification, repeat the
    affected verification in the final state. Never fabricate a receipt.
@@ -466,7 +489,7 @@ Work is complete only when all of the following are true:
 
 - the requested behavior is implemented within scope;
 - touched code has been cleaned up and reviewed as complete files;
-- the Angular 21 naming gate passes for affected Angular declarations;
+- the Angular 22 naming gate passes for affected Angular declarations;
 - the Forms gate passes for every Angular implementation task;
 - every in-scope file above 300 lines is listed; every structurally edited one
   has the required compact audit and all four quality principles pass;
@@ -498,7 +521,7 @@ Implemented:
 Quality:
 - reuse: ...
 - cleanup: ...
-- Angular 21 naming: PASS | FAIL - ...
+- Angular 22 naming: PASS | FAIL - ...
 - Forms gate: PASS | FAIL | N/A - ...
 - architecture: ...
 
@@ -533,7 +556,7 @@ Other verification:
 - `git diff --check`: PASS | FAIL - ...
 - static checks: ...
 - tests: PASS | FAIL | NOT RUN | N/A - actual focused regression evidence and reason
-- format/lint: PASS | FAIL | NOT AVAILABLE | N/A - actual scoped checks
+- format/lint: PASS | FAIL | NOT AVAILABLE | NOT RUN | N/A - actual scoped checks
 - MG quality gate: PASS | FAIL | NOT RUN | N/A - receipt/status and limits
 - manual smoke: N/A - user-side
 - final `git status --short`: ...
