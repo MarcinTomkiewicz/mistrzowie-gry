@@ -15,3 +15,5 @@ Read package.json, package-lock.json and angular.json; use installed versions an
 - Verify complete affected TS and HTML, not only changed lines. A passing build is not proof of correct semantics.
 
 - Hard Architecture & removal gate: maximum 300 physical lines per touched production TS/HTML/styles file. No local type/interface/enum declarations in implementation (including factories, readers and facades); reuse canonical type owners. Remove duplicate/replaced logic; do not extend a monolith or extract pass-through wrappers merely to reduce LOC.
+
+Follow the canonical SRP definition and mandatory recheck in AGENTS.md. A touched production file above 300 LOC is BLOCKED, RECHECK SRP REQUIRED; review every member/section and real consumer, identify independent reasons to change, remove/reuse before decomposing. No automatic SRP PASS after merely reducing LOC.

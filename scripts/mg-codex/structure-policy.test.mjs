@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { structurePolicy } from './structure-policy.mjs';
+import { structurePolicy, SRP_RECHECK_STATUS } from './structure-policy.mjs';
 
 test('strict LOC boundary, test exception, full AST ownership including nested and legacy declarations', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-structure-'));
@@ -54,7 +54,14 @@ test('strict LOC boundary, test exception, full AST ownership including nested a
       good,
       invalid,
     ]);
-    assert.equal(result.status, 'FAIL');
+    assert.equal(SRP_RECHECK_STATUS, 'BLOCKED, RECHECK SRP REQUIRED');
+    assert.equal(result.status, SRP_RECHECK_STATUS);
+    assert.equal(structurePolicy(root, [big]).status, SRP_RECHECK_STATUS);
+    assert.equal(structurePolicy(root, [local]).status, 'FAIL');
+    assert.equal(
+      result.issues.find((x) => x.rule === 'PRODUCTION_LOC_LIMIT').status,
+      SRP_RECHECK_STATUS,
+    );
     assert.deepEqual(
       result.issues
         .filter((x) => x.rule === 'PRODUCTION_LOC_LIMIT')
@@ -73,6 +80,8 @@ test('strict LOC boundary, test exception, full AST ownership including nested a
       structurePolicy(root, [exact, spec, owned, edge, good]).status,
       'PASS',
     );
+    write(big, '<p></p>\n'.repeat(300));
+    assert.equal(structurePolicy(root, [big]).status, 'PASS');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

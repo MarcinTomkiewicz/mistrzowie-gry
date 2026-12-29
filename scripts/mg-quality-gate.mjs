@@ -126,12 +126,15 @@ async function verify(root, args, ticket, state) {
     result.build =
       result.structure.status === 'PASS'
         ? npm(root, ['run', 'build'])
-        : { status: 'NOT RUN', reason: 'Architecture gate failed' };
+        : { status: 'NOT RUN', reason: result.structure.status };
   const ssrRequired =
     !!args.ssr ||
     paths.some((p) => p === 'scripts/build-ssr.mjs' || p === 'angular.json');
-  if (angular && ssrRequired && result.structure.status === 'PASS')
-    result.ssr = npm(root, ['run', 'build:ssr']);
+  if (angular && ssrRequired)
+    result.ssr =
+      result.structure.status === 'PASS'
+        ? npm(root, ['run', 'build:ssr'])
+        : { status: 'NOT RUN', reason: result.structure.status };
   const specs = unique((args.test || []).map((p) => rel(root, p)));
   for (const spec of result.structure.status === 'PASS' ? specs : []) {
     if (
@@ -164,7 +167,6 @@ async function verify(root, args, ticket, state) {
     'MANUAL COMPATIBILITY REQUIRED',
   ];
   const required = [
-    'structure',
     'whitespace',
     'forms',
     'naming',
@@ -177,6 +179,7 @@ async function verify(root, args, ticket, state) {
   ];
   const blocked =
     !stable ||
+    result.structure.status !== 'PASS' ||
     required.some((k) => bad.includes(result[k].status)) ||
     result.regression.some((r) => r.status !== 'PASS');
   const receipt = {

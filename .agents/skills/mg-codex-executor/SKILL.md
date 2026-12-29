@@ -15,3 +15,5 @@ Read the current root and applicable local AGENTS.md. Treat the user's task as t
 6. Use the fixed AGENTS.md final report, including actual gate results, residual blockers and one concrete handoff when needed. Leave working tree for Marcin. Never grant commit approval.
 
 At major phase boundaries or when interrupted, use compact checkpoints from `mg-codex-context`; no full handoff after routine tasks. record only useful lessons through `mg-codex-learning`. Do not modify project rules automatically.
+
+For any touched 301+ LOC production file, stop feature additions and apply the mandatory SRP recheck defined in AGENTS.md (full file, consumers, independent change reasons, state ownership, symbol ledger, actual removal/reuse, then decomposition). Report BLOCKED, RECHECK SRP REQUIRED until the violation is resolved with evidence. If safe correction exceeds accepted scope, return to PO for a bounded split; never claim an exception.

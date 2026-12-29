@@ -14,3 +14,5 @@ Treat Comment for Codex as a closed, exact correction list, not a new task. Read
 - Return the one fixed AGENTS.md report, not a second review report. Never grant ACCEPT, commit, stage or push; independent acceptance belongs to the separate Reviewer and Marcin.
 
 Architecture & removal gate applies to every touched file including unchanged legacy content: evidence-led deletion first, real responsibility split second. Any production file over 300 LOC or local type/interface/enum declaration blocks completion; test LOC exception only. No added wrapper that retains superseded code.
+
+Classify each remaining oversized production path as BLOCKED, RECHECK SRP REQUIRED. Recheck every member/section, consumer, change reason and owner according to AGENTS.md; remove/reuse before decomposing. Supply the recheck evidence even when the path is reduced below the limit; the count is not evidence of SRP.

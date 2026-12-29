@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { file } from './repo.mjs';
 import { source, loc } from './checks.mjs';
 
-export const POLICY_REVISION = '1.2.2';
+export const POLICY_REVISION = '1.2.3';
+export const SRP_RECHECK_STATUS = 'BLOCKED, RECHECK SRP REQUIRED';
 
 // Spec LOC is reported, not exempt from declaration ownership or semantic review.
 const testFile = (p) => /(?:\.spec|\.test)\.[cm]?[jt]sx?$/i.test(p);
@@ -21,10 +22,12 @@ export function structurePolicy(root, paths) {
     .filter(({ path: p, lines }) => lines > 300 && !testFile(p))
     .map(({ path: p, lines }) => ({
       rule: 'PRODUCTION_LOC_LIMIT',
+      status: SRP_RECHECK_STATUS,
       path: p,
       lines,
       limit: 300,
     }));
+  const srpRecheck = issues.length > 0;
   const exceptions = files.filter(
     ({ path: p, lines }) => lines > 300 && testFile(p),
   );
@@ -38,7 +41,7 @@ export function structurePolicy(root, paths) {
       ts = createRequire(path.join(root, 'package.json'))('typescript');
     } catch {
       return {
-        status: 'NOT RUN',
+        status: srpRecheck ? SRP_RECHECK_STATUS : 'NOT RUN',
         issues: [...issues, { rule: 'TYPESCRIPT_NOT_AVAILABLE' }],
         files,
         exceptions,
@@ -83,7 +86,7 @@ export function structurePolicy(root, paths) {
     }
   }
   return {
-    status: issues.length ? 'FAIL' : 'PASS',
+    status: srpRecheck ? SRP_RECHECK_STATUS : issues.length ? 'FAIL' : 'PASS',
     files,
     exceptions,
     declarations,

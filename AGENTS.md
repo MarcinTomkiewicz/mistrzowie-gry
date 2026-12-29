@@ -408,13 +408,65 @@ evidence that a symbol-by-symbol audit occurred.
 
 Production source has a hard maximum of 300 physical lines after scoped
 formatting, including touched legacy, TS, HTML, styles, Edge and scripts.
-A modified file with 301+ lines is BLOCKED, including after mechanical edits.
+A modified file with 301+ lines is BLOCKED, RECHECK SRP REQUIRED, including
+after mechanical edits. Stop adding features to that file and recheck its
+whole responsibility before deciding how to remove or split code.
 No structural-kept, mechanical-kept, subjective SRP exception or
 self-authorized waiver. Only real spec/test files are exempt from the LOC
 limit, not from review or ownership. Split by actual responsibility, after
 elimination and simplification; never compress formatting, make pass-through
 wrappers or relocate a monolith just to meet the count. If debt repair exceeds
 scope, stop and request a bounded PO task split before expanding.
+
+### SRP - mandatory definition and recheck
+
+Single Responsibility Principle (SRP): a source unit has exactly one
+cohesive responsibility, meaning one independent reason to change arising
+from the same actor, rule/policy or ownership boundary. A broad feature name
+such as "contracts" is NOT a reason. Several methods may implement a single
+responsibility; one method can mix multiple responsibilities. Ask which
+independent requirement changes would force this unit to change, which other
+behavior would be put at risk, and who owns each affected state or invariant.
+
+Apply this to files, classes, functions, templates and styles:
+- Component/template: present a coherent UI and translate user interaction
+  into commands. No independent domain calculations, transport, PDF generation
+  or duplicate source of state in the view.
+- Facade: orchestrate a coherent use case through existing owners; do not
+  absorb domain policy, transport implementation or unrelated workflows.
+- Store: own one coherent state and its transitions; no transport or unrelated
+  business policy. Service/reader: one coherent transport/read responsibility
+  and exact contract mapping; no unrelated UI or policy.
+- Domain logic: own a coherent set of rules/invariants, independent of UI and
+  I/O. Form schema/adapter: own form shape, validation integration or mapping
+  as appropriate, not persistence or a second copy of domain rules.
+- HTML/SCSS: one coherent view or visual responsibility; separate independently
+  changing UI sections only when they have real responsibilities, and reuse
+  existing components/styles first. Test files: coherent behavior under test.
+
+Mandatory recheck before further feature edits whenever any touched production
+file exceeds 300 LOC, including pre-existing debt:
+1. Read the entire file and direct consumers/dependencies, not just the diff.
+2. Name its intended responsibility and owner; identify independent change
+   reasons and assign every existing/planned symbol or template/style section
+   to one reason. Record actual callers, data/state ownership and dependencies.
+   Mark each KEEP / REUSE / CHANGE / REMOVE and justify necessity and location.
+3. Search existing owners across the repository. Remove obsolete and duplicate
+   behavior, types, state, wrappers and branches first; consolidate reuse.
+   Preserve required behavior and frozen contracts; provide consumer evidence
+   for any retained alternative. Do not equate moving code with removing it.
+4. Only then decompose independent reasons to change into their proper owners.
+   No artificial splitting into 299-line parts, forwarding wrappers, arbitrary
+   helpers or formatting tricks. If the file is cohesive but still oversized,
+   or safe remediation exceeds the accepted scope, stop with
+   BLOCKED, RECHECK SRP REQUIRED and request a bounded PO decision/task split.
+   No production LOC waiver. No autonomous expansion of scope.
+5. Recheck all resulting touched files and actual callers; report old/new LOC,
+   responsibility per path, concrete members/sections removed/reused/moved and
+   their destinations, preserved behavior and remaining violations. If a
+   previously oversized path now passes the count, the recheck ledger is still
+   mandatory. A smaller file is not proof of SRP; automated LOC/AST PASS is
+   mechanical only, and the independent Reviewer evaluates the evidence.
 
 Never declare type aliases, interfaces or enums in implementation files,
 including components, facades, services, readers, factories, helpers,
@@ -552,11 +604,14 @@ Files over 300 LOC:
 - none
 ```
 
-List each remaining source file over 300 LOC as BLOCKED with path,
-exact count and reason, or TEST EXCEPTION for a real spec/test. Do not
+List each remaining production source file over 300 LOC as
+BLOCKED, RECHECK SRP REQUIRED with path, exact count, reason and remaining
+SRP work, or TEST EXCEPTION for a real spec/test. Do not
 report COMPLETE with any production violation. In Quality include concrete
 cleanup evidence (path/symbol removed/reused, actual old/new comparison).
-No self-awarded SRP/SoC/DRY/KISS labels in place of symbol review.
+Include the mandatory SRP recheck evidence for every previously oversized
+path even after correction. No self-awarded SRP/SoC/DRY/KISS labels in place
+of symbol review.
 
 Then continue the same report:
 

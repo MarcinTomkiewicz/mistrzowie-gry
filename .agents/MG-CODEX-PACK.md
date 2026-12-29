@@ -1,4 +1,4 @@
-# Mistrzowie Gry - Codex Pack 1.2.2 (2026-12-29)
+# Mistrzowie Gry - Codex Pack 1.2.3 (2026-12-29)
 
 Pakiet WYŁĄCZNIE repozytoryjny dla MarcinTomkiewicz/mistrzowie-gry. Nie instaluje pluginu ECC, nie wysyła kodu projektu do usług zewnętrznych i nie zmienia globalnego Codexa. Aktualizacja 1.2 dodaje przypięte lokalne devDependencies formatowania/lintowania i przygotowany lockfile; uruchomiony ręcznie przez Marcina instalator sam pobiera lokalne zależności npm i uruchamia doctor. Codex podczas zwykłego taska nie instaluje narzędzi. Inspiracja: Affaan Mustafa i współtwórcy, Everything Claude Code (https://github.com/affaan-m/everything-claude-code), analizowana rewizja 292c2a2396ab88bf441be853fc5fbcd9a6ac6714. Procedury są napisane dla MG, nie są kopią całego upstream. Punkt odniesienia MG: master 55178e40c2ce3d85ab575cd7c05da966c64a3663. Stałe zakazy z AGENTS.md pozostały nienaruszone.
 
@@ -89,3 +89,16 @@ Dodaj --ticket z UserPromptSubmit do preflight, jeżeli hook go przekazał. Moż
 5. Przy braku hostowych dowodów: hooks NIEPOTWIERDZONE; przy wymaganej kontroli niedostępnej: BLOCKED. Nie testuj zakazanych operacji na prawdziwym repo ani produkcji.
 
 Źródła techniczne: https://learn.chatgpt.com/docs/hooks ; https://developers.openai.com/codex/skills ; https://developers.openai.com/codex/subagents ; https://angular.dev/guide/forms/signals/overview ; dokumentacja/issue trackery PrimeNG dla używanej wersji.
+
+## Aktualizacja 1.2.3 - obowiązkowy SRP recheck
+
+    node "$HOME\Downloads\MG-Codex-Pack-Update-1.2.3.mjs"
+
+Nakładka na dokładną wersję 1.2.2, bez zmian zależności. Produkcyjny plik
+301+ fizycznych LOC zwraca BLOCKED, RECHECK SRP REQUIRED zarówno w wyniku
+structure, jak i w sekcji structure receipt verify oraz w raporcie Codexa.
+Receipt pozostaje BLOCKED i nie uruchamia buildów/regresji. AGENTS.md definiuje
+SRP przez jedną odpowiedzialność i jeden niezależny powód zmiany, z obowiązkowym
+audytem całego pliku i konsumentów, redukcją przed dekompozycją i dowodami
+per symbol. Sam limit ani PASS mechaniki nie potwierdzają SRP. Stary receipt
+1.2.2 nie spełnia Stop polityki 1.2.3. Testy są wyjątkiem wyłącznie od LOC.

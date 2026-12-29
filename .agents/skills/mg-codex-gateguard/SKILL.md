@@ -27,3 +27,5 @@ If Codex's hook supplies a ticket, include `--ticket <ticket>`. Use `--kind othe
 If unable to establish facts, report BLOCKED with one concrete missing input/handoff. A path existing or grep matching is not a substitute for reading and understanding it.
 
 Before registering scope, prove the task is a single reviewable outcome. If independent outcomes or major legacy debt require broader work, report SPLIT REQUIRED to PO. At every major checkpoint run node scripts/mg-quality-gate.mjs structure --ticket <ticket>; violations require correction in scope before proceeding.
+
+Use the AGENTS.md SRP definition before scope approval: inspect independent reasons to change and ownership for the whole file. 301+ production LOC means BLOCKED, RECHECK SRP REQUIRED; stop feature additions, complete the documented recheck or ask PO for a bounded repair/split. A structure PASS confirms only the mechanical criteria.
