@@ -1,4 +1,4 @@
-# Mistrzowie Gry - Codex Pack 1.2 (2026-12-28)
+# Mistrzowie Gry - Codex Pack 1.2.2 (2026-12-29)
 
 Pakiet WYŁĄCZNIE repozytoryjny dla MarcinTomkiewicz/mistrzowie-gry. Nie instaluje pluginu ECC, nie wysyła kodu projektu do usług zewnętrznych i nie zmienia globalnego Codexa. Aktualizacja 1.2 dodaje przypięte lokalne devDependencies formatowania/lintowania i przygotowany lockfile; uruchomiony ręcznie przez Marcina instalator sam pobiera lokalne zależności npm i uruchamia doctor. Codex podczas zwykłego taska nie instaluje narzędzi. Inspiracja: Affaan Mustafa i współtwórcy, Everything Claude Code (https://github.com/affaan-m/everything-claude-code), analizowana rewizja 292c2a2396ab88bf441be853fc5fbcd9a6ac6714. Procedury są napisane dla MG, nie są kopią całego upstream. Punkt odniesienia MG: master 55178e40c2ce3d85ab575cd7c05da966c64a3663. Stałe zakazy z AGENTS.md pozostały nienaruszone.
 
@@ -13,6 +13,20 @@ Opcjonalnie: dodaj --plan, aby sprawdzić, co zmieni instalator bez zapisu.
 Instalator porównuje istniejące pliki z dokładnie znaną wersją bazową (ignoruje tylko BOM oraz CRLF/LF). W przypadku konfliktu nie zapisuje żadnego pliku; nie wymuszaj nadpisania własnych zmian. Ponowne uruchomienie na tej samej wersji jest idempotentne. Nie robi commitów ani backupów ZIP.
 
 Aktualizator 1.2 jest oparty na dokładnym pakiecie 1.1 i przyjętym snapshotcie migracji 28.12.2026 (Angular 22.3.4, PrimeNG 22.1.6, TypeScript 6.0.3). Nie zmienia kodu aplikacji ani wersji istniejących pakietów. Instalator uruchamia npm install --ignore-scripts --no-audit --no-fund --include=dev --no-save --package-lock=true --global=false, następnie weryfikuje manifest pakietu i uruchamia doctor. Żadnego ng add, npm audit fix, --force lub --legacy-peer-deps. Przy błędzie npm lub doctor instalator kończy się BLOCKED z niezerowym kodem; zainstalowane pliki pozostają na miejscu, więc po usunięciu przyczyny można ponownie uruchomić identyczny aktualizator. Nie nadpisuje nieoczekiwanych zmian lockfile. Przejrzyj zmiany w Git Changes. Uporządkuj je ręcznie przed pierwszym coding taskiem; jeżeli są jeszcze niezatwierdzone, trzeba jawnie uzgodnić oczekiwane dirty paths. Uruchom nową konwersację Codex w tym repo. W obsługiwanym lokalnym Codex CLI sprawdź /hooks i ręcznie zaufaj tylko nowym znanym hookom. Nie włączaj obejścia trust. Nie każdy host/wersja/IDE wykonuje wszystkie hook events. Agent ma zawsze wykonać manualną bramkę, jeśli hook nie działa. Zasady AGENTS.md oraz skille obowiązują niezależnie.
+
+## Aktualizacja 1.2.2 - Architecture & removal gate
+
+    node "$HOME\Downloads\MG-Codex-Pack-Update-1.2.2.mjs"
+
+Nakładka kumulatywna na 1.2 albo 1.2.1. Limit 300 fizycznych LOC pliku produkcyjnego po formatowaniu, także legacy; wyjątek LOC tylko realne testy. AST blokuje deklaracje type/interface/enum poza kanonicznymi modułami typów. structure --ticket <ticket> jest szybkim checkpointem, verify powtarza kontrolę i nie przyznaje PASS przy naruszeniu. Stary receipt nie jest aktualny. Nie ma flagi samodzielnego wyjątku. Review symbol po symbolu, dowody usunięć i ownerów oraz podział dużego scope przez PO pozostają obowiązkowe. Instalator uruchamia testy polityki i18n i architektury oraz doctor. Nie zmienia zależności, kodu aplikacji, uprawnień ani konfiguracji hooków; Stop wymaga receipt aktualnej polityki (host musi dostarczać hook).
+
+## Aktualizacja 1.2.1 - i18n Search & Ownership Gate
+
+Nakładka na 1.2, bez zmian zależności, kodu aplikacji, hooków lub uprawnień.
+Uruchom ręcznie po zakończeniu bieżącego taska:
+    node "$HOME\Downloads\MG-Codex-Pack-Update-1.2.1.mjs"
+
+Instalator porównuje dokładne pliki bazowe i nie nadpisuje nieoczekiwanych zmian; po instalacji uruchamia lokalny test polityki i18n, syntax check i doctor. Nie wykonuje npm install, Git writes, build ani deploy. Przy zmianach słowników PL użyj kind angular i --i18n-review z konkretnymi dowodami wyboru właściciela. Gate porównuje wszystkie klucze w dotkniętych zasobach (także zastane) ze wszystkimi aktualnymi polskimi zasobami, również zagnieżdżonymi. Porównanie ignoruje [PH], case, różnice NFC i białe znaki jedynie do wykrywania; nigdy nie zapisuje znormalizowanej wartości. Nie blokuje par całkowicie poza zakresem. Nierozliczony match albo brak dowodu review = FAIL/BLOCKED. Wyjątki wyłącznie per kandydat --i18n-distinct <ID> i --i18n-reason "<realne konteksty i różnica>"; niezależny Reviewer rozstrzyga, nie gate. Synonimy, ownership, chroniona treść i przyszły reuse wymagają oceny semantycznej, nie są mechanicznie dowiedzione. Przy dotknięciu pliku koryguj zastany dług, lecz przy dużej migracji uzyskaj od PO podział. Globalna reorganizacja common nie jest częścią tej aktualizacji.
 
 ## Skille
 

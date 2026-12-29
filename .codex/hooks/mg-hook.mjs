@@ -189,6 +189,8 @@ try {
       );
       const fresh =
         state.receipt?.status === 'PASS' &&
+        state.receipt.policyRevision === '1.2.2' &&
+        state.receipt.structure?.status === 'PASS' &&
         state.receipt.fingerprint === fingerprint(current);
       const issue =
         (dirty.length || state.scope?.length) &&

@@ -12,7 +12,7 @@ bans below apply everywhere, including directories with their own instructions.
 - The task prompt defines the requested outcome and scope. This file defines
   how work is performed, verified, and reported.
 - The build gate, the over-300-LOC gate, the Angular naming gate, the
-  Forms gate, and the final report contract below are mandatory
+  Forms gate, the i18n Search & Ownership Gate, and the final report contract below are mandatory
   for every implementation task to which they apply.
 - A prompt may request additional facts in the final response, but it must not
   replace, reorder, rename, or suppress the report contract in this file.
@@ -130,15 +130,20 @@ The generated README may be stale and must not override them.
    implementation before planning the change.
 4. Check existing services, facades, read models, interfaces, types, configs,
    validators, utilities, shared UI, and translations before adding a new one.
-5. Confirm that the requested behavior is compatible with SSR and the current
+5. If the task contains multiple independently reviewable outcomes or the file
+   scope grows beyond a bounded reviewable slice, stop before editing and
+   hand back SPLIT REQUIRED to PO. Do not implement all slices in one turn.
+6. Confirm that the requested behavior is compatible with SSR and the current
    Supabase contract. Do not invent a schema, RPC, policy, or payload shape.
-6. Keep the task on the current checkout and follow the permanent bans above.
+7. Keep the task on the current checkout and follow the permanent bans above.
 
 ## Scope and implementation rules
 
-- Implement exactly the requested behavior, with only necessary cleanup in
-  touched code. Do not add related functionality, redesign, optional
-  improvements, broad refactors, dependency upgrades or subsequent slices.
+- Implement exactly the requested behavior. Correct concrete technical debt
+  found in touched files (including pre-existing violations) while preserving
+  behavior, approved copy and contracts. Do not add related functionality,
+  redesign, optional improvements, broad refactors, dependency upgrades or
+  subsequent slices.
   If a newly discovered file is needed for the same authorized behavior,
   explain the dependency and update the exact preflight file scope. A new
   business requirement or unrelated remediation requires a new user task.
@@ -333,6 +338,29 @@ current task explicitly authorizes changing that exact copy.
 - Do not introduce `[APPROVED]`, `[OK]`, or any other approval marker into
   rendered copy. Approval is represented by the absence of `[PH]`.
 
+## i18n Search & Ownership Gate
+
+- Read mg-codex-i18n and mg-codex-search-first before any translation or
+  accessor edit. Search actual values and meanings in all Polish resources,
+  namespaces, accessors and consumers, not merely matching keys.
+- Correct unjustified duplicates and wrong ownership in every touched resource,
+  including existing entries, and update necessary direct consumers. Common owns
+  genuinely general labels/actions/values; shared domain owns common domain
+  terminology; feature owns unique contextual copy. Evaluate natural reuse even
+  with one current consumer. Never load a different screen's dictionary merely
+  for a generic label. Do not globalize unique context or merge different
+  meanings, grammatical forms, placeholders or protected wording.
+- For any scoped Polish JSON translation change, the local verify receipt must
+  include i18n PASS. The check detects normalized equal values involving touched
+  resources across the full Polish dictionary. Resolve all candidates or give
+  exact candidate-specific distinct-meaning evidence. Also inspect semantic
+  equivalents with different wording; the script cannot establish meaning,
+  future reuse or owner. Preserve approved exact copy and [PH].
+- Fix confirmed technical debt in touched files; if correction needs a broad
+  migration or exceeds the authorized scope/reviewability, report BLOCKED and
+  request a bounded correction task from PO. Do not silently defer or embark on
+  a repo-wide cleanup. Follow GateGuard for necessary direct dependencies.
+
 ## Angular 22 naming gate
 
 The repository naming model retained on Angular 22 used by this repository names an artifact for
@@ -362,53 +390,47 @@ its references when that can be completed safely inside the task. If a public
 contract or out-of-scope consumer makes the rename unsafe, report a blocker;
 do not silently add another suffixed declaration.
 
-## Over-300-LOC quality gate
+## Architecture & removal gate (hard)
 
-Before the final response, count physical lines in every source file created or
-modified by the task. This includes TypeScript, Angular templates, styles,
-scripts, Edge Functions, and mechanically adjusted existing specs. Static
-assets and lockfiles are not source files. Generated or vendored source is
-exempt from architectural splitting only when Codex did not edit it.
+Before editing each touched file, inspect its complete contents and its direct
+consumers. Build a concrete symbol ledger (existing and planned declarations,
+members, functions, templates/sections): KEEP / REUSE / CHANGE / REMOVE,
+with existing owner and actual use. Review legacy as well as additions.
+Search for equivalent logic before adding a symbol. Delete replaced paths,
+redundant wrappers, unused exports, duplicate validations/state, and obsolete
+types rather than layering new behavior onto old behavior. Preserve frozen
+contracts and still-required manual flows. Report specific removals and any
+retained alternatives with actual independent consumers/requirements.
+Zero removals or growth requires evidence; no invented deletion quota.
+Separate genuine additions/deletions from formatting-only churn (compare
+with a consistently formatted HEAD). An outline or self-rated PASS is not
+evidence that a symbol-by-symbol audit occurred.
 
-For every in-scope source file with more than 300 lines after the change:
+Production source has a hard maximum of 300 physical lines after scoped
+formatting, including touched legacy, TS, HTML, styles, Edge and scripts.
+A modified file with 301+ lines is BLOCKED, including after mechanical edits.
+No structural-kept, mechanical-kept, subjective SRP exception or
+self-authorized waiver. Only real spec/test files are exempt from the LOC
+limit, not from review or ownership. Split by actual responsibility, after
+elimination and simplification; never compress formatting, make pass-through
+wrappers or relocate a monolith just to meet the count. If debt repair exceeds
+scope, stop and request a bounded PO task split before expanding.
 
-1. List the exact path and final line count.
-2. Classify the edit as `structural` or `mechanical-only`.
-3. State the final decomposition decision: `kept`, `reduced`, or `split`.
-4. Give one concrete reason for that decision.
-5. Record the four verdicts compactly as
-   `SRP/SoC/DRY/KISS: PASS/PASS/PASS/PASS`.
+Never declare type aliases, interfaces or enums in implementation files,
+including components, facades, services, readers, factories, helpers,
+i18n accessors and Edge handlers; this includes private, local, nested,
+exported and legacy declarations in touched files. Reuse the canonical
+core/types, core/interfaces, core/enums (or dedicated Edge contract/type
+modules or ambient .d.ts); merge existing equivalents. Ordinary type
+annotations, generics and type imports remain allowed. Do not invent a
+parallel DTO or add implementation logic to declaration modules.
 
-`mechanical-only` is allowed only when the file changed solely because of
-imports, paths, referenced symbol names, or formatting required by a move or
-rename. It is not allowed when control flow, data flow, public behavior,
-template structure, responsibilities, or file ownership changed. For a
-mechanical-only file, one report line is sufficient; state the mechanical
-change and that no structural split was introduced.
-
-For a structural edit, the compact report still needs one specific reason why
-the remaining file is coherent above 300 lines. Add separate prose for an
-individual principle only when it is `FAIL` or genuinely non-obvious. Do not
-write four repetitive paragraphs merely to restate four `PASS` results.
-
-Use a detailed multi-line explanation only when the file:
-
-- was created above 300 lines;
-- grew across the 300-line threshold;
-- received a substantial structural change;
-- has any `FAIL` verdict; or
-- remains unsplit despite an obvious credible decomposition boundary.
-
-`Legacy`, `works`, `build passes`, or `only a few lines changed` are not
-sufficient reasons for keeping a structurally edited file above 300 lines.
-
-If a structurally edited file above 300 lines cannot be defended against all
-four principles, improve or split it before completion. Do not create
-artificial one-line wrappers or indirection merely to lower the line count.
-This gate does not authorize broad refactoring of mechanically edited or
-untouched files outside the task.
-
-If no in-scope file exceeds 300 lines, the report must say `none` explicitly.
+At each major implementation checkpoint run the ticket-scoped
+structure command; verify repeats the hard checks on the final state.
+Report concrete path, old/new LOC, additions/removals excluding formatting
+where possible, removed/reused symbols, and remaining violations.
+The AST/LOC gate blocks structural violations but cannot prove semantic
+necessity, DRY, SRP, SoC or KISS; independent review remains mandatory.
 
 ## Mandatory verification
 
@@ -428,8 +450,8 @@ and never deploys, writes Git, changes DB or creates ZIPs.
    never a deployment. Check the real npm script before invoking it.
 4. Run `git diff --check` and account for staged and new/untracked paths.
 5. For each Angular implementation perform the Forms gate, Angular naming
-   gate, and full semantic audit. Record physical LOC for all changed source
-   files; listed files over 300 LOC still need the judgment below.
+   gate, applicable i18n gate, and full semantic audit. Record physical LOC for all changed source
+   files; Architecture & removal gate must pass.
 6. Run task-relevant static searches and focused regression checks when
    applicable. Use existing configured local formatters/linters only on exact
    affected paths; do not install new tools, silently fix unrelated files or
@@ -491,8 +513,9 @@ Work is complete only when all of the following are true:
 - touched code has been cleaned up and reviewed as complete files;
 - the Angular 22 naming gate passes for affected Angular declarations;
 - the Forms gate passes for every Angular implementation task;
-- every in-scope file above 300 lines is listed; every structurally edited one
-  has the required compact audit and all four quality principles pass;
+- Architecture & removal gate passes, concrete symbol removal/reuse evidence
+  is reported, and every touched source file satisfies the hard LOC and
+  declaration ownership rules; test LOC exceptions are listed;
 - `npm run build` passes in the final state - Angular tasks only;
 - applicable static verification passes;
 - the final response uses the fixed report below.
@@ -529,20 +552,11 @@ Files over 300 LOC:
 - none
 ```
 
-For each structurally changed in-scope file over 300 lines, replace `- none`
-with one compact line:
-
-```md
-- `<path>` - `<line count>` LOC - structural - kept | reduced | split - `<reason>` - SRP/SoC/DRY/KISS: PASS/PASS/PASS/PASS
-```
-
-For a mechanical-only edit, use:
-
-```md
-- `<path>` - `<line count>` LOC - mechanical-only - kept - `<import/path/symbol change>; no structural or behavioral edit` - SRP/SoC/DRY/KISS: unchanged
-```
-
-Expand a line only for the exceptional cases defined in the over-300-LOC gate.
+List each remaining source file over 300 LOC as BLOCKED with path,
+exact count and reason, or TEST EXCEPTION for a real spec/test. Do not
+report COMPLETE with any production violation. In Quality include concrete
+cleanup evidence (path/symbol removed/reused, actual old/new comparison).
+No self-awarded SRP/SoC/DRY/KISS labels in place of symbol review.
 
 Then continue the same report:
 

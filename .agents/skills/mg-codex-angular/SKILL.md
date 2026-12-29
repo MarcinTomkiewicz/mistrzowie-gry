@@ -13,3 +13,5 @@ Read package.json, package-lock.json and angular.json; use installed versions an
 - Standalone, typed inputs/outputs, appropriate signals/computed for derived display state and RxJS at existing async boundaries. Do not duplicate domain state via effects. Keep SSR-safe browser APIs behind existing abstractions.
 - Use project naming (domain class name and matching kebab-case file), existing facade/controller + backend boundary, PrimeNG and Transloco. Use mg-codex-ui for layout. No new framework, design system or CSS utility system.
 - Verify complete affected TS and HTML, not only changed lines. A passing build is not proof of correct semantics.
+
+- Hard Architecture & removal gate: maximum 300 physical lines per touched production TS/HTML/styles file. No local type/interface/enum declarations in implementation (including factories, readers and facades); reuse canonical type owners. Remove duplicate/replaced logic; do not extend a monolith or extract pass-through wrappers merely to reduce LOC.

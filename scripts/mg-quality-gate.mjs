@@ -11,13 +11,17 @@ import {
   assertScope,
   observation,
   lessons,
-  hookEvidence,
-  probeState,
 } from './mg-codex/repo.mjs';
 import { forms, naming, whitespace, loc, npm } from './mg-codex/checks.mjs';
 import { format, lint } from './mg-codex/scoped-tools.mjs';
+import { doctor } from './mg-codex/doctor.mjs';
 import { preflight } from './mg-codex/preflight.mjs';
-import { formPolicy, installedVersion } from './mg-codex/forms-policy.mjs';
+import { formPolicy } from './mg-codex/forms-policy.mjs';
+import {
+  structurePolicy,
+  POLICY_REVISION,
+} from './mg-codex/structure-policy.mjs';
+import { i18nPolicy, isPolishResource } from './mg-codex/i18n-policy.mjs';
 
 const print = (data) => console.log(JSON.stringify(data, null, 2));
 const unique = (arr) => [...new Set(arr)].sort();
@@ -32,6 +36,7 @@ const commands = {
     'manifest-stdin',
   ],
   format: ['ticket'],
+  structure: ['ticket'],
   verify: [
     'ticket',
     'ssr',
@@ -42,6 +47,9 @@ const commands = {
     'signal-support',
     'form-review',
     'legacy-source',
+    'i18n-review',
+    'i18n-distinct',
+    'i18n-reason',
   ],
   lessons: [],
   doctor: ['ticket'],
@@ -77,11 +85,13 @@ async function verify(root, args, ticket, state) {
     (p) =>
       /^(?:src\/|angular\.json$|tsconfig[^/]*\.json$|package(?:-lock)?\.json$)/i.test(
         p,
-      ) || p === 'scripts/build-ssr.mjs',
+      ) ||
+      p === 'scripts/build-ssr.mjs' ||
+      isPolishResource(p),
   );
   if (realAngular && !angular)
     throw Error(
-      'Angular source/config or root package manifest in scope requires --kind angular',
+      'Angular source/config, Polish translations or root package manifest in scope requires --kind angular',
     );
   const dismissals = new Map();
   const claims = args['non-usage'] || [],
@@ -97,9 +107,11 @@ async function verify(root, args, ticket, state) {
     scope: 'PASS',
     changed: paths,
     loc: loc(root, paths),
+    structure: structurePolicy(root, paths),
     whitespace: whitespace(root, paths),
     forms: angular ? forms(root, dismissals) : { status: 'N/A' },
     naming: angular ? naming(root, paths) : { status: 'N/A' },
+    i18n: i18nPolicy(root, paths, args),
     formPolicy: angular ? formPolicy(root, paths, args) : { status: 'N/A' },
     format:
       state.format?.fingerprint === fingerprint(before)
@@ -110,13 +122,18 @@ async function verify(root, args, ticket, state) {
     ssr: { status: 'N/A' },
     regression: [],
   };
-  if (angular) result.build = npm(root, ['run', 'build']);
+  if (angular)
+    result.build =
+      result.structure.status === 'PASS'
+        ? npm(root, ['run', 'build'])
+        : { status: 'NOT RUN', reason: 'Architecture gate failed' };
   const ssrRequired =
     !!args.ssr ||
     paths.some((p) => p === 'scripts/build-ssr.mjs' || p === 'angular.json');
-  if (angular && ssrRequired) result.ssr = npm(root, ['run', 'build:ssr']);
+  if (angular && ssrRequired && result.structure.status === 'PASS')
+    result.ssr = npm(root, ['run', 'build:ssr']);
   const specs = unique((args.test || []).map((p) => rel(root, p)));
-  for (const spec of specs) {
+  for (const spec of result.structure.status === 'PASS' ? specs : []) {
     if (
       !/^[a-zA-Z0-9_./-]+\.spec\.ts$/.test(spec) ||
       !fs.existsSync(file(root, spec))
@@ -147,10 +164,12 @@ async function verify(root, args, ticket, state) {
     'MANUAL COMPATIBILITY REQUIRED',
   ];
   const required = [
+    'structure',
     'whitespace',
     'forms',
     'naming',
     'formPolicy',
+    'i18n',
     'format',
     'lint',
     'build',
@@ -162,6 +181,7 @@ async function verify(root, args, ticket, state) {
     result.regression.some((r) => r.status !== 'PASS');
   const receipt = {
     status: blocked ? 'BLOCKED' : 'PASS',
+    policyRevision: POLICY_REVISION,
     ticket,
     fingerprint: fingerprint(final),
     verifiedAt: new Date().toISOString(),
@@ -180,60 +200,15 @@ try {
   const [cmd, ...argv] = process.argv.slice(2);
   if (!Object.hasOwn(commands, cmd))
     throw Error(
-      'Usage: preflight|format|verify|receipt|doctor|lessons (see MG-CODEX-PACK.md)',
+      'Usage: preflight|format|structure|verify|receipt|doctor|lessons (see MG-CODEX-PACK.md)',
     );
   const args = parse(argv, commands[cmd]);
   root = repo();
   if (cmd === 'lessons') print(lessons(root));
   else if (cmd === 'doctor') {
-    const packages = [
-      '@angular/core',
-      '@angular/forms',
-      'primeng',
-      'typescript',
-      'prettier',
-      'eslint',
-      '@typescript-eslint/parser',
-      '@typescript-eslint/eslint-plugin',
-      '@angular-eslint/template-parser',
-      '@angular-eslint/eslint-plugin-template',
-    ];
-    const versions = Object.fromEntries(
-      packages.map((p) => [p, installedVersion(root, p)]),
-    );
-    const t = args.ticket?.[0];
-    const state = probeState(root);
-    const hooks = t ? hookEvidence(root, t) : null;
-    const manifest = JSON.parse(
-      fs.readFileSync(file(root, 'package.json'), 'utf8'),
-    );
-    const toolsReady =
-      packages
-        .slice(4)
-        .every(
-          (p) => !!versions[p] && manifest.devDependencies?.[p] === versions[p],
-        ) &&
-      fs.existsSync(file(root, 'eslint.config.mjs')) &&
-      !!manifest.prettier;
-    const frameworkReady = packages
-      .slice(0, 4)
-      .every(
-        (p) =>
-          !!versions[p] &&
-          (manifest.dependencies?.[p] || manifest.devDependencies?.[p]) ===
-            versions[p],
-      );
-    print({
-      state,
-      node: process.version,
-      versions,
-      frameworkReady,
-      toolsReady,
-      ticket: t || null,
-      hooks,
-      note: 'State probe and observed markers only; actual host hook delivery and approvals must be observed in a real Codex turn. No app build/test is performed by doctor.',
-    });
-    if (!toolsReady || !frameworkReady) process.exitCode = 2;
+    const result = doctor(root, args.ticket?.[0]);
+    print(result);
+    if (!result.toolsReady || !result.frameworkReady) process.exitCode = 2;
   } else {
     const ticket =
       args.ticket?.[0] ||
@@ -245,9 +220,20 @@ try {
       if (cmd === 'receipt')
         print({
           receipt: state.receipt,
-          fresh: state.receipt?.fingerprint === fingerprint(current),
+          fresh:
+            state.receipt?.policyRevision === POLICY_REVISION &&
+            state.receipt?.fingerprint === fingerprint(current),
         });
-      else if (cmd === 'format') {
+      else if (cmd === 'structure') {
+        const paths = unique(
+          [...changed(state.baseline, current), ...Object.keys(current)].filter(
+            (p) => state.scope.includes(p),
+          ),
+        );
+        const result = structurePolicy(root, paths);
+        print(result);
+        if (result.status !== 'PASS') process.exitCode = 2;
+      } else if (cmd === 'format') {
         state.receipt = null;
         saveTicket(root, ticket, state);
         const paths = unique(
