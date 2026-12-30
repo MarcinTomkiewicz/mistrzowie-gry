@@ -3,17 +3,17 @@ import { HeroSlideTech } from '../../../../core/types/i18n/home';
 export const HERO_SLIDES_TECH: readonly HeroSlideTech[] = [
   {
     id: 1,
-    ctaPath: '/offer/oferta-indywidualna',
+    ctaPath: '/offer/dolacz-do-druzyny',
     imageSrc: 'hero-1.avif',
   },
   {
     id: 2,
-    ctaPath: '/chaotyczne-czwartki',
+    ctaPath: '/offer/oferta-imprezowa',
     imageSrc: 'hero-2.avif',
   },
   {
     id: 3,
-    ctaPath: '/dolacz-do-druzyny',
+    ctaPath: '/offer/gry-fabularne-dla-instytucji',
     imageSrc: 'hero-3.avif',
   },
   {
