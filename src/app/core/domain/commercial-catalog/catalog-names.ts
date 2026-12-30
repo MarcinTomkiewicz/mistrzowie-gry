@@ -1,11 +1,10 @@
-export function isCatalogName(name: string, maxLength: number): boolean {
-  return name.length > 0 && name === name.trim() && [...name].length <= maxLength &&
-    !/\p{Cc}/u.test(name);
-}
+import type { CatalogDescription } from '../../types/commercial-catalog.ts';
 
-type CatalogNamedEntry = { name: string; archived: boolean };
+export { isTrimmedLabel as isCatalogName } from '../../utils/label-validation.ts';
 
-export function findDuplicateActiveCatalogNameIndex(entries: readonly CatalogNamedEntry[]): number {
+export function findDuplicateActiveCatalogNameIndex(
+  entries: readonly Pick<CatalogDescription, 'name' | 'archived'>[],
+): number {
   const names = new Set<string>();
   return entries.findIndex(({ name, archived }) => {
     if (archived) return false;
@@ -17,6 +16,8 @@ export function findDuplicateActiveCatalogNameIndex(entries: readonly CatalogNam
   });
 }
 
-export function hasDuplicateActiveCatalogNames(entries: readonly CatalogNamedEntry[]): boolean {
+export function hasDuplicateActiveCatalogNames(
+  entries: readonly Pick<CatalogDescription, 'name' | 'archived'>[],
+): boolean {
   return findDuplicateActiveCatalogNameIndex(entries) !== -1;
 }
