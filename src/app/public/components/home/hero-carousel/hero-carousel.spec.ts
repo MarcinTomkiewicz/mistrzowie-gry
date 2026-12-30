@@ -24,7 +24,10 @@ describe('HeroCarousel', () => {
       ],
       providers: [
         provideRouter([]),
-        { provide: IMAGE_LOADER, useValue: () => '/logo/logoMG-transparent.png' },
+        {
+          provide: IMAGE_LOADER,
+          useValue: () => '/logo/logoMG-transparent.png',
+        },
       ],
     }).compileComponents();
 
@@ -34,13 +37,29 @@ describe('HeroCarousel', () => {
     await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('shows the CTA assigned to each slide as the carousel advances', () => {
+    const host: HTMLElement = fixture.nativeElement;
+    const slides = home.heroCarousel.slides;
+    for (const slide of [
+      slides['slide-1'],
+      slides['slide-2'],
+      slides['slide-3'],
+      slides['slide-4'],
+    ]) {
+      const button = host.querySelector('.mg-hero__caption button');
+      expect(button?.textContent.trim())
+        .withContext(slide.heading)
+        .toBe(slide.ctaLabel);
+      component.next();
+      fixture.detectChanges();
+    }
   });
 
   it('keeps priority on the first image when advancing and returning', () => {
     const image = () =>
-      fixture.debugElement.query(By.directive(NgOptimizedImage)).injector.get(NgOptimizedImage);
+      fixture.debugElement
+        .query(By.directive(NgOptimizedImage))
+        .injector.get(NgOptimizedImage);
     const first = image();
     expect(first.priority).toBeTrue();
 

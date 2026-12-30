@@ -1,11 +1,11 @@
-@use "sass:map";
-@use "abstracts/variables" as v;
-@use "abstracts/mixins" as m;
+@use 'sass:map';
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins' as m;
 
 .mg-hero__wrap {
-  @include m.grid(1.15fr 1fr, map.get(v.$spacings, "xl"), start);
+  @include m.grid(1.15fr 1fr, map.get(v.$spacings, 'xl'), start);
 
-  @include m.down("md") {
+  @include m.down('md') {
     grid-template-columns: 1fr;
   }
 }
@@ -48,30 +48,29 @@
 
 .mg-hero__caption {
   position: absolute;
-  left: map.get(v.$spacings, "md");
-  right: map.get(v.$spacings, "md");
-  bottom: map.get(v.$spacings, "xxl");
+  left: map.get(v.$spacings, 'md');
+  right: map.get(v.$spacings, 'md');
+  bottom: map.get(v.$spacings, 'xxl');
   z-index: 3;
 
   display: grid;
   gap: 0.35rem;
 
-  padding: map.get(v.$spacings, "sm") map.get(v.$spacings, "md");
+  padding: map.get(v.$spacings, 'sm') map.get(v.$spacings, 'md');
   border-radius: v.$radius-md;
 
-  background: color-mix(in srgb, v.$color-bg 50%, transparent);
+  background: light-dark(
+    color-mix(in srgb, v.$color-bg 92%, transparent),
+    color-mix(in srgb, v.$color-bg 50%, transparent)
+  );
   margin-bottom: 30px;
 
-  @include m.down("sm") {
-    left: map.get(v.$spacings, "sm");
-    right: map.get(v.$spacings, "sm");
-    bottom: map.get(v.$spacings, "xxl");
-    padding: map.get(v.$spacings, "sm");
+  @include m.down('sm') {
+    left: map.get(v.$spacings, 'sm');
+    right: map.get(v.$spacings, 'sm');
+    bottom: map.get(v.$spacings, 'xxl');
+    padding: map.get(v.$spacings, 'sm');
   }
-}
-
-.mg-hero__caption-text {
-  color: v.$color-white;
 }
 
 .mg-hero__controls {
@@ -94,7 +93,8 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, v.$color-secondary 28%, transparent);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, v.$color-secondary 28%, transparent);
   }
 
   &.is-active {
@@ -106,8 +106,8 @@
 .mg-hero__cta-grid {
   @include m.mg-grid(
     2,
-    map.get(v.$spacings, "md"),
-    map.get(v.$spacings, "md"),
+    map.get(v.$spacings, 'md'),
+    map.get(v.$spacings, 'md'),
     true,
     2,
     1

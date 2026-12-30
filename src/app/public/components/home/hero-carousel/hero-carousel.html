@@ -1,4 +1,5 @@
-<section class="mg-section" [attr.aria-label]="i18n.aria().sectionLabel">
+@let aria = i18n.aria();
+<section class="mg-section" [attr.aria-label]="aria.sectionLabel">
   <div class="mg-container">
     <div
       class="mg-hero__wrap"
@@ -44,7 +45,7 @@
 
                 <p-button
                   class="hide-down-xs"
-                  [label]="active.ctaLabel || ''"
+                  [label]="active.ctaLabel"
                   icon="pi pi-trail"
                   iconPos="right"
                   severity="primary"
@@ -53,7 +54,7 @@
                 />
               </div>
 
-              <p class="mg-hero__caption-text truncate-2 m-0 min-h-lines-2">
+              <p class="truncate-2 m-0 min-h-lines-2">
                 {{ active.text }}
               </p>
             </div>
@@ -66,23 +67,29 @@
                 size="small"
                 [text]="true"
                 (onClick)="prev()"
-                [ariaLabel]="i18n.aria().prev"
+                [ariaLabel]="aria.prev"
               />
 
               <div
                 class="flex-row-center-center gap-sm hide-down-sm"
                 role="group"
-                [attr.aria-label]="i18n.aria().dots"
+                [attr.aria-label]="aria.dots"
               >
-                @for (slide of slides(); track trackById($index, slide)) {
+                @for (slide of slides(); track slide.id) {
                   <button
                     type="button"
                     class="mg-hero__dot"
                     [class.is-active]="$index === activeIndex()"
                     (click)="goTo($index)"
-                    [attr.aria-label]="dotAriaLabel(i18n.aria().goToSlidePrefix, $index)"
-                    [attr.aria-current]="$index === activeIndex() ? 'true' : null"
-                    [attr.aria-pressed]="$index === activeIndex() ? 'true' : 'false'"
+                    [attr.aria-label]="
+                      aria.goToSlidePrefix + ' ' + ($index + 1)
+                    "
+                    [attr.aria-current]="
+                      $index === activeIndex() ? 'true' : null
+                    "
+                    [attr.aria-pressed]="
+                      $index === activeIndex() ? 'true' : 'false'
+                    "
                   ></button>
                 }
               </div>
@@ -94,7 +101,7 @@
                 size="small"
                 [text]="true"
                 (onClick)="next()"
-                [ariaLabel]="i18n.aria().next"
+                [ariaLabel]="aria.next"
               />
             </div>
           </div>
@@ -110,7 +117,7 @@
           </header>
 
           <div class="mg-hero__cta-grid">
-            @for (slide of slides(); track trackByCtaPath($index, slide)) {
+            @for (slide of slides(); track slide.ctaPath) {
               <div
                 class="mg-card mg-hero__cta cursor-pointer"
                 role="link"

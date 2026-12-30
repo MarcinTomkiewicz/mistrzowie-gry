@@ -1,32 +1,14 @@
-import type { problems } from '../../../../../public/assets/i18n/pl/home.json';
+import type {
+  heroCarousel,
+  problems,
+} from '../../../../../public/assets/i18n/pl/home.json';
 import type { IHeroSlide } from '../../interfaces/home/i-hero-slide';
 import type { IProblemCard } from '../../interfaces/home/i-problem-card';
 
-type HeroSlideCopyBase = {
-  id: number;
-  heading: string;
-  text: string;
-};
+export type HeroSlideCopy =
+  (typeof heroCarousel.slides)[keyof typeof heroCarousel.slides];
 
-export type HeroSlideCopy = HeroSlideCopyBase &
-  (
-    | {
-        id: 1 | 4;
-        ctaLabel: string;
-        imageAlt: string;
-      }
-    | {
-        id: 2 | 3;
-      }
-  );
-
-export type HeroCarouselAria = {
-  sectionLabel: string;
-  prev: string;
-  next: string;
-  dots: string;
-  goToSlidePrefix: string;
-};
+export type HeroCarouselAria = typeof heroCarousel.aria;
 
 export type HeroSlideTech = {
   id: number;
