@@ -1,10 +1,16 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 
 import {
+  PUBLIC_COMPANY_REGISTRATION,
   PUBLIC_CONTACT_EMAIL,
   PUBLIC_CONTACT_PHONE,
 } from '../../../core/config/site';
@@ -29,6 +35,7 @@ export class Footer {
   protected readonly legalDialogs = inject(LegalDialogs);
 
   readonly year = new Date().getFullYear();
+  protected readonly company = PUBLIC_COMPANY_REGISTRATION;
   readonly contact = {
     phone: PUBLIC_CONTACT_PHONE,
     phoneHref: `tel:${PUBLIC_CONTACT_PHONE.replace(/\s/g, '')}`,

@@ -2,6 +2,14 @@ import { ISeoStructuredDataNode } from '../interfaces/i-seo';
 
 export const SITE_URL = 'https://mistrzowie-gry.pl';
 export const SITE_NAME = 'Mistrzowie Gry';
+export const PUBLIC_COMPANY_REGISTRATION = {
+  name: 'Mistrzowie Gry sp. z o.o.',
+  streetAddress: 'ul. Augustyna Szamarzewskiego 21/2',
+  postalCode: '60-514',
+  city: 'Poznań',
+  nip: '7812112460',
+  regon: '544979988',
+} as const;
 export const PUBLIC_CONTACT_EMAIL = 'kontakt@mistrzowie-gry.pl';
 export const PUBLIC_CONTACT_PHONE = '+48 533 616 491';
 export const PUBLIC_SOCIAL_URLS = {
