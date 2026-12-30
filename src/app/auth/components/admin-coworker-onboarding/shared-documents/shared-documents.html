@@ -1,39 +1,61 @@
+@let copy = i18n.adminShared();
+@let labels = i18n.commonLabels();
+@let fields = i18n.fields();
+@let actionsLabel = i18n.commonTable().actions;
+@let editing = editedDocumentId() !== null;
+@let saving = busy();
+
 <div class="flex-col-start-stretch gap-lg w-100 min-w-0 position-relative">
   <header class="mg-section__header w-100">
     <h2 class="mg-section__title mg-section__title--md">
       {{ i18n.commonNav().sharedDocuments }}
     </h2>
     <p class="mg-section__subtitle mg-section__subtitle--full">
-      {{ i18n.adminShared().subtitle }}
+      {{ copy.subtitle }}
     </p>
   </header>
 
   <app-loading-overlay
-    [visible]="loading() || busy()"
-    [label]="busy() ? i18n.commonStatus().saving : i18n.commonStatus().loading"
+    [visible]="actionsDisabled()"
+    [label]="saving ? i18n.commonStatus().saving : i18n.commonStatus().loading"
   />
 
-  <section #sharedDocumentEditor class="mg-card flex-col-start-stretch gap-md w-100">
+  <section
+    #sharedDocumentEditor
+    class="mg-card flex-col-start-stretch gap-md w-100"
+  >
     <div class="flex-row-between-center flex-wrap gap-sm">
       <h3 class="mg-section__title mg-section__title--sm m-0">
-        {{ editedDocument() ? i18n.adminShared().formTitleReplace : i18n.adminShared().formTitleNew }}
+        {{ editing ? copy.formTitleReplace : copy.formTitleNew }}
       </h3>
-      @if (editedDocument()) {
-        <p-button
+      @if (editing) {
+        <button
+          pButton
+          type="button"
           severity="secondary"
           [outlined]="true"
-          [label]="i18n.commonActions().cancel"
-          [disabled]="busy()"
-          icon="pi pi-interdiction"
-          (onClick)="cancelEdit()"
-        />
+          [disabled]="saving"
+          (click)="edit(null)"
+        >
+          <i class="p-button-icon pi pi-interdiction" aria-hidden="true"></i>
+          {{ i18n.commonActions().cancel }}
+        </button>
       }
     </div>
 
-    <form class="flex-col-start-stretch gap-md w-100" [formGroup]="form" (ngSubmit)="save()">
+    <form
+      class="flex-col-start-stretch gap-md w-100"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+    >
       <p-iftalabel class="w-100">
-        <input pInputText class="w-100" id="shared-document-title" formControlName="title" />
-        <label for="shared-document-title">{{ i18n.commonLabels().title }}</label>
+        <input
+          pInputText
+          class="w-100"
+          id="shared-document-title"
+          formControlName="title"
+        />
+        <label for="shared-document-title">{{ labels.title }}</label>
       </p-iftalabel>
 
       <div class="flex-row-start-center gap-sm">
@@ -41,7 +63,7 @@
           inputId="shared-document-auto-assign"
           formControlName="assign_after_onboarding"
         />
-        <label for="shared-document-auto-assign">{{ i18n.fields().autoAssign }}</label>
+        <label for="shared-document-auto-assign">{{ fields.autoAssign }}</label>
       </div>
 
       @if (replacementThumbnail(); as thumbnail) {
@@ -50,41 +72,82 @@
         </div>
       }
 
-      <app-file-upload [options]="uploadOptions()" [fileControl]="form.controls.file"
-        [texts]="i18n.fileUploadTexts()" [selectedLabel]="i18n.pdfUpload().selected" />
+      <app-file-upload
+        [options]="uploadOptions()"
+        [fileControl]="form.controls.file"
+        [texts]="i18n.fileUploadTexts()"
+        [selectedLabel]="i18n.pdfUpload().selected"
+      />
 
       @if (form.controls.file.touched && form.controls.file.invalid) {
         <small class="error-text">{{ i18n.pdfUpload().missingFile }}</small>
       }
 
       <div class="flex-row-end-center">
-        <p-button
+        <button
+          pButton
           type="submit"
-          [icon]="editedDocument() ? 'pi pi-equip' : 'pi pi-jetpack'"
-          [label]="editedDocument() ? i18n.actions().replaceShared : i18n.actions().saveShared"
-          [loading]="busy()"
-        />
+          [disabled]="saving"
+          [aria-busy]="saving"
+          [class.p-button-loading]="saving"
+        >
+          @if (saving) {
+            <svg
+              data-p-icon="spinner"
+              [spin]="true"
+              class="p-button-loading-icon p-button-icon"
+              aria-hidden="true"
+            />
+          } @else {
+            <i
+              class="p-button-icon pi"
+              [class.pi-equip]="editing"
+              [class.pi-jetpack]="!editing"
+              aria-hidden="true"
+            ></i>
+          }
+          {{
+            editing ? i18n.actions().replaceShared : i18n.actions().saveShared
+          }}
+        </button>
       </div>
     </form>
   </section>
 
   <section class="flex-col-start-stretch gap-md w-100">
     <h3 class="mg-section__title mg-section__title--sm m-0">
-      {{ i18n.adminShared().listTitle }}
+      {{ copy.listTitle }}
     </h3>
 
     @if (loadFailed()) {
-      <app-read-error class="mg-card w-100" [message]="i18n.loadErrors().sharedDocuments" [label]="i18n.commonActions().retry" (retry)="load()" />
+      <app-read-error
+        class="mg-card w-100"
+        [message]="i18n.loadErrors().sharedDocuments"
+        [label]="i18n.commonActions().retry"
+        (retry)="load()"
+      />
     } @else if (rows().length) {
       <div class="w-100 overflow-x-auto">
-        <p-table size="small" [value]="rows()" dataKey="document.document_id"
-          tableStyleClass="mg-responsive-table">
+        <p-table
+          size="small"
+          [value]="rows()"
+          dataKey="document.document_id"
+          tableStyleClass="mg-responsive-table"
+        >
           <ng-template #header>
             <tr class="hide-down-sm">
-              <th scope="col" class="small-caps">{{ i18n.commonLabels().title }}</th>
-              <th scope="col" class="small-caps">{{ i18n.commonLabels().status }}</th>
-              <th scope="col" class="small-caps">{{ i18n.fields().assignments }}</th>
-              <th scope="col" class="small-caps text-right">{{ i18n.commonTable().actions }}</th>
+              <th scope="col" class="small-caps">
+                {{ labels.title }}
+              </th>
+              <th scope="col" class="small-caps">
+                {{ labels.status }}
+              </th>
+              <th scope="col" class="small-caps">
+                {{ fields.assignments }}
+              </th>
+              <th scope="col" class="small-caps text-right">
+                {{ actionsLabel }}
+              </th>
             </tr>
           </ng-template>
           <ng-template #body let-row>
@@ -94,23 +157,53 @@
                 <div class="flex-col-start-start gap-xs text-wrap-anywhere">
                   <strong>{{ document.title }}</strong>
                   @if (document.version_number) {
-                    <small>{{ i18n.commonLabels().version }} {{ document.version_number }}</small>
+                    <small
+                      >{{ labels.version }} {{ document.version_number }}</small
+                    >
                   }
                 </div>
               </th>
-              <td appResponsiveTableCell [label]="i18n.commonLabels().status"><span [class]="row.statusClass">{{ row.status }}</span></td>
-              <td appResponsiveTableCell [label]="i18n.fields().assignments" valueClass="flex-col-start-start gap-xs">
-                <strong>{{ document.assignment_count }}</strong>
-                <small>{{ i18n.fields().acknowledgedAssignments }}: {{ document.acknowledged_assignment_count }}</small>
-                <small>{{ i18n.fields().pendingAssignments }}: {{ document.pending_assignment_count }}</small>
+              <td appResponsiveTableCell [label]="labels.status">
+                <span [class]="row.statusClass">{{ row.status }}</span>
               </td>
-              <td appResponsiveTableCell [label]="i18n.commonTable().actions" class="mg-responsive-table__cell--actions" valueClass="flex-row-end-center flex-wrap gap-xs">
-                <p-button type="button" size="small" severity="warn" icon="pi pi-horus"
-                  [label]="i18n.actions().showConfirmations" [disabled]="loading() || busy()"
-                  (onClick)="showAssignments(document)" />
+              <td
+                appResponsiveTableCell
+                [label]="fields.assignments"
+                valueClass="flex-col-start-start gap-xs"
+              >
+                <strong>{{ document.assignment_count }}</strong>
+                <small
+                  >{{ fields.acknowledgedAssignments }}:
+                  {{ document.acknowledged_assignment_count }}</small
+                >
+                <small
+                  >{{ fields.pendingAssignments }}:
+                  {{ document.pending_assignment_count }}</small
+                >
+              </td>
+              <td
+                appResponsiveTableCell
+                [label]="actionsLabel"
+                class="mg-responsive-table__cell--actions"
+                valueClass="flex-row-end-center flex-wrap gap-xs"
+              >
+                <button
+                  pButton
+                  type="button"
+                  size="small"
+                  severity="warn"
+                  [disabled]="actionsDisabled()"
+                  (click)="showAssignments(document)"
+                >
+                  <i class="p-button-icon pi pi-horus" aria-hidden="true"></i>
+                  {{ i18n.actions().showConfirmations }}
+                </button>
                 @if (row.menu.length) {
-                  <app-document-operations [items]="row.menu" [disabled]="loading() || busy()"
-                    [label]="i18n.commonTable().actions + ' - ' + document.title" />
+                  <app-document-operations
+                    [items]="row.menu"
+                    [disabled]="actionsDisabled()"
+                    [label]="actionsLabel + ' - ' + document.title"
+                  />
                 }
               </td>
             </tr>
@@ -119,60 +212,15 @@
       </div>
     } @else if (!loading()) {
       <section class="mg-card w-100" role="status">
-        <p class="m-0 muted-text">{{ i18n.emptyStates().adminSharedDocuments }}</p>
+        <p class="m-0 muted-text">
+          {{ i18n.emptyStates().adminSharedDocuments }}
+        </p>
       </section>
     }
   </section>
 </div>
 
-<p-dialog
-  styleClass="mg-dialog mg-dialog--work mg-dialog--lg"
-  [maximizable]="true" maximizeIcon="pi pi-expand" minimizeIcon="pi pi-contract"
-  appendTo="body"
-  [draggable]="false"
-  [resizable]="false"
-  [closeAriaLabel]="i18n.commonActions().close"
-  [header]="i18n.adminShared().confirmationsTitle"
-  [visible]="assignmentsDocument() !== null"
-  [modal]="true"
-  (visibleChange)="$event ? null : closeAssignments()"
->
-  @if (assignmentsDocument(); as document) {
-    <p class="mt-0"><strong>{{ document.title }}</strong></p>
-  }
-  @if (assignmentsLoading()) {
-    <div class="flex-col-center-center gap-sm py-lg" role="status">
-      <i class="pi pi-d20 mg-spin-cw"></i>
-      <span>{{ i18n.commonStatus().loading }}</span>
-    </div>
-  } @else if (assignmentRows().length) {
-    <div class="w-100 overflow-x-auto">
-      <p-table [value]="assignmentRows()" dataKey="id" size="small" class="w-100 min-w-500">
-        <ng-template #header>
-          <tr>
-            <th>{{ i18n.commonLabels().coworker }}</th>
-            <th>{{ i18n.commonLabels().status }}</th>
-            <th>{{ i18n.commonStatusPhrases().acknowledged }}</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-assignment>
-          <tr>
-            <td>
-              <strong>{{ assignment.name }}</strong>
-              <small class="d-block">{{ assignment.email }}</small>
-            </td>
-            <td>
-              <span [class]="assignment.statusClass">{{ assignment.status }}</span>
-            </td>
-            <td>{{ assignment.acknowledgedAt }}</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </div>
-  } @else {
-    <p class="m-0 muted-text">{{ i18n.emptyStates().sharedDocumentConfirmations }}</p>
-  }
-</p-dialog>
+<app-shared-document-confirmations [translations]="i18n" />
 
 @defer (when preview()) {
   <app-pdf-viewer-dialog
