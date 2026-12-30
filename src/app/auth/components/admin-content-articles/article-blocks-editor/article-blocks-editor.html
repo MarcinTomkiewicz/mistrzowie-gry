@@ -7,23 +7,27 @@
     </h2>
 
     <div class="flex-row-end-center flex-wrap gap-xs">
-      <p-button
+      <button
+        pButton
         type="button"
         severity="secondary"
-        [label]="i18n.commonActions().addSection"
-        icon="pi pi-plus"
         [disabled]="disabled() || isUploading()"
-        (onClick)="addTextSectionAfter(null)"
-      />
+        (click)="addTextSectionAfter(null)"
+      >
+        <i class="p-button-icon pi pi-plus" aria-hidden="true"></i>
+        {{ i18n.commonActions().addSection }}
+      </button>
 
-      <p-button
+      <button
+        pButton
         type="button"
         severity="secondary"
-        [label]="i18n.editorActions().addImageBlock"
-        icon="pi pi-mona-lisa"
         [disabled]="disabled() || isUploading()"
-        (onClick)="addImageBlockAfter(null)"
-      />
+        (click)="addImageBlockAfter(null)"
+      >
+        <i class="p-button-icon pi pi-mona-lisa" aria-hidden="true"></i>
+        {{ i18n.editorActions().addImageBlock }}
+      </button>
     </div>
   </div>
 
@@ -32,67 +36,82 @@
   }
 
   @for (block of blockControls; track block; let index = $index) {
-    <section class="mg-card flex-col-start-stretch gap-md p-md w-100" [formGroup]="block">
+    <section
+      class="mg-card flex-col-start-stretch gap-md p-md w-100"
+      [formGroup]="block"
+    >
       <div class="flex-row-between-center flex-col-start-stretch-sm gap-sm">
         <span class="tag-badge tag-badge--muted">
           {{ index + 1 }}
         </span>
 
         <div class="flex-row-end-center flex-wrap gap-xs">
-          <p-button
+          <button
+            pButton
             type="button"
             severity="secondary"
             size="small"
             [text]="true"
-            [label]="i18n.commonActions().addSection"
-            icon="pi pi-plus"
             [disabled]="disabled() || isUploading()"
-            (onClick)="addTextSectionAfter(index)"
-          />
+            (click)="addTextSectionAfter(index)"
+          >
+            <i class="p-button-icon pi pi-plus" aria-hidden="true"></i>
+            {{ i18n.commonActions().addSection }}
+          </button>
 
-          <p-button
+          <button
+            pButton
             type="button"
             severity="secondary"
             size="small"
             [text]="true"
-            [label]="i18n.editorActions().addImageBlock"
-            icon="pi pi-mona-lisa"
             [disabled]="disabled() || isUploading()"
-            (onClick)="addImageBlockAfter(index)"
-          />
+            (click)="addImageBlockAfter(index)"
+          >
+            <i class="p-button-icon pi pi-mona-lisa" aria-hidden="true"></i>
+            {{ i18n.editorActions().addImageBlock }}
+          </button>
 
-          <p-button
+          <button
+            pButton
             type="button"
             severity="secondary"
             size="small"
             [text]="true"
-            [label]="i18n.editorActions().moveSectionUp"
-            icon="pi pi-arrow-up"
             [disabled]="disabled() || isUploading() || index === 0"
-            (onClick)="moveBlockUp(index)"
-          />
+            (click)="moveBlockUp(index)"
+          >
+            <i class="p-button-icon pi pi-arrow-up" aria-hidden="true"></i>
+            {{ i18n.commonActions().moveItemUp }}
+          </button>
 
-          <p-button
+          <button
+            pButton
             type="button"
             severity="secondary"
             size="small"
             [text]="true"
-            [label]="i18n.editorActions().moveSectionDown"
-            icon="pi pi-arrow-down"
-            [disabled]="disabled() || isUploading() || index === blockControls.length - 1"
-            (onClick)="moveBlockDown(index)"
-          />
+            [disabled]="
+              disabled() || isUploading() || index === blockControls.length - 1
+            "
+            (click)="moveBlockDown(index)"
+          >
+            <i class="p-button-icon pi pi-arrow-down" aria-hidden="true"></i>
+            {{ i18n.commonActions().moveItemDown }}
+          </button>
 
-          <p-button
+          <button
+            pButton
             type="button"
             severity="danger"
             size="small"
             [text]="true"
-            [label]="i18n.editorActions().removeBlock"
-            icon="pi pi-trash"
             [disabled]="disabled() || isUploading()"
-            (onClick)="removeBlock(index)"
-          />
+            (click)="removeBlock(index)"
+          >
+            <i class="p-button-icon pi pi-trash" aria-hidden="true"></i>
+            {{ i18n.editorActions().removeBlock }}
+          </button>
         </div>
       </div>
 
@@ -145,7 +164,9 @@
           [currentUrl]="imagePreviewUrl(block.controls.imagePath.value)"
           [cropHint]="cropHint()"
           [disabled]="disabled() || isBlockUploading(block)"
-          [previewAlt]="block.controls.imageAlt.value || i18n.fields().imagePreviewAlt"
+          [previewAlt]="
+            block.controls.imageAlt.value || i18n.fields().imagePreviewAlt
+          "
           (fileSelected)="onBlockImageSelected($event, index)"
         />
 

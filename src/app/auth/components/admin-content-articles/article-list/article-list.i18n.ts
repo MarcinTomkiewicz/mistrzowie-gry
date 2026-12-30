@@ -11,7 +11,6 @@ import {
 import { createScopedSectionsI18n } from '../../../../core/translations/scoped.i18n';
 import {
   AdminContentArticlesActionsTranslations,
-  AdminContentArticlesFiltersTranslations,
   AdminContentArticlePublicationValidationTranslations,
   AdminContentArticleStatusLabelTranslations,
   AdminContentArticlesPageTranslations,
@@ -20,18 +19,9 @@ import {
 } from '../../../../core/types/i18n/admin-content-articles';
 
 export function createAdminContentArticleListI18n() {
-  const {
-    page,
-    filters,
-    table,
-    actions,
-    publicationValidation,
-    toast,
-    statusLabels,
-  } =
+  const { page, table, actions, publicationValidation, toast, statusLabels } =
     createScopedSectionsI18n<{
       page: AdminContentArticlesPageTranslations;
-      filters: AdminContentArticlesFiltersTranslations;
       table: AdminContentArticlesTableTranslations;
       actions: AdminContentArticlesActionsTranslations;
       publicationValidation: AdminContentArticlePublicationValidationTranslations;
@@ -39,7 +29,6 @@ export function createAdminContentArticleListI18n() {
       statusLabels: AdminContentArticleStatusLabelTranslations;
     }>('adminContentArticles', {
       page: 'page',
-      filters: 'filters',
       table: 'table',
       actions: 'actions',
       publicationValidation: 'publicationValidation',
@@ -49,7 +38,6 @@ export function createAdminContentArticleListI18n() {
 
   return {
     page,
-    filters,
     table,
     actions,
     publicationValidation,

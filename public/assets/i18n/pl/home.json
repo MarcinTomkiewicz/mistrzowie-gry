@@ -71,32 +71,32 @@
       "sectionLabel": "Nasze programy"
     },
     "header": {
-      "title": "Nasze programy dla nowych graczy",
+      "title": "Nasze programy i zajęcia RPG",
       "subtitle": "Dbamy o to, żeby umożliwić Ci wejście w świat gier fabularnych. Zaprojektowaliśmy nasze programy dla początkujących, dla osób szukających drużyny, dla wszystkich, którzy chcą grać w RPG tak, żeby każdy mógł grać tak jak chce."
     },
     "cards": {
       "card-1": {
         "id": 1,
-        "title": "Chaotyczne Czwartki - wieczór gier fabularnych, którym rządzi Chaos",
-        "intro": "Cotygodniowe wydarzenie, na które możesz przyjść i zagrać w RPG. Nasi Mistrzowie Gry przygotowują sesje, a Ty losujesz, która sesja będzie Twoją przygodą. Poznaj różne style i różne systemy w jeden prosty sposób.",
+        "title": "Dołącz do Drużyny - Mistrz Gry i drużyna blisko Ciebie",
+        "intro": "Jeśli szukasz drużyny do wspólnej gry, to ten program jest dla Ciebie. Tworzymy drużynę i dobieramy dla niej Mistrza Gry, z którym rozpoczniesz regularne sesje RPG. Zasady wybranego systemu poznajesz w trakcie gry, a po pięciu spotkaniach zdecydujesz, czy RPG jest dla Ciebie i czy chcesz grać dalej.",
         "bullets": {
-          "1": "Masz możliwość przetestować różnych Mistrzów Gry i różne systemy RPG",
-          "2": "Każda sesja jest przygotowana zgodnie z naszymi standardami",
-          "3": "Poznajesz to, co w RPG najlepsze",
-          "4": "Zupełnie nowy poziom losowości w RPG",
-          "5": "Wychodzisz w poczuciu, że Twoja przygoda dopiero się zaczęła"
+          "1": "Określasz, jaki klimat Cię interesuje - fantasy, horror, science fiction",
+          "2": "\"RPG z napisami\" - poznajesz zasady podczas gry dzięki zwięzłym i zrozumiałym wyjaśnieniom",
+          "3": "Sesje RPG organizujemy stacjonarnie w Poznaniu lub online",
+          "4": "Po pięciu spotkaniach możesz kontynuować grę w tej samej drużynie",
+          "5": "Dodatkowe korzyści dla uczestników, którzy kontynuują grę z nami"
         }
       },
       "card-2": {
         "id": 2,
-        "title": "Dołącz do Drużyny - czyli RPG z napisami",
-        "intro": "Program dla osób początkujących, które chcą znaleźć drużynę i zacząć grać. W Dołącz do Drużyny to my bierzemy na siebie całą organizację Twojego doświadczenia RPGowego - od znalezienia współgraczy, poprzez Mistrza Gry aż po regularną rozgrywkę.",
+        "title": "Zajęcia dodatkowe z RPG - ciekawe uzupełnienie oferty edukacyjnej",
+        "intro": "Proponowane przez nas zajęcia pozalekcyjne pozwalają dzieciom, młodzieży i innym podopiecznym instytucji rozwijać wyobraźnię oraz uczą pracy w grupie i wspólnego rozwiązywania problemów. Szkoły, biblioteki, domy kultury, placówki oświatowe oraz pozostałe instytucje publiczne i prywatne zyskują w ten sposób cykl atrakcyjnych spotkań łączących rozwój umiejętności społecznych z rozrywką.",
         "bullets": {
-          "1": "Minimum 5 sesji zgodnych z naszymi standardami",
-          "2": "Grupa dobrana do Twoich preferencji i potrzeb",
-          "3": "\"RPG z napisami\" czyli tylko tyle, ile jest w danym momencie potrzebne",
-          "4": "Mistrz Gry dba o komfort i tempo gry",
-          "5": "Wiedzę i umiejętności uzupełniasz w swoim tempie"
+          "1": "Zajęcia trwają co najmniej jeden semestr z możliwością przedłużenia",
+          "2": "Program dostosowujemy do wieku i potrzeb uczestników",
+          "3": "Dzięki metodzie \"RPG z napisami\" uczymy gry od podstaw - nie wymagamy znajomości zasad",
+          "4": "Organizujemy zajęcia również dla wielu grup w jednej placówce",
+          "5": "Zapewniamy program zajęć oraz Mistrzów Gry przygotowanych do jego realizacji"
         }
       }
     }

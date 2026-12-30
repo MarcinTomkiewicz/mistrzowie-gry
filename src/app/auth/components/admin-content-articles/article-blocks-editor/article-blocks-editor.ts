@@ -6,12 +6,12 @@ import {
   input,
   output,
   signal,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 
-import { ButtonModule } from 'primeng/button';
+import { ButtonDirective } from 'primeng/button';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
@@ -39,7 +39,7 @@ import { createAdminContentArticleEditorI18n } from '../article-editor/article-e
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    ButtonModule,
+    ButtonDirective,
     IftaLabelModule,
     InputTextModule,
     TextareaModule,
@@ -65,7 +65,9 @@ export class ArticleBlocksEditor {
   private readonly activeUploads = signal<ReadonlySet<ArticleEditorBlockForm>>(
     new Set(),
   );
-  protected readonly isUploading = computed(() => this.activeUploads().size > 0);
+  protected readonly isUploading = computed(
+    () => this.activeUploads().size > 0,
+  );
   protected readonly hasHeadingWithoutBody = hasArticleEditorHeadingWithoutBody;
   protected readonly hasImageWithoutPath = hasArticleEditorImageWithoutPath;
   protected readonly hasInvalidLinkSyntax = hasInvalidArticleLinkSyntax;

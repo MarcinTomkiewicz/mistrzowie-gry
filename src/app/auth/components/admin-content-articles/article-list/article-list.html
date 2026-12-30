@@ -1,6 +1,19 @@
+@let creating = isCreating();
+
+<ng-template #loadingIcon>
+  <svg
+    data-p-icon="spinner"
+    [spin]="true"
+    class="p-button-loading-icon p-button-icon"
+    aria-hidden="true"
+  />
+</ng-template>
+
 <div class="position-relative flex-col-start-stretch gap-md w-100">
   <header class="mg-section__header w-100">
-    <h2 class="mg-section__title mg-section__title--md">{{ i18n.commonNav().contentManagement }}</h2>
+    <h2 class="mg-section__title mg-section__title--md">
+      {{ i18n.commonNav().contentManagement }}
+    </h2>
 
     <p class="mg-section__subtitle mg-section__subtitle--full">
       {{ i18n.page().subtitle }}
@@ -10,7 +23,7 @@
   <app-loading-overlay
     [visible]="isBusy()"
     [label]="
-      isCreating() || activeActionKey()
+      creating || activeActionKey()
         ? i18n.commonStatus().saving
         : i18n.commonStatus().loading
     "
@@ -23,30 +36,44 @@
         [formControl]="showArchived"
       />
       <label for="admin-content-articles-show-archived">
-        {{ i18n.filters().showArchivedLabel }}
+        {{ i18n.commonLabels().showArchived }}
       </label>
     </div>
 
-    <p-button
-      [label]="i18n.actions().createArticle"
-      icon="pi pi-plus"
-      [loading]="isCreating()"
-      (onClick)="createArticle()"
-    />
+    <button
+      pButton
+      type="button"
+      [disabled]="creating"
+      [aria-busy]="creating"
+      [class.p-button-loading]="creating"
+      (click)="createArticle()"
+    >
+      @if (creating) {
+        <ng-container [ngTemplateOutlet]="loadingIcon" />
+      } @else {
+        <i class="p-button-icon pi pi-plus" aria-hidden="true"></i>
+      }
+      {{ i18n.actions().createArticle }}
+    </button>
   </div>
 
   @if (hasLoadError() && !isLoading()) {
     <section class="mg-card flex-col-start-stretch gap-sm p-md w-100">
-      <h2 class="mg-section__title mg-section__title--sm mg-section__title--no-margin">
+      <h2
+        class="mg-section__title mg-section__title--sm mg-section__title--no-margin"
+      >
         {{ i18n.page().errorTitle }}
       </h2>
 
-      <p-button
+      <button
+        pButton
+        type="button"
         severity="secondary"
-        [label]="i18n.commonActions().retry"
-        icon="pi pi-cycle"
-        (onClick)="loadArticles()"
-      />
+        (click)="loadArticles()"
+      >
+        <i class="p-button-icon pi pi-cycle" aria-hidden="true"></i>
+        {{ i18n.commonActions().retry }}
+      </button>
     </section>
   } @else if (rowVms().length) {
     <div class="w-100 overflow-x-auto">
@@ -54,12 +81,22 @@
         <ng-template #header>
           <tr>
             <th scope="col" class="small-caps">{{ i18n.table().thumbnail }}</th>
-            <th scope="col" class="small-caps">{{ i18n.commonLabels().title }}</th>
-            <th scope="col" class="small-caps">{{ i18n.commonLabels().slug }}</th>
-            <th scope="col" class="small-caps">{{ i18n.commonLabels().status }}</th>
-            <th scope="col" class="small-caps">{{ i18n.commonLabels().publication }}</th>
+            <th scope="col" class="small-caps">
+              {{ i18n.commonLabels().title }}
+            </th>
+            <th scope="col" class="small-caps">
+              {{ i18n.commonLabels().slug }}
+            </th>
+            <th scope="col" class="small-caps">
+              {{ i18n.commonLabels().status }}
+            </th>
+            <th scope="col" class="small-caps">
+              {{ i18n.commonLabels().publication }}
+            </th>
             <th scope="col" class="small-caps">{{ i18n.table().updatedAt }}</th>
-            <th scope="col" class="small-caps text-right">{{ i18n.commonTable().actions }}</th>
+            <th scope="col" class="small-caps text-right">
+              {{ i18n.commonTable().actions }}
+            </th>
           </tr>
         </ng-template>
 
@@ -93,36 +130,65 @@
             <td>{{ row.updatedAtLabel }}</td>
             <td class="text-right">
               <div class="flex-col-start-stretch gap-xs">
-                <p-button
+                <button
+                  pButton
+                  type="button"
                   size="small"
                   severity="secondary"
-                  styleClass="w-100"
-                  [label]="i18n.commonActions().edit"
-                  icon="pi pi-scroll-quill"
-                  (onClick)="editArticle(row.article)"
-                />
+                  class="w-100"
+                  (click)="editArticle(row.article)"
+                >
+                  <i
+                    class="p-button-icon pi pi-scroll-quill"
+                    aria-hidden="true"
+                  ></i>
+                  {{ i18n.commonActions().edit }}
+                </button>
 
-                <p-button
+                @let publishing = isActionLoading(row.article.id, 'publish');
+                <button
+                  pButton
+                  type="button"
                   size="small"
-                  styleClass="w-100"
+                  class="w-100"
                   severity="success"
-                  [label]="i18n.commonActions().publish"
-                  icon="pi pi-send"
-                  [loading]="isActionLoading(row.article.id, 'publish')"
-                  (onClick)="publishArticle(row.article)"
-                />
+                  [disabled]="publishing"
+                  [aria-busy]="publishing"
+                  [class.p-button-loading]="publishing"
+                  (click)="publishArticle(row.article)"
+                >
+                  @if (publishing) {
+                    <ng-container [ngTemplateOutlet]="loadingIcon" />
+                  } @else {
+                    <i class="p-button-icon pi pi-send" aria-hidden="true"></i>
+                  }
+                  {{ i18n.commonActions().publish }}
+                </button>
 
                 @if (row.article.status !== 'archived') {
-                  <p-button
+                  @let archiving = isActionLoading(row.article.id, 'archive');
+                  <button
+                    pButton
+                    type="button"
                     size="small"
                     severity="danger"
                     [outlined]="true"
-                    styleClass="w-100"
-                    [label]="i18n.commonActions().archive"
-                    icon="pi pi-inbox"
-                    [loading]="isActionLoading(row.article.id, 'archive')"
-                    (onClick)="archiveArticle(row.article)"
-                  />
+                    class="w-100"
+                    [disabled]="archiving"
+                    [aria-busy]="archiving"
+                    [class.p-button-loading]="archiving"
+                    (click)="archiveArticle(row.article)"
+                  >
+                    @if (archiving) {
+                      <ng-container [ngTemplateOutlet]="loadingIcon" />
+                    } @else {
+                      <i
+                        class="p-button-icon pi pi-inbox"
+                        aria-hidden="true"
+                      ></i>
+                    }
+                    {{ i18n.commonActions().archive }}
+                  </button>
                 }
               </div>
             </td>
@@ -132,7 +198,9 @@
     </div>
   } @else if (!isLoading() && !rows().length) {
     <section class="mg-card flex-col-start-stretch gap-xs p-md w-100">
-      <h2 class="mg-section__title mg-section__title--sm mg-section__title--no-margin">
+      <h2
+        class="mg-section__title mg-section__title--sm mg-section__title--no-margin"
+      >
         {{ i18n.commonEmpty().articles }}
       </h2>
 
@@ -140,7 +208,9 @@
     </section>
   } @else if (!isLoading() && !rowVms().length) {
     <section class="mg-card flex-col-start-stretch gap-xs p-md w-100">
-      <h2 class="mg-section__title mg-section__title--sm mg-section__title--no-margin">
+      <h2
+        class="mg-section__title mg-section__title--sm mg-section__title--no-margin"
+      >
         {{ i18n.commonEmpty().title }}
       </h2>
 

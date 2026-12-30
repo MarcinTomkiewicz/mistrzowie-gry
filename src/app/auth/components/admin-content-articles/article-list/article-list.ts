@@ -1,10 +1,18 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { ButtonModule } from 'primeng/button';
+import { Spinner } from '@primeicons/angular/spinner';
+import { ButtonDirective } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { EMPTY, finalize, switchMap, tap } from 'rxjs';
@@ -27,7 +35,9 @@ import { createAdminContentArticleListI18n } from './article-list.i18n';
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    ButtonModule,
+    NgTemplateOutlet,
+    ButtonDirective,
+    Spinner,
     TableModule,
     ToggleSwitchModule,
     LoadingOverlay,

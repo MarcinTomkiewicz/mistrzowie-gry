@@ -9,10 +9,6 @@ export interface AdminContentArticleEditorPageTranslations {
   subtitle: string;
 }
 
-export interface AdminContentArticlesFiltersTranslations {
-  showArchivedLabel: string;
-}
-
 export interface AdminContentArticlesTableTranslations {
   thumbnail: string;
   updatedAt: string;
@@ -30,8 +26,6 @@ export interface AdminContentArticleEditorActionsTranslations {
   changeUrlAction: string;
   addImageBlock: string;
   removeBlock: string;
-  moveSectionUp: string;
-  moveSectionDown: string;
 }
 
 export interface AdminContentArticleEditorFieldsTranslations {

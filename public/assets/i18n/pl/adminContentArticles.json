@@ -8,9 +8,6 @@
     "title": "Edycja artykułu",
     "subtitle": "Uzupełnij pola główne, SEO i tekstowe sekcje artykułu."
   },
-  "filters": {
-    "showArchivedLabel": "Pokaż zarchiwizowane"
-  },
   "table": {
     "thumbnail": "Miniatura",
     "updatedAt": "Aktualizacja",
@@ -25,9 +22,7 @@
     "changeUrlMessage": "Czy na pewno chcesz zmienić adres artykułu z {{current}} na {{next}}?",
     "changeUrlAction": "Zmień adres i zapisz",
     "addImageBlock": "Dodaj obrazek",
-    "removeBlock": "Usuń blok",
-    "moveSectionUp": "Przesuń wyżej",
-    "moveSectionDown": "Przesuń niżej"
+    "removeBlock": "Usuń blok"
   },
   "editorFields": {
     "mainSectionTitle": "Pola główne",
