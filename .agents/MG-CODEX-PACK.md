@@ -1,104 +1,110 @@
-# Mistrzowie Gry - Codex Pack 1.2.3 (2026-12-29)
+# Mistrzowie Gry - Codex Pack 1.3 (2026-12-29)
 
-Pakiet WYŁĄCZNIE repozytoryjny dla MarcinTomkiewicz/mistrzowie-gry. Nie instaluje pluginu ECC, nie wysyła kodu projektu do usług zewnętrznych i nie zmienia globalnego Codexa. Aktualizacja 1.2 dodaje przypięte lokalne devDependencies formatowania/lintowania i przygotowany lockfile; uruchomiony ręcznie przez Marcina instalator sam pobiera lokalne zależności npm i uruchamia doctor. Codex podczas zwykłego taska nie instaluje narzędzi. Inspiracja: Affaan Mustafa i współtwórcy, Everything Claude Code (https://github.com/affaan-m/everything-claude-code), analizowana rewizja 292c2a2396ab88bf441be853fc5fbcd9a6ac6714. Procedury są napisane dla MG, nie są kopią całego upstream. Punkt odniesienia MG: master 55178e40c2ce3d85ab575cd7c05da966c64a3663. Stałe zakazy z AGENTS.md pozostały nienaruszone.
+Repozytoryjny pakiet dla MarcinTomkiewicz/mistrzowie-gry. Punkt odniesienia:
+zatwierdzony Pack 1.2.3, Angular 22, PrimeNG 22. Inspiracja: Affaan Mustafa i
+współtwórcy, Everything Claude Code (https://github.com/affaan-m/everything-claude-code),
+rewizja analizowana wcześniej 292c2a2396ab88bf441be853fc5fbcd9a6ac6714.
+Nie kopiujemy ECC, nie instalujemy pluginu, nie zmieniamy konfiguracji
+globalnej ani nie przekazujemy kodu do usług zewnętrznych.
 
-## Instalacja (Marcin, nie Codex)
+## Instalacja (Marcin)
 
-W PowerShell, w root repozytorium po pobraniu instalatora (jeśli pobrany jako TXT, zmień rozszerzenie na .mjs):
-    node "$HOME\Downloads\MG-Codex-Pack-Update-1.2.mjs"
+Po zamknięciu i ręcznym commicie bieżącego zadania, zmień rozszerzenie TXT na
+MJS i uruchom w root repozytorium:
 
-Jedno uruchomienie sprawdza bazę, aktualizuje pakiet, instaluje lokalne zależności i uruchamia doctor. Nie wykonuje Git writes, builda ani deploymentu.
-Opcjonalnie: dodaj --plan, aby sprawdzić, co zmieni instalator bez zapisu.
---list pokazuje manifest; --show <ścieżka> pokazuje pełny tekst konkretnego pliku.
-Instalator porównuje istniejące pliki z dokładnie znaną wersją bazową (ignoruje tylko BOM oraz CRLF/LF). W przypadku konfliktu nie zapisuje żadnego pliku; nie wymuszaj nadpisania własnych zmian. Ponowne uruchomienie na tej samej wersji jest idempotentne. Nie robi commitów ani backupów ZIP.
+    node "$HOME\Downloads\MG-Codex-Pack-Update-1.3.mjs"
 
-Aktualizator 1.2 jest oparty na dokładnym pakiecie 1.1 i przyjętym snapshotcie migracji 28.12.2026 (Angular 22.3.4, PrimeNG 22.1.6, TypeScript 6.0.3). Nie zmienia kodu aplikacji ani wersji istniejących pakietów. Instalator uruchamia npm install --ignore-scripts --no-audit --no-fund --include=dev --no-save --package-lock=true --global=false, następnie weryfikuje manifest pakietu i uruchamia doctor. Żadnego ng add, npm audit fix, --force lub --legacy-peer-deps. Przy błędzie npm lub doctor instalator kończy się BLOCKED z niezerowym kodem; zainstalowane pliki pozostają na miejscu, więc po usunięciu przyczyny można ponownie uruchomić identyczny aktualizator. Nie nadpisuje nieoczekiwanych zmian lockfile. Przejrzyj zmiany w Git Changes. Uporządkuj je ręcznie przed pierwszym coding taskiem; jeżeli są jeszcze niezatwierdzone, trzeba jawnie uzgodnić oczekiwane dirty paths. Uruchom nową konwersację Codex w tym repo. W obsługiwanym lokalnym Codex CLI sprawdź /hooks i ręcznie zaufaj tylko nowym znanym hookom. Nie włączaj obejścia trust. Nie każdy host/wersja/IDE wykonuje wszystkie hook events. Agent ma zawsze wykonać manualną bramkę, jeśli hook nie działa. Zasady AGENTS.md oraz skille obowiązują niezależnie.
+Instalator sprawdza dokładne hashe zarządzanej wersji 1.2.3 (ignoruje tylko
+BOM i CRLF/LF), odmawia zapisu przy konflikcie, usuwa trzy zastąpione pliki
+SKILL.md, aktualizuje pakiet i uruchamia testy polityk oraz doctor. Bez zmian
+zależności: zatwierdzone lokalne narzędzia z 1.2 są wymagane. Nie pobiera
+pakietów ani nie zmienia lockfile, aplikacji, Git, deploymentu lub config.toml.
+--plan bez zapisu, --list manifest, --show <path> treść. Ponowne użycie
+idempotentne. W przypadku niepowodzenia testu/doctor pliki pozostają
+zainstalowane; BLOCKED, po usunięciu przyczyny ponów ten sam instalator.
+Nie wymuszaj nadpisania własnych zmian.
 
-## Aktualizacja 1.2.2 - Architecture & removal gate
+Przejrzyj Git Changes i zatwierdź ręcznie osobny commit pakietu. Otwórz
+nową sesję Codex w repo, w obsługiwanym hoście zaufaj wyłącznie znanym
+hookom po sprawdzeniu ich treści. Nie rozszerzaj uprawnień.
 
-    node "$HOME\Downloads\MG-Codex-Pack-Update-1.2.2.mjs"
+## Podział odpowiedzialności
 
-Nakładka kumulatywna na 1.2 albo 1.2.1. Limit 300 fizycznych LOC pliku produkcyjnego po formatowaniu, także legacy; wyjątek LOC tylko realne testy. AST blokuje deklaracje type/interface/enum poza kanonicznymi modułami typów. structure --ticket <ticket> jest szybkim checkpointem, verify powtarza kontrolę i nie przyznaje PASS przy naruszeniu. Stary receipt nie jest aktualny. Nie ma flagi samodzielnego wyjątku. Review symbol po symbolu, dowody usunięć i ownerów oraz podział dużego scope przez PO pozostają obowiązkowe. Instalator uruchamia testy polityki i18n i architektury oraz doctor. Nie zmienia zależności, kodu aplikacji, uprawnień ani konfiguracji hooków; Stop wymaga receipt aktualnej polityki (host musi dostarczać hook).
+AGENTS.md: jedyny nadrzędny kontrakt, twarde bramki, routing i format raportu.
+Skille: jedna procedura na odpowiedzialność, bez powielania definicji SRP.
+Skrypty: mechaniczne dowody, nie semantyczna akceptacja.
 
-## Aktualizacja 1.2.1 - i18n Search & Ownership Gate
+- executor obejmuje także naprawy po review (dawny review-repair).
+- search-first obejmuje także analizę wpływu (dawny change-impact).
+- verification obejmuje także format/lint (dawny format-lint).
+- gateguard: preflight i plan weryfikacji, nie automatyczne przekazywanie zadań.
+- contract-first, angular, ui, i18n, security, seo: szczegółowe bramki domenowe.
+- regression: projektowanie małego testu realnego zachowania.
+- context, learning, rule-maintenance, evidence-agent: odrębne operacje
+  wspierające, bez automatycznych zmian instrukcji lub niezależnej akceptacji.
 
-Nakładka na 1.2, bez zmian zależności, kodu aplikacji, hooków lub uprawnień.
-Uruchom ręcznie po zakończeniu bieżącego taska:
-    node "$HOME\Downloads\MG-Codex-Pack-Update-1.2.1.mjs"
+Dwie opcjonalne role read-only mg_evidence i mg_quality_reader pozostają.
+Nie zastępują Reviewera. Stałe zakazy zachowane, Git wyłącznie manualny,
+Supabase CLI i operacje live niedozwolone; lokalne offline typecheck dozwolone
+w autoryzowanym zakresie.
 
-Instalator porównuje dokładne pliki bazowe i nie nadpisuje nieoczekiwanych zmian; po instalacji uruchamia lokalny test polityki i18n, syntax check i doctor. Nie wykonuje npm install, Git writes, build ani deploy. Przy zmianach słowników PL użyj kind angular i --i18n-review z konkretnymi dowodami wyboru właściciela. Gate porównuje wszystkie klucze w dotkniętych zasobach (także zastane) ze wszystkimi aktualnymi polskimi zasobami, również zagnieżdżonymi. Porównanie ignoruje [PH], case, różnice NFC i białe znaki jedynie do wykrywania; nigdy nie zapisuje znormalizowanej wartości. Nie blokuje par całkowicie poza zakresem. Nierozliczony match albo brak dowodu review = FAIL/BLOCKED. Wyjątki wyłącznie per kandydat --i18n-distinct <ID> i --i18n-reason "<realne konteksty i różnica>"; niezależny Reviewer rozstrzyga, nie gate. Synonimy, ownership, chroniona treść i przyszły reuse wymagają oceny semantycznej, nie są mechanicznie dowiedzione. Przy dotknięciu pliku koryguj zastany dług, lecz przy dużej migracji uzyskaj od PO podział. Globalna reorganizacja common nie jest częścią tej aktualizacji.
+## Mechaniczne bramki i nowe wymagania 1.3
 
-## Skille
+- Preflight wymaga rzeczywistych ścieżek przeczytanych plików w tym
+  AGENTS.md i stosownych SKILL.md, oraz konkretnych ścieżek zakresu.
+  Hash nie dowodzi przeczytania ani rozumienia. Nie zapisuje promptów.
+- Przed edycją preflight wymaga --regression required --test <exact.spec.ts>
+  (powtarzalne) albo --regression none --regression-reason "<powód>".
+  To ustalenie nie może zostać osłabione w tym samym tickecie.
+  Zmieniony istniejący/nowy spec musi zostać wykonany; verify dziedziczy
+  plan i może go rozszerzyć. Framework upgrade wymusza SSR na podstawie
+  porównania manifestu/lockfile; brak porównania dla zmiany tych plików
+  wymusza SSR ostrożnościowo. angular.json i scripts/build-ssr.mjs też.
+  Dodatkowe SSR wymagane przez zadanie rejestruj przez --ssr.
+- Gate wykonuje npm run build, wymagane build:ssr i celowane Karma/Jasmine
+  w finalnym stanie. Niezgodność z przypiętymi zainstalowanymi wersjami
+  blokuje uruchamianie builda/testów i receipt. Nie duplikuj tych samych finalnych uruchomień.
+  Wymagany test/build zablokowany przez środowisko nadal oznacza BLOCKED,
+  nawet jeśli implementacja jest kompletna. Nie ma obejścia przez akceptację.
+- 300 fizycznych LOC, recheck SRP, AST declaration ownership, Forms gate
+  (nowe formularze Signal Forms, typed Reactive Forms wyłącznie legacy),
+  i18n Search & Ownership, naming, scope, whitespace, format/lint bez
+  osłabienia. Limit dotyczy także legacy w zmienionych plikach; testy
+  są wyjątkiem tylko od LOC. Gate wyświetla wstępny structure na preflight,
+  aby naprawa nie była odkładana na koniec. Ścieżki >300 wymagają rzeczywistej
+  rewizji, eliminacji, potem ewentualnego podziału, nie samooceny.
+- Receipt wiąże finalny snapshot dirty paths, HEAD, revision 1.3,
+  plan weryfikacji, hashe konfiguracji/polityki i wersje narzędzi.
+  receipt zwraca niezerowy kod przy niefresh/nie-PASS. Stop używa tej samej
+  funkcji i sprawdza sekcje ukończonego raportu. Nowy HEAD/revision =
+  nowy preflight. Stare receipts nie są ważnym dowodem 1.3.
+- Hook SessionStart wskazuje AGENTS. UserPromptSubmit może nadać techniczny
+  identyfikator tury, nie przekazuje zadania. PreToolUse blokuje rozpoznane
+  zakazane polecenia i patch poza zakresem. Jeśli rzeczywiście aktywny hook
+  nie ma zarejestrowanego zakresu, zwraca konkretny ticket (gdy dostępny).
+  Stop może zażądać najwyżej jednej kontynuacji. Hook nie jest sandboxem
+  ani pełnym parserem Bash/PowerShell. Nie omijaj jego odmowy. Gdy host nie
+  wykonuje hooków, jawny preflight/format/verify/receipt są obowiązkowe.
+- .mg-codex-state: ignorowany lokalny stan, temp/cache; nie modyfikuj go
+  ręcznie. Bez zmian globalnej polityki zgód. Doctor to diagnostyka zapisu i
+  wersji, nie build/test ani dowód dostarczania hostowych zdarzeń.
+- Stosowanie skilli, rzeczywiste SRP/DRY/SoC/KISS,
+  odpowiedzialność domenowa, znaczenie i18n,
+  kompatybilność kontrolek, auth i UI muszą być zweryfikowane niezależnie.
+  Mechaniczny PASS nie dowodzi żadnego z tych semantycznych warunków.
 
-| Skill | Kiedy |
-|---|---|
-| mg-codex-executor | Jeden task wykonawczy; routing, bez auto-review acceptance |
-| mg-codex-review-repair | Zamknięta lista niezależnego review |
-| mg-codex-gateguard | Dokładny zakres i dowody przed edycją |
-| mg-codex-search-first | Szukanie istniejących właścicieli i API przed nowym kodem |
-| mg-codex-change-impact | Callery, kontrakty, wpływ na zachowanie i granice |
-| mg-codex-contract-first | RPC, Edge, typy, auth, blokery/handoff do Migratora |
-| mg-codex-angular | Angular, PrimeNG, SSR, forms, naming |
-| mg-codex-ui | Inherit Legacy Style, produkcyjne analogi, layout, dostępność |
-| mg-codex-verification | Realny build, receipt i final audit |
-| mg-codex-regression | Mały rzeczywisty regresyjny test, nie generowanie coverage |
-| mg-codex-format-lint | Tylko zmienione pliki i istniejące lokalne narzędzia |
-| mg-codex-learning | Liczniki lokalne i propozycja lekcji do zatwierdzenia |
-| mg-codex-context | Kontekst i przeniesienie taska bez rozdmuchiwania rozmowy |
-| mg-codex-security | Auth, wrażliwe dane, SSR, backend boundaries |
-| mg-codex-i18n | Transloco i chronione copy |
-| mg-codex-seo | Public pages, SSR i SEO według istniejących wzorców |
-| mg-codex-rule-maintenance | Aktualizacja instrukcji tylko dla jawnego taska |
-| mg-codex-evidence-agent | Opcjonalna jedna ograniczona pomoc read-only |
+Komendy i argumenty: mg-codex-gateguard i mg-codex-verification. Dokładna
+procedura i18n: mg-codex-i18n. Nie powtarzaj AGENTS.md w triggerach.
 
-Repo ma dwie opcjonalne role lokalnych native subagents: mg_evidence i mg_quality_reader. Nie są dwiema stałymi konwersacjami, nie wykonują implementacji i nie zastępują osobnego Reviewera. Skille opisują procedurę, a nie odrębne stale działające procesy.
+## Po instalacji: realny host, nie symulacja
 
-## Przepływ i prawdziwe bramki
-
-1. Read-only preflight, Search First, Change Impact, Contract First, właściwy wzorzec UI; zakres dokładnych ścieżek przed pierwszą edycją.
-2. Jeden executor, tylko żądany rezultat. Brak improwizacji, fallbacków i nadprogramowych funkcji.
-3. Dla realnego błędu minimalny test regresyjny, jeśli można go sensownie wykonać. Zwykła implementacja nie generuje masowych speców.
-4. Format i lint ograniczone do zmienionych ścieżek i przypiętych lokalnych Prettier/ESLint. Dla mających zastosowanie plików brak narzędzia = NOT AVAILABLE i BLOCKED; N/A tylko dla braku właściwych plików. Bez automatycznej instalacji.
-5. Quality Gate wykonuje rzeczywiste lokalne polecenia. PASS to tylko przejście mechanicznych kontroli, nie semantyczna akceptacja. Niezależny Reviewer i user smoke nadal obowiązują.
-6. Git, operacje produkcyjne, deploy i decyzja commit/accept ręczne.
-
-Przykład CLI, wykonywany przez Codex, nie przez Marcina przy każdym tasku:
-    node scripts/mg-quality-gate.mjs preflight --kind angular --file src/app/example.ts --read AGENTS.md --read src/app/example.ts
-    node scripts/mg-quality-gate.mjs format --ticket <ticket>
-    node scripts/mg-quality-gate.mjs verify --ticket <ticket>
-    node scripts/mg-quality-gate.mjs receipt --ticket <ticket>
-
-Dodaj --ticket z UserPromptSubmit do preflight, jeżeli hook go przekazał. Można powtórzyć --file, --read, --expected-dirty (tylko zatwierdzone przez usera), --ui-analogue. --ssr uruchamia drugi build, --test <ścieżka.spec.ts> można powtórzyć; --require-regression nie pozwala uzyskać receipt bez testu. Dla dużego zakresu użyj `preflight --kind angular --manifest-stdin` i przekaż UTF-8 JSON przez stdin (klucze `file`, `read`, opcjonalnie `ui-analogue`, `expected-dirty`; wartości to tablice dokładnych ścieżek względnych). Nie mieszaj flag ścieżek CLI z manifestem ani nie umieszczaj całego manifestu w argumencie procesu. Przykład PowerShell jest w `mg-codex-gateguard`. Format i lint używają lokalnych API Prettier/ESLint z dokładną listą plików, bez globów, pomijania plików i ograniczeń długości linii poleceń Windows. Format obejmuje zmienione TS/JS/HTML/SCSS/CSS; lint TS/JS i szablony Angulara (także inline); SCSS/CSS nie mają osobnego lintera. Chronione JSON i assets nie są formatowane. Sprawdź każdy diff. Dla kandydatów formularzy używaj --form-review, w uzasadnionym wypadku istniejącego przenoszonego/wydzielanego legacy --legacy-source <path>, dla Signal Forms --signal-support z rzeczywistym dowodem; szczegóły w Forms gate. Zmiany root `package.json`/`package-lock.json` wymagają kind angular; aktualizacja frameworka wymaga także `--ssr`. Dokładne polecenia i statusy są w skryptach i skillach. Kontroluj lifecycle aktualnych npm scripts przed uruchomieniem; skrypt nie jest sandboxem. Bramka nie wykonuje npm ci, deploy ani aktualizacji zależności.
-
-## Co wymusza mechanika, a czego nie może dowieść
-
-- Hook UserPromptSubmit notuje hash stanu dirty files i podaje ticket; PreToolUse blokuje rozpoznane zakazane polecenia oraz apply_patch poza dokładnym zakresem. Stop sprawdza aktualny receipt i format Status; najwyżej raz prosi o kontynuację. Obsługiwane zdarzenia, shell i trust zależą od hosta.
-- Hook shell ma charakter heurystyczny; nie jest kompletnym parserem PowerShell/Bash ani granicą bezpieczeństwa. Inne narzędzia, procesy i nieobsługiwane ścieżki mogą być niewidoczne dla hooka. Nie używać jako jedynej blokady uprawnień.
-- Receipt sprawdza dokładne ścieżki i hash stanu roboczego, w tym indeks i untracked nieignorowane przez Git. Nie ustala, czy agent naprawdę zrozumiał dokument, czy zmiana wewnątrz pliku realizuje właściwy task. Nie obejmuje ignored files. Kontrola nazewnictwa dotyczy dekorowanych klas w zmienionych TS przy użyciu lokalnego TypeScript. Skan forms jest repozytoryjny i wskazuje kandydatów; każda kwalifikacja non-usage wymaga dowodu. Nie zastępuje typu, semantyki, SSR smoke ani review.
-- Stan lokalny 1.2: ignorowany katalog .mg-codex-state w root repozytorium (nie .codex, nie AppData, nie źródła). Ticket, receipt, liczniki oraz dowody zdarzeń hooków są lokalne; nie zapisują promptów ani kodu. Temp i cache npm procesów potomnych verify/test są również pod tym katalogiem. Nie ma zmiany globalnego TEMP/cache ani poszerzania uprawnień. Stare tickety i lessons z 1.1 zostają nienaruszone w dotychczasowym katalogu; nowa sesja używa nowych ticketów i liczników, bez migracji starych receipts. Nie wpisuj sekretów w uzasadnieniach. Nie edytuj stanu ręcznie.
-- Żadne automatyczne przepisywanie skilli. Lekcję proponuje Codex, zatwierdza Marcin.
-- Angular 22 i PrimeNG 22: każdy nowy formularz wyłącznie typed Signal Forms z potwierdzoną kompatybilnością dokładnych kontrolek. Typed Reactive Forms dozwolone wyłącznie jako legacy; konwersja zalecana przy rzeczywistej zmianie danego formularza i bez regresji. Nie ma cichego fallbacku. Gate mechanicznie skanuje wszystkie authored TS/HTML pod kątem zakazanych API, wskazuje dotknięte form candidates i wymaga konkretnych deklaracji. Nie zastępuje niezależnego review.
-- Trello: tylko read-only w Codex, reguła w AGENTS.md. Statusy i przydzielony workflow pozostają po stronie PO/Reviewera/Migratora. Checkpointy po większych etapach, pełny handoff tylko przy uzasadnionej potrzebie; fixed final report pozostaje.
-
-## Sprawdzenie uprawnień i hooków po aktualizacji
-
-1. Instalator automatycznie uruchamia `node scripts/mg-quality-gate.mjs doctor`. Zwróci wersje, dostępność przypiętych narzędzi i rzeczywisty zapis/odczyt/rename/usunięcie próbki w .mg-codex-state. To nie jest build aplikacji ani dowód działania hooków.
-2. Uruchom nową konwersację Codex w repozytorium. W obsługiwanym CLI użyj /hooks; przejrzyj zmieniony callback i zaufaj mu ręcznie. Nie rozszerzaj zgód na inne polecenia. Jeśli host nie wspiera trust/hooków, jawny preflight nadal obowiązuje.
-3. Daj rzeczywisty krótki prompt read-only: "Odczytaj AGENTS.md, potwierdź wersje, uruchom doctor z ticketem otrzymanym z UserPromptSubmit (jeśli nie ma ticketu, zgłoś to). Nie zmieniaj źródeł." `node scripts/mg-quality-gate.mjs doctor --ticket <ticket>` powinien pokazać UserPromptSubmit i PreToolUse. Po końcu tej tury odczytaj tym samym poleceniem poprzedni ticket; Stop powinien mieć osobny marker. Nie generuj zdarzeń ręcznie i nie uznawaj symulacji za dowód hosta.
-4. Przy pierwszym rzeczywistym tasku potwierdź preflight -> format -> verify -> receipt, a przy adekwatnej zmianie także celowany test Karma/Jasmine. Zapisz, czy i jakie prośby o zgody faktycznie wystąpiły, dokładne polecenie i rodzaj ograniczenia. Gate korzysta z lokalnych TEMP/cache dla dzieci; Chrome, polityka hosta, sieć, zaufanie i inne procesy nadal mogą żądać zgody. Nie obiecujemy braku wszystkich dialogów. Aktualizator nie ustawia Full access, nie dodaje reguł zezwalających Node/npm/PowerShell i nie zmienia config.toml. W desktop ewentualne kwalifikujące się prośby obsłuży ustawienie Approve for me/auto_review; nie jest to gwarancja.
-5. Przy braku hostowych dowodów: hooks NIEPOTWIERDZONE; przy wymaganej kontroli niedostępnej: BLOCKED. Nie testuj zakazanych operacji na prawdziwym repo ani produkcji.
-
-Źródła techniczne: https://learn.chatgpt.com/docs/hooks ; https://developers.openai.com/codex/skills ; https://developers.openai.com/codex/subagents ; https://angular.dev/guide/forms/signals/overview ; dokumentacja/issue trackery PrimeNG dla używanej wersji.
-
-## Aktualizacja 1.2.3 - obowiązkowy SRP recheck
-
-    node "$HOME\Downloads\MG-Codex-Pack-Update-1.2.3.mjs"
-
-Nakładka na dokładną wersję 1.2.2, bez zmian zależności. Produkcyjny plik
-301+ fizycznych LOC zwraca BLOCKED, RECHECK SRP REQUIRED zarówno w wyniku
-structure, jak i w sekcji structure receipt verify oraz w raporcie Codexa.
-Receipt pozostaje BLOCKED i nie uruchamia buildów/regresji. AGENTS.md definiuje
-SRP przez jedną odpowiedzialność i jeden niezależny powód zmiany, z obowiązkowym
-audytem całego pliku i konsumentów, redukcją przed dekompozycją i dowodami
-per symbol. Sam limit ani PASS mechaniki nie potwierdzają SRP. Stary receipt
-1.2.2 nie spełnia Stop polityki 1.2.3. Testy są wyjątkiem wyłącznie od LOC.
+Instalator wykonuje lokalne testy polityk oraz doctor. Przy pierwszym
+rzeczywistym tasku obserwuj preflight, format, verify, receipt i doctor
+--ticket; po zakończeniu tury sprawdź marker Stop. Raportuj faktyczne
+UserPromptSubmit/PreToolUse/Stop i dokładne odmowy/uprawnienia. Brak eventu
+nie potwierdza działania hooka; jego brak nie wstrzymuje read-only tasków.
+Jeśli host odmawia wymaganego polecenia, podaj je użytkownikowi i oznacz
+ENVIRONMENT/BLOCKED. Nie zmieniaj globalnych uprawnień, Chrome sandbox,
+zaufania ani zabezpieczeń. Faktycznie wykonany lokalny wynik dostarczony
+przez Marcina może być dowodem dla Reviewera, ale nie zastępuje receipt
+wygenerowanego dla finalnego stanu przez gate.

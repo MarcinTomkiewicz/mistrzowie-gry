@@ -1,18 +1,27 @@
 ---
 name: mg-codex-search-first
-description: "Search existing MG symbols, abstractions, UI patterns and dependencies before creating a helper, new type, component, service, package, translation key or integration."
+description: "Find source ownership and trace change impact before any new or changed code or translation."
 ---
 
-# MG Search First
+# Search First / Change Impact
 
-Work repository-first; read current package/lock, source imports, caller graph and actual feature conventions. Search for name and responsibility (not just filenames). Inspect candidate owner plus its callers and alternatives.
+Search the actual repository by responsibility and name. Inspect complete
+candidate owners, imports, references, callers and current package/lock/API.
+Include services, facades, state, contracts/types, validators, utils, shared
+UI, global styles and translations. Decide KEEP/REUSE/CHANGE/REMOVE for
+existing and proposed symbols using root architecture gate. Add only when no
+existing owner can perform the same responsibility; give exact paths and
+consumers. No forwarding wrappers or parallel DTOs.
 
-Decide: reuse existing; extend the existing owner; or add the smallest genuinely distinct responsibility with evidence why reuse is wrong. Record actual paths/symbols and intended consumer. Do not wrap a function only to hide it, duplicate a facade/store/read service, invent shadow DTOs, use a fallback, or add an external dependency because it looks convenient.
+Trace providers and consumers, renamed/deleted references, route/config wiring,
+state ownership, i18n accessors, RPC/Edge and SSR effects where relevant. Check
+whether validation is form integration, a reusable validation primitive or
+domain invariant (name/place accordingly); search core validations and
+existing domain/utils before creating one. Verify full consumer graph, not
+just touched snippets. A changed public contract invokes Contract First.
 
-External research is appropriate only for a real missing capability or version-sensitive API. Prefer official docs for installed versions. Never download, install, or execute arbitrary packages or new MCP tools as a side effect of discovery. If a dependency is necessary outside scope, stop with the exact proposal.
- 
-Treat translations and their typed accessors as reuse candidates, not incidental strings. Apply mg-codex-i18n before adding/moving any i18n key: search values and concepts across the full current dictionaries including common groups, inspect the real consumer/owner, and decide shared generic vs shared domain vs unique feature by meaning and plausible reuse, not current namespace or consumer count. Correct existing violations in touched resources; retain legitimate distinct meanings/forms and exact approved copy. No unrelated feature-dictionary imports for generic labels.
-
-Before addition, inspect the full existing owner and consumers; ledger KEEP/REUSE/CHANGE/REMOVE for all affected members including legacy. Reuse or replace and remove, not parallel code paths. Local type/interface/enum declarations cannot be added or retained in touched implementation files; use existing canonical declaration owners.
-
-For the AGENTS.md mandatory SRP recheck, search for independent reasons to change and actual owners, not arbitrary candidates for extracting lines. Eliminate superseded implementations first and retain alternatives only with concrete consumer/requirement evidence.
+After edits reconcile actual paths and used/removed symbols with intended
+impact. If an authoritative input or larger decision is missing, stop.
+Use external official docs only for a real missing/version-sensitive API;
+no automatic download/install/execute of arbitrary tools. For translations
+use i18n's distinct ownership procedure.

@@ -9,6 +9,13 @@ import {
   assertScope,
 } from './repo.mjs';
 
+import {
+  checkout,
+  planVerification,
+  assertIdentity,
+} from './delivery-policy.mjs';
+import { POLICY_REVISION, structurePolicy } from './structure-policy.mjs';
+
 const unique = (arr) => [...new Set(arr)].sort();
 // Large exact-path lists are data, not command-line arguments. Only the four
 // existing list options are accepted through stdin; ticket and kind stay on CLI.
@@ -47,6 +54,9 @@ export function preflight(root, args, ticket) {
   args = withPreflightManifest(args);
   const current = snapshot(root);
   const old = getTicket(root, ticket);
+  if (old?.scope) assertIdentity(root, old);
+  if (old?.head && old.head !== checkout(root))
+    throw Error('Checkout changed since hook baseline');
   const baseline = old?.baseline || current;
   const kind = args.kind?.[0];
   if (!['angular', 'other'].includes(kind))
@@ -82,7 +92,35 @@ export function preflight(root, args, ticket) {
   }
   if (!Object.keys(evidence).length)
     throw Error('Register actual read evidence with --read');
+  const mandatory = [
+    'AGENTS.md',
+    ...[
+      'executor',
+      'gateguard',
+      'search-first',
+      'verification',
+      ...(kind === 'angular' ? ['angular'] : []),
+      ...(scope.some((p) => p.startsWith('public/assets/i18n/pl/'))
+        ? ['i18n']
+        : []),
+      ...(scope.some((p) =>
+        /^(?:src\/scss\/|src\/app\/.*\.(?:html|scss|css)$)/.test(p),
+      )
+        ? ['ui']
+        : []),
+    ].map((name) => '.agents/skills/mg-codex-' + name + '/SKILL.md'),
+  ];
+  const missing = unique([
+    ...mandatory,
+    ...scope.filter((p) => fs.existsSync(file(root, p))),
+  ]).filter((p) => !Object.hasOwn(evidence, p));
+  if (missing.length)
+    throw Error('Register actual read evidence for: ' + missing.join(', '));
+  const verification = planVerification(root, args, old?.verification);
   const next = {
+    policyRevision: POLICY_REVISION,
+    head: checkout(root),
+    verification,
     baseline,
     scope,
     kind,
@@ -98,9 +136,11 @@ export function preflight(root, args, ticket) {
     status: 'PREFLIGHT REGISTERED',
     ticket,
     kind,
+    verification,
     scope,
     evidence: Object.keys(evidence),
     accepted,
+    initialStructure: structurePolicy(root, scope),
     warning:
       'Path/evidence receipt is not semantic authorization or proof of reading.',
   };

@@ -3,7 +3,7 @@ import { file, hookEvidence, probeState } from './repo.mjs';
 import { installedVersion } from './forms-policy.mjs';
 import { POLICY_REVISION } from './structure-policy.mjs';
 
-export function doctor(root, ticket) {
+export function toolchain(root) {
   const packages = [
     '@angular/core',
     '@angular/forms',
@@ -19,9 +19,6 @@ export function doctor(root, ticket) {
   const versions = Object.fromEntries(
     packages.map((p) => [p, installedVersion(root, p)]),
   );
-  const t = ticket;
-  const state = probeState(root);
-  const hooks = t ? hookEvidence(root, t) : null;
   const manifest = JSON.parse(
     fs.readFileSync(file(root, 'package.json'), 'utf8'),
   );
@@ -41,15 +38,17 @@ export function doctor(root, ticket) {
         (manifest.dependencies?.[p] || manifest.devDependencies?.[p]) ===
           versions[p],
     );
+  return { versions, frameworkReady, toolsReady };
+}
+
+export function doctor(root, ticket) {
   return {
-    state,
+    state: probeState(root),
     policyRevision: POLICY_REVISION,
     node: process.version,
-    versions,
-    frameworkReady,
-    toolsReady,
-    ticket: t || null,
-    hooks,
+    ...toolchain(root),
+    ticket: ticket || null,
+    hooks: ticket ? hookEvidence(root, ticket) : null,
     note: 'State probe and observed markers only; actual host hook delivery and approvals must be observed in a real Codex turn. No app build/test is performed by doctor.',
   };
 }

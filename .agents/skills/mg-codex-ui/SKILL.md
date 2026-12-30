@@ -1,14 +1,24 @@
 ---
 name: mg-codex-ui
-description: "Implement or repair actual MG Angular/PrimeNG UI, pages, tables, dialogs, forms, navigation, SCSS and states using the nearest existing production pattern."
+description: "Implement or repair actual MG UI using the closest existing production pattern before editing."
 ---
 
-# MG Inherit Production Style (UI)
+# Inherit Production Style
 
-Apply root Existing UI pattern, Forms, copy approval and naming gates. Read the closest production analogue's full TS/HTML/SCSS and parent route/shell. Match semantic responsibility and interaction, not merely visual proximity. Existing forbidden behavior is not a precedent.
+Inspect the complete TS/HTML/SCSS and parent shell of the closest production
+analogue by responsibility and interaction, not convenience. For top-level
+page/route use the established hierarchy (mg-section, mg-container,
+RouteTabShell or actual sibling shell). Do not build a parallel generic shell.
 
-Reuse concrete shell/container hierarchy, mg-section/mg-container/RouteTabShell where actually used, mg-responsive-table/mobile overflow, header/CTA/actions, PrimeNG overrides, application-wide styles, loading/error/empty/retry and accessibility. Check shared components and global utilities before adding markup/styles. No new shell or local CSS to repair divergence from an existing layout.
+For list/table reuse outer structure, width/overflow, PrimeNG wrapping,
+mg-responsive-table/mobile behavior, header/CTA, action column and all
+loading/error/retry/empty states. For editor/form reuse sibling shell, section
+hierarchy, layout, footer, widths and global PrimeNG/SCSS conventions.
+Inspect shared components/utilities/tokens before new markup or CSS.
+Reuse of isolated utility classes does not establish composition parity.
+Do not add local SCSS to compensate for a wrong shell. If no credible analogue,
+document why before introducing a pattern.
 
-For forms locate the single typed model, exact controls, bindings, initialization, disable, reset, validation and payload. Apply mg-codex-angular and the mandatory Signal Forms standard for new forms. Preserve approved copy exactly. Use i18n skill when touching copy.
-
-Review full final screen code and states, responsive composition, ownership and SSR. Name exact analogue paths and reused constructs under Quality: reuse. Manual browser/smoke remains user-side; never claim it occurred.
+Review accessibility, responsive behavior, state boundaries and SSR in final
+complete screen. Report exact reused analogue paths and constructs. For form
+and copy apply Angular and i18n specialists. Actual browser smoke is user-side.

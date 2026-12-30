@@ -1,9 +1,7 @@
-import fs from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import {
   repo,
   rel,
-  file,
   changed,
   fingerprint,
   getTicket,
@@ -14,7 +12,7 @@ import {
 } from './mg-codex/repo.mjs';
 import { forms, naming, whitespace, loc, npm } from './mg-codex/checks.mjs';
 import { format, lint } from './mg-codex/scoped-tools.mjs';
-import { doctor } from './mg-codex/doctor.mjs';
+import { doctor, toolchain } from './mg-codex/doctor.mjs';
 import { preflight } from './mg-codex/preflight.mjs';
 import { formPolicy } from './mg-codex/forms-policy.mjs';
 import {
@@ -22,6 +20,13 @@ import {
   POLICY_REVISION,
 } from './mg-codex/structure-policy.mjs';
 import { i18nPolicy, isPolishResource } from './mg-codex/i18n-policy.mjs';
+
+import {
+  assertIdentity,
+  receiptIdentity,
+  freshReceipt,
+  verificationRequirements,
+} from './mg-codex/delivery-policy.mjs';
 
 const print = (data) => console.log(JSON.stringify(data, null, 2));
 const unique = (arr) => [...new Set(arr)].sort();
@@ -34,6 +39,10 @@ const commands = {
     'ui-analogue',
     'expected-dirty',
     'manifest-stdin',
+    'regression',
+    'regression-reason',
+    'test',
+    'ssr',
   ],
   format: ['ticket'],
   structure: ['ticket'],
@@ -93,6 +102,10 @@ async function verify(root, args, ticket, state) {
     throw Error(
       'Angular source/config, Polish translations or root package manifest in scope requires --kind angular',
     );
+  const requirements = verificationRequirements(root, state, paths, args);
+  state.verification = requirements;
+  saveTicket(root, ticket, state);
+  const initialIdentity = receiptIdentity(root, state, before);
   const dismissals = new Map();
   const claims = args['non-usage'] || [],
     reasons = args.reason || [];
@@ -103,7 +116,17 @@ async function verify(root, args, ticket, state) {
     if (!m || !reasons[i].trim()) throw Error('Invalid non-usage claim');
     dismissals.set(rel(root, m[1]) + ':' + m[2], reasons[i]);
   });
+  const environment = angular ? toolchain(root) : null;
   const result = {
+    environment: environment
+      ? {
+          status:
+            environment.frameworkReady && environment.toolsReady
+              ? 'PASS'
+              : 'FAIL',
+          ...environment,
+        }
+      : { status: 'N/A' },
     scope: 'PASS',
     changed: paths,
     loc: loc(root, paths),
@@ -122,26 +145,29 @@ async function verify(root, args, ticket, state) {
     ssr: { status: 'N/A' },
     regression: [],
   };
+  const executionBlocker =
+    result.structure.status !== 'PASS'
+      ? result.structure.status
+      : result.environment.status === 'FAIL'
+        ? 'Local locked toolchain not ready'
+        : null;
   if (angular)
-    result.build =
-      result.structure.status === 'PASS'
-        ? npm(root, ['run', 'build'])
-        : { status: 'NOT RUN', reason: result.structure.status };
-  const ssrRequired =
-    !!args.ssr ||
-    paths.some((p) => p === 'scripts/build-ssr.mjs' || p === 'angular.json');
-  if (angular && ssrRequired)
-    result.ssr =
-      result.structure.status === 'PASS'
-        ? npm(root, ['run', 'build:ssr'])
-        : { status: 'NOT RUN', reason: result.structure.status };
-  const specs = unique((args.test || []).map((p) => rel(root, p)));
-  for (const spec of result.structure.status === 'PASS' ? specs : []) {
-    if (
-      !/^[a-zA-Z0-9_./-]+\.spec\.ts$/.test(spec) ||
-      !fs.existsSync(file(root, spec))
-    )
-      throw Error('Expected existing exact spec path, no globs: ' + spec);
+    result.build = !executionBlocker
+      ? npm(root, ['run', 'build'])
+      : { status: 'NOT RUN', reason: executionBlocker };
+  if (angular && requirements.ssr)
+    result.ssr = !executionBlocker
+      ? npm(root, ['run', 'build:ssr'])
+      : { status: 'NOT RUN', reason: executionBlocker };
+  for (const spec of requirements.specs) {
+    if (executionBlocker) {
+      result.regression.push({
+        spec,
+        status: 'NOT RUN',
+        reason: executionBlocker,
+      });
+      continue;
+    }
     result.regression.push({
       spec,
       ...npm(root, [
@@ -153,20 +179,13 @@ async function verify(root, args, ticket, state) {
       ]),
     });
   }
-  if (!specs.length && args['require-regression'])
-    result.regression.push({
-      status: 'NOT RUN',
-      reason: 'Required regression not specified',
-    });
   const final = assertScope(root, state);
-  const stable = fingerprint(before) === fingerprint(final);
-  const bad = [
-    'FAIL',
-    'NOT RUN',
-    'NOT AVAILABLE',
-    'MANUAL COMPATIBILITY REQUIRED',
-  ];
+  const finalIdentity = receiptIdentity(root, state, final);
+  const stable = initialIdentity === finalIdentity;
+  if (requirements.regression === 'none')
+    result.regressionReason = requirements.reason;
   const required = [
+    'environment',
     'whitespace',
     'forms',
     'naming',
@@ -180,13 +199,23 @@ async function verify(root, args, ticket, state) {
   const blocked =
     !stable ||
     result.structure.status !== 'PASS' ||
-    required.some((k) => bad.includes(result[k].status)) ||
+    required.some(
+      (k) =>
+        !(
+          ['PASS', 'N/A'].includes(result[k].status) ||
+          (k === 'forms' && result[k].status === 'PASS_CANDIDATE_SCAN') ||
+          (k === 'formPolicy' &&
+            result[k].status === 'MANUAL EVIDENCE DECLARED')
+        ),
+    ) ||
     result.regression.some((r) => r.status !== 'PASS');
   const receipt = {
     status: blocked ? 'BLOCKED' : 'PASS',
     policyRevision: POLICY_REVISION,
     ticket,
     fingerprint: fingerprint(final),
+    identity: finalIdentity,
+    verificationPlan: requirements,
     verifiedAt: new Date().toISOString(),
     stable,
     ...result,
@@ -219,15 +248,13 @@ try {
     if (cmd === 'preflight') print(preflight(root, args, ticket));
     else {
       const state = getTicket(root, ticket);
+      assertIdentity(root, state);
       const current = assertScope(root, state);
-      if (cmd === 'receipt')
-        print({
-          receipt: state.receipt,
-          fresh:
-            state.receipt?.policyRevision === POLICY_REVISION &&
-            state.receipt?.fingerprint === fingerprint(current),
-        });
-      else if (cmd === 'structure') {
+      if (cmd === 'receipt') {
+        const fresh = freshReceipt(root, state, current);
+        print({ receipt: state.receipt, fresh });
+        if (!fresh) process.exitCode = 2;
+      } else if (cmd === 'structure') {
         const paths = unique(
           [...changed(state.baseline, current), ...Object.keys(current)].filter(
             (p) => state.scope.includes(p),

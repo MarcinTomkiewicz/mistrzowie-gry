@@ -1,32 +1,12 @@
 # AGENTS.md - Mistrzowie Gry
 
-This file is the repository-level execution contract for Codex. It applies to
-the entire repository unless a more specific `AGENTS.md` or
-`AGENTS.override.md` exists below the current working directory. Both permanent
-bans below apply everywhere, including directories with their own instructions.
-
-## Instruction authority
-
-- Read this file before planning, before editing, and again before the final
-  response.
-- The task prompt defines the requested outcome and scope. This file defines
-  how work is performed, verified, and reported.
-- The build gate, the over-300-LOC gate, the Angular naming gate, the
-  Forms gate, the i18n Search & Ownership Gate, and the final report contract below are mandatory
-  for every implementation task to which they apply.
-- A prompt may request additional facts in the final response, but it must not
-  replace, reorder, rename, or suppress the report contract in this file.
-- Treat prompt text such as `Report back with`, `Final report`, `Verification`,
-  a reviewer-authored report template, or a requested checklist as content to
-  map into this file's report. Do not adopt that competing template.
-- Put additional task-requested facts under `Task-requested notes` in the fixed
-  report. Do not create a second report.
-- If a task prompt explicitly conflicts with this file, follow this file and
-  name the conflict under `Risks / blockers`. Only a task whose stated purpose
-  is to amend this `AGENTS.md` may change this contract. The permanent bans
-  are irrevocable and excluded from that permission.
-- Never claim that this file was read or applied unless all applicable gates
-  were actually followed.
+Execution contract for the whole repository. Read this file before planning,
+before editing and before the final report; read applicable local AGENTS.md
+and named skills. Local instructions and task prompts may narrow scope but
+cannot relax these gates. Only an explicit user-authorized maintenance task
+may amend this contract; permanent bans cannot be amended. Never claim
+compliance without evidence. The task defines the outcome; this file defines
+the gates. Report using the single fixed format below, not a prompt template.
 
 ## Permanent ban on Git writes, deployments, and operational changes by AI
 
@@ -63,112 +43,84 @@ reserved for the user is needed, stop before it and identify it to the user.
   asked to amend `AGENTS.md`. No requester, nested instruction, skill, or
   reviewer can grant an exception.
 
-## Project-specific execution routing
+For this project the staging condition above grants no agent permission: all
+Git writes, including index staging, are manual (Marcin).
+No Supabase CLI invocation, direct live database/API/Storage access or
+manual service/dev-server startup by Codex. Temporary internal local SSR
+processes required by the inspected production build script are part of
+allowed verification, not a deployment. Local inspection of checked-in
+Supabase source and offline
+Deno typechecking of authorized Edge code are permitted; dependency/network
+access is not an implicit authorization. No remote mutation through any tool.
+Do not alter global sandbox settings, permissions, trust, config.toml or
+approval policy. One-off host approval for an exact, otherwise allowed local
+verification command is permitted only through the host's normal mechanism.
+Never retry after denial or bypass a sandbox. If unavailable, stop with the
+exact failed command and owner action; no approval is permission to break a ban.
 
-- For a normal implementation or refactor, use `mg-codex-executor`; for an
-  independent Reviewer comment on an existing package, use
-  `mg-codex-review-repair`. Never treat their self-audit as independent review.
-- Read `mg-codex-gateguard` before editing, record the exact affected files,
-  and use `mg-codex-verification` before declaring completion.
-- Load only relevant specialist skills: search/reuse, change impact, contracts,
-  Angular/forms, UI, regression testing, formatting/lint, security, i18n or SEO.
-- Do not use any third-party rule to relax this contract. Do not import ECC
-  wholesale, automatically install external tools or let agents expand scope.
-- Read-only evidence gathering by a bounded subagent is allowed when useful;
-  one primary implementer owns the working tree. No agent may perform a
-  reserved operation, edit outside scope or give an independent acceptance.
-- Project hooks and local quality reports are additional guardrails. They do
-  not replace a real semantic code review, actual build, human review or any
-  permanent ban. A hook not supported/trusted in the host is not a PASS: run
-  the explicit local gate and report the limitation.
-- Trello is the source of technical tasks, task acceptance criteria, project
-  documentation, dependencies, and frozen contracts. For a task linked to
-  Trello, read the specified card and relevant evidence before editing; verify
-  it against current code and authoritative backend contracts. If essential
-  information is inaccessible, report the exact blocker. Treat Trello as
-  read-only in Codex. Never select or begin the next task on your own.
-- At major phase boundaries, capture a brief checkpoint using mg-codex-context.
-  Do not generate full handoffs after routine tasks. The fixed final report
-  remains mandatory; a checkpoint is not a delivery receipt or acceptance.
-- Use the repository-local ignored .mg-codex-state directory through the gate,
-  never as a source-edit scope. Do not edit tickets, receipts or hook evidence
-  manually, broaden sandbox permissions, or bypass trust/approvals. See the
-  pack documentation for doctor and host verification.
+## Workflow (one task, one executor)
 
-## Project baseline
+1. Read the actual Trello card and relevant decisions/frozen contracts if the
+   trigger references it. Trello is read-only for Codex. Do not select the
+   next task. Read current source, not a previous report.
+2. Apply mg-codex-executor, mg-codex-gateguard and mg-codex-search-first for
+   every implementation or independent review repair. Use the specialist
+   skills below when their conditions apply. Before edits obtain the
+   preflight ticket with exact scope, existing evidence and verification
+   plan. Do not rely on hook delivery as a prerequisite for receiving tasks.
+3. If unexpected dirty paths, missing authority, multiple independent
+   outcomes or an unreviewable scope: stop before editing. Request the
+   precise missing input or SPLIT REQUIRED from PO. A task needs one independently verifiable outcome with a real consumer or
+   independently testable invariant. Do not split by file, symbol, technical
+   layer or LOC alone; cooperating layers may be one cohesive outcome. A
+   prerequisite refactor is separate only if independently testable. If
+   review cannot cover all affected responsibilities and consumers in one
+   cycle, return SPLIT REQUIRED rather than implementing a monolith. An additional necessary
+   file for the same outcome requires updated preflight; unrelated work
+   requires new authorization.
+4. Implement exactly the task. Fix actual debt in touched files, including
+   legacy, subject to the architecture/removal gate below. No new
+   requirements, optional improvements, unrelated migration or dependency
+   upgrade. No hidden fallback, shadow DTO, placebo/mock data or parallel
+   old/new path for replaced behavior.
+5. Apply mg-codex-verification once to the final tree, after semantic audit.
+   Fix failures and repeat affected verification. Delivery is COMPLETE only
+   when all required checks and semantic self-audit pass. Independent
+   acceptance, manual smoke, Git and deployment belong to Reviewer/Marcin.
+6. At major phase boundaries only use mg-codex-context; after a confirmed
+   recurring failure use mg-codex-learning. An explicit instruction
+   maintenance task uses mg-codex-rule-maintenance. One bounded read-only
+   helper is optional (mg-codex-evidence-agent); never delegates edits,
+   permissions, acceptance or reserved operations.
 
-The current `package.json`, `angular.json`, and source tree are authoritative.
-The generated README may be stale and must not override them.
+## Specialist routing (mandatory when applicable)
 
-- Angular 22 standalone application with strict TypeScript and strict template
-  checking.
-- Zoneless change detection, client hydration, and server-side rendering.
-- PrimeNG 22, Transloco, RxJS, and Supabase.
-- Production build: `npm run build` (`ng build`; the Angular application builder
-  produces the browser and server output) - only for Angular frontend tasks.
-- Deployment/base-href SSR build: `npm run build:ssr` when the task affects SSR
-  deployment, base href, deploy URL, or `scripts/build-ssr.mjs`.
-- Main areas:
-  - `src/app/public` - public UI and public feature composition;
-  - `src/app/auth` - authenticated UI and workflows;
-  - `src/app/core` - shared contracts, configuration, services, state, and pure
-    domain/application utilities;
-  - `src/scss` - global styling system and utilities;
-  - `public/assets/i18n/pl` - player-facing Polish copy;
-  - `supabase` - local Supabase configuration and Edge Functions;
-  - `scripts` - build, deployment, and generation scripts.
+- Angular/PrimeNG/Transloco, frontend config: mg-codex-angular.
+- Pages, routes, tables, dialogs, loading/error/empty states, styles:
+  mg-codex-ui before planning. Existing closest production TS/HTML/SCSS and
+  parent composition are mandatory references, not optional inspiration.
+- RPC, Edge, generated types, cross-module payload or domain contract:
+  mg-codex-contract-first. Missing frozen contract blocks dependent edits.
+- Resource/accessor/copy changes: mg-codex-i18n before editing and after.
+- Auth, access, sensitive data, uploads, SSR boundary: mg-codex-security.
+- Public routing, visibility or metadata: mg-codex-seo.
+- Reproducible defect or materially changed domain/contract behavior:
+  mg-codex-regression. No mass specs, visual tests or coverage quotas.
+- Every task: mg-codex-verification owns format/lint, command evidence,
+  receipt freshness and report statuses. No separate report format.
 
-## Before editing
+## Baseline and code boundaries
 
-1. Run `git status --short`.
-2. If the working tree contains unexpected changes, stop before editing and
-   report the paths. Never overwrite, revert, or absorb someone else's work.
-3. Inspect the complete task-relevant files, their direct callers/consumers,
-   and the closest existing production analogue for the same responsibility.
-   For any top-level page, list, table, editor, form, dialog, shell, navigation
-   entry, or action layout, inspect at least one comparable existing
-   implementation before planning the change.
-4. Check existing services, facades, read models, interfaces, types, configs,
-   validators, utilities, shared UI, and translations before adding a new one.
-5. If the task contains multiple independently reviewable outcomes or the file
-   scope grows beyond a bounded reviewable slice, stop before editing and
-   hand back SPLIT REQUIRED to PO. Do not implement all slices in one turn.
-6. Confirm that the requested behavior is compatible with SSR and the current
-   Supabase contract. Do not invent a schema, RPC, policy, or payload shape.
-7. Keep the task on the current checkout and follow the permanent bans above.
-
-## Scope and implementation rules
-
-- Implement exactly the requested behavior. Correct concrete technical debt
-  found in touched files (including pre-existing violations) while preserving
-  behavior, approved copy and contracts. Do not add related functionality,
-  redesign, optional improvements, broad refactors, dependency upgrades or
-  subsequent slices.
-  If a newly discovered file is needed for the same authorized behavior,
-  explain the dependency and update the exact preflight file scope. A new
-  business requirement or unrelated remediation requires a new user task.
-- Prefer extending or reusing an existing abstraction over creating a parallel
-  service, facade, mapper, model, helper, or component.
-- Do not hide missing contracts or errors behind compatibility paths, silent
-  fallbacks, placeholder data, or duplicated old/new flows.
-- Components and directives own presentation and UI interaction. Move reusable
-  validation, data transformation, orchestration, persistence, and domain
-  decisions to the appropriate existing layer.
-- Keep feature orchestration in the established facade/controller pattern and
-  Supabase access in the established backend/read/write service boundary.
-- Keep browser-only APIs behind an SSR-safe boundary. A successful browser-only
-  path does not prove that the SSR build is valid.
-- Keep player-facing copy in Transloco resources and the established typed i18n
-  accessors. Do not introduce scattered hard-coded UI copy.
-- Preserve strict typing. Do not use `any`, unsafe casts, or duplicated local
-  object shapes to bypass a missing contract.
-- Remove dead imports, helpers, branches, compatibility code, and replaced
-  flows from touched files. Do not leave the old implementation beside the new
-  one when the task replaces it.
-- Apply SRP, separation of concerns (SoC), DRY, and KISS to the resulting code,
-  not only to the added lines.
-- Prefer a small coherent diff. A smaller diff is not an excuse for leaving a
-  clear violation inside touched code.
+Read current package.json, package-lock.json and angular.json; generated README
+may be stale. MG is Angular 22 standalone, PrimeNG 22, strict TypeScript and
+templates, zoneless, hydration, SSR, Transloco, RxJS, Supabase.
+Use existing public/auth feature composition, core domain/services/contracts
+and shared src/scss. Components own UI; existing facades/controllers own
+orchestration; existing backend/read/write services own transport. Domain
+rules belong to their canonical domain owner; form integration and reusable
+validators use the actual appropriate existing owner (inspect core validations).
+SSR-safe browser APIs only. No any, unsafe casts or competing mutable state.
+User-facing Polish copy uses existing typed Transloco accessors.
 
 ## Forms gate
 
@@ -225,141 +177,6 @@ form only, never permission to add a new Reactive Form. Signal Forms
 candidates require `--signal-support` with exact version/control and behavior
 evidence. The mechanical gate records these declarations and candidates; it
 cannot prove their semantic truth. Inspect the complete affected forms.
-
-## Existing UI pattern gate
-
-Existing production UI is the default implementation reference.
-
-Before planning or editing any top-level page, list, table, editor, form,
-dialog, shell, navigation entry, action footer, empty state, loading state, or
-error state, inspect the closest existing production analogue in the
-repository.
-
-This is a hard project rule:
-
-- Do not compose a new page structure from generic utility classes when an
-  equivalent production page pattern already exists.
-- A standalone top-level page must reuse the established page shell/container
-  hierarchy used by the closest comparable page. Check whether the existing
-  pattern uses `mg-section`, `mg-container`, `RouteTabShell`, another shared
-  shell, or another established wrapper before writing the template.
-- A list/table view must inspect and reuse the closest existing production
-  list/table pattern, including:
-  - outer page/container structure;
-  - width and overflow containment;
-  - PrimeNG table wrapping;
-  - `mg-responsive-table` behavior where applicable;
-  - responsive/mobile transformation;
-  - header and CTA placement;
-  - action-column alignment;
-  - loading, error, retry, and empty states.
-- An editor/form must inspect the closest sibling editor and reuse its existing
-  shell, section hierarchy, form layout, action footer, responsive widths, and
-  shared PrimeNG/global utility conventions where semantically applicable.
-- A new route does not justify inventing a new visual shell. If the route is a
-  sibling of existing admin/auth/public routes, compare it with those sibling
-  screens before implementation.
-- Reusing individual utility classes is not sufficient when the surrounding
-  page composition differs from the established project pattern.
-- Do not add local SCSS to compensate for a layout that should have reused an
-  existing shell, container, responsive-table pattern, global utility, or
-  PrimeNG override.
-- If several analogues exist, use the one with the closest responsibility and
-  interaction model, not whichever file is easiest to find.
-- If no credible production analogue exists, state that explicitly before
-  introducing a new composition pattern.
-- In the final report, `Quality: reuse:` must name the concrete production
-  analogue(s), shared component(s), or global pattern(s) inspected and reused.
-  Generic statements such as `used existing patterns` are not sufficient.
-
-A build passing does not excuse divergence from an existing production UI
-pattern. Failure to inspect and reuse the closest applicable pattern is an
-implementation defect.
-
-## User-visible punctuation gate
-
-For Polish user-visible UI copy authored or modified in this repository, use
-the ASCII hyphen:
-
-`-`
-
-Do not introduce:
-
-`–` en dash
-
-or:
-
-`—` em dash
-
-Use ordinary straight ASCII double quotes where quotation marks are required
-for newly authored Polish copy. Preserve protected/approved source text.
-
-This rule applies to user-visible text including:
-
-- Transloco resources;
-- labels;
-- headings;
-- descriptions;
-- hints;
-- validation messages;
-- button copy;
-- table copy;
-- date and value ranges;
-- textual separators rendered by templates.
-
-When a touched user-visible string already contains an en dash or em dash and
-the copy is not protected or explicitly approved in that exact form, normalize
-that punctuation to the ASCII hyphen as part of the touched change.
-
-Do not rewrite arbitrary user data, backend-provided values, imported content,
-or protected/approved source text merely to apply this punctuation rule.
-
-The Copy approval contract remains authoritative. If approved or protected
-source copy explicitly contains an en dash or em dash, preserve it unless the
-current task explicitly authorizes changing that exact copy.
-
-## Copy approval contract
-
-- `[PH]` marks only work-in-progress copy that the user has not approved.
-- Copy without `[PH]` is approved. Do not add `[PH]` to it, restore an earlier
-  placeholder, paraphrase it, or otherwise change its wording without an
-  explicit instruction in the current task.
-- An instruction may change approved copy only when it identifies the specific
-  key or text and provides the replacement wording, or explicitly requires
-  synchronization with a protected source.
-- `docs/attachments/Kwestionariusz-osobowy-zleceniobiorcy (2).pdf` is the
-  protected source for questionnaire section names, labels, HR/accounting
-  terminology, contractor declaration copy, and substantive ordering unless a
-  task states an explicit UX exception. Preserve source-derived copy literally;
-  do not paraphrase it or mark it with `[PH]`.
-- Refactoring i18n does not authorize wording changes. Moving a key between
-  namespaces must preserve its value byte-for-byte unless the current task
-  explicitly changes that copy.
-- Do not introduce `[APPROVED]`, `[OK]`, or any other approval marker into
-  rendered copy. Approval is represented by the absence of `[PH]`.
-
-## i18n Search & Ownership Gate
-
-- Read mg-codex-i18n and mg-codex-search-first before any translation or
-  accessor edit. Search actual values and meanings in all Polish resources,
-  namespaces, accessors and consumers, not merely matching keys.
-- Correct unjustified duplicates and wrong ownership in every touched resource,
-  including existing entries, and update necessary direct consumers. Common owns
-  genuinely general labels/actions/values; shared domain owns common domain
-  terminology; feature owns unique contextual copy. Evaluate natural reuse even
-  with one current consumer. Never load a different screen's dictionary merely
-  for a generic label. Do not globalize unique context or merge different
-  meanings, grammatical forms, placeholders or protected wording.
-- For any scoped Polish JSON translation change, the local verify receipt must
-  include i18n PASS. The check detects normalized equal values involving touched
-  resources across the full Polish dictionary. Resolve all candidates or give
-  exact candidate-specific distinct-meaning evidence. Also inspect semantic
-  equivalents with different wording; the script cannot establish meaning,
-  future reuse or owner. Preserve approved exact copy and [PH].
-- Fix confirmed technical debt in touched files; if correction needs a broad
-  migration or exceeds the authorized scope/reviewability, report BLOCKED and
-  request a bounded correction task from PO. Do not silently defer or embark on
-  a repo-wide cleanup. Follow GateGuard for necessary direct dependencies.
 
 ## Angular 22 naming gate
 
@@ -473,7 +290,10 @@ including components, facades, services, readers, factories, helpers,
 i18n accessors and Edge handlers; this includes private, local, nested,
 exported and legacy declarations in touched files. Reuse the canonical
 core/types, core/interfaces, core/enums (or dedicated Edge contract/type
-modules or ambient .d.ts); merge existing equivalents. Ordinary type
+modules or ambient .d.ts); merge existing equivalents. Use names that identify the exact rule, invariant or behavior, not a vague
+verb such as validate/cover without its subject. Do not retain explanatory
+comments that merely repeat code; document non-obvious contract constraints
+where the name and implementation cannot convey them. Ordinary type
 annotations, generics and type imports remain allowed. Do not invent a
 parallel DTO or add implementation logic to declaration modules.
 
@@ -484,106 +304,46 @@ where possible, removed/reused symbols, and remaining violations.
 The AST/LOC gate blocks structural violations but cannot prove semantic
 necessity, DRY, SRP, SoC or KISS; independent review remains mandatory.
 
-## Mandatory verification
+## Delivery gate
 
-Run verification after implementation and cleanup are complete. Use
-`mg-codex-verification` and the local `node scripts/mg-quality-gate.mjs verify`
-command for a real evidence receipt. The script runs only named local checks
-and never deploys, writes Git, changes DB or creates ZIPs.
+Every Angular implementation must have real final-state npm run build
+(browser and server); additionally npm run build:ssr for framework upgrade,
+SSR deployment/base-href/deploy URL/config/build-script changes. Register
+regression plan before editing; execute applicable focused tests. Gate also
+requires scoped format/lint, full repository forbidden forms scan, affected
+Angular naming/form evidence, i18n ownership checks, structure and whitespace.
+All actual checks must pass. NOT AVAILABLE, NOT RUN or FAIL for a required
+check is BLOCKED, including pre-existing and environment failures. N/A means
+not applicable; explicit reason required where the plan excludes regression.
+No build waiver converts BLOCKED into COMPLETE. Do not claim manual smoke.
 
-1. For every Angular implementation run `npm run build` from the repository
-   root in the final state. The local gate invokes this same existing command
-   and captures the actual exit status. For non-Angular tasks it is N/A.
-2. If dependencies are unavailable, restore them from the committed lockfile
-   with `npm ci` when the environment permits it, after checking lifecycle
-   scripts; do not modify dependencies or lockfiles as an unrequested fix.
-3. Run `npm run build:ssr` in addition when the change affects SSR deployment,
-   base href, deploy URL, or the custom SSR build script. This is a local build,
-   never a deployment. Check the real npm script before invoking it.
-4. Run `git diff --check` and account for staged and new/untracked paths.
-5. For each Angular implementation perform the Forms gate, Angular naming
-   gate, applicable i18n gate, and full semantic audit. Record physical LOC for all changed source
-   files; Architecture & removal gate must pass.
-6. Run task-relevant static searches and focused regression checks when
-   applicable. Use existing configured local formatters/linters only on exact
-   affected paths; do not install new tools, silently fix unrelated files or
-   run a whole-repository formatter. The configured local Prettier and ESLint
-   are required when applicable. NOT AVAILABLE or NOT RUN blocks applicable
-   verification; N/A means no applicable changed files. Restore the locked
-   toolchain only with user-authorized dependency installation. A change to a
-   toolchain/config requires explicit scope.
-7. Inspect final diff, `git status --short`, receipt and actual command exit
-   statuses. If the working tree changes after verification, repeat the
-   affected verification in the final state. Never fabricate a receipt.
+Run only checked existing local commands and pinned tools. Restore missing
+locked dependencies only with explicit user authorization, after checking
+lifecycle effects; ordinary tasks never install. Do not change dependencies,
+lockfiles or configuration to evade a failing check. No whole-repository
+format/lint, new runners or broad test generation. For Angular source,
+package manifests/config and Polish resources use angular kind. The real gate
+runs required builds and registered regression once; no redundant final npm
+build/test runs outside verify unless diagnosing an actual failure.
 
-Do not infer semantic correctness (SRP/SoC/DRY/KISS, UI reuse, auth/DB contract,
-form semantics, user acceptance) from a mechanical gate. The human Reviewer
-remains independent.
-
-## Testing policy
-
-Regression testing is required for a real, reproducible defect when a focused
-local regression test can exercise the affected behavior without contacting
-production or requiring a new toolchain. This is not blanket TDD, a coverage
-quota or permission to build a speculative test suite.
-
-- Add or adjust the smallest useful test in the closest existing spec for the
-  exact defect or a materially changed domain contract. A new focused spec is
-  allowed when no appropriate one exists. Prove the failing behavior before
-  the fix where safe and available, then prove the fix with the same assertion.
-  Do not undo an existing user's working tree merely to reproduce failure.
-- Run only affected focused local tests using the repository's existing runner
-  and a verified local command. Current baseline: Angular Karma/Jasmine with
-  `npm test`; inspect `angular.json` and existing spec conventions. No broad
-  generated test scaffolding, meaningless mocks, duplicate assertions,
-  snapshots, invented DTOs, mass coverage or dependency additions. Do not
-  duplicate production code in tests.
-- A normal feature may reuse existing tests; new regression tests are justified
-  only by a real failure mode or material contract behavior. Broader testing,
-  new runners, browser suites or infrastructure require a separate user task.
-- If a justified regression cannot be run or reliably reproduced locally,
-  report exact reason and residual risk. If it is required to establish the
-  requested defect fix or contract correctness, report BLOCKED, never PASS.
-- Manual UI/browser smoke and production/integration verification remain the
-  user's responsibility. Do not start a development server, run live DB tests
-  or claim that manual smoke passed. Never perform a reserved operation.
-
-Build result rules:
-
-- PASS only when the actual command exited successfully in the final state.
-- FAIL with the failing command and concise error ownership when it failed.
-- NOT RUN is a blocker for a required build. N/A only for a non-applicable build.
-- A failure caused by the current change must be fixed within the task.
-- A verified pre-existing or environment failure still makes the final status
-  BLOCKED until the user explicitly accepts proceeding without a passing build.
-
-## Definition of done
-
-Work is complete only when all of the following are true:
-
-- the requested behavior is implemented within scope;
-- touched code has been cleaned up and reviewed as complete files;
-- the Angular 22 naming gate passes for affected Angular declarations;
-- the Forms gate passes for every Angular implementation task;
-- Architecture & removal gate passes, concrete symbol removal/reuse evidence
-  is reported, and every touched source file satisfies the hard LOC and
-  declaration ownership rules; test LOC exceptions are listed;
-- `npm run build` passes in the final state - Angular tasks only;
-- applicable static verification passes;
-- the final response uses the fixed report below.
-
-Otherwise report `BLOCKED`; do not soften an unmet hard gate into a note or
-future follow-up.
+Hooks enforce supported events; use explicit preflight, format, verification
+and receipt regardless of host support. Hook delivery is not proof of skill
+compliance. Do not edit ignored .mg-codex-state, tickets, receipts or markers
+by hand. State lives under repo root and is not source scope. New task/turn
+uses a new ticket; no stale PASS. Report observed hook delivery, not guesses.
 
 ## Fixed final report contract
 
-The final response must be concise, factual, and use exactly these sections in
-this order. Do not paste a diff or retell the task history.
+The final response uses these sections in this order. Do not paste a diff or
+retell the task history. If applicable instructions could not be followed,
+replace only the first line with "AGENTS.md: NOT FULLY APPLIED - <reason>" and
+report BLOCKED. State Implementation separately from delivery Status.
 
 ```md
 AGENTS.md: read and applied
 
 Status: COMPLETE | BLOCKED
+Implementation: complete | partial | not started
 
 Scope:
 - requested: ...
@@ -596,7 +356,7 @@ Implemented:
 Quality:
 - reuse: ...
 - cleanup: ...
-- Angular 22 naming: PASS | FAIL - ...
+- Angular 22 naming: PASS | FAIL | N/A - ...
 - Forms gate: PASS | FAIL | N/A - ...
 - architecture: ...
 
@@ -631,7 +391,7 @@ Other verification:
 - final `git status --short`: ...
 
 Risks / blockers:
-- none | ...
+- none | CODE / ENVIRONMENT / MISSING EVIDENCE / SCOPE - exact failed gate, command, reason, next owner action
 
 Task-requested notes:
 - none | ...

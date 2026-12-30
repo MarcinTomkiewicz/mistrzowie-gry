@@ -6,13 +6,18 @@ import {
   hash,
   snapshot,
   changed,
-  fingerprint,
   getTicket,
   saveTicket,
   assertScope,
   observation,
   markHook,
 } from '../../scripts/mg-codex/repo.mjs';
+
+import {
+  checkout,
+  assertIdentity,
+  freshReceipt,
+} from '../../scripts/mg-codex/delivery-policy.mjs';
 
 const output = (data) => console.log(JSON.stringify(data));
 const deny = (reason) => ({
@@ -68,6 +73,12 @@ function prohibitedCommand(command) {
     )
       return 'ZIP archive creation is permanently banned.';
     if (
+      /^(?:&\s*)?(?:(?:npx|npm\s+exec|pnpm\s+dlx|yarn\s+dlx)(?:\s+--[\w-]+|\s+--)*\s+)?(?:supabase(?:\.exe|\.cmd)?|["'][^"']*[\\/]supabase(?:\.exe|\.cmd)?["'])(?:\s|$)/i.test(
+        s,
+      )
+    )
+      return 'Supabase CLI is reserved for Marcin.';
+    if (
       /^(?:&\s*)?(?:supabase(?:\.exe)?\s+(?:db\s+(?:push|reset)|migration\s+(?:up|repair)|functions\s+(?:deploy|delete)|secrets\s+(?:set|unset)|storage\s+(?:cp|rm|mv))|(?:npm|pnpm|yarn)\s+(?:publish|run\s+[\w:-]*(?:deploy|publish|release))|(?:gh\s+(?:pr\s+(?:create|merge)|workflow\s+run|run\s+rerun|release\s+create))|(?:vercel|netlify|firebase)\s+deploy)\b/i.test(
         s,
       )
@@ -119,6 +130,7 @@ try {
     if (!getTicket(root, ticket))
       saveTicket(root, ticket, {
         baseline: snapshot(root),
+        head: checkout(root),
         started: new Date().toISOString(),
       });
     markHook(root, ticket, event);
@@ -143,8 +155,11 @@ try {
       const state = ticket && getTicket(root, ticket);
       const paths = patchPaths(root, input);
       if (!state?.scope?.length)
-        reason =
-          'Run GateGuard preflight with the current hook ticket before editing.';
+        reason = ticket
+          ? 'Run GateGuard preflight with --ticket ' +
+            ticket +
+            ' before editing.'
+          : 'Host did not expose a turn identity; cannot authorize patch. Report hook blocker.';
       else if (!paths.length) reason = 'No recognized exact patch path.';
       else if (
         input.agent_type &&
@@ -152,6 +167,7 @@ try {
       )
         reason = 'Evidence agents are read-only.';
       else {
+        assertIdentity(root, state);
         assertScope(root, state);
         const outside = paths.filter((p) => !state.scope.includes(p));
         if (outside.length)
@@ -181,21 +197,37 @@ try {
       const current = snapshot(root);
       const dirty = changed(state.baseline, current);
       const message = String(input.last_assistant_message || '');
-      const complete = /^\s*(?:\*\*)?Status\s*:\s*(?:\*\*)?COMPLETE\b/im.test(
-        message,
-      );
-      const blocked = /^\s*(?:\*\*)?Status\s*:\s*(?:\*\*)?BLOCKED\b/im.test(
-        message,
-      );
-      const fresh =
-        state.receipt?.status === 'PASS' &&
-        state.receipt.policyRevision === '1.2.3' &&
-        state.receipt.structure?.status === 'PASS' &&
-        state.receipt.fingerprint === fingerprint(current);
+      const statuses = [
+        ...message
+          .replace(/\*\*/g, '')
+          .matchAll(/^\s*Status\s*:\s*(COMPLETE|BLOCKED)\s*$/gim),
+      ].map((m) => m[1].toUpperCase());
+      const complete = statuses.length === 1 && statuses[0] === 'COMPLETE';
+      const blocked = statuses.length === 1 && statuses[0] === 'BLOCKED';
+      const fresh = freshReceipt(root, state, current);
+      const headings = [
+        'Scope:',
+        'Implemented:',
+        'Quality:',
+        'Files over 300 LOC:',
+        'Build (Angular tasks only):',
+        'Other verification:',
+        'Risks / blockers:',
+        'Task-requested notes:',
+      ];
+      const plain = message.replace(/\*\*/g, '');
+      const report =
+        /^AGENTS\.md: read and applied\s*$/m.test(plain) &&
+        /^Implementation: complete\s*$/im.test(plain) &&
+        headings.every((h) => plain.includes(h)) &&
+        headings.every(
+          (h, i) =>
+            i === 0 || plain.indexOf(h) > plain.indexOf(headings[i - 1]),
+        );
       const issue =
         (dirty.length || state.scope?.length) &&
         !blocked &&
-        (!complete || !fresh);
+        (!complete || !fresh || !report);
       if (issue && !input.stop_hook_active) {
         observation(root, 'DELIVERY_MISSING_OR_STALE');
         output(

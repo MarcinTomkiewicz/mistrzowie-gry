@@ -13,4 +13,4 @@ Assert domain/observable behavior, not incidental implementation details, existe
 
 During dependency/framework migration, preserve existing meaningful specs and adapt them only as necessary to the changed contracts; do not generate missing specs or expand coverage. If an existing spec tests only construction, trivial mocked truth, or outdated behavior, simplify/remove it only when expressly within the authorized scope, with a specific reason. New focused specs must test real TS/domain behavior with representative inputs and expected results (including meaningful boundary/error cases); not mechanical accessors, visual layout or UX. Verify UI/UX visually through the separate manual smoke process rather than mass unit specs.
 
-If genuine regression cannot be run, report reason and whether it blocks proving the task. Manual browser smoke remains Marcin's responsibility.
+If genuine regression cannot be run, report BLOCKED when the regression is required; state the exact reason. Manual browser smoke remains Marcin's responsibility.
