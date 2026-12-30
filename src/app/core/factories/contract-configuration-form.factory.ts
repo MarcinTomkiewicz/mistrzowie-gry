@@ -1,34 +1,68 @@
-import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+} from '@angular/forms';
 
-import { equalJson, isContractConfiguration } from '../domain/client-contracts/contract-template-validation';
+import {
+  equalJson,
+  isContractConfiguration,
+} from '../domain/client-contracts/contract-template-validation';
 import type {
-  ContractArea, ContractFont, ContractGroup, ContractPage, ContractPlacement, ContractTemplateConfiguration,
+  ContractConfigurationForm,
+  ContractGroupForm,
+  ContractPlacementForm,
+} from '../types/contract-configuration-form';
+import type {
+  ContractArea,
+  ContractFont,
+  ContractGroup,
+  ContractPage,
+  ContractPlacement,
+  ContractTemplateConfiguration,
 } from '../types/contract-template-configuration';
-import { createContractFieldForm, mapContractFieldForm, patchContractFieldForm, type ContractFieldForm } from './contract-field-form.factory';
+import {
+  createContractFieldForm,
+  mapContractFieldForm,
+  patchContractFieldForm,
+  type ContractFieldForm,
+} from './contract-field-form.factory';
 
-export type ContractConfigurationForm = ReturnType<typeof createContractConfigurationForm>;
-export type ContractGroupForm = ReturnType<typeof createGroupForm>;
-export type ContractPlacementForm = ReturnType<typeof createPlacementForm>;
+export type { ContractGroupForm, ContractPlacementForm };
 
 const patchOptions = { emitEvent: false, onlySelf: true } as const;
-const defaultFont: ContractFont = { family: 'regular', sizePt: 11, minSizePt: 8 };
+const defaultFont: ContractFont = {
+  family: 'regular',
+  sizePt: 11,
+  minSizePt: 8,
+};
 
 export function createContractConfigurationForm() {
   const form = new FormGroup({
     contractNumberFieldId: control<string | null>(null),
     pages: control<ContractPage[]>([]),
     layout: control<ContractTemplateConfiguration['layout']>(undefined),
+    catalogBindings:
+      control<ContractTemplateConfiguration['catalogBindings']>(undefined),
     groupsPresent: control(false),
-    groups: new FormArray<ContractGroupForm>([]),
+    groups: new FormArray<ReturnType<typeof createGroupForm>>([]),
     fields: new FormArray<ContractFieldForm>([]),
-    placements: new FormArray<ContractPlacementForm>([]),
+    placements: new FormArray<ReturnType<typeof createPlacementForm>>([]),
   });
-  form.addValidators(() => isContractConfiguration(mapContractConfigurationForm(form)) ? null : { contractConfiguration: true });
+  form.addValidators(() =>
+    isContractConfiguration(mapContractConfigurationForm(form))
+      ? null
+      : { contractConfiguration: true },
+  );
   form.updateValueAndValidity(patchOptions);
   return form;
 }
 
-export function resetContractConfigurationForm(form: ContractConfigurationForm, draft: ContractTemplateConfiguration): void {
+export function resetContractConfigurationForm(
+  form: ContractConfigurationForm,
+  draft: ContractTemplateConfiguration,
+): void {
   const { fields, groups, placements } = form.controls;
   fields.clear({ emitEvent: false });
   groups.clear({ emitEvent: false });
@@ -39,62 +73,120 @@ export function resetContractConfigurationForm(form: ContractConfigurationForm, 
 }
 
 export function patchContractConfigurationForm(
-  form: ContractConfigurationForm, draft: ContractTemplateConfiguration, retainedPlacements?: readonly number[],
+  form: ContractConfigurationForm,
+  draft: ContractTemplateConfiguration,
+  retainedPlacements?: readonly number[],
 ): void {
-  const { pages, layout, groupsPresent, fields, groups, placements } = form.controls;
-  const numberField = form.controls.contractNumberFieldId;
-  if (numberField.value !== (draft.contractNumberFieldId ?? null)) numberField.setValue(draft.contractNumberFieldId ?? null, patchOptions);
-  if (!equalJson(pages.value, draft.pages)) pages.setValue(draft.pages, patchOptions);
-  if (!equalJson(layout.value, draft.layout)) layout.setValue(draft.layout, patchOptions);
-  if (groupsPresent.value !== (draft.groups !== undefined)) groupsPresent.setValue(draft.groups !== undefined, patchOptions);
+  const { fields, groups, placements } = form.controls;
+  patchControl(
+    form.controls.contractNumberFieldId,
+    draft.contractNumberFieldId ?? null,
+  );
+  patchControl(form.controls.pages, draft.pages);
+  patchControl(form.controls.layout, draft.layout);
+  patchControl(form.controls.catalogBindings, draft.catalogBindings);
+  patchControl(form.controls.groupsPresent, draft.groups !== undefined);
 
-  const fieldsById = new Map(fields.controls.map((field) => [field.controls.id.value, field]));
-  replaceControls(fields, draft.fields.map((field) => {
-    const existing = fieldsById.get(field.id);
-    if (!existing) return createContractFieldForm(field);
-    patchContractFieldForm(existing, field);
-    return existing;
-  }));
-  const groupsById = new Map(groups.controls.map((group) => [group.controls.id.value, group]));
-  replaceControls(groups, (draft.groups ?? []).map((group) => {
-    const existing = groupsById.get(group.id);
-    if (!existing) return createGroupForm(group);
-    if (!equalJson(existing.getRawValue(), group)) existing.setValue(group, patchOptions);
-    return existing;
-  }));
-  replaceControls(placements, draft.placements.map((placement, index) => {
-    const existing = placements.controls[retainedPlacements?.[index] ?? index];
-    if (!existing) return createPlacementForm(placement);
-    patchPlacementForm(existing, placement);
-    return existing;
-  }));
+  const fieldsById = new Map(
+    fields.controls.map((field) => [field.controls.id.value, field]),
+  );
+  replaceControls(
+    fields,
+    draft.fields.map((field) => {
+      const existing = fieldsById.get(field.id);
+      if (!existing) return createContractFieldForm(field);
+      patchContractFieldForm(existing, field);
+      return existing;
+    }),
+  );
+  const groupsById = new Map(
+    groups.controls.map((group) => [group.controls.id.value, group]),
+  );
+  replaceControls(
+    groups,
+    (draft.groups ?? []).map((group) => {
+      const existing = groupsById.get(group.id);
+      if (!existing) return createGroupForm(group);
+      if (!equalJson(existing.getRawValue(), group))
+        existing.setValue(group, patchOptions);
+      return existing;
+    }),
+  );
+  replaceControls(
+    placements,
+    draft.placements.map((placement, index) => {
+      const existing =
+        placements.controls[retainedPlacements?.[index] ?? index];
+      if (!existing) return createPlacementForm(placement);
+      patchPlacementForm(existing, placement);
+      return existing;
+    }),
+  );
   form.updateValueAndValidity(patchOptions);
 }
 
-export function mapContractConfigurationForm(form: ContractConfigurationForm): ContractTemplateConfiguration {
-  const { pages, layout, groupsPresent, groups, fields, placements, contractNumberFieldId } = form.controls;
+export function mapContractConfigurationForm(
+  form: ContractConfigurationForm,
+): ContractTemplateConfiguration {
+  const {
+    pages,
+    layout,
+    catalogBindings,
+    groupsPresent,
+    groups,
+    fields,
+    placements,
+    contractNumberFieldId,
+  } = form.controls;
   return {
-    ...(contractNumberFieldId.value ? { contractNumberFieldId: contractNumberFieldId.value } : {}),
+    ...(contractNumberFieldId.value
+      ? { contractNumberFieldId: contractNumberFieldId.value }
+      : {}),
     pages: pages.value,
     fields: fields.controls.map(mapContractFieldForm),
     placements: placements.controls.map(mapContractPlacementForm),
-    ...(groupsPresent.value ? { groups: groups.controls.map(mapContractGroupForm) } : {}),
+    ...(catalogBindings.value !== undefined
+      ? { catalogBindings: catalogBindings.value }
+      : {}),
+    ...(groupsPresent.value
+      ? { groups: groups.controls.map(mapContractGroupForm) }
+      : {}),
     ...(layout.value !== undefined ? { layout: layout.value } : {}),
   };
 }
 
-export function mapContractPlacementForm(form: ContractPlacementForm): ContractPlacement {
+export function mapContractPlacementForm(
+  form: ContractPlacementForm,
+): ContractPlacement {
   const value = form.getRawValue();
   const base = {
-    ...value.area, fieldId: value.fieldId, page: value.page,
-    ...(value.groupId !== undefined && value.rowIndex !== null ?
-      { row: { groupId: value.groupId, index: value.rowIndex } } : {}),
+    ...value.area,
+    fieldId: value.fieldId,
+    page: value.page,
+    ...(value.groupId !== undefined && value.rowIndex !== null
+      ? { row: { groupId: value.groupId, index: value.rowIndex } }
+      : {}),
     ...(value.conditionField !== null && value.conditionValue !== null
-      ? { visibleWhen: { fieldId: value.conditionField, equals: value.conditionValue } } : {}),
+      ? {
+          visibleWhen: {
+            fieldId: value.conditionField,
+            equals: value.conditionValue,
+          },
+        }
+      : {}),
   };
-  return value.kind === 'text' ? { ...base, kind: 'text', multiline: value.multiline, font: {
-    family: 'regular', sizePt: value.fontSize ?? 0, minSizePt: value.minFontSize ?? 0,
-  } } : { ...base, kind: 'checkbox', optionValue: value.option };
+  return value.kind === 'text'
+    ? {
+        ...base,
+        kind: 'text',
+        multiline: value.multiline,
+        font: {
+          family: 'regular',
+          sizePt: value.fontSize ?? 0,
+          minSizePt: value.minFontSize ?? 0,
+        },
+      }
+    : { ...base, kind: 'checkbox', optionValue: value.option };
 }
 
 function createGroupForm(group: ContractGroup) {
@@ -129,7 +221,10 @@ function createPlacementForm(placement: ContractPlacement) {
   });
 }
 
-function patchPlacementForm(form: ContractPlacementForm, placement: ContractPlacement): void {
+function patchPlacementForm(
+  form: ContractPlacementForm,
+  placement: ContractPlacement,
+): void {
   const value = placementFormValue(placement);
   for (const key of Object.keys(value) as (keyof typeof value)[]) {
     if (!equalJson(form.controls[key].value, value[key])) {
@@ -138,20 +233,42 @@ function patchPlacementForm(form: ContractPlacementForm, placement: ContractPlac
   }
 }
 
-function placementFormValue({ fieldId, page, x, y, width, height, row, visibleWhen, ...presentation }: ContractPlacement) {
+function placementFormValue({
+  fieldId,
+  page,
+  x,
+  y,
+  width,
+  height,
+  row,
+  visibleWhen,
+  ...presentation
+}: ContractPlacement) {
   const font = presentation.kind === 'text' ? presentation.font : defaultFont;
   return {
-    fieldId, page, area: { x, y, width, height }, kind: presentation.kind,
-    groupId: row?.groupId, rowIndex: row?.index ?? null,
-    conditionField: visibleWhen?.fieldId ?? null, conditionValue: visibleWhen?.equals ?? null,
+    fieldId,
+    page,
+    area: { x, y, width, height },
+    kind: presentation.kind,
+    groupId: row?.groupId,
+    rowIndex: row?.index ?? null,
+    conditionField: visibleWhen?.fieldId ?? null,
+    conditionValue: visibleWhen?.equals ?? null,
     multiline: presentation.kind === 'text' && presentation.multiline,
-    fontSize: font.sizePt, minFontSize: font.minSizePt,
+    fontSize: font.sizePt,
+    minFontSize: font.minSizePt,
     option: presentation.kind === 'checkbox' ? presentation.optionValue : null,
   };
 }
 
-function replaceControls<T extends AbstractControl>(form: FormArray<T>, next: T[]): void {
-  if (form.length !== next.length || next.some((control, index) => form.at(index) !== control)) {
+function replaceControls<T extends AbstractControl>(
+  form: FormArray<T>,
+  next: T[],
+): void {
+  if (
+    form.length !== next.length ||
+    next.some((control, index) => form.at(index) !== control)
+  ) {
     form.clear({ emitEvent: false });
     form.push(next, { emitEvent: false });
   } else {
@@ -161,4 +278,8 @@ function replaceControls<T extends AbstractControl>(form: FormArray<T>, next: T[
 
 function control<T>(value: T): FormControl<T> {
   return new FormControl({ value, disabled: false }, { nonNullable: true });
+}
+
+function patchControl<T>(control: FormControl<T>, value: T): void {
+  if (!equalJson(control.value, value)) control.setValue(value, patchOptions);
 }
