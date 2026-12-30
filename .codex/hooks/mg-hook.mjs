@@ -17,6 +17,7 @@ import {
   checkout,
   assertIdentity,
   freshReceipt,
+  hasCompactReceipt,
 } from '../../scripts/mg-codex/delivery-policy.mjs';
 
 const output = (data) => console.log(JSON.stringify(data));
@@ -39,6 +40,15 @@ function prohibitedCommand(command) {
   const chunks = command.split(/(?:\r?\n|&&|\|\||[;|])/);
   for (const raw of chunks) {
     const s = raw.trim();
+    if (
+      /\b(?:npm|pnpm|yarn)(?:\.cmd|\.exe)?\s+(?:(?:run|run-script)\s+)?['"]?copy:changes(?=['"\s]|$)/i.test(
+        s,
+      ) ||
+      /\bnode(?:\.exe)?\s+['"]?[^\n]*?copy-git-changes\.mjs(?=['"\s]|$)/i.test(
+        s,
+      )
+    )
+      return 'Review package creation is reserved for Marcin.';
     const gitMatch =
       /(?:^|\s)(?:git(?:\.exe)?)(?:\s+(?:-C|-c|--git-dir|--work-tree)\s+(?:"[^"]*"|'[^']*'|\S+))*\s+([\w-]+)/i.exec(
         s,
@@ -227,12 +237,15 @@ try {
       const issue =
         (dirty.length || state.scope?.length) &&
         !blocked &&
-        (!complete || !fresh || !report);
+        (!complete ||
+          !fresh ||
+          !report ||
+          !hasCompactReceipt(plain, state.receipt, fresh));
       if (issue && !input.stop_hook_active) {
         observation(root, 'DELIVERY_MISSING_OR_STALE');
         output(
           block(
-            'Missing fixed report or fresh PASS receipt. Run the required local checks, then report actual Status: COMPLETE or Status: BLOCKED. Do not retry endlessly.',
+            'Missing fixed report or actual compact fresh PASS receipt inline. If already fresh, only read receipt and include it; do not rerun verify or export a file. Run missing required checks only. Report actual Status: COMPLETE or Status: BLOCKED. Do not retry endlessly.',
           ),
         );
       } else if (issue)

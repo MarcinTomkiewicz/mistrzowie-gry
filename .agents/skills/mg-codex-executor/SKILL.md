@@ -1,6 +1,6 @@
 ---
 name: mg-codex-executor
-description: "Implement one authorized MG task or repair one existing package from independent review."
+description: "Implement one authorized MG task or repair existing working-tree changes from independent review."
 ---
 
 # Execution

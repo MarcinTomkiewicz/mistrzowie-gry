@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { file, git, hash, rel, fingerprint, tracked } from './repo.mjs';
 import { toolchain } from './doctor.mjs';
 import { POLICY_REVISION } from './structure-policy.mjs';
@@ -43,7 +44,9 @@ export function assertIdentity(root, state) {
     !state.verification
   )
     throw Error(
-      'Stale or incomplete ticket; register a new 1.3 preflight on current checkout',
+      'Stale or incomplete ticket; register a new ' +
+        POLICY_REVISION +
+        ' preflight on current checkout',
     );
 }
 
@@ -175,4 +178,92 @@ export function freshReceipt(root, state, snap) {
   } catch {
     return false;
   }
+}
+
+// Compact projection is generated from the saved receipt; the full local
+// evidence and verification decisions are not changed or discarded.
+export function compactReceipt(receipt, fresh) {
+  if (!receipt)
+    return { status: 'NOT RUN', fresh: false, receiptAvailable: false };
+  const keys = [
+    'environment',
+    'scope',
+    'structure',
+    'whitespace',
+    'forms',
+    'formPolicy',
+    'naming',
+    'i18n',
+    'format',
+    'lint',
+    'build',
+    'ssr',
+  ];
+  const checks = Object.fromEntries(
+    keys.map((key) => {
+      const value = receipt[key];
+      return [
+        key,
+        typeof value === 'string' ? value : (value?.status ?? 'NOT AVAILABLE'),
+      ];
+    }),
+  );
+  const runs = receipt.regression || [];
+  const {
+    status,
+    policyRevision,
+    ticket,
+    verifiedAt,
+    fingerprint,
+    identity,
+    stable,
+  } = receipt;
+  return {
+    status,
+    policyRevision,
+    ticket,
+    verifiedAt,
+    fingerprint,
+    identity,
+    stable,
+    fresh,
+    receiptHash: hash(JSON.stringify(receipt)),
+    changed: receipt.changed?.length ?? null,
+    checks,
+    buildExit: receipt.build?.exitCode ?? null,
+    ssrExit: receipt.ssr?.exitCode ?? null,
+    regression: {
+      required: receipt.verificationPlan?.regression === 'required',
+      planned: receipt.verificationPlan?.specs?.length ?? null,
+      run: runs.length,
+      pass: runs.filter((r) => r.status === 'PASS').length,
+      other: runs.filter((r) => r.status !== 'PASS').length,
+    },
+  };
+}
+
+export function hasCompactReceipt(report, receipt, fresh) {
+  const section = report
+    .split('Other verification:')[1]
+    ?.split('Risks / blockers:')[0];
+  if (!section || !receipt || !fresh) return false;
+  const blocks = [
+    ...report.matchAll(/^```json[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gim),
+  ];
+  const evidence = blocks.flatMap((m) => {
+    try {
+      const value = JSON.parse(m[1]);
+      return value &&
+        (Object.hasOwn(value, 'receiptHash') || Object.hasOwn(value, 'receipt'))
+        ? [value]
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  return (
+    evidence.length === 1 &&
+    section.includes(JSON.stringify(evidence[0])) &&
+    isDeepStrictEqual(evidence[0], compactReceipt(receipt, fresh))
+  );
 }

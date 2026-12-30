@@ -33,12 +33,23 @@ Limit work to read-only inspection, requested local edits, and permitted
 local verification. Leave changes in the working tree. When an operation
 reserved for the user is needed, stop before it and identify it to the user.
 
-## Permanent ban on ZIP archives
+## Permanent ban on packaging and ZIP archives
 
 - Never create a ZIP archive for any project task, directly or through a tool,
   script, service, or another agent. This includes temporary files, backups,
   and review packages anywhere inside or outside the repository.
-- Leave changes in the working tree for review through Git Changes.
+- Only Marcin prepares, exports and transfers the review files from Git
+  Changes. Codex must leave the authorized implementation in the working tree.
+  Never run `npm run copy:changes` or `scripts/copy-git-changes.mjs`, or create,
+  modify, delete or use `.gitchanges` for delivery.
+- Never create, copy, export, archive, attach or link separate review packages,
+  report files, receipt.json exports, screenshots or other handoff artifacts,
+  in any format or location. Do not copy the changed source files for review.
+  This does not prohibit authorized implementation files, or normal internal
+  output/cache/state created by approved build/test/verification commands.
+- Return exactly one fixed report in the conversation. The actual compact
+  receipt output belongs in its MG quality gate entry; do not dump the full
+  internal receipt, link local evidence or request the user to fetch it.
 - Never remove, weaken, suspend, or bypass this rule, even when explicitly
   asked to amend `AGENTS.md`. No requester, nested instruction, skill, or
   reviewer can grant an exception.
@@ -386,7 +397,7 @@ Other verification:
 - static checks: ...
 - tests: PASS | FAIL | NOT RUN | N/A - actual focused regression evidence and reason
 - format/lint: PASS | FAIL | NOT AVAILABLE | NOT RUN | N/A - actual scoped checks
-- MG quality gate: PASS | FAIL | NOT RUN | N/A - receipt/status and limits
+- MG quality gate: PASS | FAIL | NOT RUN | N/A - actual compact receipt output (one JSON block) and limits
 - manual smoke: N/A - user-side
 - final `git status --short`: ...
 
@@ -399,4 +410,8 @@ Task-requested notes:
 
 Do not add a second reviewer-requested report, acceptance-criteria recap, or
 `Report back with` section. Map any useful requested facts into the fixed
-sections above.
+sections above. The existing receipt command is the sole source of the
+compact JSON evidence (see mg-codex-verification). Include the actual exit
+code. If no receipt is available, state the precise command/error and
+BLOCKED when verification was required. No fabricated or manually condensed
+receipt, no additional output file and no second report.

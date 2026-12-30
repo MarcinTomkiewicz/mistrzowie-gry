@@ -30,7 +30,16 @@ LOC and SRP recheck per root. Static PASS never proves semantic correctness.
    meanings/forms/placeholder/protected copy may use paired --i18n-distinct
    candidate ID and --i18n-reason naming both actual consumer contexts and
    why reuse is wrong. Report retained pairs and reasons. See i18n skill.
-5. Check receipt --ticket <ticket>, actual statuses and final git status.
+5. Run `node scripts/mg-quality-gate.mjs receipt --ticket <ticket>`.
+   Copy its compact JSON stdout verbatim into one fenced json block in the
+   MG quality gate entry of the fixed report, with the actual exit code.
+   Keep the semantic ledger, scope, LOC, test and limitation evidence in
+   their existing report sections rather than duplicating receipt details.
+   `--full` is read-only local diagnostics, not the normal delivery format;
+   use it only if specific evidence needs inspection and report that evidence
+   in the same report. If asked only to read an existing ticket, do not
+   regenerate it or repeat verify. Never export or package evidence.
+   Check actual statuses and final git status.
    Changes after verify invalidate receipt; HEAD/policy change requires a
    fresh preflight. No hand editing of state. Required failure means BLOCKED
    with actual cause (code, environment, scope or missing evidence). A

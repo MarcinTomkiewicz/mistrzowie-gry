@@ -41,6 +41,8 @@ export function rel(root, input) {
     throw Error('Invalid exact path: ' + input);
   const target = path.resolve(root, input);
   const p = path.relative(root, target).split(path.sep).join('/');
+  if (p.split('/')[0].toLowerCase() === '.gitchanges')
+    throw Error('Review export is reserved for Marcin: ' + p);
   if (p.split('/')[0].toLowerCase() === '.mg-codex-state')
     throw Error('Gate state is not a source-edit path: ' + p);
   if (

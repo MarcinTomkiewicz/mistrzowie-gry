@@ -25,6 +25,7 @@ import {
   assertIdentity,
   receiptIdentity,
   freshReceipt,
+  compactReceipt,
   verificationRequirements,
 } from './mg-codex/delivery-policy.mjs';
 
@@ -62,7 +63,7 @@ const commands = {
   ],
   lessons: [],
   doctor: ['ticket'],
-  receipt: ['ticket'],
+  receipt: ['ticket', 'full'],
 };
 function parse(argv, allowed) {
   const values = {};
@@ -70,7 +71,7 @@ function parse(argv, allowed) {
     const key = argv[i].replace(/^--/, '');
     if (!argv[i].startsWith('--') || !allowed.includes(key))
       throw Error('Unexpected option ' + argv[i]);
-    if (['ssr', 'require-regression', 'manifest-stdin'].includes(key)) {
+    if (['ssr', 'require-regression', 'manifest-stdin', 'full'].includes(key)) {
       values[key] = [true];
       continue;
     }
@@ -252,7 +253,8 @@ try {
       const current = assertScope(root, state);
       if (cmd === 'receipt') {
         const fresh = freshReceipt(root, state, current);
-        print({ receipt: state.receipt, fresh });
+        if (args.full) print({ receipt: state.receipt, fresh });
+        else console.log(JSON.stringify(compactReceipt(state.receipt, fresh)));
         if (!fresh) process.exitCode = 2;
       } else if (cmd === 'structure') {
         const paths = unique(

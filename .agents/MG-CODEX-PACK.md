@@ -1,4 +1,4 @@
-# Mistrzowie Gry - Codex Pack 1.3 (2026-12-29)
+# Mistrzowie Gry - Codex Pack 1.3.1 (2026-12-30)
 
 Repozytoryjny pakiet dla MarcinTomkiewicz/mistrzowie-gry. Punkt odniesienia:
 zatwierdzony Pack 1.2.3, Angular 22, PrimeNG 22. Inspiracja: Affaan Mustafa i
@@ -12,11 +12,11 @@ globalnej ani nie przekazujemy kodu do usług zewnętrznych.
 Po zamknięciu i ręcznym commicie bieżącego zadania, zmień rozszerzenie TXT na
 MJS i uruchom w root repozytorium:
 
-    node "$HOME\Downloads\MG-Codex-Pack-Update-1.3.mjs"
+    node "$HOME\Downloads\MG-Codex-Pack-Update-1.3.1.mjs"
 
-Instalator sprawdza dokładne hashe zarządzanej wersji 1.2.3 (ignoruje tylko
-BOM i CRLF/LF), odmawia zapisu przy konflikcie, usuwa trzy zastąpione pliki
-SKILL.md, aktualizuje pakiet i uruchamia testy polityk oraz doctor. Bez zmian
+Instalator sprawdza dokładne hashe aktualizowanych plików 1.3 (ignoruje tylko
+BOM i CRLF/LF), odmawia zapisu przy konflikcie, aktualizuje pakiet i uruchamia
+testy polityk oraz doctor. Bez zmian
 zależności: zatwierdzone lokalne narzędzia z 1.2 są wymagane. Nie pobiera
 pakietów ani nie zmienia lockfile, aplikacji, Git, deploymentu lub config.toml.
 --plan bez zapisu, --list manifest, --show <path> treść. Ponowne użycie
@@ -73,11 +73,11 @@ w autoryzowanym zakresie.
   są wyjątkiem tylko od LOC. Gate wyświetla wstępny structure na preflight,
   aby naprawa nie była odkładana na koniec. Ścieżki >300 wymagają rzeczywistej
   rewizji, eliminacji, potem ewentualnego podziału, nie samooceny.
-- Receipt wiąże finalny snapshot dirty paths, HEAD, revision 1.3,
+- Receipt wiąże finalny snapshot dirty paths, HEAD, revision 1.3.1,
   plan weryfikacji, hashe konfiguracji/polityki i wersje narzędzi.
   receipt zwraca niezerowy kod przy niefresh/nie-PASS. Stop używa tej samej
   funkcji i sprawdza sekcje ukończonego raportu. Nowy HEAD/revision =
-  nowy preflight. Stare receipts nie są ważnym dowodem 1.3.
+  nowy preflight. Stare receipts nie są ważnym dowodem 1.3.1.
 - Hook SessionStart wskazuje AGENTS. UserPromptSubmit może nadać techniczny
   identyfikator tury, nie przekazuje zadania. PreToolUse blokuje rozpoznane
   zakazane polecenia i patch poza zakresem. Jeśli rzeczywiście aktywny hook
@@ -95,6 +95,19 @@ w autoryzowanym zakresie.
 
 Komendy i argumenty: mg-codex-gateguard i mg-codex-verification. Dokładna
 procedura i18n: mg-codex-i18n. Nie powtarzaj AGENTS.md w triggerach.
+
+## Handoff 1.3.1
+
+Marcin jako jedyny przygotowuje paczkę Git Changes. Codex nie uruchamia
+copy:changes, nie dotyka .gitchanges, nie tworzy osobnych kopii, raportów
+ani eksportów receipt. Polecenie receipt zwraca krótki JSON będący projekcją
+rzeczywistego lokalnego dowodu (statusy, fingerprint, identity, fresh,
+stable, hash pełnego receipt i wynik regresji). Zwróć dokładnie ten wynik
+inline w jednym ustalonym raporcie; --full tylko do lokalnej diagnostyki.
+Stop przy COMPLETE sprawdza zgodność skrótu z aktualnym receipt, gdy host
+dostarcza hook. Pozostałe bramki i semantyczne review bez zmian. GateGuard
+odrzuca .gitchanges jako ścieżkę edycji, hook blokuje rozpoznane polecenia
+eksportu; nie jest to pełny sandbox ani dowód działania hooków w hoście.
 
 ## Po instalacji: realny host, nie symulacja
 

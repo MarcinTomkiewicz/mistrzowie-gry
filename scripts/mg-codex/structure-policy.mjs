@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { file } from './repo.mjs';
 import { source, loc } from './checks.mjs';
 
-export const POLICY_REVISION = '1.3';
+export const POLICY_REVISION = '1.3.1';
 export const SRP_RECHECK_STATUS = 'BLOCKED, RECHECK SRP REQUIRED';
 
 // Spec LOC is reported, not exempt from declaration ownership or semantic review.
