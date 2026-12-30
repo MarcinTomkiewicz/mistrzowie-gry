@@ -1,6 +1,10 @@
 import { computed, type Signal } from '@angular/core';
 
 import type {
+  commercial,
+  price,
+} from '../../../../public/assets/i18n/pl/common.json';
+import type {
   CommonAccessibilityTranslations,
   CommonActionsTranslations,
   CommonCommercialTranslations,
@@ -21,20 +25,23 @@ import type {
   CommonTableTranslations,
   CommonValuesTranslations,
 } from '../types/i18n/common';
-import type { CommonEntityStatusesTranslations, CommonStatusPhrasesTranslations } from '../types/i18n/entity-statuses';
+import type {
+  CommonEntityStatusesTranslations,
+  CommonStatusPhrasesTranslations,
+} from '../types/i18n/entity-statuses';
 import type { RichContentEditorTranslations } from '../types/i18n/rich-content-editor';
 import type { PriceTranslations } from '../types/i18n/price';
 import type { AppRoleLabels } from '../types/app-role';
 import { createScopedObjectI18n } from './scoped.i18n';
-
-type CommonCopy = typeof import('../../../../public/assets/i18n/pl/common.json');
 
 function createCommonScopeSignal<T>(key: string) {
   return createScopedObjectI18n<T>('common', key);
 }
 
 export function createCommonAccessibilityI18n() {
-  return createCommonScopeSignal<CommonAccessibilityTranslations>('accessibility');
+  return createCommonScopeSignal<CommonAccessibilityTranslations>(
+    'accessibility',
+  );
 }
 
 export function createCommonActionsI18n() {
@@ -46,7 +53,7 @@ export function createCommonAppRolesI18n() {
 }
 
 export function createCommonCommercialI18n(): Signal<CommonCommercialTranslations> {
-  return createCommonScopeSignal<CommonCopy['commercial']>('commercial');
+  return createCommonScopeSignal<typeof commercial>('commercial');
 }
 
 export function createCommonCtaI18n() {
@@ -64,11 +71,15 @@ export function createCommonEmptyI18n() {
 }
 
 export function createCommonEntityStatusesI18n() {
-  return createCommonScopeSignal<CommonEntityStatusesTranslations>('entityStatuses');
+  return createCommonScopeSignal<CommonEntityStatusesTranslations>(
+    'entityStatuses',
+  );
 }
 
 export function createCommonStatusPhrasesI18n() {
-  return createCommonScopeSignal<CommonStatusPhrasesTranslations>('statusPhrases');
+  return createCommonScopeSignal<CommonStatusPhrasesTranslations>(
+    'statusPhrases',
+  );
 }
 
 export function createCommonErrorsI18n() {
@@ -80,7 +91,9 @@ export function createCommonFormI18n() {
 }
 
 export function createCommonPdfUploadI18n() {
-  const pdfUpload = createCommonScopeSignal<CommonFormFileUploadTranslations['pdf']>('form.fileUpload.pdf');
+  const pdfUpload = createCommonScopeSignal<
+    CommonFormFileUploadTranslations['pdf']
+  >('form.fileUpload.pdf');
 
   return {
     pdfUpload,
@@ -112,7 +125,7 @@ export function createCommonLabelsI18n() {
 }
 
 export function createCommonPriceI18n(): Signal<PriceTranslations> {
-  return createCommonScopeSignal<CommonCopy['price']>('price');
+  return createCommonScopeSignal<typeof price>('price');
 }
 
 export function createCommonRichContentEditorI18n() {

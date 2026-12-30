@@ -6,78 +6,167 @@
   <div class="flex-row-start-end flex-wrap gap-md min-w-0">
     <label class="flex-col-start-stretch gap-xs w-px-300 w-100-sm min-w-0">
       {{ i18n.labels().name }}
-      <input #nameInput pInputText pSize="small" class="w-100" [formControl]="controls.label" maxlength="200" />
+      <input
+        #nameInput
+        pInputText
+        pSize="small"
+        class="w-100"
+        [formControl]="controls.label"
+        maxlength="200"
+      />
     </label>
     <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
-      <label id="contract-field-kind-label" for="contract-field-kind">{{ formField.kind }}</label>
-      <p-select size="small" inputId="contract-field-kind" ariaLabelledBy="contract-field-kind-label"
-        [formControl]="controls.kind" [options]="kinds()" optionLabel="label" optionValue="value" optionDisabled="disabled"
-        [placeholder]="formField.kind" appendTo="body" />
+      <label id="contract-field-kind-label" for="contract-field-kind">{{
+        formField.kind
+      }}</label>
+      <p-select
+        size="small"
+        inputId="contract-field-kind"
+        ariaLabelledBy="contract-field-kind-label"
+        [formControl]="controls.kind"
+        [options]="kinds()"
+        optionLabel="label"
+        optionValue="value"
+        optionDisabled="disabled"
+        [placeholder]="formField.kind"
+        appendTo="body"
+      />
     </div>
   </div>
   @if (editable() && numericKindLocked()) {
-    <p class="m-0 text-sm muted-text">{{ i18n.calculation().numericRequired }}</p>
+    <p class="m-0 text-sm muted-text">
+      {{ i18n.calculation().numericRequired }}
+    </p>
   }
 
   <div class="flex-row-start-center gap-sm">
-    <p-checkbox size="small" inputId="contract-field-form-only"
-      [formControl]="controls.formOnly" [binary]="true" />
+    <p-checkbox
+      size="small"
+      inputId="contract-field-form-only"
+      [formControl]="controls.formOnly"
+      [binary]="true"
+    />
     <label for="contract-field-form-only">{{ copy.formOnly }}</label>
   </div>
 
   <section class="flex-col-start-stretch gap-sm border-top pt-md">
     <h4 class="text-sm font-bold m-0">{{ copy.validation }}</h4>
     <div class="flex-row-start-center gap-sm">
-      <p-checkbox size="small" inputId="contract-field-required" [formControl]="controls.required" [binary]="true" />
+      <p-checkbox
+        size="small"
+        inputId="contract-field-required"
+        [formControl]="controls.required"
+        [binary]="true"
+      />
       <label for="contract-field-required">{{ formField.required }}</label>
     </div>
     @if (rules().length) {
       <div class="flex-row-start-end flex-wrap gap-md">
         @for (rule of rules(); track rule) {
-          <div class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0">
-            <label [for]="'contract-rule-' + rule">{{ formField.rules[rule] }}</label>
-            <p-inputnumber size="small" inputStyleClass="w-100 min-w-0" [inputId]="'contract-rule-' + rule"
-              [formControl]="controls.rules.controls[rule]" [maxFractionDigits]="rule === 'min' || rule === 'max' ? 4 : 0" />
+          <div
+            class="flex-col-start-stretch gap-xs w-px-200 max-w-full min-w-0"
+          >
+            <label [for]="'contract-rule-' + rule">{{
+              formField.rules[rule]
+            }}</label>
+            <p-inputnumber
+              size="small"
+              inputStyleClass="w-100 min-w-0"
+              [inputId]="'contract-rule-' + rule"
+              [formControl]="controls.rules.controls[rule]"
+              [maxFractionDigits]="rule === 'min' || rule === 'max' ? 4 : 0"
+            />
           </div>
         }
       </div>
     }
   </section>
 
-  @if (!field().rules.calculation && !field().optionsFrom) {
+  @if (canSetDefault()) {
     <div class="flex-row-start-end flex-wrap gap-sm min-w-0">
       <div class="flex-col-start-stretch gap-xs w-px-250 max-w-full">
-        <label id="contract-field-default-label" for="contract-field-default">{{ formField.defaultValue }}</label>
+        <label id="contract-field-default-label" for="contract-field-default">{{
+          formField.defaultValue
+        }}</label>
         @switch (field().kind) {
           @case ('select')
           @case ('checkbox') {
-            <p-select size="small" inputId="contract-field-default" ariaLabelledBy="contract-field-default-label"
-              [formControl]="controls.defaultValue" [options]="defaultOptions()" optionLabel="label" optionValue="value"
-              [showClear]="editable()" [invalid]="defaultInvalid()" appendTo="body" />
+            <p-select
+              size="small"
+              inputId="contract-field-default"
+              ariaLabelledBy="contract-field-default-label"
+              [formControl]="controls.defaultValue"
+              [options]="defaultOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [showClear]="editable()"
+              [invalid]="defaultInvalid()"
+              appendTo="body"
+            />
           }
           @case ('date') {
-            <p-datepicker ngSkipHydration size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
-              [readonlyInput]="true" [showIcon]="true" [showClear]="editable()" [invalid]="defaultInvalid()" appendTo="body" />
+            <p-datepicker
+              ngSkipHydration
+              size="small"
+              inputId="contract-field-default"
+              [formControl]="controls.defaultValue"
+              [readonlyInput]="true"
+              [showIcon]="true"
+              [showClear]="editable()"
+              [invalid]="defaultInvalid()"
+              appendTo="body"
+            />
           }
           @case ('time') {
-            <app-contract-time-input inputId="contract-field-default" [control]="controls.defaultValue" [invalid]="defaultInvalid()" />
+            <app-contract-time-input
+              inputId="contract-field-default"
+              [control]="controls.defaultValue"
+              [invalid]="defaultInvalid()"
+            />
           }
           @case ('integer')
           @case ('decimal') {
-            <p-inputnumber size="small" inputId="contract-field-default" [formControl]="controls.defaultValue"
-              locale="pl-PL" [maxFractionDigits]="field().rules.decimalPlaces ?? 0" [invalid]="defaultInvalid()" />
+            <p-inputnumber
+              size="small"
+              inputId="contract-field-default"
+              [formControl]="controls.defaultValue"
+              locale="pl-PL"
+              [maxFractionDigits]="field().rules.decimalPlaces ?? 0"
+              [invalid]="defaultInvalid()"
+            />
           }
           @case ('multiline') {
-            <textarea pTextarea id="contract-field-default" [formControl]="controls.defaultValue" rows="2" [invalid]="defaultInvalid()"></textarea>
+            <textarea
+              pTextarea
+              id="contract-field-default"
+              [formControl]="controls.defaultValue"
+              rows="2"
+              [invalid]="defaultInvalid()"
+            ></textarea>
           }
           @default {
-            <input pInputText pSize="small" id="contract-field-default" [formControl]="controls.defaultValue" [invalid]="defaultInvalid()" />
+            <input
+              pInputText
+              pSize="small"
+              id="contract-field-default"
+              [formControl]="controls.defaultValue"
+              [invalid]="defaultInvalid()"
+            />
           }
         }
       </div>
-      @if (editable() && field().defaultValue !== undefined && separateClear()) {
-        <p-button type="button" size="small" severity="secondary" [label]="actions.clear"
-          (onClick)="controls.defaultValue.setValue(null)" />
+      @if (
+        editable() && field().defaultValue !== undefined && separateClear()
+      ) {
+        <button
+          pButton
+          type="button"
+          size="small"
+          severity="secondary"
+          (click)="controls.defaultValue.setValue(null)"
+        >
+          {{ actions.clear }}
+        </button>
       }
     </div>
   }
@@ -85,72 +174,91 @@
   @if (canCalculate()) {
     <section class="flex-col-start-stretch gap-sm border-top pt-md">
       <div class="flex-row-start-center gap-sm">
-        <p-checkbox size="small" [inputId]="'contract-calculated-' + field().id" [formControl]="controls.calculated" [binary]="true" />
-        <label [for]="'contract-calculated-' + field().id">{{ i18n.calculation().enabled }}</label>
+        <p-checkbox
+          size="small"
+          [inputId]="'contract-calculated-' + field().id"
+          [formControl]="controls.calculated"
+          [binary]="true"
+        />
+        <label [for]="'contract-calculated-' + field().id">{{
+          i18n.calculation().enabled
+        }}</label>
       </div>
       @if (field().rules.calculation; as calculation) {
-        <app-contract-calculation-editor class="flex-col-start-stretch gap-sm min-w-0" [calculation]="calculation"
-          [field]="field()" [scope]="scope()" [groups]="groups()" [editable]="editable()" [form]="controls.calculation" />
+        <app-contract-calculation-editor
+          class="flex-col-start-stretch gap-sm min-w-0"
+          [calculation]="calculation"
+          [field]="field()"
+          [scope]="scope()"
+          [groups]="groups()"
+          [editable]="editable()"
+          [form]="controls.calculation"
+        />
       }
     </section>
   }
 
-  <section class="flex-col-start-stretch gap-sm border-top pt-md">
-    <h4 class="text-sm font-bold m-0">{{ copy.conditions }}</h4>
-    @let hasSources = sourceOptions().length > 0;
-    <p class="m-0 text-sm muted-text">{{ hasSources ? copy.conditionHint : copy.noConditionSources }}</p>
-    <div class="flex-row-start-end flex-wrap gap-md">
-      <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-        <label id="contract-visibility-field-label" for="contract-visibility-field">{{ copy.visibleWhen }}</label>
-        <p-select size="small" inputId="contract-visibility-field" ariaLabelledBy="contract-visibility-field-label"
-          [formControl]="controls.conditionField" [options]="sourceOptions()" [showClear]="editable()"
-          [placeholder]="actions.select" optionLabel="label" optionValue="id" appendTo="body" />
-      </div>
-      @if (field().visibleWhen) {
-        <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-          <label id="contract-visibility-value-label" for="contract-visibility-value">{{ copy.equals }}</label>
-          <p-select size="small" inputId="contract-visibility-value" ariaLabelledBy="contract-visibility-value-label"
-            [formControl]="controls.conditionValue" [options]="conditionOptions()" optionLabel="label" optionValue="value"
-            [placeholder]="actions.select" appendTo="body" />
-        </div>
-      }
-    </div>
-  </section>
-
-  @if (field().kind === 'select') {
+  @if (binding()?.source !== 'addonId') {
     <section class="flex-col-start-stretch gap-sm border-top pt-md">
-      <h4 class="text-sm font-bold m-0">{{ formField.options }}</h4>
-      @if (optionGroups().length && !field().groupId) {
-        <div class="flex-row-start-end flex-wrap gap-md">
+      <h4 class="text-sm font-bold m-0">{{ copy.conditions }}</h4>
+      @let hasSources = sourceOptions().length > 0;
+      <p class="m-0 text-sm muted-text">
+        {{ hasSources ? copy.conditionHint : copy.noConditionSources }}
+      </p>
+      <div class="flex-row-start-end flex-wrap gap-md">
+        <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
+          <label
+            id="contract-visibility-field-label"
+            for="contract-visibility-field"
+            >{{ copy.visibleWhen }}</label
+          >
+          <p-select
+            size="small"
+            inputId="contract-visibility-field"
+            ariaLabelledBy="contract-visibility-field-label"
+            [formControl]="controls.conditionField"
+            [options]="sourceOptions()"
+            [showClear]="editable()"
+            [placeholder]="actions.select"
+            optionLabel="label"
+            optionValue="id"
+            appendTo="body"
+          />
+        </div>
+        @if (field().visibleWhen) {
           <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-            <label id="contract-option-group-label" for="contract-option-group">{{ copy.optionGroup }}</label>
-            <p-select size="small" inputId="contract-option-group" ariaLabelledBy="contract-option-group-label"
-              [formControl]="controls.optionGroup" [options]="optionGroups()" optionLabel="label" optionValue="id"
-              [placeholder]="copy.staticOptions" [showClear]="editable()" appendTo="body" />
+            <label
+              id="contract-visibility-value-label"
+              for="contract-visibility-value"
+              >{{ copy.equals }}</label
+            >
+            <p-select
+              size="small"
+              inputId="contract-visibility-value"
+              ariaLabelledBy="contract-visibility-value-label"
+              [formControl]="controls.conditionValue"
+              [options]="conditionOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="actions.select"
+              appendTo="body"
+            />
           </div>
-          @if (field().optionsFrom) {
-            <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
-              <label id="contract-option-label-field-label" for="contract-option-label-field">{{ copy.optionLabelField }}</label>
-              <p-select size="small" inputId="contract-option-label-field" ariaLabelledBy="contract-option-label-field-label"
-                [formControl]="controls.optionLabel" [options]="optionLabels()" optionLabel="label" optionValue="id" appendTo="body" />
-            </div>
-          }
-        </div>
-      }
-      @for (option of controls.options.controls; track option.controls.value.value; let index = $index) {
-        <div class="flex-row-start-center flex-wrap gap-sm">
-          <input pInputText pSize="small" class="w-px-250 w-100-sm min-w-0" [formControl]="option.controls.label"
-            [aria-label]="formField.optionLabel" [readonly]="!editable()" />
-          @if (editable()) {
-            <app-item-editor-actions [index]="index" [itemCount]="field().options.length" [compact]="true" removeIcon="pi pi-demolish"
-              (moveUp)="moveOption(index, -1)" (moveDown)="moveOption(index, 1)" (remove)="optionRemoved.emit(option.controls.value.value)" />
-          }
-        </div>
-      }
-      @if (editable() && !field().optionsFrom) {
-        <div><p-button type="button" size="small" severity="secondary" [label]="formField.addOption"
-          [disabled]="field().options.length >= limits.options" (onClick)="addOption()" /></div>
-      }
+        }
+      </div>
     </section>
+  }
+
+  @if (binding(); as state) {
+    <app-contract-field-source
+      [field]="field()"
+      [form]="form()"
+      [groups]="groups()"
+      [scope]="scope()"
+      [editable]="editable()"
+      [binding]="state"
+      (bindingRequested)="changeBinding($event)"
+      (optionRemoved)="optionRemoved.emit($event)"
+    />
   }
 </div>

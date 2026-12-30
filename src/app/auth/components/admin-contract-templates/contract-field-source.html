@@ -1,0 +1,215 @@
+@let controls = form().controls;
+@let formField = i18n.form().field;
+@let copy = i18n.editor();
+@let actions = i18n.actions();
+@let state = binding();
+@if (editable() || state.source) {
+  @let content = catalog.state();
+  <section
+    class="flex-col-start-stretch gap-sm border-top pt-md"
+    [aria-busy]="content.status === 'loading'"
+    [aria-labelledby]="
+      content.status === 'ready' ? 'contract-source-label' : null
+    "
+  >
+    @if (content.status === 'loading') {
+      <p class="m-0" role="status">{{ i18n.status().loading }}</p>
+    } @else if (content.status === 'failed') {
+      <app-read-error
+        [message]="i18n.errors().generic"
+        [label]="actions.retry"
+        icon=""
+        size="small"
+        (retry)="catalog.retry()"
+      />
+    } @else {
+      @let messages = content.binding;
+      @let labels = content.sourceLabels;
+      <h4
+        #sourceHeading
+        id="contract-source-label"
+        tabindex="-1"
+        class="text-sm font-bold m-0"
+      >
+        {{ messages.heading }}
+      </h4>
+      <div class="flex-row-start-center flex-wrap gap-sm min-w-0">
+        <span class="text-wrap-anywhere" aria-live="polite">{{
+          state.source ? labels[state.source] : i18n.values().unlinked
+        }}</span>
+        @if (editable()) {
+          @if (state.choices.length) {
+            <button
+              #trigger
+              pButton
+              type="button"
+              size="small"
+              severity="secondary"
+              aria-haspopup="dialog"
+              [aria-expanded]="sources.overlayVisible()"
+              [aria-controls]="
+                sources.overlayVisible() ? 'contract-source-choices' : null
+              "
+              [aria-label]="
+                (state.source ? actions.edit : actions.select) +
+                ' - ' +
+                messages.heading
+              "
+              (click)="sources.toggle($event)"
+            >
+              {{ state.source ? actions.edit : actions.select }}
+            </button>
+            <p-popover
+              #sources
+              [pt]="{ root: { id: 'contract-source-choices' } }"
+              [ariaLabel]="messages.heading"
+            >
+              <div
+                class="flex-col-start-stretch gap-xs w-px-250 max-w-full max-h-300 overflow-y-auto"
+                (keydown.escape)="trigger.focus()"
+              >
+                @for (key of state.choices; track key; let first = $first) {
+                  <button
+                    pButton
+                    type="button"
+                    severity="secondary"
+                    size="small"
+                    [text]="true"
+                    class="text-left text-wrap-anywhere"
+                    [attr.autofocus]="first ? '' : null"
+                    (click)="
+                      sources.hide();
+                      bindingRequested.emit(key);
+                      sourceHeading.focus()
+                    "
+                  >
+                    {{ labels[key] }}
+                  </button>
+                }
+              </div>
+            </p-popover>
+          }
+          @if (state.source) {
+            <button
+              pButton
+              type="button"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [aria-label]="actions.clear + ' - ' + messages.heading"
+              [disabled]="!state.canRemove"
+              (click)="bindingRequested.emit(null); sourceHeading.focus()"
+            >
+              {{ actions.clear }}
+            </button>
+          }
+        }
+      </div>
+      @if (state.dynamic) {
+        <p class="m-0 text-sm muted-text">{{ messages.dynamic }}</p>
+      }
+      @if (state.source === 'addonId') {
+        <p class="m-0 text-sm muted-text">
+          {{ field().required ? messages.required : messages.mixed }}
+        </p>
+        @if (editable() && !state.canRemove) {
+          <p class="m-0 text-sm muted-text">{{ messages.inUse }}</p>
+        }
+        @if (editable() && !state.canToggleRequired) {
+          <p class="m-0 text-sm muted-text">{{ messages.defaults }}</p>
+        }
+      } @else if (state.needsAddon) {
+        <p class="m-0 text-sm muted-text">{{ messages.groupHint }}</p>
+      } @else if (!state.source && !state.choices.length) {
+        <p class="m-0 text-sm muted-text">{{ messages.unavailable }}</p>
+      }
+    }
+  </section>
+}
+@if (field().kind === 'select' && !state.dynamic) {
+  <section class="flex-col-start-stretch gap-sm border-top pt-md">
+    <h4 class="text-sm font-bold m-0">{{ formField.options }}</h4>
+    @if (!state.source && optionGroups().length && !field().groupId) {
+      <div class="flex-row-start-end flex-wrap gap-md">
+        <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
+          <label id="contract-option-group-label" for="contract-option-group">{{
+            copy.optionGroup
+          }}</label>
+          <p-select
+            size="small"
+            inputId="contract-option-group"
+            ariaLabelledBy="contract-option-group-label"
+            [formControl]="controls.optionGroup"
+            [options]="optionGroups()"
+            optionLabel="label"
+            optionValue="id"
+            [placeholder]="copy.staticOptions"
+            [showClear]="editable()"
+            appendTo="body"
+          />
+        </div>
+        @if (field().optionsFrom) {
+          <div class="flex-col-start-stretch gap-xs w-px-250 w-100-sm min-w-0">
+            <label
+              id="contract-option-label-field-label"
+              for="contract-option-label-field"
+              >{{ copy.optionLabelField }}</label
+            >
+            <p-select
+              size="small"
+              inputId="contract-option-label-field"
+              ariaLabelledBy="contract-option-label-field-label"
+              [formControl]="controls.optionLabel"
+              [options]="optionLabels()"
+              optionLabel="label"
+              optionValue="id"
+              appendTo="body"
+            />
+          </div>
+        }
+      </div>
+    }
+    @for (
+      option of controls.options.controls;
+      track option.controls.value.value;
+      let index = $index
+    ) {
+      <div class="flex-row-start-center flex-wrap gap-sm">
+        <input
+          pInputText
+          pSize="small"
+          class="w-px-250 w-100-sm min-w-0"
+          [formControl]="option.controls.label"
+          [aria-label]="formField.optionLabel"
+          [readonly]="!editable()"
+        />
+        @if (editable()) {
+          <app-item-editor-actions
+            [index]="index"
+            [itemCount]="field().options.length"
+            [compact]="true"
+            [removable]="!state.source || field().options.length > 1"
+            removeIcon="pi pi-demolish"
+            (moveUp)="moveOption(index, -1)"
+            (moveDown)="moveOption(index, 1)"
+            (remove)="optionRemoved.emit(option.controls.value.value)"
+          />
+        }
+      </div>
+    }
+    @if (editable() && !field().optionsFrom) {
+      <div>
+        <button
+          pButton
+          type="button"
+          size="small"
+          severity="secondary"
+          [disabled]="field().options.length >= limits.options"
+          (click)="addOption()"
+        >
+          {{ formField.addOption }}
+        </button>
+      </div>
+    }
+  </section>
+}

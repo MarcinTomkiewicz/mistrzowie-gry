@@ -27,12 +27,7 @@ function matchesCatalogBindingField(
   if (field.optionsFrom || field.rules.calculation) return false;
   switch (CONTRACT_CATALOG_BINDING_KINDS[source]) {
     case 'dynamic_select':
-      if (
-        field.kind !== 'select' ||
-        field.options.length ||
-        field.defaultValue !== undefined
-      )
-        return false;
+      if (field.kind !== 'select' || field.options.length) return false;
       if (source === 'addonId')
         return field.groupId !== undefined && field.visibleWhen === null;
       return field.groupId === undefined || source === 'priceVariantId';
@@ -49,6 +44,16 @@ function matchesCatalogBindingField(
   }
 }
 
+export function allowsContractCatalogDefault(
+  source: ContractCatalogBinding['source'],
+  addon: ContractField | undefined,
+): boolean {
+  return (
+    addon?.required === false &&
+    CONTRACT_CATALOG_BINDING_KINDS[source] !== 'dynamic_select'
+  );
+}
+
 /**
  * Each bound group needs its own addon selector, which may appear after its fields.
  * Only an optional selector permits manual rows with defaults in that group.
@@ -59,7 +64,7 @@ export function isContractCatalogBindingList(
 ): value is ContractCatalogBinding[] {
   if (!Array.isArray(value) || value.length > CONFIGURATION_LIMITS.fields)
     return false;
-  const targets = new Set<ContractField>();
+  const targets = new Map<ContractField, ContractCatalogBinding['source']>();
   const selectors = new Map<string | undefined, Map<string, ContractField>>();
   for (const binding of value) {
     if (!hasCatalogBindingShape(binding)) return false;
@@ -71,7 +76,7 @@ export function isContractCatalogBindingList(
       !matchesCatalogBindingField(field, source)
     )
       return false;
-    targets.add(field);
+    targets.set(field, source);
 
     if (CONTRACT_CATALOG_BINDING_KINDS[source] === 'dynamic_select') {
       const scope =
@@ -82,10 +87,14 @@ export function isContractCatalogBindingList(
     }
   }
 
-  for (const { groupId, defaultValue } of targets) {
+  for (const [{ groupId, defaultValue }, source] of targets) {
     const addon = selectors.get(groupId)?.get('addonId');
     if (groupId !== undefined && !addon) return false;
-    if (defaultValue !== undefined && addon?.required !== false) return false;
+    if (
+      defaultValue !== undefined &&
+      !allowsContractCatalogDefault(source, addon)
+    )
+      return false;
   }
   return true;
 }
