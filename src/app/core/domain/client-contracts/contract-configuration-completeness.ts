@@ -1,15 +1,16 @@
-import type {
-  ConfigurationIssue,
-  ContractField,
-  ContractPlacement,
-  ContractTemplateConfiguration,
+import {
+  CONTRACT_CATALOG_BINDING_KINDS,
+  type ConfigurationIssue,
+  type ContractField,
+  type ContractPlacement,
+  type ContractTemplateConfiguration,
 } from '../../types/contract-template-configuration.ts';
 import { fitsContractPage } from './contract-shape.ts';
 
 export function getConfigurationIssues(
   config: ContractTemplateConfiguration,
 ): ConfigurationIssue[] {
-  const { pages, fields, groups, layout, placements } = config;
+  const { pages, fields, groups, layout, placements, catalogBindings } = config;
   const issues: ConfigurationIssue[] = [];
   if (!pages.length || !fields.length || !placements.length)
     issues.push({ code: 'empty' });
@@ -24,6 +25,12 @@ export function getConfigurationIssues(
     }
   });
 
+  const catalogSelectors = new Set<string>();
+  for (const { fieldId, source } of catalogBindings ?? []) {
+    if (CONTRACT_CATALOG_BINDING_KINDS[source] === 'dynamic_select')
+      catalogSelectors.add(fieldId);
+  }
+
   for (const field of fields) {
     const fieldId = field.id;
     const mapped = placements.filter((item) => item.fieldId === fieldId);
@@ -35,7 +42,8 @@ export function getConfigurationIssues(
       issues.push({ code: 'unmapped-field', fieldId });
     }
     if (field.kind !== 'select' || field.optionsFrom) continue;
-    if (!field.options.length) issues.push({ code: 'empty-options', fieldId });
+    if (!field.options.length && !catalogSelectors.has(fieldId))
+      issues.push({ code: 'empty-options', fieldId });
     if (!coversAllCheckboxOptions(mapped, field.options, repeatPages)) {
       issues.push({ code: 'unmapped-option', fieldId });
     }

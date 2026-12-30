@@ -6,6 +6,7 @@ import type {
   ContractTemplateConfiguration,
 } from '../../types/contract-template-configuration.ts';
 import { exactKeys, isRecord } from '../../utils/is-record.ts';
+import { isContractCatalogBindingList } from './contract-catalog-binding-validation.ts';
 import { getConfigurationIssues } from './contract-configuration-completeness.ts';
 import {
   isContractFieldList,
@@ -36,7 +37,7 @@ export function isContractConfiguration(
     !exactKeys(
       value,
       ['pages', 'fields', 'placements'],
-      ['groups', 'layout', 'contractNumberFieldId'],
+      ['groups', 'layout', 'contractNumberFieldId', 'catalogBindings'],
     )
   )
     return false;
@@ -58,6 +59,8 @@ export function isContractConfiguration(
     groupsById.size !== groups.length ||
     fieldsById.size !== fields.length ||
     fields.some(({ id }) => groupsById.has(id)) ||
+    (Object.hasOwn(value, 'catalogBindings') &&
+      !isContractCatalogBindingList(value['catalogBindings'], fieldsById)) ||
     !isContractPlacementList(placements, fieldsById, groupsById, pages, layout)
   )
     return false;
