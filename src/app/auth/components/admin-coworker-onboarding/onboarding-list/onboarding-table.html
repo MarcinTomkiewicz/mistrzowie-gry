@@ -1,0 +1,190 @@
+@let translations = i18n();
+@let copy = translations.adminList();
+@let labels = translations.commonLabels();
+@let questionnaire = translations.adminDetail().questionnaireBadge;
+@let actions = translations.commonTable().actions;
+
+<p-table
+  class="w-100"
+  size="small"
+  [value]="rows()"
+  dataKey="id"
+  tableStyleClass="mg-responsive-table mg-responsive-table--fixed"
+  [paginator]="true"
+  [rows]="pageSize()"
+  [rowsPerPageOptions]="rowsPerPageOptions"
+  [alwaysShowPaginator]="false"
+  [first]="first()"
+  (firstChange)="first.set($event ?? 0)"
+  (rowsChange)="pageSize.set($event ?? pageSize())"
+  [customSort]="true"
+  [sortField]="sort().field"
+  [sortOrder]="sort().order"
+  (sortFunction)="sortRequested.emit($event)"
+>
+  <ng-template #header>
+    <tr class="hide-down-sm">
+      <th scope="col" class="small-caps w-20" pSortableColumn="displayName">
+        {{ labels.coworker }} <p-sort-icon field="displayName" />
+      </th>
+      <th scope="col" class="small-caps w-px-150" pSortableColumn="status">
+        {{ labels.status }} <p-sort-icon field="status" />
+      </th>
+      <th scope="col" class="small-caps">{{ questionnaire }}</th>
+      @for (column of documentColumns(); track column.field) {
+        <th scope="col" class="small-caps text-center">
+          <div class="flex-row-center-center flex-nowrap gap-xs">
+            <span class="text-nowrap">{{ column.label }}</span>
+            <app-context-help
+              class="flex-none"
+              icon="pi pi-read"
+              styleClass="square-7 p-0 cursor-pointer"
+              [ariaLabel]="column.hint"
+              [text]="column.hint"
+            />
+          </div>
+        </th>
+      }
+      <th
+        scope="col"
+        class="small-caps text-center"
+        pSortableColumn="pendingActions"
+      >
+        {{ copy.pendingActions }} <p-sort-icon field="pendingActions" />
+      </th>
+      <th scope="col" class="small-caps text-right w-px-150">{{ actions }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #sorticon let-sortOrder>
+    <i
+      class="pi warn-text"
+      [class.pi-ascending]="sortOrder === 1"
+      [class.pi-descending]="sortOrder !== 1"
+      aria-hidden="true"
+    ></i>
+  </ng-template>
+  <ng-template #body let-row>
+    <tr class="mg-responsive-table__row">
+      <th scope="row" class="mg-responsive-table__row-heading">
+        <div class="flex-col-start-start gap-xs text-wrap-anywhere">
+          <strong>{{ row.displayName }}</strong>
+          <small>{{ row.person.email }}</small>
+        </div>
+      </th>
+      <td
+        appResponsiveTableCell
+        [label]="labels.status"
+        valueClass="flex-col-start-start gap-xs"
+      >
+        <span [class]="row.statusBadgeClass + ' text-wrap'">{{
+          row.statusLabel
+        }}</span>
+        @if (row.statusDateLabel) {
+          <small>{{ row.statusDateLabel }}</small>
+        }
+      </td>
+      <td appResponsiveTableCell [label]="questionnaire">
+        <span [class]="row.questionnaireBadgeClass + ' text-wrap'">{{
+          row.questionnaireLabel
+        }}</span>
+      </td>
+      @for (column of documentColumns(); track column.field) {
+        <td class="mg-responsive-table__cell text-center">
+          <span class="mg-responsive-table__label small-caps font-bold">
+            <span class="flex-row-start-center flex-wrap gap-xs">
+              {{ column.label }}
+              <app-context-help
+                icon="pi pi-read"
+                styleClass="square-7 p-0 cursor-pointer"
+                [ariaLabel]="column.hint"
+                [text]="column.hint"
+              />
+            </span>
+          </span>
+          <span class="mg-responsive-table__value">
+            @let count = row[column.field];
+            @if (count !== null) {
+              {{ count }}
+            } @else {
+              <span
+                [attr.aria-label]="translations.commonValues().notApplicable"
+                >-</span
+              >
+            }
+          </span>
+        </td>
+      }
+      <td
+        appResponsiveTableCell
+        class="text-center"
+        [label]="copy.pendingActions"
+      >
+        {{ row.pendingActions }}
+      </td>
+      <td
+        appResponsiveTableCell
+        class="mg-responsive-table__cell--actions"
+        [label]="actions"
+        valueClass="flex-col-start-end gap-xs"
+      >
+        @if (row.status === 'not_started') {
+          <span class="max-w-full">
+            <button
+              pButton
+              type="button"
+              size="small"
+              class="w-100"
+              [disabled]="busy()"
+              (click)="startRequested.emit(row.person.user_id)"
+            >
+              <i class="p-button-icon pi pi-settings" aria-hidden="true"></i>
+              {{ translations.actions().start }}
+            </button>
+          </span>
+        } @else {
+          <button
+            pButton
+            type="button"
+            size="small"
+            severity="success"
+            class="w-px-100 max-w-full"
+            [disabled]="busy()"
+            (click)="openRequested.emit(row.id)"
+          >
+            <i class="p-button-icon pi pi-horus" aria-hidden="true"></i>
+            {{ translations.commonActions().open }}
+          </button>
+          @if (row.status === 'in_progress') {
+            <button
+              pButton
+              type="button"
+              size="small"
+              severity="danger"
+              class="w-px-100 max-w-full"
+              [aria-label]="translations.actions().cancelOnboarding"
+              [disabled]="busy()"
+              (click)="
+                cancelRequested.emit({ event: $event, onboardingId: row.id })
+              "
+            >
+              <i
+                class="p-button-icon pi pi-interdiction"
+                aria-hidden="true"
+              ></i>
+              {{ translations.commonActions().cancel }}
+            </button>
+          }
+        }
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="7">
+        <p class="m-0 muted-text" role="status">
+          {{ translations.emptyStates().filteredAdminOnboardings }}
+        </p>
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

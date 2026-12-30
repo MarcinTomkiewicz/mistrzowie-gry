@@ -1,191 +1,121 @@
 @let copy = i18n.adminList();
-@let copyReady = !!(copy.filters && i18n.commonStatusPhrases().inProgress && i18n.commonEntityStatuses().completed);
+@let copyReady =
+  !!(
+    copy.filters &&
+    i18n.commonStatusPhrases().inProgress &&
+    i18n.commonEntityStatuses().completed
+  );
 
-<div class="flex-col-start-stretch gap-md w-100 min-w-0 position-relative"
-  [attr.aria-busy]="loading() || saving() || !copyReady">
+@let overlayVisible = busy() || !copyReady;
+
+<div
+  class="flex-col-start-stretch gap-md w-100 min-w-0 position-relative"
+  [attr.aria-busy]="overlayVisible"
+>
   <header class="mg-section__header w-100">
     <h2 class="mg-section__title mg-section__title--md">
-      {{ i18n.adminList().title }}
+      {{ copy.title }}
     </h2>
     <p class="mg-section__subtitle mg-section__subtitle--full">
-      {{ i18n.adminList().subtitle }}
+      {{ copy.subtitle }}
     </p>
   </header>
 
   <app-loading-overlay
-    [visible]="loading() || saving() || !copyReady"
-    [label]="saving() ? i18n.commonStatus().saving : i18n.commonStatus().loading"
+    [visible]="overlayVisible"
+    [label]="
+      saving() ? i18n.commonStatus().saving : i18n.commonStatus().loading
+    "
   />
 
   @if (copyReady && loadFailed()) {
-    <section class="mg-card flex-col-start-stretch gap-sm p-md w-100" role="alert">
+    <section
+      class="mg-card flex-col-start-stretch gap-sm p-md w-100"
+      role="alert"
+    >
       <p class="m-0 error-text">{{ i18n.loadErrors().adminOnboardings }}</p>
-      <p-button
+      <button
+        pButton
         type="button"
         severity="secondary"
-        icon="pi pi-cycle"
-        [label]="i18n.commonActions().retry"
-        (onClick)="load()"
-      />
+        class="align-self-start"
+        (click)="load()"
+      >
+        <i class="p-button-icon pi pi-cycle" aria-hidden="true"></i>
+        {{ i18n.commonActions().retry }}
+      </button>
     </section>
   } @else if (copyReady && rows().length) {
-    <form [formGroup]="filterForm" novalidate
-      class="mg-card flex-row-start-center flex-wrap gap-sm p-md w-100">
+    <form
+      [formGroup]="filterForm"
+      novalidate
+      class="mg-card flex-row-start-center flex-wrap gap-sm p-md w-100"
+    >
       <p-floatlabel variant="on" class="flex-1 min-w-250 min-w-0-sm w-100-sm">
-        <input pInputText pSize="small" type="search" class="w-100" id="onboarding-search"
-          formControlName="searchText" />
-        <label for="onboarding-search">{{ i18n.adminList().filters.searchLabel }}</label>
+        <input
+          pInputText
+          pSize="small"
+          type="search"
+          class="w-100"
+          id="onboarding-search"
+          formControlName="searchText"
+        />
+        <label for="onboarding-search">{{ copy.filters.searchLabel }}</label>
       </p-floatlabel>
-      <p-select size="small" class="flex-none w-100 max-w-200 max-w-none-sm"
-        inputId="onboarding-status" formControlName="status"
-        [options]="statusOptions()" optionLabel="label" optionValue="value" appendTo="body"
-        [ariaLabel]="i18n.commonLabels().status" (onChange)="onStatusChange()" />
+      <p-select
+        size="small"
+        class="flex-none w-100 max-w-200 max-w-none-sm"
+        inputId="onboarding-status"
+        formControlName="status"
+        [options]="statusOptions()"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        [ariaLabel]="i18n.commonLabels().status"
+        (onChange)="onStatusChange()"
+      />
       <div class="flex-row-start-center gap-sm flex-none w-100-sm">
-        <p-toggleswitch inputId="onboarding-pending-only" formControlName="pendingOnly" />
-        <label for="onboarding-pending-only">{{ i18n.adminList().filters.pendingOnly }}</label>
+        <p-toggleswitch
+          inputId="onboarding-pending-only"
+          formControlName="pendingOnly"
+        />
+        <label for="onboarding-pending-only">{{
+          copy.filters.pendingOnly
+        }}</label>
       </div>
       <div class="flex-row-start-center gap-sm flex-none w-100-sm">
-        <p-toggleswitch inputId="onboarding-show-completed" formControlName="showCompleted"
-          (onChange)="onShowCompletedChange()" />
-        <label for="onboarding-show-completed">{{ i18n.adminList().filters.showCompleted }}</label>
+        <p-toggleswitch
+          inputId="onboarding-show-completed"
+          formControlName="showCompleted"
+          (onChange)="onShowCompletedChange()"
+        />
+        <label for="onboarding-show-completed">{{
+          copy.filters.showCompleted
+        }}</label>
       </div>
     </form>
 
-    <div class="w-100 overflow-x-auto">
-      <p-table class="w-100" size="small" [value]="filteredRows()" dataKey="id"
-        tableStyleClass="mg-responsive-table mg-responsive-table--fixed"
-        [paginator]="true" [rows]="pageSize()" [rowsPerPageOptions]="rowsPerPageOptions"
-        [alwaysShowPaginator]="false" [first]="first()" (firstChange)="first.set($event ?? 0)"
-        (rowsChange)="pageSize.set($event ?? pageSize())"
-        [customSort]="true" [sortField]="sortField()" [sortOrder]="sortOrder()" (sortFunction)="onSort($event)">
-        <ng-template #header>
-          <tr class="hide-down-sm">
-            <th scope="col" class="small-caps w-20" pSortableColumn="displayName">
-              {{ i18n.commonLabels().coworker }} <p-sort-icon field="displayName" />
-            </th>
-            <th scope="col" class="small-caps w-px-150" pSortableColumn="status">
-              {{ i18n.commonLabels().status }} <p-sort-icon field="status" />
-            </th>
-            <th scope="col" class="small-caps">{{ i18n.adminDetail().questionnaireBadge }}</th>
-            <th scope="col" class="small-caps text-center">
-              <div class="flex-row-center-center flex-nowrap gap-xs">
-                <span class="text-nowrap">{{ i18n.commonEntityStatuses().private.neuter }}</span>
-                <app-context-help class="flex-none" icon="pi pi-read" styleClass="square-7 p-0 cursor-pointer"
-                  [ariaLabel]="copy.privateDocumentsHint" [text]="copy.privateDocumentsHint" />
-              </div>
-            </th>
-            <th scope="col" class="small-caps text-center">
-              <div class="flex-row-center-center flex-nowrap gap-xs">
-                <span class="text-nowrap">{{ copy.sharedDocuments }}</span>
-                <app-context-help class="flex-none" icon="pi pi-read" styleClass="square-7 p-0 cursor-pointer"
-                  [ariaLabel]="copy.sharedDocumentsHint" [text]="copy.sharedDocumentsHint" />
-              </div>
-            </th>
-            <th scope="col" class="small-caps text-center" pSortableColumn="pendingActions">
-              {{ copy.pendingActions }} <p-sort-icon field="pendingActions" />
-            </th>
-            <th scope="col" class="small-caps text-right w-px-150">{{ i18n.commonTable().actions }}</th>
-          </tr>
-        </ng-template>
-        <ng-template #sorticon let-sortOrder>
-          <i class="pi warn-text" [class.pi-ascending]="sortOrder === 1"
-            [class.pi-descending]="sortOrder !== 1" aria-hidden="true"></i>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr class="mg-responsive-table__row">
-            <th scope="row" class="mg-responsive-table__row-heading">
-              <div class="flex-col-start-start gap-xs text-wrap-anywhere">
-                <strong>{{ row.displayName }}</strong>
-                <small>{{ row.person.email }}</small>
-              </div>
-            </th>
-            <td class="mg-responsive-table__cell">
-              <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonLabels().status }}</span>
-              <span class="mg-responsive-table__value flex-col-start-start gap-xs">
-                <span [class]="row.statusBadgeClass + ' text-wrap'">{{ row.statusLabel }}</span>
-                @if (row.statusDateLabel) {
-                  <small>{{ row.statusDateLabel }}</small>
-                }
-              </span>
-            </td>
-            <td class="mg-responsive-table__cell">
-              <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.adminDetail().questionnaireBadge }}</span>
-              <span class="mg-responsive-table__value">
-                <span [class]="row.questionnaireBadgeClass + ' text-wrap'">{{ row.questionnaireLabel }}</span>
-              </span>
-            </td>
-            <td class="mg-responsive-table__cell text-center">
-              <span class="mg-responsive-table__label small-caps font-bold">
-                <span class="flex-row-start-center flex-wrap gap-xs">
-                  {{ i18n.commonEntityStatuses().private.neuter }}
-                  <app-context-help icon="pi pi-read" styleClass="square-7 p-0 cursor-pointer"
-                    [ariaLabel]="copy.privateDocumentsHint" [text]="copy.privateDocumentsHint" />
-                </span>
-              </span>
-              <span class="mg-responsive-table__value">
-                @if (row.privateAcceptedCount !== null) {
-                  {{ row.privateAcceptedCount }}
-                } @else {
-                  <span [attr.aria-label]="i18n.commonValues().notApplicable">-</span>
-                }
-              </span>
-            </td>
-            <td class="mg-responsive-table__cell text-center">
-              <span class="mg-responsive-table__label small-caps font-bold">
-                <span class="flex-row-start-center flex-wrap gap-xs">
-                  {{ copy.sharedDocuments }}
-                  <app-context-help icon="pi pi-read" styleClass="square-7 p-0 cursor-pointer"
-                    [ariaLabel]="copy.sharedDocumentsHint" [text]="copy.sharedDocumentsHint" />
-                </span>
-              </span>
-              <span class="mg-responsive-table__value">
-                @if (row.sharedAcknowledgedCount !== null) {
-                  {{ row.sharedAcknowledgedCount }}
-                } @else {
-                  <span [attr.aria-label]="i18n.commonValues().notApplicable">-</span>
-                }
-              </span>
-            </td>
-            <td class="mg-responsive-table__cell text-center">
-              <span class="mg-responsive-table__label small-caps font-bold">{{ copy.pendingActions }}</span>
-              <span class="mg-responsive-table__value">{{ row.pendingActions }}</span>
-            </td>
-            <td class="mg-responsive-table__cell mg-responsive-table__cell--actions">
-              <span class="mg-responsive-table__label small-caps font-bold">{{ i18n.commonTable().actions }}</span>
-              <div class="mg-responsive-table__value flex-col-start-end gap-xs">
-                @if (row.onboarding) {
-                  <p-button type="button" size="small" severity="success" icon="pi pi-horus"
-                    class="w-px-100 max-w-full" styleClass="w-100"
-                    [label]="i18n.commonActions().open" [disabled]="loading() || saving()"
-                    (onClick)="open(row.onboarding.onboarding_id)" />
-                  @if (row.onboarding.status === 'in_progress') {
-                    <p-button type="button" size="small" severity="danger" icon="pi pi-interdiction"
-                      class="w-px-100 max-w-full" styleClass="w-100"
-                      [label]="i18n.commonActions().cancel" [ariaLabel]="i18n.actions().cancelOnboarding"
-                      [disabled]="loading() || saving()"
-                      (onClick)="confirmCancel($event, row.onboarding.onboarding_id)" />
-                  }
-                } @else {
-                  <p-button type="button" size="small" icon="pi pi-settings" styleClass="w-100"
-                    [label]="i18n.actions().start" [disabled]="loading() || saving()"
-                    (onClick)="start(row.person.user_id)" />
-                }
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="7">
-              <p class="m-0 muted-text" role="status">{{ i18n.emptyStates().filteredAdminOnboardings }}</p>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </div>
+    <app-onboarding-table
+      [i18n]="i18n"
+      [rows]="filteredRows()"
+      [busy]="busy()"
+      [(first)]="first"
+      [(pageSize)]="pageSize"
+      [sort]="sort()"
+      (sortRequested)="onSort($event)"
+      (startRequested)="start($event)"
+      (openRequested)="open($event)"
+      (cancelRequested)="confirmCancel($event)"
+    />
   } @else if (copyReady && !loading()) {
     <section class="mg-card w-100" role="status">
-      <p class="m-0 muted-text">{{ onboardings().length ? i18n.emptyStates().visibleAdminOnboardings : i18n.emptyStates().adminOnboardings }}</p>
+      <p class="m-0 muted-text">
+        {{
+          onboardings().length
+            ? i18n.emptyStates().visibleAdminOnboardings
+            : i18n.emptyStates().adminOnboardings
+        }}
+      </p>
     </section>
   }
 </div>
