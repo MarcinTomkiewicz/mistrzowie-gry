@@ -40,7 +40,12 @@
   "problems": {
     "header": {
       "title": "Problemy, które rozwiązujemy",
-      "subtitle": "Nasza filozofia opiera się na rozwiązywaniu problemów, które często utrudniają rozpoczęcie grania w RPG. Nie skupiamy się na \"Mistrzach Gry na godziny\", tylko na standardach, bezpieczeństwie i odpowiedzialności za Twoje doświadczenie RPG."
+      "subtitle": "Jedni szukają osób do wspólnej gry, inni prowadzącego dla swojej drużyny, ciekawej atrakcji na przyjęcie okolicznościowe albo sposobu na poprawę współpracy w firmie. W każdym z tych przypadków gry fabularne stanowią świetne rozwiązanie oraz mogą być początkiem regularnych spotkań i wielu niezwykłych przygód."
+    },
+    "cta": {
+      "offerEvent": "RPG na Twoim przyjęciu",
+      "offerIndividual": "Mistrz Gry dla drużyny",
+      "offerBusiness": "Gry fabularne w Twoim zespole"
     },
     "cards": {
       "card-1": {
@@ -50,18 +55,18 @@
       },
       "card-2": {
         "id": 2,
-        "title": "Nierówne doświadczenia i brak standardów",
-        "text": "Zapewniamy standardy prowadzenia sesji gier fabularnych, tak żeby każdy miał pewność, że rozgrywka będzie spójna i aktywnie zarządzana. Nie schodzimy poniżej pewnego poziomu jakości."
+        "title": "Brak oryginalnego pomysłu na przyjęcie okolicznościowe",
+        "text": "Przyjęcie urodzinowe lub imieninowe dla dzieci, młodzieży albo dorosłych można w ciekawy sposób urozmaicić dzięki grom fabularnym. Zamiast iść na paintball czy kręgle, zaproś gości do wspólnej gry, a tematykę Waszej przygody dopasujemy do okazji i zainteresowań uczestników."
       },
       "card-3": {
         "id": 3,
-        "title": "Brak ciągłości i trudny start",
-        "text": "Poznaj naszą ofertę wydarzeń i programów wprowadzających do gry. Jeśli jeszcze nie wiesz od czego zacząć - skontaktuj się z nami albo weź udział w Chaotycznym Czwartku. Od tego zwykle się zaczyna."
+        "title": "Mistrz Gry też chce być graczem",
+        "text": "Zorganizujemy dla Was sesję RPG na zamówienie lub przygotujemy regularną kampanię. Osobę prowadzącą dobierzemy do wybranego przez Was systemu i preferencji drużyny. Dzięki temu Wasz dotychczasowy Mistrz Gry może zagrać razem z Wami."
       },
       "card-4": {
         "id": 4,
-        "title": "Szukasz rozbudowanej oferty integracyjnej?",
-        "text": "Projektujemy i prowadzimy spotkania z elementami gier fabularnych dla firm i organizacji. To kreatywna i niestandardowa forma integracji, budowania zespołu i rozrywki, która jest dopasowana do potrzeb Twojej organizacji."
+        "title": "Rozwiązywanie problemów w zespole",
+        "text": "RPG może być zarówno benefitem pracowniczym, jak i narzędziem do ćwiczeń z rozwiązywania problemów podczas zajęć integracyjnych dla pracowników. Scenariusz gry fabularnej może odwzorować problem wskazany przez dział HR, dzięki czemu zespół ćwiczy współpracę i wspólne podejmowanie decyzji w fikcyjnym świecie."
       }
     }
   },

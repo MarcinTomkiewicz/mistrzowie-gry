@@ -1,4 +1,6 @@
-import { IHeroSlide } from '../../interfaces/home/i-hero-slide';
+import type { problems } from '../../../../../public/assets/i18n/pl/home.json';
+import type { IHeroSlide } from '../../interfaces/home/i-hero-slide';
+import type { IProblemCard } from '../../interfaces/home/i-problem-card';
 
 type HeroSlideCopyBase = {
   id: number;
@@ -6,13 +8,17 @@ type HeroSlideCopyBase = {
   text: string;
 };
 
-export type HeroSlideCopy = HeroSlideCopyBase & ({
-  id: 1 | 4;
-  ctaLabel: string;
-  imageAlt: string;
-} | {
-  id: 2 | 3;
-});
+export type HeroSlideCopy = HeroSlideCopyBase &
+  (
+    | {
+        id: 1 | 4;
+        ctaLabel: string;
+        imageAlt: string;
+      }
+    | {
+        id: 2 | 3;
+      }
+  );
 
 export type HeroCarouselAria = {
   sectionLabel: string;
@@ -30,24 +36,17 @@ export type HeroSlideTech = {
 
 export type UiHeroSlide = IHeroSlide & { id: number };
 
-export type ProblemCardCopy = {
-  id: number;
-  title: string;
-  text: string;
+export type ProblemsHeader = typeof problems.header;
+
+export type ProblemCardCopyRecord = typeof problems.cards;
+
+export type ProblemsOfferCta = typeof problems.cta;
+
+export type ProblemCardTech = Pick<IProblemCard, 'ctaPath' | 'icon'> & {
+  ctaKey: 'joinProgram' | keyof ProblemsOfferCta;
 };
 
-export type ProblemCardCopyRecord = Record<string, ProblemCardCopy>;
-
-export type ProblemsCtaKey =
-  | 'joinProgram'
-  | 'offerIndividual'
-  | 'chaoticThursdays'
-  | 'offerBusiness';
-
-export type ProblemsHeader = {
-  title: string;
-  subtitle: string;
-};
+export type UiProblemCard = IProblemCard & { id: number };
 
 export type ProgramsCardCopy = {
   id: number;
@@ -62,8 +61,6 @@ export type ProgramsCardCopyRaw = {
   intro: string;
   bullets?: Record<string, string>;
 };
-
-export type ProgramsCardCopyRecord = Record<string, ProgramsCardCopyRaw>;
 
 export type ProgramsCtaKey = 'checkDetails' | 'seeProgram';
 
@@ -82,8 +79,6 @@ export type SeoTextColumnCopy = {
   id: number;
   sections: Record<string, SeoTextSectionCopy>;
 };
-
-export type SeoTextColumnCopyRecord = Record<string, SeoTextColumnCopy>;
 
 export type UiSeoTextSection = {
   id: number;

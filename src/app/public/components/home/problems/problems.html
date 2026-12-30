@@ -6,7 +6,7 @@
     </header>
 
     <div class="mg-grid mg-grid-2 gap-lg mt-md">
-      @for (p of items(); track trackById($index, p)) {
+      @for (p of items(); track p.id) {
         <div
           pAnimateOnScroll
           enterClass="animate-enter-fade-up animate-duration-800 animate-ease-out animate-fill-both"
@@ -27,7 +27,7 @@
               [label]="p.ctaLabel"
               severity="info"
               [icon]="p.icon"
-              iconPos="right"
+              iconPos="left"
               size="small"
               [routerLink]="p.ctaPath"
             />
