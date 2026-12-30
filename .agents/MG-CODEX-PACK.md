@@ -1,7 +1,7 @@
-# Mistrzowie Gry - Codex Pack 1.3.1 (2026-12-30)
+# Mistrzowie Gry - Codex Pack 1.3.2 (2026-12-30)
 
 Repozytoryjny pakiet dla MarcinTomkiewicz/mistrzowie-gry. Punkt odniesienia:
-zatwierdzony Pack 1.2.3, Angular 22, PrimeNG 22. Inspiracja: Affaan Mustafa i
+zatwierdzony Pack 1.3.1, Angular 22, PrimeNG 22. Inspiracja: Affaan Mustafa i
 współtwórcy, Everything Claude Code (https://github.com/affaan-m/everything-claude-code),
 rewizja analizowana wcześniej 292c2a2396ab88bf441be853fc5fbcd9a6ac6714.
 Nie kopiujemy ECC, nie instalujemy pluginu, nie zmieniamy konfiguracji
@@ -9,14 +9,15 @@ globalnej ani nie przekazujemy kodu do usług zewnętrznych.
 
 ## Instalacja (Marcin)
 
-Po zamknięciu i ręcznym commicie bieżącego zadania, zmień rozszerzenie TXT na
+Na czystej, uzgodnionej bazie między etapami, zmień rozszerzenie TXT na
 MJS i uruchom w root repozytorium:
 
-    node "$HOME\Downloads\MG-Codex-Pack-Update-1.3.1.mjs"
+    node "$HOME\Downloads\MG-Codex-Pack-Update-1.3.2.mjs"
 
-Instalator sprawdza dokładne hashe aktualizowanych plików 1.3 (ignoruje tylko
+Instalator sprawdza dokładne hashe aktualizowanych plików 1.3.1 (ignoruje tylko
 BOM i CRLF/LF), odmawia zapisu przy konflikcie, aktualizuje pakiet i uruchamia
-testy polityk oraz doctor. Bez zmian
+testy polityk oraz doctor. Sprawdza i instaluje trzy prompty startowe
+w docs/prompts (tworzy brakujące, nie nadpisuje nieznanej wersji). Bez zmian
 zależności: zatwierdzone lokalne narzędzia z 1.2 są wymagane. Nie pobiera
 pakietów ani nie zmienia lockfile, aplikacji, Git, deploymentu lub config.toml.
 --plan bez zapisu, --list manifest, --show <path> treść. Ponowne użycie
@@ -73,11 +74,11 @@ w autoryzowanym zakresie.
   są wyjątkiem tylko od LOC. Gate wyświetla wstępny structure na preflight,
   aby naprawa nie była odkładana na koniec. Ścieżki >300 wymagają rzeczywistej
   rewizji, eliminacji, potem ewentualnego podziału, nie samooceny.
-- Receipt wiąże finalny snapshot dirty paths, HEAD, revision 1.3.1,
+- Receipt wiąże finalny snapshot dirty paths, HEAD, revision 1.3.2,
   plan weryfikacji, hashe konfiguracji/polityki i wersje narzędzi.
   receipt zwraca niezerowy kod przy niefresh/nie-PASS. Stop używa tej samej
   funkcji i sprawdza sekcje ukończonego raportu. Nowy HEAD/revision =
-  nowy preflight. Stare receipts nie są ważnym dowodem 1.3.1.
+  nowy preflight. Stare receipts nie są ważnym dowodem 1.3.2.
 - Hook SessionStart wskazuje AGENTS. UserPromptSubmit może nadać techniczny
   identyfikator tury, nie przekazuje zadania. PreToolUse blokuje rozpoznane
   zakazane polecenia i patch poza zakresem. Jeśli rzeczywiście aktywny hook
@@ -96,7 +97,18 @@ w autoryzowanym zakresie.
 Komendy i argumenty: mg-codex-gateguard i mg-codex-verification. Dokładna
 procedura i18n: mg-codex-i18n. Nie powtarzaj AGENTS.md w triggerach.
 
-## Handoff 1.3.1
+## Zmiana 1.3.2 - historyczny dług i18n
+
+Pełny skan pozostaje obowiązkowy. Zawsze napraw nowe, zmienione, relokowane,
+ponownie użyte i bezpośrednio powiązane duplikaty oraz złą własność. Wyłącznie
+niezwiązane z rzeczywistą deltą pary z niezmienionymi obydwoma kluczami i
+wartościami względem HEAD można odroczyć do istniejącego CR i18n z uprzednią
+decyzją PO, dokładnymi dowodami i linkiem do komentarza. Nie używaj distinct
+jako odroczenia. Mechaniczny gate sprawdza dowody strukturalne, nie autoryzację
+Trello i semantykę; niezależny Reviewer obowiązkowo sprawdza obie kwestie.
+Szczegóły i argumenty: mg-codex-i18n. Pozostałe bramki niezmienione.
+
+## Handoff 1.3.2
 
 Marcin jako jedyny przygotowuje paczkę Git Changes. Codex nie uruchamia
 copy:changes, nie dotyka .gitchanges, nie tworzy osobnych kopii, raportów

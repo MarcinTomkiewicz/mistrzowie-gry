@@ -29,7 +29,10 @@ LOC and SRP recheck per root. Static PASS never proves semantic correctness.
    candidates, consumers and owner decisions. Only legitimate distinct
    meanings/forms/placeholder/protected copy may use paired --i18n-distinct
    candidate ID and --i18n-reason naming both actual consumer contexts and
-   why reuse is wrong. Report retained pairs and reasons. See i18n skill.
+   why reuse is wrong. Historical unrelated debt requires exact approved
+   --i18n-debt / --i18n-debt-reason / --i18n-debt-cr evidence per pair
+   under mg-codex-i18n. Report retained pairs, reasons and approved CR links.
+   Mechanical PASS does not attest semantic relevance or CR authorization.
 5. Run `node scripts/mg-quality-gate.mjs receipt --ticket <ticket>`.
    Copy its compact JSON stdout verbatim into one fenced json block in the
    MG quality gate entry of the fixed report, with the actual exit code.

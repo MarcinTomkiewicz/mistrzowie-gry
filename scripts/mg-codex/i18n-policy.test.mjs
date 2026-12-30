@@ -118,3 +118,82 @@ test('invalid resource is not silently discarded and pointer identities are unam
   const entries = resources({}, { 'a/b': 'x', a: { b: 'y' }, 'a.b': 'z' });
   assert.equal(entries.size, 3);
 });
+
+const approvedCr =
+  'https://trello.com/c/Example1#comment-0123456789abcdef01234567';
+const debt = (id) => ({
+  ...review,
+  'i18n-debt': [id],
+  'i18n-debt-reason': [
+    'Both exact endpoints unchanged; unrelated consumers; PO-approved CR.',
+  ],
+  'i18n-debt-cr': [approvedCr],
+});
+
+test('historical debt needs both unchanged full-HEAD endpoints and individual CR evidence', () => {
+  const before = resources({ save: 'Zapisz' }, { oldSave: 'Zapisz' });
+  const after = resources(
+    { save: 'Zapisz' },
+    { oldSave: 'Zapisz', unique: 'Numer' },
+  );
+  const result = compareTranslations(before, after, [feature]);
+  const candidate = result.candidates[0];
+  assert.equal(candidate.historical, true);
+  assert.equal(assessTranslations(result, review).status, 'FAIL');
+  assert.equal(
+    assessTranslations(result, debt(candidate.candidate)).status,
+    'PASS',
+  );
+  const evidence = assessTranslations(result, debt(candidate.candidate))
+    .candidates[0];
+  assert.equal(evidence.historicalDebtEvidence.crComment, approvedCr);
+  assert.equal(evidence.distinctMeaningEvidence, null);
+  assert.equal(
+    assessTranslations(result, {
+      ...debt(candidate.candidate),
+      'i18n-review': [],
+    }).status,
+    'FAIL',
+  );
+  for (const bad of [
+    { 'i18n-debt-cr': [] },
+    { 'i18n-debt-cr': ['https://trello.com/c/Example1'] },
+    { 'i18n-debt-reason': [' '] },
+    { 'i18n-debt': ['stale'] },
+    {
+      'i18n-debt': [candidate.candidate, candidate.candidate],
+      'i18n-debt-reason': ['a', 'b'],
+      'i18n-debt-cr': [approvedCr, approvedCr],
+    },
+    {
+      'i18n-distinct': [candidate.candidate],
+      'i18n-reason': ['claimed distinct'],
+    },
+  ])
+    assert.throws(
+      () =>
+        assessTranslations(result, { ...debt(candidate.candidate), ...bad }),
+      /historical debt|One --i18n-debt-reason/,
+    );
+});
+
+test('new, edited, case/PH-changed and relocated duplicate endpoints cannot be deferred', () => {
+  const before = resources({ save: 'Zapisz' }, { oldSave: '[PH] Zapisz' });
+  for (const [a, b] of [
+    [{ save: 'Zapisz' }, { newSave: 'Zapisz' }],
+    [{ save: 'Zapisz' }, { oldSave: 'Zapisz' }],
+    [{ save: 'Zapisz' }, { oldSave: '[PH] ZAPISZ' }],
+    [{ renamed: 'Zapisz' }, { oldSave: '[PH] Zapisz' }],
+  ]) {
+    const result = compareTranslations(before, resources(a, b), [
+      common,
+      feature,
+    ]);
+    assert.equal(result.candidates.length, 1);
+    assert.equal(result.candidates[0].historical, false);
+    assert.throws(
+      () => assessTranslations(result, debt(result.candidates[0].candidate)),
+      /historical debt/,
+    );
+  }
+});

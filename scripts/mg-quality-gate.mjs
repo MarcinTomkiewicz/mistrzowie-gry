@@ -19,7 +19,11 @@ import {
   structurePolicy,
   POLICY_REVISION,
 } from './mg-codex/structure-policy.mjs';
-import { i18nPolicy, isPolishResource } from './mg-codex/i18n-policy.mjs';
+import {
+  i18nPolicy,
+  isPolishResource,
+  I18N_EVIDENCE_OPTIONS,
+} from './mg-codex/i18n-policy.mjs';
 
 import {
   assertIdentity,
@@ -31,6 +35,12 @@ import {
 
 const print = (data) => console.log(JSON.stringify(data, null, 2));
 const unique = (arr) => [...new Set(arr)].sort();
+const scopedPaths = (state, snapshot) =>
+  unique(
+    [...changed(state.baseline, snapshot), ...Object.keys(snapshot)].filter(
+      (p) => state.scope.includes(p),
+    ),
+  );
 const commands = {
   preflight: [
     'ticket',
@@ -57,9 +67,7 @@ const commands = {
     'signal-support',
     'form-review',
     'legacy-source',
-    'i18n-review',
-    'i18n-distinct',
-    'i18n-reason',
+    ...I18N_EVIDENCE_OPTIONS,
   ],
   lessons: [],
   doctor: ['ticket'],
@@ -85,11 +93,7 @@ function parse(argv, allowed) {
 async function verify(root, args, ticket, state) {
   const before = assertScope(root, state);
   // Include authorized pre-existing dirty files in scope (e.g. review repair).
-  const paths = unique(
-    [...changed(state.baseline, before), ...Object.keys(before)].filter((p) =>
-      state.scope.includes(p),
-    ),
-  );
+  const paths = scopedPaths(state, before);
   const angular = state.kind === 'angular';
   const realAngular = paths.some(
     (p) =>
@@ -257,22 +261,14 @@ try {
         else console.log(JSON.stringify(compactReceipt(state.receipt, fresh)));
         if (!fresh) process.exitCode = 2;
       } else if (cmd === 'structure') {
-        const paths = unique(
-          [...changed(state.baseline, current), ...Object.keys(current)].filter(
-            (p) => state.scope.includes(p),
-          ),
-        );
+        const paths = scopedPaths(state, current);
         const result = structurePolicy(root, paths);
         print(result);
         if (result.status !== 'PASS') process.exitCode = 2;
       } else if (cmd === 'format') {
         state.receipt = null;
         saveTicket(root, ticket, state);
-        const paths = unique(
-          [...changed(state.baseline, current), ...Object.keys(current)].filter(
-            (p) => state.scope.includes(p),
-          ),
-        );
+        const paths = scopedPaths(state, current);
         const result = await format(root, paths);
         state.format = {
           result,

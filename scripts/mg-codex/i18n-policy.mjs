@@ -1,6 +1,15 @@
 import fs from 'node:fs';
 import { file, git, hash, tracked } from './repo.mjs';
 
+export const I18N_EVIDENCE_OPTIONS = [
+  'i18n-review',
+  'i18n-distinct',
+  'i18n-reason',
+  'i18n-debt',
+  'i18n-debt-reason',
+  'i18n-debt-cr',
+];
+
 export const isPolishResource = (p) =>
   p.startsWith('public/assets/i18n/pl/') && p.endsWith('.json');
 
@@ -74,7 +83,10 @@ export function compareTranslations(previous, current, paths) {
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
         .map(([key, data]) => ({ key, value: data.value }));
       const candidate = hash(JSON.stringify(entries)).slice(0, 24);
-      pairs.set(candidate, { candidate, entries });
+      const historical = entries.every(
+        ({ key, value }) => previous.get(key)?.value === value,
+      );
+      pairs.set(candidate, { candidate, entries, historical });
     }
   }
   return {
@@ -107,27 +119,54 @@ export function assessTranslations(delta, args) {
       );
     accepted.set(claims[i], reasons[i]);
   }
+  const deferred = new Map();
+  const debts = args['i18n-debt'] || [];
+  const debtReasons = args['i18n-debt-reason'] || [];
+  const debtRefs = args['i18n-debt-cr'] || [];
+  if (debts.length !== debtReasons.length || debts.length !== debtRefs.length)
+    throw Error(
+      'One --i18n-debt-reason and --i18n-debt-cr for every --i18n-debt',
+    );
+  for (let i = 0; i < debts.length; i++) {
+    const id = debts[i];
+    const candidate = delta.candidates.find((c) => c.candidate === id);
+    if (
+      !candidate?.historical ||
+      accepted.has(id) ||
+      deferred.has(id) ||
+      !debtReasons[i].trim() ||
+      !/^https:\/\/trello\.com\/c\/[A-Za-z0-9]+#comment-[a-f0-9]{24}$/.test(
+        debtRefs[i],
+      )
+    )
+      throw Error('Invalid i18n historical debt evidence: ' + id);
+    deferred.set(id, { reason: debtReasons[i], crComment: debtRefs[i] });
+  }
   const candidates = delta.candidates.map((c) => ({
     ...c,
     distinctMeaningEvidence: accepted.get(c.candidate) || null,
+    historicalDebtEvidence: deferred.get(c.candidate) || null,
   }));
   const missingReview = !review;
   const blocked =
-    missingReview || candidates.some((c) => !c.distinctMeaningEvidence);
+    missingReview ||
+    candidates.some(
+      (c) => !c.distinctMeaningEvidence && !c.historicalDebtEvidence,
+    );
   return {
     ...delta,
     candidates,
     review,
     missingReview,
     status: blocked ? 'FAIL' : 'PASS',
-    note: 'Equal-value candidates involving every touched Polish resource; semantic equivalents, ownership, approval and distinct-meaning evidence require independent review.',
+    note: 'Equal-value candidates involving every touched Polish resource; semantic equivalents, ownership, approval, distinct-meaning evidence and actual PO-approved CR deferral unrelated to the change require independent review. Historical means both raw values at the same exact keys match HEAD.',
   };
 }
 
 export function i18nPolicy(root, paths, args) {
   const affected = paths.filter(isPolishResource);
   if (!affected.length) {
-    if (args['i18n-review'] || args['i18n-distinct'] || args['i18n-reason'])
+    if (I18N_EVIDENCE_OPTIONS.some((key) => args[key]))
       throw Error(
         'Unexpected i18n evidence without scoped Polish resource changes',
       );
@@ -148,9 +187,7 @@ export function i18nPolicy(root, paths, args) {
       .filter(isPolishResource),
   );
   const previous = stringEntries(
-    affected
-      .filter((p) => headPaths.has(p))
-      .map((p) => [p, git(root, ['show', 'HEAD:' + p])]),
+    [...headPaths].map((p) => [p, git(root, ['show', 'HEAD:' + p])]),
   );
   const current = stringEntries(
     tracked(root)

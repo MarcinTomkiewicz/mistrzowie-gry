@@ -90,7 +90,9 @@ exact failed command and owner action; no approval is permission to break a ban.
    file for the same outcome requires updated preflight; unrelated work
    requires new authorization.
 4. Implement exactly the task. Fix actual debt in touched files, including
-   legacy, subject to the architecture/removal gate below. No new
+   legacy, subject to the architecture/removal gate below. Historical unrelated
+   i18n debt may only be deferred by the PO-approved CR procedure in
+   mg-codex-i18n. No new
    requirements, optional improvements, unrelated migration or dependency
    upgrade. No hidden fallback, shadow DTO, placebo/mock data or parallel
    old/new path for replaced behavior.
