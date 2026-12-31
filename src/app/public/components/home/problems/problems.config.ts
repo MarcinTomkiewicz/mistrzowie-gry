@@ -13,7 +13,7 @@ export const PROBLEMS_TECH_BY_ID = new Map<number, ProblemCardTech>([
     2,
     {
       ctaPath: '/offer/oferta-imprezowa',
-      icon: 'pi pi-treasure-map',
+      icon: 'pi pi-balloons',
       ctaKey: 'offerEvent',
     },
   ],

@@ -1,35 +1,54 @@
-import { computed, inject, type Signal } from '@angular/core';
+import { inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
 import {
   catchError,
   combineLatest,
+  map,
   of,
   startWith,
   Subject,
   switchMap,
 } from 'rxjs';
 
-import type catalogCopy from '../../../../public/assets/i18n/pl/adminCommercialCatalog.json';
-import type commercialCopy from '../../../../public/assets/i18n/pl/commercialPages.json';
 import type contractCopy from '../../../../public/assets/i18n/pl/contractCatalog.json';
 import {
   CONTRACT_CATALOG_BINDING_KINDS,
   type ContractCatalogBinding,
 } from '../types/contract-template-configuration';
-import type { CommonLabelsTranslations } from '../types/i18n/common';
-import {
-  createCommonCommercialI18n,
-  createCommonPriceI18n,
-} from './common.i18n';
+import type {
+  CommonCommercialTranslations,
+  CommonLabelsTranslations,
+} from '../types/i18n/common';
+import type { PriceTranslations } from '../types/i18n/price';
+import { exactKeys, isRecord } from '../utils/is-record';
+import { normalizeText } from '../utils/normalize-text';
 
-export function createContractCatalogI18n(
-  commonLabels: Signal<CommonLabelsTranslations>,
-) {
+const bindingKeys = [
+  'heading',
+  'manual',
+  'fromCatalog',
+  'dynamic',
+  'required',
+  'mixed',
+  'inUse',
+  'defaults',
+  'groupHint',
+  'unavailable',
+] satisfies (keyof typeof contractCopy.binding)[];
+
+function hasCompleteLabels(labels: unknown, keys: readonly string[]): boolean {
+  return (
+    isRecord(labels) &&
+    exactKeys(labels, keys) &&
+    Object.values(labels).every((value) => normalizeText(value) !== null)
+  );
+}
+
+export function createContractCatalogI18n() {
   const transloco = inject(TranslocoService);
-  const commonPrice = createCommonPriceI18n();
-  const commercial = createCommonCommercialI18n();
   const reload = new Subject<void>();
+  const failed = { status: 'failed' } as const;
   const texts = combineLatest({
     binding: transloco.selectTranslateObject<typeof contractCopy.binding>(
       'binding',
@@ -41,79 +60,64 @@ export function createContractCatalogI18n(
       {},
       'contractCatalog',
     ),
-    product: transloco.selectTranslateObject<
-      typeof commercialCopy.productFieldKey
-    >('productFieldKey', {}, 'commercialPages'),
-    rates: transloco.selectTranslateObject<typeof commercialCopy.pricing>(
-      'pricing',
+    labels: transloco.selectTranslateObject<CommonLabelsTranslations>(
+      'labels',
       {},
-      'commercialPages',
+      'common',
     ),
-    catalog: transloco.selectTranslateObject<typeof catalogCopy.copy>(
-      'copy',
+    price: transloco.selectTranslateObject<
+      PriceTranslations['editor']['fields']
+    >('price.editor.fields', {}, 'common'),
+    commercial: transloco.selectTranslateObject<CommonCommercialTranslations>(
+      'commercial',
       {},
-      'adminCommercialCatalog',
+      'common',
     ),
-  });
-  const translations = toSignal(
+  }).pipe(
+    map(({ binding, sources, labels, price, commercial }) => {
+      if (!hasCompleteLabels(binding, bindingKeys)) return failed;
+      const { fields, addonAvailability } = commercial;
+      const sourceLabels = {
+        ...sources,
+        billingPeriod: fields?.billingPeriod,
+        includedMaxUnits: fields?.includedMaxUnits,
+        includedMultiplier: fields?.includedMultiplier,
+        chargeMode: fields?.chargeMode,
+        quantitySource: fields?.quantitySource,
+        logisticsPolicyName: fields?.logisticsPolicyName,
+        cooperationCount: fields?.cooperationCount,
+        travelMinutes: fields?.travelMinutes,
+        descriptionText: labels.description,
+        settlement: labels.settlement,
+        participantsMin: labels.participantsMin,
+        participantsMax: labels.participantsMax,
+        priceType: price.type,
+        priceUnit: price.unit,
+        amountBasis: price.basis,
+        availability: labels.availability,
+        durationMinutes: labels.durationMinutes,
+        meetingCount: labels.meetingCount,
+        isIncluded: addonAvailability?.included,
+        isClientProvided: addonAvailability?.client_provided,
+      } satisfies Record<ContractCatalogBinding['source'], string>;
+      if (
+        !hasCompleteLabels(
+          sourceLabels,
+          Object.keys(CONTRACT_CATALOG_BINDING_KINDS),
+        )
+      )
+        return failed;
+      return { status: 'ready', binding, sourceLabels } as const;
+    }),
+    catchError(() => of(failed)),
+    startWith({ status: 'loading' } as const),
+  );
+  const state = toSignal(
     reload.pipe(
       startWith(undefined),
-      switchMap(() =>
-        texts.pipe(
-          catchError(() => of(null)),
-          startWith(undefined),
-        ),
-      ),
+      switchMap(() => texts),
     ),
+    { requireSync: true },
   );
-
-  const state = computed(() => {
-    const data = translations();
-    if (data === null) return { status: 'failed' } as const;
-    const labels = commonLabels();
-    if (data === undefined || !Object.keys(labels).length) {
-      return { status: 'loading' } as const;
-    }
-    const { binding, sources, product, rates, catalog } = data;
-    const price = commonPrice().editor?.fields;
-    const availability = commercial().addonAvailability;
-    if (!binding.heading || !price || !availability) {
-      return { status: 'failed' } as const;
-    }
-    const sourceLabels = {
-      ...sources,
-      descriptionText: labels.description,
-      settlement: product.settlement,
-      priceType: price.type,
-      priceUnit: price.unit,
-      billingPeriod: rates.period,
-      chargeMode: catalog.chargeMode,
-      amountBasis: price.basis,
-      quantitySource: catalog.addonPolicy?.quantitySource,
-      availability: labels.availability,
-      logisticsPolicyName: catalog.mealAllowance?.policy,
-      durationMinutes: labels.durationMinutes,
-      meetingCount: labels.meetingCount,
-      cooperationCount: catalog.serviceParameters?.cooperationCountLabel,
-      participantsMin: product.participantsMin,
-      participantsMax: product.participantsMax,
-      travelMinutes: catalog.mealAllowance?.travelMinutes,
-      includedMaxUnits: rates.maxUnits,
-      includedMultiplier: rates.multiplier,
-      isIncluded: availability.included,
-      isClientProvided: availability.client_provided,
-    } satisfies Record<ContractCatalogBinding['source'], string>;
-    if (
-      Object.keys(CONTRACT_CATALOG_BINDING_KINDS).some(
-        (key) => !Object.hasOwn(sourceLabels, key),
-      ) ||
-      Object.values(sourceLabels).some(
-        (label) => typeof label !== 'string' || !label.trim(),
-      )
-    ) {
-      return { status: 'failed' } as const;
-    }
-    return { status: 'ready', binding, sourceLabels } as const;
-  });
   return { state, retry: () => reload.next() };
 }

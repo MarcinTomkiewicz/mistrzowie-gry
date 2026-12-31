@@ -1,6 +1,8 @@
 {
   "binding": {
     "heading": "[PH] Źródło danych z katalogu",
+    "manual": "[PH] Ręcznie",
+    "fromCatalog": "[PH] Z katalogu",
     "dynamic": "[PH] Opcje tej listy pochodzą z katalogu. Wzór nie przechowuje ich ani wartości domyślnej.",
     "required": "[PH] Każda pozycja w tej grupie wymaga wyboru dodatku z katalogu.",
     "mixed": "[PH] Dodatek jest opcjonalny. W tej grupie można też wpisywać pozycje ręcznie.",

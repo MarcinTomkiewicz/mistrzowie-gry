@@ -28,7 +28,6 @@
     },
     "addonPolicy": {
       "label": "Dostępność i liczba świadczeń",
-      "quantitySource": "Sposób ustalania ilości",
       "capHelp": "Jednostkę rozliczeniową (np. sesję lub godzinę) określa wybrany wariant ceny. W dodatku bez wariantu cenowego liczymy pojedyncze świadczenia. Przy podstawie równej jednej jednostce liczba świadczeń w cenie dotyczy całej usługi w wybranym okresie, niezależnie od liczby osób. Zostaw pole puste, jeśli nie chcesz ustalać limitu.",
       "chooseSource": "Wybierz jeden ze sposobów ustalania ilości dostępnych dla tego rodzaju dodatku i formy jego dostępności.",
       "invalidVariant": "Wybierz aktywny wariant ceny, który nie jest stawką procentową i odpowiada wybranemu okresowi rozliczenia. Tylko dodatek typu Standard, który nie ma żadnych cen, może pozostać bez wybranego wariantu.",
@@ -158,7 +157,6 @@
       "facilitators": "Liczba prowadzących w całej usłudze",
       "meetingPreset": "Standard spotkań i współpracy",
       "unit": "Jednostka czasu",
-      "cooperationCountLabel": "Liczba okresów współpracy",
       "custom": "Własne ustawienia",
       "inherit": "Użyj standardu domyślnego",
       "defaultPreset": "Standard domyślny",
@@ -195,7 +193,6 @@
     "priceLabel": "Nazwa wariantu",
     "primaryHelp": "Zaznacz, jeśli ta cena ma być prezentowana jako główna cena produktu lub dodatku.",
     "periodHelp": "Określ, jakiego okresu lub części usługi dotyczy rozliczenie, np. jednej sesji, pakietu spotkań lub miesiąca.",
-    "chargeMode": "Sposób naliczania ceny",
     "billingRules": "Zasady rozliczenia",
     "chargeHelp": {
       "selected": "Przy rozliczeniu można wybrać ten wariant ceny spośród dostępnych stawek.",
@@ -234,9 +231,7 @@
     "mealAllowance": {
       "label": "Kalkulator diety",
       "hint": "Kalkulator pokazuje należność za wyżywienie jednej osoby w ciągu jednego dnia. Korzysta wyłącznie z zapisanych stawek i zasad z wybranej wersji katalogu.",
-      "policy": "Polityka logistyczna",
       "empty": "W wybranej wersji katalogu nie ma aktywnych polityk logistycznych dla tego rodzaju rozliczeń.",
-      "travelMinutes": "Łączny czas podróży, w tym dojazdy, realizacja usługi i przerwy (min)",
       "invalidMinutes": "Podaj czas w pełnych minutach, większy od zera.",
       "provided": {
         "breakfast": "Zapewniono śniadanie",

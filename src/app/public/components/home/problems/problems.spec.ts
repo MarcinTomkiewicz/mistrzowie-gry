@@ -34,7 +34,7 @@ describe('Problems', () => {
         ]),
     ).toEqual([
       [1, '/dolacz-do-druzyny', common.nav.join, 'pi pi-uprising'],
-      [2, '/offer/oferta-imprezowa', cta.offerEvent, 'pi pi-treasure-map'],
+      [2, '/offer/oferta-imprezowa', cta.offerEvent, 'pi pi-balloons'],
       [
         3,
         '/offer/prywatne-sesje-rpg',

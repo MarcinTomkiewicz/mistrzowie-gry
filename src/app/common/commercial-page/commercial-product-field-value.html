@@ -1,16 +1,26 @@
 @if (presentation(); as data) {
   @switch (data.type) {
-    @case ('text') { <span>{{ data.value }}</span> }
+    @case ('text') {
+      <span>{{ data.value }}</span>
+    }
     @case ('rich_content') {
       @if (data.value; as content) {
-        <app-expandable-text [richContent]="content" [richContentSectionSpacing]="richContentSectionSpacing()" />
+        <app-expandable-text
+          [richContent]="content"
+          [richContentSectionSpacing]="richContentSectionSpacing()"
+        />
       }
     }
     @case ('prices') {
-      <app-commercial-reference-prices [product]="product()" [groups]="data.value" [locale]="locale()"
-        [mixedTax]="mixedTax()" [accent]="priceAccent()" />
+      <app-commercial-reference-prices
+        [product]="product()"
+        [groups]="data.value"
+        [locale]="locale()"
+        [mixedTax]="mixedTax()"
+        [accent]="priceAccent()"
+      />
     }
   }
 } @else {
-  <span>{{ i18n.productValues().notAvailable }}</span>
+  <span>{{ i18n.commonValues().notAvailable }}</span>
 }

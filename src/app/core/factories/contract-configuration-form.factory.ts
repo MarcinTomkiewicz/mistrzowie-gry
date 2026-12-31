@@ -11,6 +11,7 @@ import {
 } from '../domain/client-contracts/contract-template-validation';
 import type {
   ContractConfigurationForm,
+  ContractFieldForm,
   ContractGroupForm,
   ContractPlacementForm,
 } from '../types/contract-configuration-form';
@@ -26,7 +27,6 @@ import {
   createContractFieldForm,
   mapContractFieldForm,
   patchContractFieldForm,
-  type ContractFieldForm,
 } from './contract-field-form.factory';
 
 export type { ContractGroupForm, ContractPlacementForm };
@@ -90,12 +90,16 @@ export function patchContractConfigurationForm(
   const fieldsById = new Map(
     fields.controls.map((field) => [field.controls.id.value, field]),
   );
+  const sources = new Map(
+    draft.catalogBindings?.map(({ fieldId, source }) => [fieldId, source]),
+  );
   replaceControls(
     fields,
     draft.fields.map((field) => {
       const existing = fieldsById.get(field.id);
-      if (!existing) return createContractFieldForm(field);
-      patchContractFieldForm(existing, field);
+      const source = sources.get(field.id) ?? null;
+      if (!existing) return createContractFieldForm(field, source);
+      patchContractFieldForm(existing, field, source);
       return existing;
     }),
   );

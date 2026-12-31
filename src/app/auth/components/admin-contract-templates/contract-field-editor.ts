@@ -25,8 +25,12 @@ import {
   isNumericFieldKind,
   isTextFieldKind,
 } from '../../../core/domain/client-contracts/contract-scalar';
-import type { ContractFieldForm } from '../../../core/factories/contract-field-form.factory';
+import {
+  contractFieldKindDisabled,
+  contractRulesForKind,
+} from '../../../core/factories/contract-field-form.factory';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
+import type { ContractFieldForm } from '../../../core/types/contract-configuration-form';
 import {
   CONTRACT_FIELD_KINDS,
   type ContractCatalogBinding,
@@ -39,11 +43,7 @@ import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18
 import { ContractCalculationEditor } from './contract-calculation-editor';
 import { ContractConfigurationFacade } from './contract-configuration-facade';
 import { ContractFieldSource } from './contract-field-source';
-import {
-  contractConditionOptions,
-  contractFieldKindDisabled,
-  contractRulesForKind,
-} from './contract-configuration-fields';
+import { contractConditionOptions } from './contract-configuration-fields';
 import { ContractTimeInput } from './contract-time-input';
 
 @Component({
@@ -198,9 +198,11 @@ export class ContractFieldEditor {
   protected changeBinding(
     source: ContractCatalogBinding['source'] | null,
   ): void {
-    if (!this.editable() || !this.facade.canWrite()) return;
-    const candidate = this.binding()?.change(source);
+    const draft = this.facade.draft();
+    if (!draft) return;
+    const candidate = this.editable() && this.binding()?.change(source);
     if (!candidate || !this.facade.applyFormConfiguration(candidate)) {
+      this.facade.rollbackFormEdit(draft, this.form().controls.catalogSource);
       this.toast.danger({ summary: this.i18n.editor().dependencyConflict });
     }
   }

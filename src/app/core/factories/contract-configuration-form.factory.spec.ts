@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 
 import { CONTRACTS_ENDPOINT } from '../configs/admin-contract-templates.config';
+import { contractCatalogBindingEdit } from '../domain/client-contracts/contract-catalog-binding-edit';
 import { updateContractFields } from '../domain/client-contracts/contract-template-fields';
 import { hasCompleteConfiguration } from '../domain/client-contracts/contract-template-validation';
 import { AdminContractTemplates } from '../services/admin-contract-templates/admin-contract-templates';
@@ -183,6 +184,41 @@ describe('Staged contract configuration', () => {
         confirm_preview: true,
       },
     });
+  });
+
+  it('commits only accepted source requests and restores the previous selection on rejection', () => {
+    const form = createContractConfigurationForm();
+    resetContractConfigurationForm(form, draft);
+    const source = form.controls.fields.at(0).controls.catalogSource;
+    const edit = contractCatalogBindingEdit(draft, product.id);
+    expect(source.value).toBe('productId');
+    const requests = jasmine.createSpy('source request');
+    const subscription = source.valueChanges.subscribe(requests);
+
+    source.setValue('addonId');
+    expect(edit?.change(source.value)).toBeNull();
+    expect(mapContractConfigurationForm(form)).toEqual(draft);
+    patchContractConfigurationForm(form, draft);
+    expect(source.value).toBe('productId');
+
+    source.setValue('categoryId');
+    const change = edit?.change(source.value);
+    if (!change) return fail('Expected a compatible source');
+    expect(mapContractConfigurationForm(form)).toEqual(draft);
+    patchContractConfigurationForm(form, change);
+    expect(mapContractConfigurationForm(form)).toEqual(change);
+    const manual = contractCatalogBindingEdit(change, product.id)?.change(null);
+    if (!manual) return fail('Expected manual entry');
+    patchContractConfigurationForm(form, manual);
+    expect(source.value).toBeNull();
+    expect(mapContractConfigurationForm(form)).toEqual({
+      ...draft,
+      catalogBindings: draft.catalogBindings.filter(
+        ({ fieldId }) => fieldId !== product.id,
+      ),
+    });
+    expect(requests.calls.allArgs()).toEqual([['addonId'], ['categoryId']]);
+    subscription.unsubscribe();
   });
 
   it('clears bindings without introducing an absent key or losing an explicit empty list', () => {

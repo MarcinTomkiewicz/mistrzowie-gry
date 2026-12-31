@@ -25,6 +25,7 @@ export type CommonSeoTranslations = CommonCopy['seo'];
 export type CommonQuestionsTranslations = CommonCopy['questions'];
 
 export type CommonCommercialTranslations = {
+  fields: CommonCopy['commercial']['fields'];
   addonAvailability: Record<CatalogPolicy['availability'], string>;
   meetingForms: PluralNumberTranslations;
   periodForms: Record<CatalogCooperationUnit, PluralNumberTranslations>;

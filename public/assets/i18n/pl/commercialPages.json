@@ -3,7 +3,6 @@
     "effectiveFrom": "Oferta obowiązuje od"
   },
   "productValues": {
-    "notAvailable": "Brak",
     "duration": {
       "hours": {
         "one": "godzina",
@@ -22,12 +21,8 @@
   "productFieldKey": {
     "primaryPrices": "Cena podstawowa",
     "variantPrices": "Warianty",
-    "settlement": "Rozliczenie",
-    "participantsMin": "Minimalna liczba uczestników",
-    "participantsMax": "Maksymalna liczba uczestników",
     "participantPrice": "Cena za uczestnika",
     "facilitatorPrice": "Cena za jednego Mistrza Gry",
-    "participants": "Liczba uczestników na prowadzącego",
     "meetings": "Spotkania i długość współpracy"
   },
   "pricing": {
@@ -69,7 +64,6 @@
     },
     "meetingCount": "Łączna liczba spotkań",
     "priceVariant": "Wariant ceny",
-    "informationalRate": "Cena informacyjna (bez osobnej opłaty)",
     "billingRate": "Cena do rozliczenia",
     "deductions": {
       "breakfast": "Odliczenie za śniadanie",
@@ -77,7 +71,6 @@
       "dinner": "Odliczenie za kolację"
     },
     "primary": "Cena główna",
-    "period": "Okres rozliczenia",
     "defaultSelected": "Wybierany domyślnie",
     "openTier": "bez limitu",
     "missingVariant": "Nie znaleziono wybranego wariantu ceny",
@@ -85,8 +78,6 @@
     "quantityRange": "Zakres ilości dla danej stawki",
     "integerOnly": "Tylko pełne jednostki rozliczeniowe",
     "fractional": "Można podać ilość z częścią ułamkową (np. 2,5)",
-    "multiplier": "Liczba jednostek w cenie (np. sesji na uczestnika)",
-    "maxUnits": "Łączny limit jednostek w cenie",
     "groupMax": "Limit jednostek w cenie na grupę",
     "frequencySummary": {
       "single": "{{meetings}} {{period}}",

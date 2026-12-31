@@ -32,7 +32,9 @@
           <span class="mg-responsive-table__label small-caps font-bold">
             {{ productLabel ?? label(field) }}
           </span>
-          <div class="mg-responsive-table__value flex-col-start-stretch gap-xs text-wrap-anywhere">
+          <div
+            class="mg-responsive-table__value flex-col-start-stretch gap-xs text-wrap-anywhere"
+          >
             @if (visible) {
               @if (productLabel) {
                 <span class="small-caps hide-down-sm">
@@ -47,7 +49,7 @@
                 [richContentSectionSpacing]="false"
               />
             } @else {
-              <span>{{ i18n.productValues().notAvailable }}</span>
+              <span>{{ i18n.commonValues().notAvailable }}</span>
             }
           </div>
         </td>

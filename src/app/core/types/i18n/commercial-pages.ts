@@ -6,7 +6,6 @@ export type CommercialPageLabelsTranslations = {
 };
 
 export type CommercialProductValueTranslations = {
-  notAvailable: string;
   duration: DurationTranslations;
 };
 
@@ -16,6 +15,10 @@ export type CommercialProductFieldLabelsTranslations = Record<
     | 'name'
     | 'description'
     | 'price'
+    | 'settlement'
+    | 'participants'
+    | 'participantsMin'
+    | 'participantsMax'
     | 'duration'
     | 'facilitators'
     | 'frequency'

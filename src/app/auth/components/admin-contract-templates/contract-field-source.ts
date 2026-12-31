@@ -4,12 +4,12 @@ import {
   computed,
   effect,
   input,
+  linkedSignal,
   output,
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { PopoverModule } from 'primeng/popover';
 import { SelectModule } from 'primeng/select';
 
 import { ItemEditorActions } from '../../../common/item-editor-actions/item-editor-actions';
@@ -17,11 +17,9 @@ import { CONFIGURATION_LIMITS } from '../../../core/configs/client-contracts.con
 import type { contractCatalogBindingEdit } from '../../../core/domain/client-contracts/contract-catalog-binding-edit';
 import { selectableContractGroups } from '../../../core/domain/client-contracts/contract-field-scope';
 import { findContractOption } from '../../../core/domain/client-contracts/contract-scalar';
-import {
-  createContractFieldOptionForm,
-  type ContractFieldForm,
-} from '../../../core/factories/contract-field-form.factory';
+import { createContractFieldOptionForm } from '../../../core/factories/contract-field-form.factory';
 import { createContractCatalogI18n } from '../../../core/translations/contract-catalog.i18n';
+import type { ContractFieldForm } from '../../../core/types/contract-configuration-form';
 import type {
   ContractCatalogBinding,
   ContractField,
@@ -41,7 +39,6 @@ import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18
     ReactiveFormsModule,
     ButtonDirective,
     InputTextModule,
-    PopoverModule,
     SelectModule,
     ItemEditorActions,
     ReadError,
@@ -63,7 +60,21 @@ export class ContractFieldSource {
   readonly bindingRequested = output<ContractCatalogBinding['source'] | null>();
   readonly optionRemoved = output<string>();
   protected readonly i18n = createAdminContractTemplatesI18n();
-  protected readonly catalog = createContractCatalogI18n(this.i18n.labels);
+  protected readonly catalog = createContractCatalogI18n();
+  protected readonly catalogIntent = linkedSignal({
+    source: this.form,
+    computation: () => false,
+  });
+  protected readonly catalogOptions = computed(() => {
+    const content = this.catalog.state();
+    if (content.status !== 'ready') return [];
+    const { source, choices } = this.binding();
+    const values = source ? [source, ...choices] : choices;
+    return values.map((value) => ({
+      value,
+      label: content.sourceLabels[value],
+    }));
+  });
   protected readonly limits = CONFIGURATION_LIMITS;
   protected readonly optionGroups = computed(() =>
     selectableContractGroups(this.groups(), this.scope()),
@@ -76,10 +87,24 @@ export class ContractFieldSource {
   );
 
   constructor() {
+    effect((onCleanup) => {
+      const { catalogSource } = this.form().controls;
+      const subscription = catalogSource.valueChanges.subscribe((source) => {
+        if (source !== null && source !== this.binding().source) {
+          this.bindingRequested.emit(source);
+        }
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
     effect(() => {
       const field = this.field();
-      const { optionGroup, optionLabel, options } = this.form().controls;
+      const { catalogSource, optionGroup, optionLabel, options } =
+        this.form().controls;
       const editable = this.editable();
+      setControlEnabled(
+        catalogSource,
+        editable && this.binding().choices.length > 0,
+      );
       setControlEnabled(
         optionGroup,
         editable &&
@@ -91,6 +116,11 @@ export class ContractFieldSource {
       for (const option of options.controls)
         setControlEnabled(option.controls.label, editable);
     });
+  }
+
+  protected useManualEntry(): void {
+    this.catalogIntent.set(false);
+    if (this.binding().source) this.bindingRequested.emit(null);
   }
 
   protected addOption(): void {

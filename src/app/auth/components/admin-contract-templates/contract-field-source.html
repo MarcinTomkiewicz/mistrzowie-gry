@@ -3,129 +3,103 @@
 @let copy = i18n.editor();
 @let actions = i18n.actions();
 @let state = binding();
-@if (editable() || state.source) {
-  @let content = catalog.state();
-  <section
-    class="flex-col-start-stretch gap-sm border-top pt-md"
-    [aria-busy]="content.status === 'loading'"
-    [aria-labelledby]="
-      content.status === 'ready' ? 'contract-source-label' : null
-    "
-  >
-    @if (content.status === 'loading') {
-      <p class="m-0" role="status">{{ i18n.status().loading }}</p>
-    } @else if (content.status === 'failed') {
-      <app-read-error
-        [message]="i18n.errors().generic"
-        [label]="actions.retry"
-        icon=""
+@let catalogMode = !!state.source || catalogIntent();
+@let content = catalog.state();
+<section
+  class="flex-col-start-stretch gap-sm min-w-0"
+  [aria-busy]="content.status === 'loading'"
+>
+  @if (content.status === 'loading') {
+    <p class="m-0" role="status">{{ i18n.status().loading }}</p>
+  } @else if (content.status === 'failed') {
+    <app-read-error
+      [message]="i18n.errors().generic"
+      [label]="actions.retry"
+      icon=""
+      size="small"
+      (retry)="catalog.retry()"
+    />
+  } @else {
+    @let messages = content.binding;
+    <div
+      class="flex-row-start-center flex-wrap gap-sm min-w-0"
+      role="group"
+      [aria-label]="messages.heading"
+    >
+      <button
+        pButton
+        type="button"
         size="small"
-        (retry)="catalog.retry()"
-      />
-    } @else {
-      @let messages = content.binding;
-      @let labels = content.sourceLabels;
-      <h4
-        #sourceHeading
-        id="contract-source-label"
-        tabindex="-1"
-        class="text-sm font-bold m-0"
+        severity="secondary"
+        [outlined]="catalogMode"
+        [aria-pressed]="!catalogMode"
+        [disabled]="!editable() || (!!state.source && !state.canRemove)"
+        (click)="useManualEntry()"
       >
-        {{ messages.heading }}
-      </h4>
-      <div class="flex-row-start-center flex-wrap gap-sm min-w-0">
-        <span class="text-wrap-anywhere" aria-live="polite">{{
-          state.source ? labels[state.source] : i18n.values().unlinked
-        }}</span>
-        @if (editable()) {
-          @if (state.choices.length) {
-            <button
-              #trigger
-              pButton
-              type="button"
-              size="small"
-              severity="secondary"
-              aria-haspopup="dialog"
-              [aria-expanded]="sources.overlayVisible()"
-              [aria-controls]="
-                sources.overlayVisible() ? 'contract-source-choices' : null
-              "
-              [aria-label]="
-                (state.source ? actions.edit : actions.select) +
-                ' - ' +
-                messages.heading
-              "
-              (click)="sources.toggle($event)"
-            >
-              {{ state.source ? actions.edit : actions.select }}
-            </button>
-            <p-popover
-              #sources
-              [pt]="{ root: { id: 'contract-source-choices' } }"
-              [ariaLabel]="messages.heading"
-            >
-              <div
-                class="flex-col-start-stretch gap-xs w-px-250 max-w-full max-h-300 overflow-y-auto"
-                (keydown.escape)="trigger.focus()"
-              >
-                @for (key of state.choices; track key; let first = $first) {
-                  <button
-                    pButton
-                    type="button"
-                    severity="secondary"
-                    size="small"
-                    [text]="true"
-                    class="text-left text-wrap-anywhere"
-                    [attr.autofocus]="first ? '' : null"
-                    (click)="
-                      sources.hide();
-                      bindingRequested.emit(key);
-                      sourceHeading.focus()
-                    "
-                  >
-                    {{ labels[key] }}
-                  </button>
-                }
-              </div>
-            </p-popover>
-          }
-          @if (state.source) {
-            <button
-              pButton
-              type="button"
-              size="small"
-              severity="secondary"
-              [outlined]="true"
-              [aria-label]="actions.clear + ' - ' + messages.heading"
-              [disabled]="!state.canRemove"
-              (click)="bindingRequested.emit(null); sourceHeading.focus()"
-            >
-              {{ actions.clear }}
-            </button>
-          }
-        }
+        {{ messages.manual }}
+      </button>
+      <button
+        pButton
+        type="button"
+        size="small"
+        severity="secondary"
+        [outlined]="!catalogMode"
+        [aria-pressed]="catalogMode"
+        [disabled]="!editable() || !state.choices.length"
+        (click)="catalogIntent.set(true)"
+      >
+        {{ messages.fromCatalog }}
+      </button>
+    </div>
+    @if (catalogMode) {
+      <div class="flex-col-start-stretch gap-xs w-px-400 max-w-full min-w-0">
+        <label id="contract-source-label" for="contract-source">{{
+          messages.heading
+        }}</label>
+        <p-select
+          size="small"
+          inputId="contract-source"
+          ariaLabelledBy="contract-source-label"
+          [formControl]="controls.catalogSource"
+          [options]="catalogOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="actions.select"
+          [filter]="true"
+          [ariaFilterLabel]="messages.heading"
+          [resetFilterOnHide]="true"
+          [autoOptionFocus]="false"
+          scrollHeight="min(20rem, 40dvh)"
+          appendTo="body"
+          [panelStyle]="{ maxWidth: 'min(25rem, calc(100vw - 2rem))' }"
+          [pt]="{
+            label: { class: 'text-wrap-anywhere' },
+            optionLabel: { class: 'text-wrap-anywhere min-w-0' },
+          }"
+        />
       </div>
-      @if (state.dynamic) {
-        <p class="m-0 text-sm muted-text">{{ messages.dynamic }}</p>
-      }
-      @if (state.source === 'addonId') {
-        <p class="m-0 text-sm muted-text">
-          {{ field().required ? messages.required : messages.mixed }}
-        </p>
-        @if (editable() && !state.canRemove) {
-          <p class="m-0 text-sm muted-text">{{ messages.inUse }}</p>
-        }
-        @if (editable() && !state.canToggleRequired) {
-          <p class="m-0 text-sm muted-text">{{ messages.defaults }}</p>
-        }
-      } @else if (state.needsAddon) {
-        <p class="m-0 text-sm muted-text">{{ messages.groupHint }}</p>
-      } @else if (!state.source && !state.choices.length) {
-        <p class="m-0 text-sm muted-text">{{ messages.unavailable }}</p>
-      }
     }
-  </section>
-}
+    @if (state.dynamic) {
+      <p class="m-0 text-sm muted-text">{{ messages.dynamic }}</p>
+    }
+    @if (state.source === 'addonId') {
+      <p class="m-0 text-sm muted-text">
+        {{ field().required ? messages.required : messages.mixed }}
+      </p>
+      @if (editable() && !state.canRemove) {
+        <p class="m-0 text-sm muted-text">{{ messages.inUse }}</p>
+      }
+      @if (editable() && !state.canToggleRequired) {
+        <p class="m-0 text-sm muted-text">{{ messages.defaults }}</p>
+      }
+    } @else if (state.needsAddon) {
+      <p class="m-0 text-sm muted-text">{{ messages.groupHint }}</p>
+    } @else if (!state.source && !state.choices.length) {
+      <p class="m-0 text-sm muted-text">{{ messages.unavailable }}</p>
+    }
+  }
+</section>
+<ng-content />
 @if (field().kind === 'select' && !state.dynamic) {
   <section class="flex-col-start-stretch gap-sm border-top pt-md">
     <h4 class="text-sm font-bold m-0">{{ formField.options }}</h4>
