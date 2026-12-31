@@ -14,12 +14,17 @@ import type {
 } from './contract-pdf';
 import type {
   ContractFormSubmission,
+  ContractGroup,
   ContractValueIssue,
 } from './contract-template-configuration';
 
 export type ContractPreparationLoadState =
   | { status: 'idle' | 'loading' | 'invalid-configuration' }
-  | { status: 'linked'; context: ContractCatalogContext }
+  | {
+      status: 'linked';
+      context: ContractCatalogContext;
+      groups: ContractGroup[];
+    }
   | {
       status: 'ready';
       context: ContractCatalogContext | null;

@@ -1,0 +1,236 @@
+@let copy = i18n.terms();
+@let actions = i18n.actions();
+@let labels = i18n.labels();
+@let sources = i18n.sources();
+@let fields = row();
+@let line = fields().value();
+@let periodLabel = i18n.commercial().fields.billingPeriod;
+
+@if (selected(); as option) {
+  <div class="flex-row-between-center flex-wrap gap-sm text-wrap-anywhere">
+    <strong>{{ i18n.optionLabel(option) }}</strong>
+    <p-button
+      type="button"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      [label]="actions.edit"
+      [disabled]="fields().disabled()"
+      (onClick)="changeVariant()"
+    />
+  </div>
+  @if (option.tiers.length) {
+    <app-catalog-context-prices [entries]="option.tiers" />
+  } @else if (option.price; as price) {
+    @if (
+      price.note &&
+      price.type !== 'actual_cost' &&
+      price.type !== 'custom_quote'
+    ) {
+      <small class="text-wrap-anywhere">{{ price.note }}</small>
+    }
+  }
+  @if (descriptions().length) {
+    <div class="flex-col-start-stretch gap-xs min-w-0">
+      <label [id]="id() + '-description-label'" [for]="id() + '-description'">{{
+        labels.description
+      }}</label>
+      <p-select
+        size="small"
+        class="w-100 min-w-0"
+        [inputId]="id() + '-description'"
+        [ariaLabelledBy]="id() + '-description-label'"
+        [formField]="fields.descriptionId"
+        [options]="descriptions()"
+        optionLabel="name"
+        optionValue="id"
+        [showClear]="true"
+        [pt]="wrap"
+        [placeholder]="actions.select"
+        appendTo="body"
+      />
+      @if (description(); as selectedText) {
+        <app-rich-content [content]="selectedText.content" />
+      }
+    </div>
+  }
+  <div class="mg-grid-3 grid-items-start gap-md min-w-0">
+    <div class="flex-col-start-stretch gap-xs min-w-0">
+      <span>{{ i18n.commercial().fields.quantitySource }}</span>
+      <strong>{{ i18n.quantitySources()[option.quantitySource] }}</strong>
+    </div>
+    @if (option.quantitySource !== 'one') {
+      <label class="flex-col-start-stretch gap-xs min-w-0"
+        >{{ sources.quantity }}
+        <input
+          pInputText
+          pSize="small"
+          type="number"
+          step="any"
+          [id]="id() + '-quantity'"
+          [formField]="fields.quantity"
+        />
+        @if (option.integerOnly) {
+          <small>{{ i18n.copy().integerOnly }}</small>
+        }
+      </label>
+    }
+    @if (!option.period) {
+      <div class="flex-col-start-stretch gap-xs min-w-0">
+        <label [id]="id() + '-period-label'" [for]="id() + '-period'">{{
+          periodLabel
+        }}</label>
+        <p-select
+          size="small"
+          class="w-100 min-w-0"
+          [inputId]="id() + '-period'"
+          [ariaLabelledBy]="id() + '-period-label'"
+          [formField]="fields.billingPeriod"
+          [options]="periods()"
+          [placeholder]="actions.select"
+          appendTo="body"
+        />
+      </div>
+    }
+  </div>
+  @if (quote(option)) {
+    <small>{{ copy.quote }}</small>
+  }
+  <div class="mg-grid-3 grid-items-start gap-md min-w-0">
+    @if (option.price?.type === 'percentage') {
+      @if (option.price.value === null) {
+        <label class="flex-col-start-stretch gap-xs min-w-0"
+          >{{ i18n.price().editor.fields.value }}
+          <input
+            pInputText
+            pSize="small"
+            type="number"
+            step="any"
+            [formField]="fields.percentage"
+          />
+        </label>
+      }
+      <label class="flex-col-start-stretch gap-xs min-w-0"
+        >{{ copy.basisAmount }}
+        <input
+          pInputText
+          pSize="small"
+          type="number"
+          step="any"
+          [formField]="fields.basisAmount"
+        />
+      </label>
+    }
+    <label class="flex-col-start-stretch gap-xs min-w-0"
+      >{{ copy.agreed }}
+      <input
+        pInputText
+        pSize="small"
+        type="number"
+        step="any"
+        [formField]="fields.agreedAmount"
+      />
+    </label>
+    <label class="flex-col-start-stretch gap-xs min-w-0"
+      >{{ copy.reason }}
+      <input pInputText pSize="small" [formField]="fields.reason" />
+    </label>
+  </div>
+  @if (option.price?.type === 'actual_cost' && line.agreedAmount === null) {
+    <small class="muted-text">{{ copy.unknown }}</small>
+  }
+  @if (
+    option.price?.type !== 'actual_cost' ||
+    line.agreedAmount !== null ||
+    line.promotionKind
+  ) {
+    <div class="mg-grid-3 grid-items-start gap-md min-w-0">
+      <div class="flex-col-start-stretch gap-xs min-w-0">
+        <label [id]="id() + '-kind-label'" [for]="id() + '-kind'">{{
+          sources.promotionKind
+        }}</label>
+        <p-select
+          size="small"
+          class="w-100 min-w-0"
+          [inputId]="id() + '-kind'"
+          [ariaLabelledBy]="id() + '-kind-label'"
+          [formField]="fields.promotionKind"
+          [options]="kinds()"
+          [placeholder]="i18n.values().notAvailable"
+          [showClear]="true"
+          appendTo="body"
+        />
+      </div>
+      @if (line.promotionKind) {
+        <label class="flex-col-start-stretch gap-xs min-w-0"
+          >{{ sources.promotionValue }}
+          <input
+            pInputText
+            pSize="small"
+            type="number"
+            step="any"
+            [formField]="fields.promotionValue"
+          />
+        </label>
+        <div class="flex-col-start-stretch gap-xs min-w-0">
+          <label [id]="id() + '-scope-label'" [for]="id() + '-scope'">{{
+            sources.promotionScope
+          }}</label>
+          <p-select
+            size="small"
+            class="w-100 min-w-0"
+            [inputId]="id() + '-scope'"
+            [ariaLabelledBy]="id() + '-scope-label'"
+            [formField]="fields.promotionScope"
+            [options]="scopes()"
+            [pt]="wrap"
+            [placeholder]="actions.select"
+            appendTo="body"
+          />
+        </div>
+        @if (line.promotionScope === 'months') {
+          <label class="flex-col-start-stretch gap-xs min-w-0"
+            >{{ sources.promotionMonths }}
+            <input
+              pInputText
+              pSize="small"
+              type="number"
+              [formField]="fields.months"
+            />
+          </label>
+          <label class="flex-col-start-stretch gap-xs min-w-0"
+            >{{ copy.startMonth }}
+            <input pInputText pSize="small" [formField]="fields.startMonth" />
+          </label>
+        }
+      }
+    </div>
+  }
+} @else if (options().length) {
+  <label [id]="id() + '-variant-label'" [for]="id() + '-variant'">{{
+    i18n.copy().priceVariant
+  }}</label>
+  <p-select
+    size="small"
+    class="w-100 min-w-0"
+    [inputId]="id() + '-variant'"
+    [ariaLabelledBy]="id() + '-variant-label'"
+    [formField]="fields.choice"
+    [options]="options()"
+    [pt]="wrap"
+    [placeholder]="actions.select"
+    appendTo="body"
+  >
+    <ng-template #item let-item>
+      <span
+        class="text-wrap-anywhere"
+        [pTooltip]="item.note || item.label"
+        tooltipPosition="top"
+        appendTo="body"
+        >{{ item.label }}</span
+      >
+    </ng-template>
+  </p-select>
+} @else {
+  <span class="error-text" role="alert">{{ copy.noVariants }}</span>
+}

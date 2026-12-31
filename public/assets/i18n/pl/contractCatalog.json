@@ -11,6 +11,27 @@
     "groupHint": "[PH] W grupie najpierw powiąż listę wyboru z identyfikatorem dodatku. Lista musi być bez warunku widoczności, opcji i wartości domyślnej.",
     "unavailable": "[PH] Dla bieżących ustawień pola nie ma dostępnych źródeł z katalogu."
   },
+  "terms": {
+    "heading": "[PH] Warunki rozliczenia umowy",
+    "groups": "[PH] Liczby uczestników w kolejnych grupach, oddzielone przecinkami",
+    "agreed": "[PH] Uzgodniona kwota (PLN)",
+    "reason": "[PH] Uzasadnienie uzgodnionej kwoty",
+    "basisAmount": "[PH] Kwota do obliczenia procentu (PLN)",
+    "months": "[PH] Przez wybrane miesiące",
+    "whole_term": "[PH] Przez cały okres umowy",
+    "startMonth": "[PH] Pierwszy miesiąc promocji (RRRR-MM)",
+    "unit": "[PH] Za jedną jednostkę",
+    "quantity_total": "[PH] Za całą wskazaną ilość",
+    "resolve": "[PH] Sprawdź warunki rozliczenia",
+    "confirmed": "[PH] Warunki rozliczenia potwierdzone",
+    "failed": "[PH] Nie udało się potwierdzić warunków rozliczenia. Sprawdź dane pozycji i spróbuj ponownie.",
+    "unavailable": "[PH] Wzór umowy lub jego plik PDF jest niedostępny.",
+    "placement": "[PH] Ten wzór wymaga przypisania dodatków wliczonych w cenę do wierszy umowy. Ta funkcja nie jest jeszcze dostępna.",
+    "noGroup": "[PH] Wzór nie ma grupy powiązanej z dodatkami. Nie można dodać płatnych pozycji.",
+    "unknown": "[PH] Koszt rzeczywisty nie jest jeszcze znany.",
+    "quote": "[PH] Podaj uzgodnioną kwotę i uzasadnienie.",
+    "noVariants": "[PH] Nie ma dostępnego wariantu rozliczenia tej pozycji."
+  },
   "sources": {
     "categoryId": "[PH] Identyfikator kategorii",
     "productId": "[PH] Identyfikator produktu",

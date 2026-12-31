@@ -188,6 +188,13 @@
         </div>
       }
     }
+    @if (template.status === 'linked') {
+      <app-contract-terms
+        [source]="template"
+        [current]="currentSelection"
+        (reloadRequested)="reload()"
+      />
+    }
     @if (template.status === 'ready' && active) {
       <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
         <span>{{ i18n.labels().sourceTemplate }}</span>

@@ -1,0 +1,244 @@
+@let copy = i18n.terms();
+@let labels = i18n.labels();
+@let actions = i18n.actions();
+@let sources = i18n.sources();
+@let result = resolution.state();
+@let context = source().context;
+@if (copy.heading && sources.quantity && i18n.copy().priceVariant) {
+  <form
+    class="mg-form flex-col-start-stretch gap-md min-w-0"
+    novalidate
+    autocomplete="off"
+    [inert]="locked()"
+    [aria-busy]="result.status === 'loading'"
+    (submit)="submit($event)"
+  >
+    <h3 class="mg-section__title mg-section__title--sm m-0 border-top pt-md">
+      {{ copy.heading }}
+      @if (context.category; as category) {
+        - {{ i18n.price().tax[category.data.taxDisplayMode] }}
+      }
+    </h3>
+    @if (options().needsPlacement) {
+      <p class="m-0 error-text" role="alert">{{ copy.placement }}</p>
+    } @else {
+      <div class="mg-grid-3 grid-items-start gap-md min-w-0">
+        <label class="flex-col-start-stretch gap-xs min-w-0"
+          >{{ labels.participants }}
+          <input
+            pInputText
+            pSize="small"
+            type="number"
+            id="terms-participants"
+            [formField]="fields.participants"
+          />
+        </label>
+        <label class="flex-col-start-stretch gap-xs min-w-0"
+          >{{ labels.facilitatorCount }}
+          <input
+            pInputText
+            pSize="small"
+            type="number"
+            id="terms-facilitators"
+            [formField]="fields.facilitators"
+          />
+        </label>
+        <label class="flex-col-start-stretch gap-xs min-w-0"
+          >{{ copy.groups }}
+          <input
+            pInputText
+            pSize="small"
+            id="terms-groups"
+            [formField]="fields.groupSizes"
+          />
+        </label>
+      </div>
+      @for (row of fields.lines; track row) {
+        @let line = row().value();
+        <section class="mg-card flex-col-start-stretch gap-md min-w-0">
+          @if (line.rowId; as id) {
+            <div class="flex-row-between-center flex-wrap gap-sm">
+              @for (group of source().groups; track group.id) {
+                @if (group.id === line.groupId) {
+                  <strong class="text-wrap-anywhere">{{ group.label }}</strong>
+                }
+              }
+              <p-button
+                type="button"
+                size="small"
+                severity="danger"
+                [outlined]="true"
+                [label]="actions.removeItem"
+                [disabled]="locked()"
+                (onClick)="remove(id)"
+              />
+            </div>
+          } @else {
+            <strong class="text-wrap-anywhere">{{
+              context.product?.data.name
+            }}</strong>
+          }
+          <app-contract-terms-line
+            [row]="row"
+            [choices]="line.rowId ? options().addons : options().base"
+          />
+        </section>
+      }
+      @if (options().noGroup) {
+        <p class="m-0 muted-text" role="status">{{ copy.noGroup }}</p>
+      } @else if (options().addons.length) {
+        @for (entry of groups(); track entry.group.id) {
+          <div class="flex-row-between-center flex-wrap gap-sm">
+            <strong class="text-wrap-anywhere">{{ entry.group.label }}</strong>
+            <p-button
+              type="button"
+              size="small"
+              severity="secondary"
+              [label]="actions.addItem"
+              [disabled]="locked() || entry.full"
+              (onClick)="add(entry.group)"
+            />
+          </div>
+        }
+      }
+
+      @if (result.status === 'failed') {
+        @let key = result.error === 'conflict' ? 'failed' : result.error;
+        <app-read-error
+          [message]="
+            key === 'sessionExpired' || key === 'accessDenied'
+              ? admin.errors()[key]
+              : copy[key]
+          "
+          [label]="actions.retry"
+          size="small"
+          icon=""
+          (retry)="resolution.resolve()"
+        />
+        @if (result.error === 'conflict' || result.error === 'unavailable') {
+          <div>
+            <p-button
+              type="button"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [label]="actions.refresh"
+              (onClick)="reloadRequested.emit()"
+            />
+          </div>
+        }
+      } @else if (
+        result.status === 'resolved' || result.status === 'confirmed'
+      ) {
+        @let snapshot = result.terms.snapshot;
+        <div role="status" class="flex-row-start-center flex-wrap gap-md">
+          <strong>{{ snapshot.categoryName }}</strong>
+          <span
+            >{{ labels.participants }}:
+            {{
+              snapshot.serviceFacts.participants ?? i18n.values().notProvided
+            }}</span
+          >
+          <span
+            >{{ labels.facilitatorCount }}:
+            {{
+              snapshot.serviceFacts.facilitators ?? i18n.values().notProvided
+            }}</span
+          >
+        </div>
+        @for (line of snapshot.lines; track line) {
+          @let values = line.values;
+          @if (values.availability === 'paid') {
+            <section
+              class="mg-card flex-col-start-stretch gap-xs text-wrap-anywhere"
+            >
+              <strong
+                >{{ values.itemName }} -
+                {{ i18n.agreementPeriods()[values.billingPeriod] }}</strong
+              >
+              @if (values.descriptionText) {
+                <span>{{ values.descriptionText }}</span>
+              }
+              <span
+                >{{ sources.quantity }}: {{ values.quantity }} -
+                {{ i18n.quantitySources()[values.quantitySource] }}</span
+              >
+              <span
+                >{{ i18n.price().editor.fields.basis }}:
+                {{ copy[values.amountBasis] }}</span
+              >
+              <span
+                >{{ sources.catalogAmount }}:
+                {{ i18n.amount(values.catalogAmount) }}</span
+              >
+              <span
+                >{{ sources.baseAmount }}:
+                {{ i18n.amount(values.baseAmount) }}</span
+              >
+              @if (line.promotion) {
+                <span
+                  >{{ sources.promotionValue }}:
+                  {{
+                    line.promotion.kind === 'percent'
+                      ? line.promotion.value + '%'
+                      : i18n.amount(line.promotion.value)
+                  }}
+                </span>
+                @if (line.promotion.startMonth) {
+                  <span
+                    >{{ copy.startMonth }}: {{ line.promotion.startMonth }} -
+                    {{ sources.promotionMonths }}:
+                    {{ line.promotion.months }}</span
+                  >
+                }
+                <span
+                  >{{ sources.amountAfterPromotion }}:
+                  {{ i18n.amount(values.amountAfterPromotion) }}</span
+                >
+                <span
+                  >{{ sources.totalBeforePromotion }}:
+                  {{ i18n.amount(values.totalBeforePromotion) }}</span
+                >
+              }
+              <strong
+                >{{ sources.totalAfterPromotion }}:
+                {{
+                  values.totalAfterPromotion === null
+                    ? copy.unknown
+                    : i18n.amount(values.totalAfterPromotion)
+                }}</strong
+              >
+            </section>
+          }
+        }
+        @if (confirmed()) {
+          <strong role="status">{{ copy.confirmed }}</strong>
+        } @else {
+          <div>
+            <p-button
+              type="button"
+              size="small"
+              [label]="actions.confirm"
+              (onClick)="confirm()"
+            />
+          </div>
+        }
+      } @else {
+        @if (fields().invalid() && (fields().dirty() || fields().touched())) {
+          <p class="m-0 error-text" role="status">{{ admin.form().invalid }}</p>
+        }
+        <div>
+          <p-button
+            type="submit"
+            size="small"
+            [label]="copy.resolve"
+            [loading]="result.status === 'loading'"
+            [disabled]="locked() || !fields().valid()"
+          />
+        </div>
+      }
+    }
+  </form>
+} @else {
+  <span role="status">{{ admin.status().loading }}</span>
+}

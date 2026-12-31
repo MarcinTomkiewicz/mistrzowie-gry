@@ -9,6 +9,8 @@ import { NEVER, of, Subject, throwError } from 'rxjs';
 
 import adminContractTemplates from '../../../../../public/assets/i18n/pl/adminContractTemplates.json';
 import common from '../../../../../public/assets/i18n/pl/common.json';
+import commercialPages from '../../../../../public/assets/i18n/pl/commercialPages.json';
+import contractCatalog from '../../../../../public/assets/i18n/pl/contractCatalog.json';
 import { createContractFamilySnapshot } from '../../../core/domain/client-contracts/contract-family-snapshot';
 import {
   readFamilies,
@@ -27,14 +29,17 @@ import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractAgreementEdit } from '../../../core/types/contract-agreement';
 import type { ContractCatalogContext } from '../../../core/types/contract-catalog-context';
+import type { ContractCatalogTerms } from '../../../core/types/contract-catalog-terms';
 import type { ContractTemplate } from '../../../core/types/contract-template';
 import type { ContractTemplateConfiguration } from '../../../core/types/contract-template-configuration';
+import { EdgeFunctionError } from '../../../core/types/edge-function-error';
 import { RpcError } from '../../../core/types/rpc-error';
 import { ContractAgreementSave } from './contract-agreement-save';
 import { ContractPreparation } from './contract-preparation';
 import { ContractPreparationFacade } from './contract-preparation-facade';
 import { ContractSectionsController } from './contract-sections-controller';
 import { ContractTemplatesFacade } from './contract-templates-facade';
+import { ContractTerms } from './contract-terms';
 
 describe('Contract preparation selection', () => {
   const now = '2026-12-31T10:00:00Z';
@@ -260,6 +265,8 @@ describe('Contract preparation selection', () => {
     );
   }
   const getContext = jasmine.createSpy('getContext');
+  const resolveTerms =
+    jasmine.createSpy<AdminContractCatalog['resolveTerms']>('resolveTerms');
   const getConfiguration = jasmine
     .createSpy('getConfiguration')
     .and.callFake((templateId: string) => {
@@ -287,6 +294,8 @@ describe('Contract preparation selection', () => {
   beforeEach(() => {
     loadTemplate.calls.reset();
     getContext.calls.reset();
+    resolveTerms.calls.reset();
+    resolveTerms.and.returnValue(NEVER);
     getContext.and.callFake((templateId: string, productId: string | null) =>
       of(context(templateId, productId)),
     );
@@ -315,6 +324,8 @@ describe('Contract preparation selection', () => {
           langs: {
             pl: common,
             'common/pl': common,
+            'commercialPages/pl': commercialPages,
+            'contractCatalog/pl': contractCatalog,
             'adminContractTemplates/pl': adminContractTemplates,
           },
           translocoConfig: { availableLangs: ['pl'], defaultLang: 'pl' },
@@ -323,7 +334,10 @@ describe('Contract preparation selection', () => {
       providers: [
         ContractPreparationFacade,
         ContractSectionsController,
-        { provide: AdminContractCatalog, useValue: { getContext } },
+        {
+          provide: AdminContractCatalog,
+          useValue: { getContext, resolveTerms },
+        },
         {
           provide: ContractTemplatesFacade,
           useValue: {
@@ -872,6 +886,345 @@ describe('Contract preparation selection', () => {
     expect(facade.preview()).not.toBeNull();
     expect(facade.template().status).toBe('idle');
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('requests category-only terms explicitly without inventing a product or facts', async () => {
+    await render();
+    await choose('family', 'category');
+    expect(resolveTerms).not.toHaveBeenCalled();
+    const form = root.querySelector<HTMLFormElement>('app-contract-terms form');
+    if (!form) throw new Error('Missing category-only terms form');
+    form.requestSubmit();
+    await fixture.whenStable();
+    expect(resolveTerms).toHaveBeenCalledOnceWith(id(23), {
+      productId: null,
+      dependencyFingerprint: '3'.repeat(32),
+      lines: [],
+      serviceFacts: {
+        participants: null,
+        facilitators: null,
+        groupSizes: null,
+      },
+      includedPlacements: [],
+      logisticsLines: [],
+      logisticsPolicyId: null,
+      mealDays: [],
+    });
+    expect(start).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('requires an explicit active base variant and guards the edited Signal Form including a rejected discard', async () => {
+    await render();
+    await choose('family', 'required');
+    const form = root.querySelector<HTMLFormElement>('app-contract-terms form');
+    if (!form) throw new Error('Missing product terms');
+    form.requestSubmit();
+    expect(resolveTerms).not.toHaveBeenCalled();
+    const select = fixture.debugElement
+      .query(By.css('app-contract-terms-line p-select'))
+      .injector.get(Select);
+    expect(select.$disabled()).toBeFalse();
+    expect(select.options()?.length).toBe(1);
+    expect(labels(select)?.[0]).toContain('Warsztat');
+    select.onOptionSelect(new Event('click'), select.options()?.[0], false);
+    await fixture.whenStable();
+    const quantity = form.querySelector<HTMLInputElement>(
+      '#terms-base-quantity',
+    );
+    if (!quantity) throw new Error('Missing quantity');
+    const field = getDebugNode(quantity)?.injector.get(FormField).state;
+    expect(field?.().value()).toBeNull();
+    quantity.value = '3';
+    quantity.dispatchEvent(new Event('input'));
+    quantity.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(field?.().value()).toBe(3);
+    expect(field?.().touched()).toBeTrue();
+    expect(field?.().dirty()).toBeTrue();
+    form.requestSubmit();
+    await fixture.whenStable();
+    expect(resolveTerms.calls.mostRecent().args[1].lines).toEqual([
+      jasmine.objectContaining({
+        itemId: id(3),
+        quantitySource: 'sessions',
+        quantity: 3,
+        priceVariantId: id(30),
+        billingPeriod: 'session',
+        descriptionId: null,
+      }),
+    ]);
+    locked.set(true);
+    await fixture.whenStable();
+    expect(quantity.disabled).toBeTrue();
+    locked.set(false);
+    await fixture.whenStable();
+    decision.and.returnValue(of(false));
+    await clickAction(common.actions.clear);
+    expect(decision).toHaveBeenCalledTimes(1);
+    expect(root.contains(quantity)).toBeTrue();
+    expect(quantity.value).toBe('3');
+    expect(quantity.disabled).toBeFalse();
+    await clickAction(common.actions.edit);
+    expect(form.contains(quantity)).toBeFalse();
+    const cleared = fixture.debugElement
+      .query(By.css('app-contract-terms-line p-select'))
+      .injector.get(FormField).state;
+    expect(cleared().value()).toBeNull();
+    expect(cleared().touched()).toBeFalse();
+    expect(cleared().dirty()).toBeFalse();
+    expect(
+      fixture.debugElement
+        .query(By.directive(ContractTerms))
+        .injector.get(ContractTerms)
+        .dirty(),
+    ).toBeTrue();
+    form.requestSubmit();
+    expect(resolveTerms).toHaveBeenCalledTimes(1);
+    expect(generate).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('adds and removes a paid variant in the configured group, with no default despite the policy', async () => {
+    const revision = snapshot(templates[3]).revision;
+    revision.configuration.groups = [
+      { id: 'extras', label: 'Pakiety', minRows: 0, maxRows: 1 },
+    ];
+    revision.configuration.fields.push({
+      ...configuration.fields[1],
+      id: 'extra',
+      kind: 'select',
+      groupId: 'extras',
+    });
+    revision.configuration.catalogBindings = [
+      { fieldId: 'extra', source: 'addonId' },
+    ];
+    TestBed.overrideProvider(AdminContractTemplates, {
+      useValue: {
+        listFamilyContexts,
+        getFormSections,
+        getConfiguration: () => of(revision),
+      },
+    });
+    const linked = context(id(23), null);
+    const product = context(id(21), id(3)).product;
+    if (!product) throw new Error('Missing published item');
+    linked.addons.push({
+      id: id(60),
+      kind: 'addon',
+      categoryRuleId: null,
+      productRuleId: null,
+      resolvedPrices: product.resolvedPrices,
+      resolvedParameters: product.resolvedParameters,
+      settlementParties: [],
+      data: {
+        ...product.data,
+        name: 'Materiały',
+        classification: 'addon',
+        addonPolicy: {
+          availability: 'paid',
+          quantitySource: 'one',
+          includedQuantity: null,
+          defaultSelected: true,
+        },
+      },
+    });
+    getContext.and.returnValue(of(linked));
+    await render();
+    await choose('family', 'category');
+    await clickAction(common.actions.addItem);
+    const select = fixture.debugElement
+      .query(By.css('app-contract-terms-line p-select'))
+      .injector.get(Select);
+    expect(labels(select)?.[0]).toContain('Materiały');
+    const form = root.querySelector<HTMLFormElement>('app-contract-terms form');
+    if (!form) throw new Error('Missing paid terms');
+    form.requestSubmit();
+    expect(resolveTerms).not.toHaveBeenCalled();
+    select.onOptionSelect(new Event('click'), select.options()?.[0], false);
+    await fixture.whenStable();
+    form.requestSubmit();
+    await fixture.whenStable();
+    const line = resolveTerms.calls.mostRecent().args[1].lines[0];
+    expect(line).toEqual(
+      jasmine.objectContaining({
+        groupId: 'extras',
+        rowId: jasmine.any(String),
+        itemId: id(60),
+        priceVariantId: id(30),
+        quantity: 1,
+        quantitySource: 'one',
+      }),
+    );
+    await clickAction(common.actions.removeItem);
+    form.requestSubmit();
+    expect(resolveTerms.calls.mostRecent().args[1].lines).toEqual([]);
+  });
+
+  const terms: ContractCatalogTerms = {
+    fingerprint: 'c'.repeat(32),
+    snapshot: {
+      templateId: id(23),
+      templateRevision: 1,
+      templateSha256: 'a'.repeat(64),
+      familyId: id(13),
+      familyRevision: 1,
+      categoryId: id(2),
+      categoryName: 'Szkoła',
+      taxDisplayMode: 'gross',
+      catalogRevision: 7,
+      catalogFingerprint: '1'.repeat(32),
+      constantsFingerprint: '2'.repeat(32),
+      dependencyFingerprint: '3'.repeat(32),
+      constants: [],
+      productId: null,
+      serviceFacts: { participants: 4, facilitators: null, groupSizes: null },
+      includedEntitlements: [],
+      logisticsPolicyId: null,
+      lines: [],
+      prefill: {},
+    },
+  };
+  for (const [status, code, message, expected] of [
+    [
+      409,
+      'CONFLICT',
+      'Request conflicts with the current state.',
+      contractCatalog.terms.failed,
+    ],
+    [
+      404,
+      'NOT_FOUND',
+      'Resource was not found.',
+      contractCatalog.terms.unavailable,
+    ],
+  ] as const) {
+    it(`keeps the draft editable after ${code} and refreshes only after consent`, async () => {
+      const failure = throwError(
+        () => new EdgeFunctionError(status, code, message, {}, null),
+      );
+      resolveTerms.and.returnValues(failure, failure, of(terms), failure);
+      await render();
+      await choose('family', 'category');
+      const view = fixture.debugElement
+        .query(By.directive(ContractTerms))
+        .injector.get(ContractTerms);
+      const input = root.querySelector<HTMLInputElement>('#terms-participants');
+      if (!input) throw new Error('Missing participants');
+      refreshCatalog.calls.reset();
+      input.value = '3';
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      await clickAction(contractCatalog.terms.resolve);
+      expect(root.textContent).toContain(expected);
+      expect(root.textContent).not.toContain(
+        common.errors.concurrentModification,
+      );
+      expect(resolveTerms).toHaveBeenCalledTimes(1);
+      expect(view.confirmed()).toBeNull();
+      expect(decision).not.toHaveBeenCalled();
+      expect(refreshCatalog).not.toHaveBeenCalled();
+
+      decision.and.returnValue(of(false));
+      await clickAction(common.actions.refresh);
+      expect(decision).toHaveBeenCalledTimes(1);
+      expect(refreshCatalog).not.toHaveBeenCalled();
+      expect(root.contains(input)).toBeTrue();
+      expect(input.value).toBe('3');
+      expect(input.disabled).toBeFalse();
+      expect(input.closest('form')?.inert).toBeFalse();
+      await clickAction(common.actions.retry);
+      expect(resolveTerms).toHaveBeenCalledTimes(2);
+      input.value = '4';
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(resolveTerms).toHaveBeenCalledTimes(2);
+      await clickAction(contractCatalog.terms.resolve);
+      expect(
+        resolveTerms.calls.mostRecent().args[1].serviceFacts.participants,
+      ).toBe(4);
+      await clickAction(common.actions.confirm);
+      expect(view.confirmed()?.terms).toBe(terms);
+
+      input.value = '5';
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      await clickAction(contractCatalog.terms.resolve);
+      expect(root.textContent).toContain(expected);
+      expect(view.confirmed()).toBeNull();
+      expect(root.textContent).not.toContain(contractCatalog.terms.confirmed);
+      decision.and.returnValue(of(true));
+      refreshCatalog.and.callFake(() => loading.set(true));
+      await clickAction(common.actions.refresh);
+      expect(decision).toHaveBeenCalledTimes(2);
+      expect(refreshCatalog).toHaveBeenCalledTimes(1);
+      expect(resolveTerms).toHaveBeenCalledTimes(4);
+      expect(root.contains(input)).toBeFalse();
+    });
+  }
+
+  it('cancels stale terms, retries only explicitly and invalidates the exact confirmed pair synchronously', async () => {
+    const pending = new Subject<ContractCatalogTerms>();
+    resolveTerms.and.returnValues(
+      pending,
+      throwError(() => new Error('offline')),
+      of(terms),
+    );
+    await render();
+    await choose('family', 'category');
+    const view = fixture.debugElement
+      .query(By.directive(ContractTerms))
+      .injector.get(ContractTerms);
+    const input = root.querySelector<HTMLInputElement>('#terms-participants');
+    if (!input) throw new Error('Missing participants');
+    await clickAction(contractCatalog.terms.resolve);
+    expect(pending.observed).toBeTrue();
+    input.value = '4';
+    input.dispatchEvent(new Event('input'));
+    pending.next(terms);
+    await fixture.whenStable();
+    expect(pending.observed).toBeFalse();
+    expect(resolveTerms).toHaveBeenCalledTimes(1);
+    expect(root.textContent).not.toContain(contractCatalog.terms.confirmed);
+    await clickAction(contractCatalog.terms.resolve);
+    expect(root.textContent).toContain(contractCatalog.terms.failed);
+    expect(resolveTerms).toHaveBeenCalledTimes(2);
+    await clickAction(common.actions.retry);
+    expect(view.confirmed()).toBeNull();
+    await clickAction(common.actions.confirm);
+    const confirmed = view.confirmed();
+    expect(confirmed?.request).toBe(resolveTerms.calls.mostRecent().args[1]);
+    expect(confirmed?.terms).toBe(terms);
+    expect(confirmed?.request.serviceFacts).toEqual(
+      terms.snapshot.serviceFacts,
+    );
+    expect(generate).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    expect(view.confirmed()).toBeNull();
+    await fixture.whenStable();
+    expect(resolveTerms).toHaveBeenCalledTimes(3);
+    expect(root.textContent).not.toContain(contractCatalog.terms.confirmed);
+
+    resolveTerms.and.returnValue(of(terms));
+    input.value = '4';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await clickAction(contractCatalog.terms.resolve);
+    await clickAction(common.actions.confirm);
+    expect(view.confirmed()?.terms).toBe(terms);
+    loading.set(true);
+    expect(view.confirmed()).toBeNull();
+    await fixture.whenStable();
+    expect(input.closest('form')?.inert).toBeTrue();
+    decision.and.returnValue(of(false));
+    loading.set(false);
+    await fixture.whenStable();
+    expect(decision).toHaveBeenCalledTimes(1);
+    expect(root.contains(input)).toBeTrue();
+    expect(input.value).toBe('4');
+    expect(resolveTerms).toHaveBeenCalledTimes(4);
   });
 
   it('uses the pinned history revision independently of family reads', async () => {

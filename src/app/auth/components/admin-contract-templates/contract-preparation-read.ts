@@ -17,6 +17,7 @@ import {
   matchesContractCatalogContext,
 } from '../../../core/domain/client-contracts/contract-preparation-selection';
 import { hasCompleteConfiguration } from '../../../core/domain/client-contracts/contract-template-validation';
+import { contractAddonGroups } from '../../../core/domain/client-contracts/contract-terms-form';
 import { AdminContractAgreements } from '../../../core/services/admin-contract-templates/admin-contract-agreements';
 import { AdminContractCatalog } from '../../../core/services/admin-contract-templates/admin-contract-catalog';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
@@ -141,22 +142,33 @@ export function injectContractPreparationRead() {
     if (categoryId !== null) {
       load(
         api.getConfiguration(template.template_id, 'generator').pipe(
-          switchMap((revision) =>
-            forkJoin({
+          switchMap((revision) => {
+            const { configuration } = revision;
+            assertEdgeContract(
+              !!configuration,
+              'configuration',
+              'a linked configuration',
+            );
+            return forkJoin({
               context: contextFor(selected, families, revision),
               source: api.getFormSections(revision, {
                 mode: 'generator',
                 document_id: null,
               }),
-            }),
-          ),
-          map(({ context, source }) => {
-            assertEdgeContract(
-              source.configurationMd5 === context.configurationFingerprint,
-              'context',
-              'the confirmed configuration',
+            }).pipe(
+              map(({ context, source }) => {
+                assertEdgeContract(
+                  source.configurationMd5 === context.configurationFingerprint,
+                  'context',
+                  'the confirmed configuration',
+                );
+                return {
+                  status: 'linked' as const,
+                  context,
+                  groups: contractAddonGroups(configuration),
+                };
+              }),
             );
-            return { status: 'linked', context };
           }),
         ),
       );

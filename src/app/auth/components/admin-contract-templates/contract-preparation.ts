@@ -33,6 +33,7 @@ import { injectContractFamilyRead } from './contract-family-read';
 import { ContractGeneratedPdf } from './contract-generated-pdf';
 import { ContractPreparationFacade } from './contract-preparation-facade';
 import { ContractTemplatesFacade } from './contract-templates-facade';
+import { ContractTerms } from './contract-terms';
 import { ContractValuesForm } from './contract-values-form';
 
 @Component({
@@ -44,6 +45,7 @@ import { ContractValuesForm } from './contract-values-form';
     SelectModule,
     LoadingOverlay,
     ContractValuesForm,
+    ContractTerms,
     ContractGeneratedPdf,
     ContractAgreementActions,
   ],
@@ -138,6 +140,7 @@ export class ContractPreparation {
     return !!(categoryId || familyId || product);
   });
   private readonly values = viewChild(ContractValuesForm);
+  private readonly terms = viewChild(ContractTerms);
   private readonly details = viewChild(ContractAgreementActions);
   private readonly confirm = inject(UiConfirm);
   private readonly destroyRef = inject(DestroyRef);
@@ -153,7 +156,8 @@ export class ContractPreparation {
         if (previous === target) return;
         if (previous) this.facade.invalidate();
         if (!options) {
-          if (this.facade.template().status !== 'ready') {
+          const status = this.facade.template().status;
+          if (status !== 'ready' && status !== 'linked') {
             this.acceptedSelection.set(null);
             this.facade.load(null, null);
           }
@@ -173,7 +177,10 @@ export class ContractPreparation {
           } else if (previous && !this.staleDraft()) {
             this.selection().reset({
               categoryId: null,
-              product: null,
+              product:
+                previous.categoryId === null
+                  ? null
+                  : { id: previous.productId },
               familyId: previous.family.family_id,
             });
           }
@@ -234,7 +241,9 @@ export class ContractPreparation {
   private dirty(): boolean {
     return (
       this.facade.save.state().status !== 'saved' &&
-      (!!this.values()?.dirty() || !!this.details()?.dirty())
+      (!!this.values()?.dirty() ||
+        !!this.details()?.dirty() ||
+        !!this.terms()?.dirty())
     );
   }
 }
