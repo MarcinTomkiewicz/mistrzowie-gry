@@ -17,6 +17,7 @@ import {
   readTemplates,
 } from '../../../core/reads/client-contracts/admin-contract-templates.contract';
 import { contractCatalogContextReader } from '../../../core/reads/client-contracts/contract-catalog-context.contract';
+import { readContractCatalogTerms } from '../../../core/reads/client-contracts/contract-catalog-terms.contract';
 import { readFamilyContexts } from '../../../core/reads/client-contracts/contract-family-context.contract';
 import { readCatalogState } from '../../../core/reads/commercial-catalog/commercial-catalog.contract';
 import { AdminStaffingRealizationRead } from '../../../core/reads/staffing/admin-staffing-realization-read';
@@ -985,80 +986,319 @@ describe('Contract preparation selection', () => {
     expect(start).not.toHaveBeenCalled();
   });
 
-  it('adds and removes a paid variant in the configured group, with no default despite the policy', async () => {
-    const revision = snapshot(templates[3]).revision;
-    revision.configuration.groups = [
-      { id: 'extras', label: 'Pakiety', minRows: 0, maxRows: 1 },
-    ];
-    revision.configuration.fields.push({
-      ...configuration.fields[1],
-      id: 'extra',
-      kind: 'select',
-      groupId: 'extras',
-    });
-    revision.configuration.catalogBindings = [
-      { fieldId: 'extra', source: 'addonId' },
-    ];
-    TestBed.overrideProvider(AdminContractTemplates, {
-      useValue: {
-        listFamilyContexts,
-        getFormSections,
-        getConfiguration: () => of(revision),
-      },
-    });
-    const linked = context(id(23), null);
-    const product = context(id(21), id(3)).product;
-    if (!product) throw new Error('Missing published item');
-    linked.addons.push({
-      id: id(60),
-      kind: 'addon',
-      categoryRuleId: null,
-      productRuleId: null,
-      resolvedPrices: product.resolvedPrices,
-      resolvedParameters: product.resolvedParameters,
-      settlementParties: [],
-      data: {
-        ...product.data,
-        name: 'Materiały',
-        classification: 'addon',
-        addonPolicy: {
-          availability: 'paid',
-          quantitySource: 'one',
-          includedQuantity: null,
-          defaultSelected: true,
+  describe('Catalog rows in a confirmed group', () => {
+    let linked: ContractCatalogContext;
+    let revision: ReturnType<typeof snapshot>['revision'];
+    beforeEach(() => {
+      revision = snapshot(templates[3]).revision;
+      revision.configuration.groups = [
+        { id: 'extras', label: 'Pakiety', minRows: 0, maxRows: 1 },
+      ];
+      revision.configuration.fields.push({
+        ...configuration.fields[1],
+        id: 'extra',
+        kind: 'select',
+        groupId: 'extras',
+      });
+      revision.configuration.catalogBindings = [
+        { fieldId: 'extra', source: 'addonId' },
+      ];
+      TestBed.overrideProvider(AdminContractTemplates, {
+        useValue: {
+          listFamilyContexts,
+          getFormSections,
+          getConfiguration: () => of(revision),
         },
-      },
+      });
+      linked = context(id(23), null);
+      const product = context(id(21), id(3)).product;
+      if (!product) throw new Error('Missing published item');
+      linked.addons.push({
+        id: id(60),
+        kind: 'addon',
+        categoryRuleId: null,
+        productRuleId: null,
+        resolvedPrices: product.resolvedPrices,
+        resolvedParameters: product.resolvedParameters,
+        settlementParties: [],
+        data: {
+          ...product.data,
+          name: 'Materiały',
+          classification: 'addon',
+          addonPolicy: {
+            availability: 'paid',
+            quantitySource: 'one',
+            includedQuantity: null,
+            defaultSelected: true,
+          },
+        },
+      });
+      getContext.and.returnValue(of(linked));
     });
-    getContext.and.returnValue(of(linked));
-    await render();
-    await choose('family', 'category');
-    await clickAction(common.actions.addItem);
-    const select = fixture.debugElement
-      .query(By.css('app-contract-terms-line p-select'))
-      .injector.get(Select);
-    expect(labels(select)?.[0]).toContain('Materiały');
-    const form = root.querySelector<HTMLFormElement>('app-contract-terms form');
-    if (!form) throw new Error('Missing paid terms');
-    form.requestSubmit();
-    expect(resolveTerms).not.toHaveBeenCalled();
-    select.onOptionSelect(new Event('click'), select.options()?.[0], false);
-    await fixture.whenStable();
-    form.requestSubmit();
-    await fixture.whenStable();
-    const line = resolveTerms.calls.mostRecent().args[1].lines[0];
-    expect(line).toEqual(
-      jasmine.objectContaining({
+
+    it('adds and removes a paid variant in the configured group, with no default despite the policy', async () => {
+      await render();
+      await choose('family', 'category');
+      await clickAction(common.actions.addItem);
+      const select = fixture.debugElement
+        .query(By.css('app-contract-terms-line p-select'))
+        .injector.get(Select);
+      expect(labels(select)?.[0]).toContain('Materiały');
+      const form = root.querySelector<HTMLFormElement>(
+        'app-contract-terms form',
+      );
+      if (!form) throw new Error('Missing paid terms');
+      form.requestSubmit();
+      expect(resolveTerms).not.toHaveBeenCalled();
+      select.onOptionSelect(new Event('click'), select.options()?.[0], false);
+      await fixture.whenStable();
+      form.requestSubmit();
+      await fixture.whenStable();
+      const line = resolveTerms.calls.mostRecent().args[1].lines[0];
+      expect(line).toEqual(
+        jasmine.objectContaining({
+          groupId: 'extras',
+          rowId: jasmine.any(String),
+          itemId: id(60),
+          priceVariantId: id(30),
+          quantity: 1,
+          quantitySource: 'one',
+        }),
+      );
+      await clickAction(common.actions.removeItem);
+      form.requestSubmit();
+      expect(resolveTerms.calls.mostRecent().args[1].lines).toEqual([]);
+    });
+
+    it('blocks an unmet catalog minimum even without paid choices but leaves mixed manual rows to final values', async () => {
+      revision.configuration.groups = [
+        { id: 'extras', label: 'Pakiety', minRows: 1, maxRows: 1 },
+      ];
+      linked.addons = [];
+      await render();
+      await choose('family', 'category');
+      const form = root.querySelector<HTMLFormElement>(
+        'app-contract-terms form',
+      );
+      if (!form) throw new Error('Missing terms');
+      expect(form.textContent).toContain(
+        adminContractTemplates.preparation.groupErrors['row-count'],
+      );
+      form.requestSubmit();
+      expect(resolveTerms).not.toHaveBeenCalled();
+      await clickAction(common.actions.clear);
+      revision.configuration.fields[2].required = false;
+      await choose('family', 'category');
+      await clickAction(contractCatalog.terms.resolve);
+      expect(resolveTerms.calls.mostRecent().args[1].lines).toEqual([]);
+    });
+
+    it('keeps the included row through retry and description changes, invalidating the confirmed snapshot', async () => {
+      const item = linked.addons[0];
+      item.data.classification = 'standard';
+      item.data.prices = [];
+      item.resolvedPrices = [];
+      item.data.descriptions = [false, true].map((archived, index) => ({
+        id: id(70 + index),
+        name: archived ? 'Archiwum' : 'Opis',
+        archived,
+        definitionId: null,
+        content: {
+          sections: [{ blocks: [{ type: 'paragraph', text: 'Materiały' }] }],
+        },
+      }));
+      item.data.addonPolicy = {
+        availability: 'included',
+        defaultSelected: false,
+        quantitySource: 'one',
+        includedQuantity: {
+          multiplier: 1,
+          maxUnits: null,
+          priceVariantId: null,
+          billingPeriod: 'month',
+        },
+      };
+      const failure = throwError(
+        () => new EdgeFunctionError(409, 'CONFLICT', 'Conflict', {}, null),
+      );
+      resolveTerms.and.returnValue(failure);
+      await render();
+      await choose('family', 'category');
+      const view = fixture.debugElement
+        .query(By.directive(ContractTerms))
+        .injector.get(ContractTerms);
+      const form = root.querySelector<HTMLFormElement>(
+        'app-contract-terms form',
+      );
+      if (!form) throw new Error('Missing included terms');
+      const [group, description] = fixture.debugElement.queryAll(
+        By.css('app-contract-terms p-select'),
+      );
+      const selector = group.injector.get(Select);
+      const field = group.injector.get(FormField).state;
+      const descriptions = description.injector.get(Select);
+      expect(field().value()).toBeNull();
+      expect(field().invalid()).toBeTrue();
+      expect(form.textContent).toContain(contractCatalog.terms.placement);
+      form.requestSubmit();
+      expect(resolveTerms).not.toHaveBeenCalled();
+      selector.onOptionSelect(
+        new Event('click'),
+        selector.options()?.[0],
+        false,
+      );
+      selector.onInputBlur(new Event('blur'));
+      await fixture.whenStable();
+      expect(field().touched()).toBeTrue();
+      expect(view.dirty()).toBeTrue();
+      expect(field().value()).toBe('extras');
+      expect(labels(descriptions)).toEqual(['Opis']);
+      await clickAction(contractCatalog.terms.resolve);
+      const request = resolveTerms.calls.mostRecent().args[1];
+      const [placement] = request.includedPlacements;
+      expect(request.lines).toEqual([]);
+      expect(request.logisticsLines).toEqual([]);
+      expect(placement).toEqual({
+        itemId: item.id,
         groupId: 'extras',
         rowId: jasmine.any(String),
-        itemId: id(60),
-        priceVariantId: id(30),
-        quantity: 1,
-        quantitySource: 'one',
-      }),
-    );
-    await clickAction(common.actions.removeItem);
-    form.requestSubmit();
-    expect(resolveTerms.calls.mostRecent().args[1].lines).toEqual([]);
+        descriptionId: null,
+      });
+      const resolved = readContractCatalogTerms(
+        {
+          ...terms,
+          snapshot: {
+            ...terms.snapshot,
+            serviceFacts: request.serviceFacts,
+            prefill: {
+              extras: [{ id: placement.rowId, values: { extra: item.id } }],
+            },
+            includedEntitlements: [
+              {
+                addonId: item.id,
+                name: item.data.name,
+                policy: item.data.addonPolicy,
+                categoryRuleId: null,
+                productRuleId: null,
+                quantity: 1,
+                referenceTotal: null,
+                payableTotal: 0,
+                includedWorkMinutes: null,
+                priceVariant: null,
+                unitDurationMinutes: null,
+              },
+            ],
+            lines: [
+              {
+                ...placement,
+                kind: 'addon',
+                sourceDefinition: item,
+                selectedDescription: null,
+                effectiveParameters: item.resolvedParameters,
+                selectedVariant: null,
+                quantityTiers: [],
+                agreedAmount: null,
+                agreementReason: null,
+                percentage: null,
+                percentageBasisAmount: null,
+                promotion: null,
+                values: {
+                  itemName: item.data.name,
+                  descriptionText: null,
+                  settlement: null,
+                  priceVariantId: null,
+                  priceType: null,
+                  priceUnit: null,
+                  billingPeriod: 'month',
+                  chargeMode: 'unpriced',
+                  amountBasis: 'unit',
+                  quantitySource: 'one',
+                  quantity: 1,
+                  availability: 'included',
+                  isIncluded: true,
+                  isClientProvided: false,
+                  includedMaxUnits: null,
+                  includedMultiplier: 1,
+                  includedWorkMinutes: null,
+                  includedDiscountPercent: 100,
+                  catalogAmount: null,
+                  referenceAmount: null,
+                  referenceTotal: null,
+                  baseAmount: 0,
+                  amountAfterPromotion: 0,
+                  totalBeforePromotion: 0,
+                  totalAfterPromotion: 0,
+                  promotionKind: 'none',
+                  promotionScope: 'none',
+                  promotionValue: 0,
+                  promotionMonths: null,
+                  discountMode: 'percent',
+                  discountPercent: 100,
+                  discountAmount: null,
+                  durationMinutes: null,
+                  meetingCount: null,
+                  frequencyCount: null,
+                  frequencyInterval: null,
+                  frequencyUnit: null,
+                  cooperationMode: null,
+                  cooperationCount: null,
+                  cooperationUnit: null,
+                  participantsMin: null,
+                  participantsMax: null,
+                  facilitatorsMin: null,
+                  facilitatorsMax: null,
+                },
+              },
+            ],
+          },
+        },
+        'terms',
+      );
+      resolveTerms.and.returnValue(of(resolved));
+      await clickAction(common.actions.retry);
+      expect(resolveTerms.calls.mostRecent().args[1]).toBe(request);
+      await clickAction(common.actions.confirm);
+      expect(view.confirmed()?.terms).toBe(resolved);
+      const summary = form
+        .querySelector('app-contract-terms-summary')
+        ?.textContent?.replace(/\s+/gu, ' ');
+      expect(summary).toContain(item.data.name);
+      expect(summary).toContain(
+        contractCatalog.sources.referenceTotal +
+          ': ' +
+          common.values.unspecified,
+      );
+      expect(summary).toContain(contractCatalog.terms.includedPayable + ': 0');
+      expect(summary).toContain('100%');
+      expect(summary).not.toContain(contractCatalog.sources.promotionValue);
+      descriptions.onOptionSelect(
+        new Event('click'),
+        descriptions.options()?.[0],
+        false,
+      );
+      expect(view.confirmed()).toBeNull();
+      await fixture.whenStable();
+      expect(form.querySelector('app-contract-terms-summary')).toBeNull();
+      expect(resolveTerms).toHaveBeenCalledTimes(2);
+      resolveTerms.and.returnValue(NEVER);
+      await clickAction(contractCatalog.terms.resolve);
+      expect(
+        resolveTerms.calls.mostRecent().args[1].includedPlacements,
+      ).toEqual([{ ...placement, descriptionId: id(70) }]);
+      expect(placement.descriptionId).toBeNull();
+      descriptions.clear();
+      await fixture.whenStable();
+      await clickAction(contractCatalog.terms.resolve);
+      expect(
+        resolveTerms.calls.mostRecent().args[1].includedPlacements,
+      ).toEqual([placement]);
+      locked.set(true);
+      await fixture.whenStable();
+      expect(selector.$disabled()).toBeTrue();
+      expect(descriptions.$disabled()).toBeTrue();
+      expect(generate).not.toHaveBeenCalled();
+      expect(start).not.toHaveBeenCalled();
+    });
   });
 
   const terms: ContractCatalogTerms = {

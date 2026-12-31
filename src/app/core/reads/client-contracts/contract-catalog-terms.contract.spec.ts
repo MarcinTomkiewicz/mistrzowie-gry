@@ -720,7 +720,7 @@ describe('Contract catalog terms', () => {
       });
     });
 
-    it('checks the work duration even if both copies agree on the wrong minutes', () => {
+    it('retains the uncapped six participants for both monthly frequencies and rejects inconsistent work minutes', () => {
       const participantPolicy = {
         ...addonPolicy,
         quantitySource: 'participants',
@@ -760,6 +760,38 @@ describe('Contract catalog terms', () => {
         includedEntitlements: [entitlement],
       };
       preserves(terms);
+      for (const count of [2, 4]) {
+        const meetings = {
+          frequency: { count, interval: 1, unit: 'month' },
+          meetingCount: null,
+          cooperationLength: null,
+        };
+        const subscription = {
+          ...base,
+          sourceDefinition: {
+            ...product,
+            data: {
+              ...product.data,
+              meetings: { mode: 'custom', presetId: null, value: meetings },
+            },
+            resolvedParameters: { ...parameters, meetings },
+          },
+          effectiveParameters: { ...base.effectiveParameters, meetings },
+          values: {
+            ...base.values,
+            frequencyCount: count,
+            frequencyInterval: 1,
+            frequencyUnit: 'month',
+          },
+        };
+        preserves({
+          ...terms,
+          productId: product.id,
+          lines: [subscription, six],
+          constants: byProduct.constants,
+          prefill: { ...byProduct.prefill, ...terms.prefill },
+        });
+      }
       rejects({
         ...terms,
         lines: [{ ...six, values: { ...six.values, includedWorkMinutes: 1 } }],
@@ -774,6 +806,76 @@ describe('Contract catalog terms', () => {
           },
         ],
         includedEntitlements: [{ ...entry, includedWorkMinutes: 0 }],
+      });
+    });
+
+    it('preserves an effective event policy and its server totals for two tables independently of five participants', () => {
+      const eventVariant = {
+        ...variant,
+        billingPeriod: null,
+        price: { ...price, unit: 'session', amount: 30 },
+        parameters: { durationMinutes: 30 },
+      };
+      const eventPolicy = {
+        ...addonPolicy,
+        quantitySource: 'facilitators',
+        includedQuantity: {
+          ...includedQuantity,
+          multiplier: 4,
+          billingPeriod: 'one_time',
+          priceVariantId: variant.id,
+        },
+      };
+      const eventAddon = {
+        ...addon,
+        categoryRuleId: id(44),
+        data: {
+          ...addon.data,
+          variantParameterKeys: ['durationMinutes'],
+          addonPolicy: eventPolicy,
+          prices: [eventVariant],
+        },
+        resolvedPrices: [eventVariant],
+      };
+      preserves({
+        ...complete,
+        serviceFacts: { participants: 5, facilitators: 2, groupSizes: [3, 2] },
+        lines: [
+          {
+            ...included,
+            sourceDefinition: eventAddon,
+            selectedVariant: eventVariant,
+            effectiveParameters: { ...parameters, duration: 30 },
+            values: {
+              ...included.values,
+              priceVariantId: variant.id,
+              chargeMode: 'selected',
+              priceType: 'fixed',
+              priceUnit: 'session',
+              billingPeriod: 'one_time',
+              quantitySource: 'facilitators',
+              includedMultiplier: 4,
+              quantity: 8,
+              durationMinutes: 30,
+              includedWorkMinutes: 240,
+              catalogAmount: 30,
+              referenceAmount: 30,
+              referenceTotal: 240,
+            },
+          },
+        ],
+        includedEntitlements: [
+          {
+            ...entry,
+            categoryRuleId: eventAddon.categoryRuleId,
+            policy: eventPolicy,
+            priceVariant: eventVariant,
+            quantity: 8,
+            unitDurationMinutes: 30,
+            includedWorkMinutes: 240,
+            referenceTotal: 240,
+          },
+        ],
       });
     });
   });

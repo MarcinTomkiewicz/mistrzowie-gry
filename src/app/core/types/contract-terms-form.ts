@@ -57,6 +57,7 @@ export type ContractLineDraft = Pick<
 export type ContractTermsDraft = Omit<CatalogServiceFacts, 'groupSizes'> & {
   groupSizes: string;
   lines: ContractLineDraft[];
+  includedPlacements: ContractCatalogTermsRequest['includedPlacements'];
 };
 
 export type ContractTermsResolution =

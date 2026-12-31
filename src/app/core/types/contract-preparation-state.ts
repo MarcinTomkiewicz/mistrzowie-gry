@@ -13,6 +13,7 @@ import type {
   VerifiedContractTemplate,
 } from './contract-pdf';
 import type {
+  ContractField,
   ContractFormSubmission,
   ContractGroup,
   ContractValueIssue,
@@ -23,7 +24,7 @@ export type ContractPreparationLoadState =
   | {
       status: 'linked';
       context: ContractCatalogContext;
-      groups: ContractGroup[];
+      groups: (ContractGroup & Pick<ContractField, 'required'>)[];
     }
   | {
       status: 'ready';

@@ -10,7 +10,6 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 
-import { RichContent } from '../../../common/rich-content/rich-content';
 import {
   emptyContractLine,
   requiresAgreement,
@@ -26,6 +25,7 @@ import type {
   ContractPriceOption,
 } from '../../../core/types/contract-terms-form';
 import { CatalogContextPrices } from '../admin-commercial-catalog/catalog-context-prices';
+import { ContractTermsDescription } from './contract-terms-description';
 import { createContractTermsI18n } from './contract-terms.i18n';
 
 @Component({
@@ -37,7 +37,7 @@ import { createContractTermsI18n } from './contract-terms.i18n';
     SelectModule,
     TooltipModule,
     CatalogContextPrices,
-    RichContent,
+    ContractTermsDescription,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract-terms-line.html',
@@ -65,15 +65,6 @@ export class ContractTermsLine {
     const key = this.row().choice().value();
     return this.choices().find((option) => option.key === key);
   });
-  protected readonly descriptions = computed(
-    () =>
-      this.selected()?.item.data.descriptions.filter((d) => !d.archived) ?? [],
-  );
-  protected readonly description = computed(() =>
-    this.descriptions().find(
-      (d) => d.id === this.row().descriptionId().value(),
-    ),
-  );
   protected readonly quote = requiresAgreement;
   protected readonly periods = computed(() =>
     CATALOG_AGREEMENT_PERIODS.map((value) => ({

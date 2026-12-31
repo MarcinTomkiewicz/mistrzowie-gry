@@ -10,9 +10,17 @@ import {
   type Signal,
   type SimpleChanges,
 } from '@angular/core';
-import { disabled, form, FormField, validate } from '@angular/forms/signals';
+import {
+  applyEach,
+  disabled,
+  form,
+  FormField,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 
 import {
   contractTermsDraft,
@@ -20,6 +28,7 @@ import {
   contractTermsRequest,
   emptyContractLine,
 } from '../../../core/domain/client-contracts/contract-terms-form';
+import { contractGroupCapacity } from '../../../core/domain/client-contracts/contract-terms-groups';
 import { Platform } from '../../../core/services/platform/platform';
 import type { ContractGroup } from '../../../core/types/contract-template-configuration';
 import type { LinkedPreparation } from '../../../core/types/contract-terms-form';
@@ -27,7 +36,9 @@ import { ReadError } from '../../common/read-error/read-error';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractPreparationFacade } from './contract-preparation-facade';
 import { injectContractTermsResolution } from './contract-terms-resolution';
+import { ContractTermsDescription } from './contract-terms-description';
 import { ContractTermsLine } from './contract-terms-line';
+import { ContractTermsSummary } from './contract-terms-summary';
 import { createContractTermsI18n } from './contract-terms.i18n';
 
 @Component({
@@ -36,7 +47,10 @@ import { createContractTermsI18n } from './contract-terms.i18n';
     FormField,
     ButtonModule,
     InputTextModule,
+    SelectModule,
+    ContractTermsDescription,
     ContractTermsLine,
+    ContractTermsSummary,
     ReadError,
   ],
   templateUrl: './contract-terms.html',
@@ -60,7 +74,9 @@ export class ContractTerms implements OnChanges {
       this.facade.template() !== this.source(),
   );
   private readonly draft = linkedSignal(() =>
-    contractTermsDraft(this.source().context),
+    contractTermsDraft(this.source(), () =>
+      this.platform.isBrowser ? crypto.randomUUID() : null,
+    ),
   );
   private readonly request = computed(() =>
     this.locked()
@@ -70,6 +86,11 @@ export class ContractTerms implements OnChanges {
   protected readonly fields = form(this.draft, (path) => {
     // A pending selection is inert. Disabling it would hide dirty fields from the discard guard.
     disabled(path, this.facade.contextLocked);
+    applyEach(path.includedPlacements, (placement) => {
+      required(placement.groupId, {
+        when: () => this.source().groups.length > 0,
+      });
+    });
     validate(path, () => (this.request() ? null : { kind: 'invalidTerms' }));
   });
   protected readonly resolution = injectContractTermsResolution(
@@ -86,12 +107,7 @@ export class ContractTerms implements OnChanges {
   }
 
   protected readonly groups = computed(() =>
-    this.source().groups.map((group) => ({
-      group,
-      full:
-        this.draft().lines.filter((row) => row.groupId === group.id).length >=
-        group.maxRows,
-    })),
+    contractGroupCapacity(this.source().groups, this.draft()),
   );
 
   protected add(group: ContractGroup): void {

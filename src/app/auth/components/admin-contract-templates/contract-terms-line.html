@@ -1,6 +1,5 @@
 @let copy = i18n.terms();
 @let actions = i18n.actions();
-@let labels = i18n.labels();
 @let sources = i18n.sources();
 @let fields = row();
 @let line = fields().value();
@@ -30,30 +29,11 @@
       <small class="text-wrap-anywhere">{{ price.note }}</small>
     }
   }
-  @if (descriptions().length) {
-    <div class="flex-col-start-stretch gap-xs min-w-0">
-      <label [id]="id() + '-description-label'" [for]="id() + '-description'">{{
-        labels.description
-      }}</label>
-      <p-select
-        size="small"
-        class="w-100 min-w-0"
-        [inputId]="id() + '-description'"
-        [ariaLabelledBy]="id() + '-description-label'"
-        [formField]="fields.descriptionId"
-        [options]="descriptions()"
-        optionLabel="name"
-        optionValue="id"
-        [showClear]="true"
-        [pt]="wrap"
-        [placeholder]="actions.select"
-        appendTo="body"
-      />
-      @if (description(); as selectedText) {
-        <app-rich-content [content]="selectedText.content" />
-      }
-    </div>
-  }
+  <app-contract-terms-description
+    [id]="id()"
+    [field]="fields.descriptionId"
+    [descriptions]="option.item.data.descriptions"
+  />
   <div class="mg-grid-3 grid-items-start gap-md min-w-0">
     <div class="flex-col-start-stretch gap-xs min-w-0">
       <span>{{ i18n.commercial().fields.quantitySource }}</span>

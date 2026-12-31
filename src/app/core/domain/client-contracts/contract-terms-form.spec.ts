@@ -76,7 +76,14 @@ describe('Contract terms from configured catalog choices', () => {
       },
     ],
   };
-  const group = { id: 'extras', label: 'Pakiety', minRows: 0, maxRows: 1 };
+  const group = {
+    id: 'extras',
+    label: 'Pakiety',
+    minRows: 1,
+    maxRows: 1,
+    required: false,
+  };
+  const nextRowId = () => id(11);
   const source: LinkedPreparation = {
     status: 'linked',
     groups: [group],
@@ -190,7 +197,7 @@ describe('Contract terms from configured catalog choices', () => {
   };
 
   it('uses the whole tier schedule only after a choice and never fabricates a split', () => {
-    const draft = contractTermsDraft(source.context);
+    const draft = contractTermsDraft(source, nextRowId);
     const options = contractTermsOptions(source);
     const request = () => contractTermsRequest(source, options, draft);
     expect(request()).toBeNull();
@@ -225,7 +232,7 @@ describe('Contract terms from configured catalog choices', () => {
       actual.id,
       percent.id,
     ]);
-    const draft = contractTermsDraft(category.context);
+    const draft = contractTermsDraft(category, nextRowId);
     const request = () => contractTermsRequest(category, options, draft);
     expect(request()?.lines).toEqual([]);
     const row = emptyContractLine({ groupId: group.id, rowId: id(11) });
@@ -268,7 +275,7 @@ describe('Contract terms from configured catalog choices', () => {
 
   it('keeps the negotiated percentage separate from the periodic promotion', () => {
     const options = contractTermsOptions(category);
-    const draft = contractTermsDraft(category.context);
+    const draft = contractTermsDraft(category, nextRowId);
     const row = emptyContractLine({ groupId: group.id, rowId: id(12) });
     row.choice = options.addons[2].key;
     row.quantity = 1;
@@ -302,28 +309,138 @@ describe('Contract terms from configured catalog choices', () => {
     );
   });
 
-  it('blocks required included placement without inventing a row', () => {
-    const included = structuredClone(addon);
-    included.data.addonPolicy.availability = 'included';
-    included.data.addonPolicy.includedQuantity = {
+  const included = structuredClone(addon);
+  included.id = id(30);
+  included.data.addonPolicy = {
+    availability: 'included',
+    defaultSelected: true,
+    quantitySource: 'participants',
+    includedQuantity: {
       priceVariantId: quote.id,
       billingPeriod: 'month',
       maxUnits: null,
       multiplier: 1,
-    };
-    included.data.addonPolicy.quantitySource = 'one';
-    const linked = {
-      ...category,
-      context: { ...category.context, addons: [included] },
-    };
-    const draft = contractTermsDraft(linked.context);
+    },
+  };
+  const linked: LinkedPreparation = {
+    ...category,
+    context: { ...category.context, addons: [included] },
+  };
+
+  it('places a selected default in the sole configured group without charging an explicit row', () => {
+    const draft = contractTermsDraft(linked, nextRowId);
+    draft.participants = 6;
     const options = contractTermsOptions(linked);
     expect(options.addons).toEqual([]);
+    const request = contractTermsRequest(linked, options, draft);
+    expect(request?.includedPlacements).toEqual([
+      {
+        itemId: included.id,
+        groupId: group.id,
+        rowId: id(11),
+        descriptionId: null,
+      },
+    ]);
+    expect(request?.lines).toEqual([]);
+    expect(request?.logisticsLines).toEqual([]);
+    expect(request?.serviceFacts.participants).toBe(6);
+    draft.includedPlacements = [];
     expect(contractTermsRequest(linked, options, draft)).toBeNull();
-    linked.groups = [];
+  });
+
+  it('requires an explicit choice for ambiguous defaults or an unselected included item even in a mixed group', () => {
+    const other = { ...group, id: 'other' };
+    const source = structuredClone(linked);
+    source.groups.push(other);
+    const draft = contractTermsDraft(source, nextRowId);
+    draft.participants = 6;
+    const request = () =>
+      contractTermsRequest(source, contractTermsOptions(source), draft);
+    const placement = draft.includedPlacements[0];
+    expect(placement.groupId).toBeNull();
+    expect(request()).toBeNull();
+    placement.groupId = 'manual';
+    expect(request()).toBeNull();
+    placement.groupId = other.id;
+    placement.descriptionId = id(21);
+    expect(request()).toBeNull();
+    placement.descriptionId = id(20);
+    const resolved = request();
+    expect(resolved?.includedPlacements).toEqual([
+      {
+        itemId: included.id,
+        groupId: other.id,
+        rowId: id(11),
+        descriptionId: id(20),
+      },
+    ]);
+    placement.groupId = group.id;
+    placement.descriptionId = null;
+    expect(request()?.includedPlacements[0].rowId).toBe(id(11));
+    expect(resolved?.includedPlacements[0].groupId).toBe(other.id);
+    source.groups = [group];
+    source.context.addons[0].data.addonPolicy.defaultSelected = false;
+    const unselected = contractTermsDraft(source, nextRowId);
+    expect(unselected.includedPlacements[0].groupId).toBeNull();
     expect(
-      contractTermsRequest(linked, contractTermsOptions(linked), draft)
-        ?.includedPlacements,
-    ).toEqual([]);
+      contractTermsRequest(source, contractTermsOptions(source), unselected),
+    ).toBeNull();
+  });
+
+  it('keeps an optional active description with null placement outside bound groups', () => {
+    const source = { ...linked, groups: [] };
+    const draft = contractTermsDraft(source, nextRowId);
+    draft.participants = 6;
+    const request = () =>
+      contractTermsRequest(source, contractTermsOptions(source), draft);
+    const placement = draft.includedPlacements[0];
+    expect(request()?.includedPlacements).toEqual([
+      { itemId: included.id, groupId: null, rowId: null, descriptionId: null },
+    ]);
+    placement.descriptionId = id(20);
+    expect(request()?.includedPlacements[0].descriptionId).toBe(id(20));
+    placement.rowId = id(11);
+    expect(request()).toBeNull();
+    placement.groupId = group.id;
+    expect(request()).toBeNull();
+  });
+
+  it('shares row bounds and UUIDs with paid items and rejects duplicate or substituted entitlements', () => {
+    const catalogOnly = { ...group, required: true, minRows: 2, maxRows: 2 };
+    const source = {
+      ...linked,
+      groups: [catalogOnly],
+      context: { ...linked.context, addons: [addon, included] },
+    };
+    const options = contractTermsOptions(source);
+    const draft = contractTermsDraft(source, nextRowId);
+    draft.participants = 6;
+    const request = () => contractTermsRequest(source, options, draft);
+    expect(request()).toBeNull();
+    const row = emptyContractLine({ groupId: group.id, rowId: id(11) });
+    row.choice = options.addons[1].key;
+    row.quantity = 1;
+    draft.lines.push(row);
+    expect(request()).toBeNull();
+    row.rowId = id(12);
+    expect(request()?.lines.map((line) => line.itemId)).toEqual([addon.id]);
+    draft.lines.push({ ...row, rowId: id(13) });
+    expect(request()).toBeNull();
+    draft.lines.pop();
+    catalogOnly.required = false;
+    catalogOnly.maxRows = 1;
+    catalogOnly.minRows = 1;
+    expect(request()).toBeNull();
+    draft.lines = [];
+    expect(request()?.lines).toEqual([]);
+    draft.includedPlacements.push({
+      ...draft.includedPlacements[0],
+      rowId: id(14),
+    });
+    catalogOnly.maxRows = 2;
+    expect(request()).toBeNull();
+    draft.includedPlacements.pop();
+    draft.includedPlacements[0].itemId = addon.id;
+    expect(request()).toBeNull();
   });
 });

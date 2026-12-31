@@ -1,0 +1,96 @@
+@let snapshot = terms();
+@let copy = i18n.terms();
+@let labels = i18n.labels();
+@let sources = i18n.sources();
+<div role="status" class="flex-row-start-center flex-wrap gap-md">
+  <strong>{{ snapshot.categoryName }}</strong>
+  <span
+    >{{ labels.participants }}:
+    {{ snapshot.serviceFacts.participants ?? i18n.values().notProvided }}</span
+  >
+  <span
+    >{{ labels.facilitatorCount }}:
+    {{ snapshot.serviceFacts.facilitators ?? i18n.values().notProvided }}</span
+  >
+</div>
+@for (line of snapshot.lines; track line) {
+  @let values = line.values;
+  @if (values.availability === 'paid' || values.isIncluded) {
+    <section class="mg-card flex-col-start-stretch gap-xs text-wrap-anywhere">
+      <strong
+        >{{ values.itemName }} -
+        {{ i18n.agreementPeriods()[values.billingPeriod] }}</strong
+      >
+      @if (values.descriptionText) {
+        <span>{{ values.descriptionText }}</span>
+      }
+      <span
+        >{{ sources.quantity }}: {{ values.quantity }} -
+        {{ i18n.quantitySources()[values.quantitySource] }}</span
+      >
+      @if (entitlements().get(line.itemId); as included) {
+        <strong>{{ i18n.commercial().addonAvailability.included }}</strong>
+        <span
+          >{{ sources.includedWorkMinutes }}:
+          {{ included.includedWorkMinutes ?? i18n.values().unspecified }}</span
+        >
+        <span
+          >{{ sources.referenceTotal }}:
+          {{ i18n.amount(included.referenceTotal) }}</span
+        >
+        <span
+          >{{ sources.includedDiscountPercent }}:
+          {{ values.includedDiscountPercent }}%</span
+        >
+        <strong
+          >{{ copy.includedPayable }}:
+          {{ i18n.amount(included.payableTotal) }}</strong
+        >
+      } @else {
+        <span
+          >{{ i18n.price().editor.fields.basis }}:
+          {{ copy[values.amountBasis] }}</span
+        >
+        <span
+          >{{ sources.catalogAmount }}:
+          {{ i18n.amount(values.catalogAmount) }}</span
+        >
+        <span
+          >{{ sources.baseAmount }}: {{ i18n.amount(values.baseAmount) }}</span
+        >
+        @if (line.promotion) {
+          <span
+            >{{ sources.promotionValue }}:
+            {{
+              line.promotion.kind === 'percent'
+                ? line.promotion.value + '%'
+                : i18n.amount(line.promotion.value)
+            }}
+          </span>
+          @if (line.promotion.startMonth) {
+            <span
+              >{{ copy.startMonth }}: {{ line.promotion.startMonth }} -
+              {{ sources.promotionMonths }}: {{ line.promotion.months }}</span
+            >
+          }
+          <span
+            >{{ sources.amountAfterPromotion }}:
+            {{ i18n.amount(values.amountAfterPromotion) }}</span
+          >
+          <span
+            >{{ sources.totalBeforePromotion }}:
+            {{ i18n.amount(values.totalBeforePromotion) }}</span
+          >
+        }
+        <strong
+          >{{ sources.totalAfterPromotion }}:
+          {{
+            values.totalAfterPromotion === null
+              ? copy.unknown
+              : i18n.amount(values.totalAfterPromotion)
+          }}</strong
+        >
+      }
+    </section>
+  }
+}

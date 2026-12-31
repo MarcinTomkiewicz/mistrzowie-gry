@@ -17,7 +17,7 @@ import {
   matchesContractCatalogContext,
 } from '../../../core/domain/client-contracts/contract-preparation-selection';
 import { hasCompleteConfiguration } from '../../../core/domain/client-contracts/contract-template-validation';
-import { contractAddonGroups } from '../../../core/domain/client-contracts/contract-terms-form';
+import { contractAddonGroups } from '../../../core/domain/client-contracts/contract-terms-groups';
 import { AdminContractAgreements } from '../../../core/services/admin-contract-templates/admin-contract-agreements';
 import { AdminContractCatalog } from '../../../core/services/admin-contract-templates/admin-contract-catalog';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';

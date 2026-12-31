@@ -1,0 +1,27 @@
+@if (active().length) {
+  <div class="flex-col-start-stretch gap-xs min-w-0">
+    <label [id]="id() + '-description-label'" [for]="id() + '-description'">{{
+      i18n.labels().description
+    }}</label>
+    <p-select
+      size="small"
+      class="w-100 min-w-0"
+      [inputId]="id() + '-description'"
+      [ariaLabelledBy]="id() + '-description-label'"
+      [formField]="field()"
+      [options]="active()"
+      optionLabel="name"
+      optionValue="id"
+      [showClear]="true"
+      [pt]="{
+        label: { class: 'text-wrap-anywhere' },
+        optionLabel: { class: 'text-wrap-anywhere' },
+      }"
+      [placeholder]="i18n.actions().select"
+      appendTo="body"
+    />
+    @if (description(); as selectedText) {
+      <app-rich-content [content]="selectedText.content" />
+    }
+  </div>
+}
