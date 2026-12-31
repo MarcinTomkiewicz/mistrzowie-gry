@@ -1,5 +1,5 @@
-import { withSupabase } from "npm:@supabase/server@^1";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@^2";
+import { withSupabase } from 'npm:@supabase/server@^1';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@^2';
 
 import {
   DocumentConflictError,
@@ -10,35 +10,47 @@ import {
   readDocumentRpc,
   readSingleDocumentRpc,
   successResponse,
-} from "../_shared/document-api.ts";
-import { readFormData, readJson } from "../_shared/http.ts";
-import { type ClientContractsDatabase, RPC } from "./contracts.ts";
-import { parseAgreementUploadRequest, parseJsonRequest, parseTemplateUploadRequest } from "./requests.ts";
+} from '../_shared/document-api.ts';
+import { readFormData, readJson } from '../_shared/http.ts';
+import { type ClientContractsDatabase, RPC } from './contracts.ts';
+import {
+  parseAgreementUploadRequest,
+  parseJsonRequest,
+  parseTemplateUploadRequest,
+} from './requests.ts';
 import {
   deleteContractTemplate,
   getContractDownload,
   registerAgreementPdf,
   storeTemplatePdf,
-} from "./storage.ts";
+} from './storage.ts';
 
 const authenticatedFetch = withSupabase(
-  { auth: "user" },
+  { auth: 'user' },
   async (request, context) => {
     const requestId = crypto.randomUUID();
     const client: SupabaseClient<ClientContractsDatabase> = context.supabase;
     try {
-      if (request.method !== "POST") throw new DocumentRequestError();
+      if (request.method !== 'POST') throw new DocumentRequestError();
 
-      const contentType = request.headers.get("content-type")?.toLowerCase();
-      if (contentType?.startsWith("multipart/form-data")) {
+      const contentType = request.headers.get('content-type')?.toLowerCase();
+      if (contentType?.startsWith('multipart/form-data')) {
         const form = await readFormData(request, DocumentRequestError);
-        if (form.get("action") !== "uploadTemplate") {
-          return successResponse(await registerAgreementPdf(
-            client, context.supabaseAdmin, parseAgreementUploadRequest(form), requestId,
-          ));
+        if (form.get('action') !== 'uploadTemplate') {
+          return successResponse(
+            await registerAgreementPdf(
+              client,
+              context.supabaseAdmin,
+              parseAgreementUploadRequest(form),
+              requestId,
+            ),
+          );
         }
         const upload = parseTemplateUploadRequest(form);
-        const families = await readDocumentRpc(RPC.listFamilies, client.rpc(RPC.listFamilies));
+        const families = await readDocumentRpc(
+          RPC.listFamilies,
+          client.rpc(RPC.listFamilies),
+        );
         const family = families.find(({ family }) => family === upload.family);
         if (!family) throw new DocumentNotFoundError();
         if (family.family_id !== upload.expectedFamilyId) {
@@ -58,30 +70,46 @@ const authenticatedFetch = withSupabase(
         await readJson(request, DocumentRequestError),
       );
       switch (action.action) {
-        case "listFamilies":
-        case "listFamilyContexts":
-        case "listTemplates":
-        case "listAgreements":
-        case "listCounterparties":
+        case 'listFamilies':
+        case 'listFamilyContexts':
+        case 'listTemplates':
+        case 'listAgreements':
+        case 'listCounterparties':
           return successResponse(
-            await readDocumentRpc(RPC[action.action], client.rpc(RPC[action.action])),
+            await readDocumentRpc(
+              RPC[action.action],
+              client.rpc(RPC[action.action]),
+            ),
           );
-        case "saveFamilyContext":
+        case 'getCatalogContext':
           return successResponse(
-            await readDocumentRpc(RPC.saveFamilyContext, client.rpc(RPC.saveFamilyContext, action.args)),
+            await readDocumentRpc(
+              RPC.getCatalogContext,
+              client.rpc(RPC.getCatalogContext, action.args),
+            ),
           );
-        case "createFamily":
-        case "renameFamily":
-        case "deleteFamily":
-        case "getTemplateConfiguration":
-        case "saveTemplateConfiguration":
-        case "copyTemplateConfiguration":
-        case "reassignTemplate":
-        case "approveTemplate":
+        case 'saveFamilyContext':
           return successResponse(
-            await readSingleDocumentRpc<unknown>(RPC[action.action], client.rpc(RPC[action.action], action.args)),
+            await readDocumentRpc(
+              RPC.saveFamilyContext,
+              client.rpc(RPC.saveFamilyContext, action.args),
+            ),
           );
-        case "deleteTemplate":
+        case 'createFamily':
+        case 'renameFamily':
+        case 'deleteFamily':
+        case 'getTemplateConfiguration':
+        case 'saveTemplateConfiguration':
+        case 'copyTemplateConfiguration':
+        case 'reassignTemplate':
+        case 'approveTemplate':
+          return successResponse(
+            await readSingleDocumentRpc<unknown>(
+              RPC[action.action],
+              client.rpc(RPC[action.action], action.args),
+            ),
+          );
+        case 'deleteTemplate':
           return successResponse(
             await deleteContractTemplate(
               client,
@@ -91,7 +119,7 @@ const authenticatedFetch = withSupabase(
               requestId,
             ),
           );
-        case "getDownloadUrl":
+        case 'getDownloadUrl':
           return successResponse(
             await getContractDownload(
               client,

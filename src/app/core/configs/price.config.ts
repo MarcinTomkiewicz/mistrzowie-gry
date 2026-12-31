@@ -3,7 +3,7 @@ import type {
   BillingUnit,
   PercentageBasis,
   PriceType,
-} from '../types/price';
+} from '../types/price.ts';
 
 export const PRICE_TYPES = [
   'fixed',

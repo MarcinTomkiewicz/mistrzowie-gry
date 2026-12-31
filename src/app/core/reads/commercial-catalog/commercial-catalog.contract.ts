@@ -1,37 +1,62 @@
 import { isCatalogDescriptionItemTarget } from '../../domain/commercial-catalog/catalog-descriptions';
-import { validMealTariffs } from '../../domain/commercial-catalog/catalog-logistics';
 import { hasDuplicateActiveCatalogNames } from '../../domain/commercial-catalog/catalog-names';
-import { allowsCatalogParameters, isCatalogTier } from '../../domain/commercial-catalog/catalog-prices';
+import { allowsCatalogParameters } from '../../domain/commercial-catalog/catalog-prices';
 import { catalogReferenceCheck } from '../../domain/commercial-catalog/catalog-references';
 import { hasDuplicateServicePresetNames } from '../../domain/commercial-catalog/catalog-service-presets';
 import { hasDuplicateActiveSettlementPartyNames } from '../../domain/commercial-catalog/catalog-settlement-parties';
 import {
-  CATALOG_LOGISTICS_PURPOSES, CATALOG_STATES, CATALOG_TAX_MODES, type CatalogContext, type CatalogDocument,
-  type CatalogItem, type CatalogResolvedLogistics, type CatalogRule, type CatalogState,
+  CATALOG_STATES,
+  CATALOG_TAX_MODES,
+  type CatalogContext,
+  type CatalogDocument,
+  type CatalogRule,
+  type CatalogState,
 } from '../../types/commercial-catalog';
+import type { CommercialTaxDisplayMode } from '../../types/commercial-page';
 import {
-  assertEdgeContract, createEdgeLiteralReader, createEdgeNullableReader,
-  readEdgeBoolean, readEdgeNullableTimestamp, readEdgeObject,
+  assertEdgeContract,
+  createEdgeLiteralReader,
+  createEdgeNullableReader,
+  readEdgeBoolean,
+  readEdgeNullableTimestamp,
+  readEdgeObject,
 } from '../../utils/edge-contract';
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
 import {
-  catalogUniqueArray, readCatalogId, readCatalogNullableId, readCatalogPosition, readCatalogRevision,
-  readCatalogSettlementPartyName, readCatalogText, readNullableFingerprint,
+  assertCatalogTariffs,
+  assertResolvedCatalogItems,
+  resolvedCatalogFields,
+} from './catalog-context.contract';
+import {
+  catalogUniqueArray,
+  readCatalogId,
+  readCatalogNullableId,
+  readCatalogPosition,
+  readCatalogRevision,
+  readCatalogSettlementPartyName,
+  readCatalogText,
+  readNullableFingerprint,
 } from './catalog-fields';
 import {
-  readArchivedCatalogOverrides, readCatalogItem, readCatalogOverrides, readCatalogResolvedAddon,
-  readCatalogResolvedLogistics, readCatalogResolvedProduct,
+  readArchivedCatalogOverrides,
+  readCatalogItem,
+  readCatalogOverrides,
 } from './catalog-items.contract';
-import { readDescriptionDefinitions, readLogisticsPolicies } from './catalog-policies.contract';
+import {
+  readDescriptionDefinitions,
+  readLogisticsPolicies,
+} from './catalog-policies.contract';
 import { readCatalogServicePreset } from './catalog-service-parameters.contract';
 
-const readCategory = createStrictEdgeObjectReader({
+export const readCatalogCategory = createStrictEdgeObjectReader({
   id: readCatalogId,
   data: createStrictEdgeObjectReader({
     name: readCatalogText,
     position: readCatalogPosition,
     archived: readEdgeBoolean,
-    taxDisplayMode: createEdgeLiteralReader(CATALOG_TAX_MODES),
+    taxDisplayMode: createEdgeLiteralReader(
+      CATALOG_TAX_MODES satisfies readonly CommercialTaxDisplayMode[],
+    ),
   }),
 });
 
@@ -57,15 +82,22 @@ const readRule = createStrictEdgeObjectReader({
   data: (value: unknown, path: string): CatalogRule['data'] => {
     const { archived, overrides } = readRuleData(value, path);
     const overridesPath = `${path}.overrides`;
-    assertEdgeContract(Object.keys(overrides).length > 0, overridesPath, 'non-empty catalog overrides');
+    assertEdgeContract(
+      Object.keys(overrides).length > 0,
+      overridesPath,
+      'non-empty catalog overrides',
+    );
     return archived
-      ? { archived, overrides: readArchivedCatalogOverrides(overrides, overridesPath) }
+      ? {
+          archived,
+          overrides: readArchivedCatalogOverrides(overrides, overridesPath),
+        }
       : { archived, overrides: readCatalogOverrides(overrides, overridesPath) };
   },
 });
 
 const readDocumentShape = createStrictEdgeObjectReader({
-  categories: catalogUniqueArray(readCategory, ({ id }) => id),
+  categories: catalogUniqueArray(readCatalogCategory, ({ id }) => id),
   items: catalogUniqueArray(readCatalogItem, ({ id }) => id),
   rules: catalogUniqueArray(readRule, ({ id }) => id),
   settlementParties: catalogUniqueArray(readSettlementParty, ({ id }) => id),
@@ -74,63 +106,103 @@ const readDocumentShape = createStrictEdgeObjectReader({
   logisticsPolicies: readLogisticsPolicies,
 });
 
-export function readCatalogDocument(value: unknown, path: string): CatalogDocument {
+export function readCatalogDocument(
+  value: unknown,
+  path: string,
+): CatalogDocument {
   const document = readDocumentShape(value, path);
-  const categories = new Map(document.categories.map(({ id, data }) => [id, data]));
+  const categories = new Map(
+    document.categories.map(({ id, data }) => [id, data]),
+  );
   const items = new Map(document.items.map((item) => [item.id, item]));
   const validLinks = catalogReferenceCheck(document);
-  assertEdgeContract(!hasDuplicateActiveSettlementPartyNames(document.settlementParties),
-    `${path}.settlementParties`, 'unique active settlement party names');
+  assertEdgeContract(
+    !hasDuplicateActiveSettlementPartyNames(document.settlementParties),
+    `${path}.settlementParties`,
+    'unique active settlement party names',
+  );
   const defaults = document.servicePresets.filter(({ data }) => data.isDefault);
   const defaultKinds = new Set(defaults.map(({ kind }) => kind));
-  assertEdgeContract(!hasDuplicateServicePresetNames(document.servicePresets) &&
-    defaults.every(({ data }) => !data.archived) && defaultKinds.size === defaults.length,
-    `${path}.servicePresets`, 'unique active names and at most one active default per kind');
+  assertEdgeContract(
+    !hasDuplicateServicePresetNames(document.servicePresets) &&
+      defaults.every(({ data }) => !data.archived) &&
+      defaultKinds.size === defaults.length,
+    `${path}.servicePresets`,
+    'unique active names and at most one active default per kind',
+  );
 
-  assertEdgeContract(!hasDuplicateActiveCatalogNames(document.descriptionDefinitions.map(({ data }) => data)) &&
-    document.descriptionDefinitions.every(({ data }) => data.archived ? !data.requirements.length :
-      data.requirements.every(({ kind, scope, targetId }) => {
-        if (scope === 'catalog') return true;
-        if (scope === 'category') return kind === 'product' && categories.get(targetId)?.archived === false;
-        return isCatalogDescriptionItemTarget(items.get(targetId), kind);
-      })), `${path}.descriptionDefinitions`, 'unique names and valid requirement targets');
+  assertEdgeContract(
+    !hasDuplicateActiveCatalogNames(
+      document.descriptionDefinitions.map(({ data }) => data),
+    ) &&
+      document.descriptionDefinitions.every(({ data }) =>
+        data.archived
+          ? !data.requirements.length
+          : data.requirements.every(({ kind, scope, targetId }) => {
+              if (scope === 'catalog') return true;
+              if (scope === 'category')
+                return (
+                  kind === 'product' &&
+                  categories.get(targetId)?.archived === false
+                );
+              return isCatalogDescriptionItemTarget(items.get(targetId), kind);
+            }),
+      ),
+    `${path}.descriptionDefinitions`,
+    'unique names and valid requirement targets',
+  );
 
   for (const item of document.items) {
     if (item.kind === 'product') {
       const category = categories.get(item.categoryId);
-      assertEdgeContract(!!category && (item.data.archived || !category.archived), path, 'an existing product category');
+      assertEdgeContract(
+        !!category && (item.data.archived || !category.archived),
+        path,
+        'an existing product category',
+      );
     }
-    assertEdgeContract(validLinks(item.data, item.data.archived), path, 'valid catalog item references');
+    assertEdgeContract(
+      validLinks(item.data, item.data.archived),
+      path,
+      'valid catalog item references',
+    );
   }
 
   const scopes = new Set<string>();
   for (const { categoryId, productId, addonId, data } of document.rules) {
     const addon = items.get(addonId);
     const product = productId === null ? undefined : items.get(productId);
-    const target = categoryId !== null ? categories.get(categoryId) : product?.kind === 'product' ? product.data : undefined;
+    const target =
+      categoryId !== null
+        ? categories.get(categoryId)
+        : product?.kind === 'product'
+          ? product.data
+          : undefined;
     const scope = `${categoryId}:${productId}:${addonId}`;
-    assertEdgeContract((categoryId === null) !== (productId === null) && !scopes.has(scope) && !!target &&
-      addon?.kind === 'addon' && addon.data.classification !== 'logistics', path, 'a unique category or product rule');
+    assertEdgeContract(
+      (categoryId === null) !== (productId === null) &&
+        !scopes.has(scope) &&
+        !!target &&
+        addon?.kind === 'addon' &&
+        addon.data.classification !== 'logistics',
+      path,
+      'a unique category or product rule',
+    );
     scopes.add(scope);
-    assertEdgeContract(validLinks(data.overrides, data.archived) &&
-      (data.archived || (!addon.data.archived && !target.archived)) &&
-      (!data.overrides.prices || allowsCatalogParameters(addon.data.variantParameterKeys, data.overrides.prices)),
-      path, 'valid rule references and permissions');
+    assertEdgeContract(
+      validLinks(data.overrides, data.archived) &&
+        (data.archived || (!addon.data.archived && !target.archived)) &&
+        (!data.overrides.prices ||
+          allowsCatalogParameters(
+            addon.data.variantParameterKeys,
+            data.overrides.prices,
+          )),
+      path,
+      'valid rule references and permissions',
+    );
   }
-  validateTariffs(document.logisticsPolicies, items, path);
+  assertCatalogTariffs(document.logisticsPolicies, items, path);
   return document;
-}
-
-function validateTariffs(
-  logisticsPolicies: CatalogDocument['logisticsPolicies'],
-  items: ReadonlyMap<string, CatalogItem | CatalogResolvedLogistics>,
-  path: string,
-): void {
-  for (const purpose of CATALOG_LOGISTICS_PURPOSES) {
-    const policies = logisticsPolicies.filter(({ data }) => data.purpose === purpose);
-    assertEdgeContract(!hasDuplicateActiveCatalogNames(policies.map(({ data }) => data)), path, 'unique policy names by purpose');
-  }
-  assertEdgeContract(validMealTariffs(logisticsPolicies, items), path, 'meal tariffs with one purpose and valid active variants');
 }
 
 const readNullableRevision = createEdgeNullableReader(readCatalogRevision);
@@ -148,38 +220,20 @@ export const readCatalogState = createStrictEdgeObjectReader({
 const readCatalogContextShape = createStrictEdgeObjectReader({
   revision: readCatalogRevision,
   state: createEdgeLiteralReader(CATALOG_STATES),
-  category: readCategory,
-  product: createEdgeNullableReader(readCatalogResolvedProduct),
-  addons: catalogUniqueArray(readCatalogResolvedAddon, ({ id }) => id),
-  logistics: catalogUniqueArray(readCatalogResolvedLogistics, ({ id }) => id),
-  logisticsPolicies: readLogisticsPolicies,
+  category: readCatalogCategory,
+  ...resolvedCatalogFields,
 });
 
-export function readCatalogContext(value: unknown, path: string): CatalogContext {
+export function readCatalogContext(
+  value: unknown,
+  path: string,
+): CatalogContext {
   const context = readCatalogContextShape(value, path);
-  const { category, product, addons, logistics, logisticsPolicies } = context;
-  const items = product ? [product, ...addons, ...logistics] : [...addons, ...logistics];
-  assertEdgeContract(!category.data.archived && (!product || product.categoryId === category.id) &&
-    new Set(items.map(({ id }) => id)).size === items.length && items.every(({ data, resolvedPrices }) => {
-      const ids = new Set(resolvedPrices.map(({ id }) => id));
-      return !data.archived && ids.size === data.prices.length && data.prices.every(({ id }) => ids.has(id)) &&
-        allowsCatalogParameters(data.variantParameterKeys, data.prices) &&
-        allowsCatalogParameters(data.variantParameterKeys, resolvedPrices);
-    }), path, 'active context items with corresponding resolved variants');
-  if (product) {
-    const options = new Set(product.quantityOptions.map(({ priceVariantId }) => priceVariantId));
-    const selected = product.resolvedPrices.filter(({ status, chargeMode }) => status === 'active' && chargeMode === 'selected');
-    const tiered = product.resolvedPrices.some(({ chargeMode }) => isCatalogTier(chargeMode));
-    assertEdgeContract(options.has(null) === tiered && options.size === selected.length + Number(tiered) &&
-      selected.every(({ id }) => options.has(id)), path, 'quantity options for active selected prices or tiers');
-    assertEdgeContract(product.quantityOptions.every(({ quantitySource, integerOnly }) =>
-      integerOnly === !['hours', 'facilitator_hours', 'kilometers'].includes(quantitySource)),
-    path, 'quantity precision matching the source');
-  }
-  assertEdgeContract(addons.every(({ data }) => data.classification !== 'logistics') &&
-    logistics.every(({ data, categoryRuleId, productRuleId }) => data.classification === 'logistics' &&
-      categoryRuleId === null && productRuleId === null) && logisticsPolicies.every(({ data }) => !data.archived),
-    path, 'separate add-ons and logistics without tariff rules');
-  validateTariffs(logisticsPolicies, new Map(logistics.map((tariff) => [tariff.id, tariff])), path);
+  assertResolvedCatalogItems(
+    context.category,
+    context.product ? [context.product] : [],
+    context,
+    path,
+  );
   return context;
 }

@@ -1,0 +1,168 @@
+import { TestBed } from '@angular/core/testing';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { firstValueFrom } from 'rxjs';
+
+import type { ContractCatalogContext } from '../../types/contract-catalog-context';
+import { EdgeFunctionError } from '../../types/edge-function-error';
+import { Supabase } from '../supabase/supabase';
+import { AdminContractCatalog } from './admin-contract-catalog';
+
+describe('Admin contract catalog transport', () => {
+  const templateId = 'f7317788-a155-4bc8-a2b9-9b829a494e67';
+  const familyId = 'bd2392b9-e9b0-4083-aeb6-5f51cf0f9fcd';
+  const categoryId = '27c487d8-04cd-48c6-8932-1352a5322ec6';
+  const unlinked = {
+    templateId,
+    templateStatus: 'staged',
+    templateRevision: 0,
+    templateSha256: 'a'.repeat(64),
+    configurationFingerprint: '0'.repeat(32),
+    familyId,
+    familyContext: {
+      familyId,
+      revision: 0,
+      categoryId: null,
+      allowCategoryOnly: false,
+      categoryStatus: 'unlinked',
+      products: [],
+      updatedAt: null,
+    },
+    productId: null,
+    catalogRevision: null,
+    catalogFingerprint: '1'.repeat(32),
+    constantsFingerprint: '2'.repeat(32),
+    dependencyFingerprint: '3'.repeat(32),
+    linked: false,
+    ready: true,
+    selectionRequired: false,
+    category: null,
+    product: null,
+    products: [],
+    addons: [],
+    logistics: [],
+    logisticsPolicies: [],
+    constants: [{ token: 'duration', valueType: 'duration', value: null }],
+  } satisfies ContractCatalogContext;
+  const invoke = jasmine.createSpy('invoke');
+  let catalog: AdminContractCatalog;
+
+  beforeEach(() => {
+    invoke.calls.reset();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: Supabase,
+          useValue: { client: () => ({ functions: { invoke } }) },
+        },
+      ],
+    });
+    catalog = TestBed.inject(AdminContractCatalog);
+  });
+
+  it('posts the explicit null selection and keeps constants even after unlink', async () => {
+    for (const data of [
+      unlinked,
+      {
+        ...unlinked,
+        ready: false,
+        catalogRevision: 23,
+        familyContext: {
+          ...unlinked.familyContext,
+          revision: 3,
+          updatedAt: '2026-12-30T10:00:00Z',
+        },
+      },
+    ]) {
+      invoke.and.resolveTo({ error: null, data: { ok: true, data } });
+      expect(
+        await firstValueFrom(catalog.getContext(templateId, null)),
+      ).toEqual(data);
+      expect(invoke).toHaveBeenCalledWith('admin-client-contracts', {
+        method: 'POST',
+        body: {
+          action: 'getCatalogContext',
+          template_id: templateId,
+          product_id: null,
+        },
+      });
+    }
+  });
+
+  it('accepts a published category with no product and rejects another target or invalid envelope', async () => {
+    const data = {
+      ...unlinked,
+      linked: true,
+      catalogRevision: 23,
+      familyContext: {
+        ...unlinked.familyContext,
+        revision: 2,
+        categoryId,
+        categoryStatus: 'available',
+        allowCategoryOnly: true,
+        updatedAt: '2026-12-30T10:00:00Z',
+      },
+      category: {
+        id: categoryId,
+        data: {
+          name: 'Spotkania',
+          archived: false,
+          position: 0,
+          taxDisplayMode: 'net',
+        },
+      },
+    } satisfies ContractCatalogContext;
+    invoke.and.resolveTo({ error: null, data: { ok: true, data } });
+    expect(await firstValueFrom(catalog.getContext(templateId, null))).toEqual(
+      data,
+    );
+    await expectAsync(
+      firstValueFrom(catalog.getContext(familyId, null)),
+    ).toBeRejectedWithError(EdgeFunctionError);
+    await expectAsync(
+      firstValueFrom(catalog.getContext(templateId, categoryId)),
+    ).toBeRejectedWithError(EdgeFunctionError);
+    expect(invoke).toHaveBeenCalledWith('admin-client-contracts', {
+      method: 'POST',
+      body: {
+        action: 'getCatalogContext',
+        template_id: templateId,
+        product_id: categoryId,
+      },
+    });
+    for (const envelope of [
+      { ok: true, data: [data] },
+      { ok: true, data, extra: true },
+      { ok: false, data },
+    ]) {
+      invoke.and.resolveTo({ error: null, data: envelope });
+      await expectAsync(
+        firstValueFrom(catalog.getContext(templateId, null)),
+      ).toBeRejectedWithError(EdgeFunctionError);
+    }
+  });
+
+  it('rejects malformed IDs before sending and preserves authenticated Edge errors', async () => {
+    for (const id of ['', templateId + ' ', 'invalid']) {
+      await expectAsync(
+        firstValueFrom(catalog.getContext(id, null)),
+      ).toBeRejectedWithError(EdgeFunctionError);
+      await expectAsync(
+        firstValueFrom(catalog.getContext(templateId, id)),
+      ).toBeRejectedWithError(EdgeFunctionError);
+    }
+    expect(invoke).not.toHaveBeenCalled();
+    const response = Response.json(
+      { ok: false, code: 'ACCESS_DENIED', message: 'Access denied.' },
+      { status: 403 },
+    );
+    invoke.and.resolveTo({
+      data: null,
+      error: new FunctionsHttpError(response),
+    });
+    await expectAsync(
+      firstValueFrom(catalog.getContext(templateId, null)),
+    ).toBeRejectedWith(
+      jasmine.objectContaining({ status: 403, code: 'ACCESS_DENIED' }),
+    );
+  });
+});

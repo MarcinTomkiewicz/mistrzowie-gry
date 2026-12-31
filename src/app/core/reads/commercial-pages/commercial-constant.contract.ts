@@ -23,21 +23,30 @@ import {
   readEdgeString,
 } from '../../utils/edge-contract';
 import { createStrictEdgeObjectReader } from '../../utils/strict-edge-contract';
-import { catalogUniqueArray, readCatalogId, readCatalogNullableId } from '../commercial-catalog/catalog-fields';
+import {
+  catalogUniqueArray,
+  readCatalogId,
+  readCatalogNullableId,
+} from '../commercial-catalog/catalog-fields';
 import { readDocumentIds } from '../commercial-catalog/catalog-publication-issues';
 import { readPageTimestamp } from './commercial-page-list.contract';
 
-function readToken(value: unknown, path: string): string {
+export function readConstantToken(value: unknown, path: string): string {
   const token = readEdgeString(value, path);
-  assertEdgeContract(COMMERCIAL_CONSTANT_TOKEN_PATTERN.test(token), path, 'a constant token');
+  assertEdgeContract(
+    COMMERCIAL_CONSTANT_TOKEN_PATTERN.test(token),
+    path,
+    'a constant token',
+  );
   return token;
 }
 
-function readText(value: unknown, path: string): string {
+export function readConstantText(value: unknown, path: string): string {
   const text = readEdgeString(value, path);
   assertEdgeContract(
     text.trim().length > 0 && !COMMERCIAL_NESTED_TOKEN_PATTERN.test(text),
-    path, 'non-blank text without nested tokens',
+    path,
+    'non-blank text without nested tokens',
   );
   return text;
 }
@@ -52,13 +61,13 @@ const readUsage = createStrictEdgeObjectReader({
   used: readEdgeBoolean,
 });
 
-function constantReader<T extends CommercialConstantValueType, V extends CommercialConstantValue>(
-  type: T,
-  readValue: EdgeReader<V>,
-) {
+function constantReader<
+  T extends CommercialConstantValueType,
+  V extends CommercialConstantValue,
+>(type: T, readValue: EdgeReader<V>) {
   return createStrictEdgeObjectReader({
     id: readCatalogId,
-    token: readToken,
+    token: readConstantToken,
     syntax: readEdgeString,
     label: readEdgeNonBlankString,
     valueType: createEdgeLiteralReader([type]),
@@ -79,27 +88,50 @@ function constantReader<T extends CommercialConstantValueType, V extends Commerc
 const readers = {
   duration: constantReader('duration', readEdgePositiveInteger),
   integer: constantReader('integer', readEdgeNonNegativeInteger),
-  text: constantReader('text', readText),
+  text: constantReader('text', readConstantText),
 };
 
-function readConstant(value: unknown, path: string): CommercialConstantAdminItem {
+function readConstant(
+  value: unknown,
+  path: string,
+): CommercialConstantAdminItem {
   const source = readEdgeObject(value, path);
-  const type = readEdgeLiteral(source['valueType'], `${path}.valueType`, COMMERCIAL_CONSTANT_VALUE_TYPES);
+  const type = readEdgeLiteral(
+    source['valueType'],
+    `${path}.valueType`,
+    COMMERCIAL_CONSTANT_VALUE_TYPES,
+  );
   const item = readers[type](source, path);
-  assertEdgeContract(item.syntax === `[${item.token}]`, `${path}.syntax`, 'the bracketed token');
-  assertEdgeContract(item.isPublished === (item.publishedValue !== null), path, 'a consistent publication state');
   assertEdgeContract(
-    item.canDelete === !item.usage.used && item.canChangeIdentity === !item.usage.used,
-    path, 'permissions consistent with usage',
+    item.syntax === `[${item.token}]`,
+    `${path}.syntax`,
+    'the bracketed token',
+  );
+  assertEdgeContract(
+    item.isPublished === (item.publishedValue !== null),
+    path,
+    'a consistent publication state',
+  );
+  assertEdgeContract(
+    item.canDelete === !item.usage.used &&
+      item.canChangeIdentity === !item.usage.used,
+    path,
+    'permissions consistent with usage',
   );
   return item;
 }
 
 const readList = catalogUniqueArray(readConstant, ({ id }) => id);
 
-export function readCommercialConstantList(value: unknown): CommercialConstantAdminItem[] {
+export function readCommercialConstantList(
+  value: unknown,
+): CommercialConstantAdminItem[] {
   const items = readList(value, 'constants');
-  assertEdgeContract(new Set(items.map(item => item.token)).size === items.length, 'constants', 'unique tokens');
+  assertEdgeContract(
+    new Set(items.map((item) => item.token)).size === items.length,
+    'constants',
+    'unique tokens',
+  );
   return items;
 }
 
@@ -110,8 +142,10 @@ export function readSavedConstant(
   const item = readConstant(value, 'constant');
   assertEdgeContract(
     (request.p_constant_id === null || item.id === request.p_constant_id) &&
-      item.token === request.p_payload.token && item.valueType === request.p_payload.valueType,
-    'constant', 'the saved constant',
+      item.token === request.p_payload.token &&
+      item.valueType === request.p_payload.valueType,
+    'constant',
+    'the saved constant',
   );
   return item;
 }
@@ -119,16 +153,23 @@ export function readSavedConstant(
 const readDeletion = createStrictEdgeObjectReader({
   deleted: createEdgeLiteralReader([true]),
   id: readCatalogId,
-  token: readToken,
+  token: readConstantToken,
 });
 
-export function readDeletedConstant(value: unknown, id: string): CommercialConstantDeleteResult {
+export function readDeletedConstant(
+  value: unknown,
+  id: string,
+): CommercialConstantDeleteResult {
   const result = readDeletion(value, 'deletion');
-  assertEdgeContract(result.id === id, 'deletion.id', 'the requested constant ID');
+  assertEdgeContract(
+    result.id === id,
+    'deletion.id',
+    'the requested constant ID',
+  );
   return result;
 }
 
-const readConstantIds = catalogUniqueArray(readCatalogId, id => id);
+const readConstantIds = catalogUniqueArray(readCatalogId, (id) => id);
 const readPublication = createStrictEdgeObjectReader({
   changed: readEdgeBoolean,
   changedConstantIds: readConstantIds,
@@ -141,15 +182,20 @@ export function readSelectedConstantIds(value: unknown): string[] {
   return ids;
 }
 
-export function readPublishedConstants(value: unknown, selected: string[]): CommercialConstantsPublishResult {
+export function readPublishedConstants(
+  value: unknown,
+  selected: string[],
+): CommercialConstantsPublishResult {
   const result = readPublication(value, 'publication');
   const { changed, changedConstantIds, affectedDocumentIds } = result;
   const selection = new Set(selected);
   assertEdgeContract(
     changed
-      ? changedConstantIds.length > 0 && changedConstantIds.every(id => selection.has(id))
+      ? changedConstantIds.length > 0 &&
+          changedConstantIds.every((id) => selection.has(id))
       : changedConstantIds.length === 0 && affectedDocumentIds.length === 0,
-    'publication', 'changes to selected constants or an empty result',
+    'publication',
+    'changes to selected constants or an empty result',
   );
   return result;
 }

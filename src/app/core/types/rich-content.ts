@@ -1,6 +1,6 @@
-import type { InternalLinkMarkupNode } from './internal-link';
-import type { NumericInterval } from './interval';
-import type { LegalDialogId } from './legal-dialog';
+import type { InternalLinkMarkupNode } from './internal-link.ts';
+import type { NumericInterval } from './interval.ts';
+import type { LegalDialogId } from './legal-dialog.ts';
 
 export type RichContentInput = string | RichContent | null | undefined;
 
@@ -41,9 +41,7 @@ export interface RichContentListItem {
 }
 
 export type RichContentInlineNode =
-  | InternalLinkMarkupNode
-  | RichContentStrongNode
-  | RichContentDialogNode;
+  InternalLinkMarkupNode | RichContentStrongNode | RichContentDialogNode;
 
 export interface RichContentStrongNode {
   type: 'strong';
