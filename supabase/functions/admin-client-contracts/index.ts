@@ -82,17 +82,12 @@ const authenticatedFetch = withSupabase(
             ),
           );
         case 'getCatalogContext':
-          return successResponse(
-            await readDocumentRpc(
-              RPC.getCatalogContext,
-              client.rpc(RPC.getCatalogContext, action.args),
-            ),
-          );
+        case 'resolveCatalogTerms':
         case 'saveFamilyContext':
           return successResponse(
             await readDocumentRpc(
-              RPC.saveFamilyContext,
-              client.rpc(RPC.saveFamilyContext, action.args),
+              RPC[action.action],
+              client.rpc(RPC[action.action], action.args),
             ),
           );
         case 'createFamily':

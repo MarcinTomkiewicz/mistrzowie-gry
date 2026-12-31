@@ -3,6 +3,8 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { firstValueFrom } from 'rxjs';
 
 import type { ContractCatalogContext } from '../../types/contract-catalog-context';
+import type { ContractCatalogTermsRequest } from '../../types/contract-catalog-request';
+import type { ContractCatalogTerms } from '../../types/contract-catalog-terms';
 import { EdgeFunctionError } from '../../types/edge-function-error';
 import { Supabase } from '../supabase/supabase';
 import { AdminContractCatalog } from './admin-contract-catalog';
@@ -46,6 +48,39 @@ describe('Admin contract catalog transport', () => {
   const invoke = jasmine.createSpy('invoke');
   let catalog: AdminContractCatalog;
 
+  const request = {
+    productId: null,
+    dependencyFingerprint: unlinked.dependencyFingerprint,
+    lines: [],
+    serviceFacts: { participants: null, facilitators: null, groupSizes: null },
+    includedPlacements: [],
+    logisticsLines: [],
+    logisticsPolicyId: null,
+    mealDays: [],
+  } satisfies ContractCatalogTermsRequest;
+  const snapshot = {
+    templateId,
+    templateRevision: 7,
+    templateSha256: unlinked.templateSha256,
+    familyId,
+    familyRevision: 2,
+    categoryId,
+    categoryName: 'Spotkania',
+    taxDisplayMode: 'net',
+    productId: null,
+    catalogRevision: 23,
+    catalogFingerprint: unlinked.catalogFingerprint,
+    constantsFingerprint: unlinked.constantsFingerprint,
+    dependencyFingerprint: request.dependencyFingerprint,
+    constants: [],
+    serviceFacts: request.serviceFacts,
+    logisticsPolicyId: null,
+    includedEntitlements: [],
+    lines: [],
+    prefill: {},
+  } satisfies ContractCatalogTerms['snapshot'];
+  const terms = { snapshot, fingerprint: 'b'.repeat(32) };
+
   beforeEach(() => {
     invoke.calls.reset();
     TestBed.configureTestingModule({
@@ -57,6 +92,103 @@ describe('Admin contract catalog transport', () => {
       ],
     });
     catalog = TestBed.inject(AdminContractCatalog);
+  });
+
+  it('posts a category-only request unchanged and reads one canonical terms object', async () => {
+    invoke.and.resolveTo({ error: null, data: { ok: true, data: terms } });
+    expect(
+      await firstValueFrom(
+        catalog.resolveTerms(templateId.toUpperCase(), request),
+      ),
+    ).toEqual(terms);
+    expect(invoke).toHaveBeenCalledOnceWith('admin-client-contracts', {
+      method: 'POST',
+      body: { action: 'resolveCatalogTerms', template_id: templateId, request },
+    });
+  });
+
+  it('rejects invalid input before invoking Edge, including extra keys and inconsistent facts', async () => {
+    await expectAsync(
+      firstValueFrom(catalog.resolveTerms(templateId + ' ', request)),
+    ).toBeRejectedWithError(EdgeFunctionError);
+    for (const invalid of [
+      { ...request, manualLines: [] },
+      { ...request, dependencyFingerprint: 'A'.repeat(32) },
+      { ...request, productId: categoryId },
+      { ...request, logisticsPolicyId: familyId },
+      {
+        ...request,
+        serviceFacts: { participants: 3, facilitators: 2, groupSizes: [2, 2] },
+      },
+    ]) {
+      await expectAsync(
+        firstValueFrom(catalog.resolveTerms(templateId, invalid)),
+      ).toBeRejectedWithError(EdgeFunctionError);
+    }
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed, stale and cross-template terms even with a success envelope', async () => {
+    for (const data of [
+      [terms],
+      { ...terms, fingerprint: null },
+      { ...terms, snapshot: { ...snapshot, manualLines: [] } },
+      { ...terms, snapshot: { ...snapshot, templateId: familyId } },
+      {
+        ...terms,
+        snapshot: { ...snapshot, dependencyFingerprint: 'e'.repeat(32) },
+      },
+    ]) {
+      invoke.and.resolveTo({ error: null, data: { ok: true, data } });
+      await expectAsync(
+        firstValueFrom(catalog.resolveTerms(templateId, request)),
+      ).toBeRejectedWithError(EdgeFunctionError);
+    }
+  });
+
+  it('passes a zero override with a reason and propagates stale terms without retry', async () => {
+    const selected: ContractCatalogTermsRequest = {
+      ...request,
+      productId: categoryId,
+      lines: [
+        {
+          itemId: categoryId,
+          groupId: null,
+          rowId: null,
+          priceVariantId: familyId,
+          quantitySource: 'one',
+          quantity: 1,
+          billingPeriod: 'one_time',
+          agreedAmount: 0,
+          reason: 'Bez opłaty',
+          percentage: null,
+          basisAmount: null,
+          promotion: null,
+          descriptionId: null,
+        },
+      ],
+    };
+    const response = Response.json(
+      { ok: false, code: 'CONFLICT', message: 'Conflict.' },
+      { status: 409 },
+    );
+    invoke.and.resolveTo({
+      data: null,
+      error: new FunctionsHttpError(response),
+    });
+    await expectAsync(
+      firstValueFrom(catalog.resolveTerms(templateId, selected)),
+    ).toBeRejectedWith(
+      jasmine.objectContaining({ status: 409, code: 'CONFLICT' }),
+    );
+    expect(invoke).toHaveBeenCalledOnceWith('admin-client-contracts', {
+      method: 'POST',
+      body: {
+        action: 'resolveCatalogTerms',
+        template_id: templateId,
+        request: selected,
+      },
+    });
   });
 
   it('posts the explicit null selection and keeps constants even after unlink', async () => {

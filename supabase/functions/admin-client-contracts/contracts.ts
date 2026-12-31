@@ -2,6 +2,8 @@ import type {
   ContractCatalogContext,
   ContractCatalogContextRequest,
 } from '../../../src/app/core/types/contract-catalog-context.ts';
+import type { ContractCatalogTermsRequest } from '../../../src/app/core/types/contract-catalog-request.ts';
+import type { ContractCatalogTerms } from '../../../src/app/core/types/contract-catalog-terms.ts';
 import type {
   ContractFamilyContexts,
   ContractFamilyContextWrite,
@@ -33,6 +35,7 @@ export const RPC = {
   listFamilies: 'list_admin_contract_families',
   listFamilyContexts: 'list_admin_contract_family_contexts',
   getCatalogContext: 'get_admin_contract_catalog_context',
+  resolveCatalogTerms: 'resolve_admin_contract_catalog_terms',
   saveFamilyContext: 'save_admin_contract_family_context',
   createFamily: 'create_admin_contract_family',
   renameFamily: 'rename_admin_contract_family',
@@ -110,6 +113,10 @@ export type ClientContractsDatabase = {
           ]: ContractCatalogContextRequest[K];
         };
         Returns: ContractCatalogContext;
+      };
+      [RPC.resolveCatalogTerms]: {
+        Args: { p_template_id: string; p_request: ContractCatalogTermsRequest };
+        Returns: ContractCatalogTerms;
       };
       [RPC.saveFamilyContext]: {
         Args: {

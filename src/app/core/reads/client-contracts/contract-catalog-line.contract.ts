@@ -1,4 +1,8 @@
 import { CONTRACT_FIELD_ID } from '../../configs/client-contracts.config';
+import {
+  isAgreementReason,
+  matchesQuantitySource,
+} from '../../domain/commercial-catalog/catalog-agreement';
 import { isActiveMealTariff } from '../../domain/commercial-catalog/catalog-prices';
 import type { CatalogLogisticsPolicy } from '../../types/commercial-catalog';
 import type {
@@ -81,15 +85,12 @@ const lineFields = {
   quantityTiers: readQuantityTiers,
   agreedAmount: createEdgeNullableReader(readAmount),
   agreementReason: createEdgeNullableReader((value: unknown, path: string) => {
-    const reason = readEdgeString(value, path);
     assertEdgeContract(
-      reason.trim().length > 0 &&
-        [...reason].length <= 2000 &&
-        !/\p{Cc}/u.test(reason),
+      isAgreementReason(value),
       path,
       'an agreement reason without control characters',
     );
-    return reason;
+    return value;
   }),
   percentage: createEdgeNullableReader(readAgreementPercent),
   percentageBasisAmount: createEdgeNullableReader(readAmount),
@@ -147,17 +148,8 @@ function assertQuantityAndPlacement(line: ResolvedAgreementLine, path: string) {
     'a base product or a matching group and row',
   );
   assertEdgeContract(
-    (quantity > 0 || (!product && !logistics && !isIncluded)) &&
-      (quantitySource !== 'one' || isIncluded || quantity === 1) &&
-      (Number.isInteger(quantity) ||
-        (!isIncluded &&
-          [
-            'manual',
-            'hours',
-            'facilitator_hours',
-            'kilometers',
-            'vehicle_kilometers',
-          ].includes(quantitySource))),
+    (quantity > 0 || (!product && !logistics)) &&
+      matchesQuantitySource(quantity, quantitySource, isIncluded),
     path,
     'a quantity consistent with the unit and placement',
   );

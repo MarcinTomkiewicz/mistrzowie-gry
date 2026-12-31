@@ -5,7 +5,6 @@ import {
   isContractLabel,
   isContractPages,
 } from '../../../src/app/core/domain/client-contracts/contract-template-validation.ts';
-import { exactKeys } from '../../../src/app/core/utils/is-record.ts';
 import { CONFIGURATION_MODES } from '../../../src/app/core/types/contract-template-configuration.ts';
 import {
   isAgreementFilename,
@@ -27,11 +26,13 @@ import {
 import {
   readBoolean,
   readChecked,
-  readContextId,
+  readCatalogContextArgs,
+  readCatalogTermsArgs,
   readFamily,
   readFamilyLabel,
   readId,
   readRevision,
+  requireKeys,
 } from './request-fields.ts';
 
 export function parseJsonRequest(value: unknown) {
@@ -46,17 +47,9 @@ export function parseJsonRequest(value: unknown) {
       requireKeys(source, []);
       return { action } as const;
     case 'getCatalogContext':
-      requireKeys(source, ['template_id', 'product_id']);
-      return {
-        action,
-        args: {
-          p_template_id: readContextId(source['template_id']),
-          p_product_id:
-            source['product_id'] === null
-              ? null
-              : readContextId(source['product_id']),
-        },
-      } as const;
+      return { action, args: readCatalogContextArgs(source) } as const;
+    case 'resolveCatalogTerms':
+      return { action, args: readCatalogTermsArgs(source) } as const;
     case 'saveFamilyContext': {
       requireKeys(source, [
         'family_id',
@@ -255,13 +248,6 @@ const FAMILY_EXPECTATION_KEYS = [
   'expected_family_id',
   'expected_label',
 ] as const;
-
-function requireKeys(
-  source: Record<string, unknown>,
-  keys: readonly string[],
-): void {
-  if (!exactKeys(source, ['action', ...keys])) throw new DocumentRequestError();
-}
 
 function readRevisionArgs(source: Record<string, unknown>) {
   const sha = source['pdf_sha256'];

@@ -1,5 +1,9 @@
 import { PRICE_TYPES } from '../../configs/price.config';
-import { numberBetween } from '../../domain/client-contracts/contract-shape';
+import {
+  isAgreementPercent,
+  isAgreementQuantity,
+  matchesPromotionPeriod,
+} from '../../domain/commercial-catalog/catalog-agreement';
 import {
   CATALOG_PROMOTION_KINDS,
   CATALOG_PROMOTION_SCOPES,
@@ -14,7 +18,6 @@ import {
   CATALOG_AVAILABILITIES,
   CATALOG_PRICE_UNITS,
   CATALOG_QUANTITY_SOURCES,
-  CATALOG_MAX_INTEGER,
 } from '../../types/commercial-catalog';
 import type {
   AgreementLineValues,
@@ -47,7 +50,7 @@ function readNonNegative(value: unknown, path: string) {
 export const readNullableTotal = createEdgeNullableReader(readNonNegative);
 export function readAgreementPercent(value: unknown, path: string) {
   assertEdgeContract(
-    numberBetween(value, 0, 100) && Math.round(value * 10000) / 10000 === value,
+    isAgreementPercent(value),
     path,
     'a percentage with at most four decimals',
   );
@@ -73,8 +76,7 @@ const valueFields = {
   quantitySource: createEdgeLiteralReader(CATALOG_QUANTITY_SOURCES),
   quantity: (value: unknown, path: string) => {
     assertEdgeContract(
-      numberBetween(value, 0, CATALOG_MAX_INTEGER) &&
-        Math.round(value * 10000) / 10000 === value,
+      isAgreementQuantity(value),
       path,
       'a quantity with at most four decimals',
     );
@@ -207,7 +209,6 @@ export function assertAgreementAmounts(
     'reference and payable totals consistent with the amount basis and quantity',
   );
   if (promotion) {
-    const once = promotion.scope === 'once';
     assertEdgeContract(
       !free &&
         !mealAllowance &&
@@ -218,11 +219,7 @@ export function assertAgreementAmounts(
         v.totalAfterPromotion !== null &&
         v.totalAfterPromotion <= v.totalBeforePromotion &&
         (promotion.kind !== 'amount' || promotion.value <= v.baseAmount) &&
-        (!['one_time', 'package', 'event'].includes(v.billingPeriod) || once) &&
-        (!['month', 'week', 'day', 'semester', 'year'].includes(
-          v.billingPeriod,
-        ) ||
-          !once),
+        matchesPromotionPeriod(promotion.scope, v.billingPeriod),
       path,
       'a promotion applicable to the billing period and base amount',
     );
