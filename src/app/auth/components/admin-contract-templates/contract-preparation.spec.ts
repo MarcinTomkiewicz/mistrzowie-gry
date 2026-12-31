@@ -14,22 +14,26 @@ import {
   readFamilies,
   readTemplates,
 } from '../../../core/reads/client-contracts/admin-contract-templates.contract';
+import { contractCatalogContextReader } from '../../../core/reads/client-contracts/contract-catalog-context.contract';
 import { readFamilyContexts } from '../../../core/reads/client-contracts/contract-family-context.contract';
 import { readCatalogState } from '../../../core/reads/commercial-catalog/commercial-catalog.contract';
 import { AdminStaffingRealizationRead } from '../../../core/reads/staffing/admin-staffing-realization-read';
 import { AdminContractAgreements } from '../../../core/services/admin-contract-templates/admin-contract-agreements';
+import { AdminContractCatalog } from '../../../core/services/admin-contract-templates/admin-contract-catalog';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import { ContractPdfGenerator } from '../../../core/services/admin-contract-templates/contract-pdf-generator';
 import { CommercialCatalogAdmin } from '../../../core/services/commercial-catalog/commercial-catalog-admin';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
 import type { ContractAgreementEdit } from '../../../core/types/contract-agreement';
+import type { ContractCatalogContext } from '../../../core/types/contract-catalog-context';
 import type { ContractTemplate } from '../../../core/types/contract-template';
 import type { ContractTemplateConfiguration } from '../../../core/types/contract-template-configuration';
 import { RpcError } from '../../../core/types/rpc-error';
 import { ContractAgreementSave } from './contract-agreement-save';
 import { ContractPreparation } from './contract-preparation';
 import { ContractPreparationFacade } from './contract-preparation-facade';
+import { ContractSectionsController } from './contract-sections-controller';
 import { ContractTemplatesFacade } from './contract-templates-facade';
 
 describe('Contract preparation selection', () => {
@@ -189,6 +193,83 @@ describe('Contract preparation selection', () => {
       },
     };
   }
+  function context(
+    templateId: string,
+    productId: string | null,
+    mappings = list,
+  ) {
+    const index = templates.findIndex((row) => row.template_id === templateId);
+    const template = templates[index];
+    const familyContext = mappings.contexts[index];
+    const category =
+      published.categories.find(
+        (entry) => entry.id === familyContext.categoryId,
+      ) ?? null;
+    const products = published.items
+      .filter((item) =>
+        familyContext.products.some(
+          (entry) =>
+            entry.status === 'available' && entry.productId === item.id,
+        ),
+      )
+      .map((item) => ({
+        ...item,
+        resolvedPrices: item.data.prices,
+        quantityOptions: item.data.prices.map((price) => ({
+          priceVariantId: price.id,
+          quantitySource: 'sessions',
+          integerOnly: true,
+        })),
+        resolvedParameters: {
+          duration: null,
+          participants: null,
+          meetings: null,
+          facilitators: null,
+        },
+        settlementParties: [],
+      }));
+    return contractCatalogContextReader({
+      template_id: templateId,
+      product_id: productId,
+    })(
+      {
+        templateId,
+        templateStatus: template.status,
+        templateRevision: 1,
+        templateSha256: template.pdf_sha256,
+        configurationFingerprint: '0'.repeat(32),
+        familyId: familyContext.familyId,
+        familyContext,
+        productId,
+        catalogRevision: mappings.catalogRevision,
+        catalogFingerprint: '1'.repeat(32),
+        constantsFingerprint: '2'.repeat(32),
+        dependencyFingerprint: '3'.repeat(32),
+        linked: category !== null,
+        ready: true,
+        selectionRequired: false,
+        category,
+        product: products.find((entry) => entry.id === productId) ?? null,
+        products,
+        addons: [],
+        logistics: [],
+        logisticsPolicies: [],
+        constants: [],
+      },
+      'context',
+    );
+  }
+  const getContext = jasmine.createSpy('getContext');
+  const getConfiguration = jasmine
+    .createSpy('getConfiguration')
+    .and.callFake((templateId: string) => {
+      const row = templates.find(
+        (template) => template.template_id === templateId,
+      );
+      if (!row) throw new Error('Missing template');
+      return of(snapshot(row).revision);
+    });
+  const configurationMd5 = '0'.repeat(32);
   const loadTemplate = jasmine
     .createSpy('loadTemplate')
     .and.callFake((template: ContractTemplate) => of(snapshot(template)));
@@ -205,8 +286,13 @@ describe('Contract preparation selection', () => {
   let root: HTMLElement;
   beforeEach(() => {
     loadTemplate.calls.reset();
+    getContext.calls.reset();
+    getContext.and.callFake((templateId: string, productId: string | null) =>
+      of(context(templateId, productId)),
+    );
+    getConfiguration.calls.reset();
     getFormSections.calls.reset();
-    getFormSections.and.returnValue(of({ sections: [] }));
+    getFormSections.and.returnValue(of({ configurationMd5, sections: [] }));
     generate.calls.reset();
     generate.and.returnValue(
       of({
@@ -236,6 +322,8 @@ describe('Contract preparation selection', () => {
       ],
       providers: [
         ContractPreparationFacade,
+        ContractSectionsController,
+        { provide: AdminContractCatalog, useValue: { getContext } },
         {
           provide: ContractTemplatesFacade,
           useValue: {
@@ -252,6 +340,7 @@ describe('Contract preparation selection', () => {
             listFamilyContexts,
             loadTemplate,
             getFormSections,
+            getConfiguration,
           },
         },
         { provide: CommercialCatalogAdmin, useValue: { get: () => of(state) } },
@@ -266,7 +355,7 @@ describe('Contract preparation selection', () => {
           },
         },
         { provide: UiConfirm, useValue: { modalDecision: decision } },
-        { provide: UiToast, useValue: {} },
+        { provide: UiToast, useValue: { danger: jasmine.createSpy('danger') } },
         { provide: AdminContractAgreements, useValue: { readEdit } },
         { provide: ContractPdfGenerator, useValue: { generate } },
         { provide: AdminStaffingRealizationRead, useValue: {} },
@@ -383,7 +472,12 @@ describe('Contract preparation selection', () => {
     expect(product.field().touched()).toBeTrue();
     expect(labels(picker('family').select)).toEqual(['required', 'optional']);
     expect(root.textContent).not.toContain('.pdf');
+    expect(getContext).not.toHaveBeenCalled();
     await choose('family', 'required');
+    expect(getContext).toHaveBeenCalledOnceWith(
+      templates[1].template_id,
+      id(3),
+    );
     expect(root.textContent).toContain('required.pdf');
     expect(loadTemplate).not.toHaveBeenCalled();
     await clickAction(common.actions.clear);
@@ -403,6 +497,7 @@ describe('Contract preparation selection', () => {
     expect(root.textContent).toContain('Klub');
     expect(root.textContent).not.toContain('.pdf');
     await choose('product', adminContractTemplates.familyContext.categoryOnly);
+    expect(getContext).toHaveBeenCalledOnceWith(templates[2].template_id, null);
     expect(root.textContent).toContain('optional.pdf');
     expect(picker('product').field().value()).toEqual({ id: null });
     await clickAction(common.actions.clear);
@@ -432,6 +527,7 @@ describe('Contract preparation selection', () => {
     expect(decision).toHaveBeenCalledTimes(1);
     expect(picker('family').field().value()).toBe(families[0].family_id);
     expect(input.value).toBe('Anna');
+    expect(getContext).toHaveBeenCalledOnceWith(templates[0].template_id, null);
     expect(root.contains(input)).toBeTrue();
     decision.and.returnValue(of(true));
     await clickAction(common.actions.clear);
@@ -627,7 +723,10 @@ describe('Contract preparation selection', () => {
     decision.and.returnValue(discard);
     const pending = await refresh();
     getFormSections.and.returnValue(
-      of({ sections: [{ startFieldId: 'client', title: 'Dane klienta' }] }),
+      of({
+        configurationMd5,
+        sections: [{ startFieldId: 'client', title: 'Dane klienta' }],
+      }),
     );
     pending.next(list);
     pending.complete();
@@ -644,6 +743,135 @@ describe('Contract preparation selection', () => {
     expect(getFormSections).toHaveBeenCalledTimes(2);
     expect(root.textContent).toContain('Dane klienta');
     expect(picker('family').field().value()).toBe(families[0].family_id);
+  });
+
+  it('cancels a superseded context and ignores its late response', async () => {
+    const pending = new Subject<ContractCatalogContext>();
+    getContext.and.returnValues(
+      pending,
+      of(context(templates[0].template_id, null)),
+    );
+    await render();
+    await choose('family', 'required');
+    expect(pending.observed).toBeTrue();
+    expect(root.textContent).not.toContain('required.pdf');
+    await choose('family', 'manual');
+    expect(pending.observed).toBeFalse();
+    pending.next(context(templates[1].template_id, id(3)));
+    pending.complete();
+    await fixture.whenStable();
+    expect(root.textContent).toContain('manual.pdf');
+    expect(root.textContent).not.toContain('required.pdf');
+    expect(getContext).toHaveBeenCalledWith(templates[0].template_id, null);
+  });
+
+  it('blocks failed, stale and incomplete linked reads without falling back to manual, then retries', async () => {
+    const valid = context(templates[1].template_id, id(3));
+    const rejected = [
+      throwError(() => new Error('offline')),
+      of({ ...valid, templateStatus: 'staged' }),
+      of({ ...valid, templateRevision: 2 }),
+      of({ ...valid, templateSha256: 'b'.repeat(64) }),
+      of({ ...valid, catalogRevision: 8 }),
+      of({ ...valid, familyId: families[2].family_id }),
+      of({ ...valid, familyContext: { ...valid.familyContext, revision: 2 } }),
+      of({ ...valid, productId: id(4) }),
+      of({ ...valid, selectionRequired: true }),
+      of({ ...valid, ready: false }),
+    ];
+    getContext.and.returnValues(...rejected, of(valid));
+    await render();
+    await choose('family', 'required');
+    for (let i = 0; i < rejected.length; i++) {
+      expect(root.textContent).not.toContain('required.pdf');
+      expect(root.querySelector('app-contract-values-form')).toBeNull();
+      const retry = await refresh(common.actions.retry);
+      retry.next(list);
+      retry.complete();
+      await fixture.whenStable();
+    }
+    expect(root.textContent).toContain('required.pdf');
+    expect(getContext).toHaveBeenCalledTimes(rejected.length + 1);
+    const loaded = TestBed.inject(ContractPreparationFacade).template();
+    expect(loaded.status === 'linked' && loaded.context).toBe(valid);
+    expect(generate).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('requires a ready manual context matching the configuration before exposing values', async () => {
+    const valid = context(templates[0].template_id, null);
+    getContext.and.returnValues(
+      of({ ...valid, ready: false }),
+      of({ ...valid, configurationFingerprint: 'f'.repeat(32) }),
+      of(valid),
+    );
+    await render();
+    await choose('family', 'manual');
+    for (let i = 0; i < 2; i++) {
+      expect(root.querySelector('app-contract-values-form')).toBeNull();
+      const retry = await refresh(common.actions.retry);
+      retry.next(list);
+      retry.complete();
+      await fixture.whenStable();
+    }
+    expect(root.querySelector('app-contract-values-form')).not.toBeNull();
+  });
+
+  it('checks the saved staged example before generation and never registers it', () => {
+    const facade = TestBed.inject(ContractPreparationFacade);
+    const template = templates[4];
+    const example = snapshot(template);
+    getFormSections.and.returnValue(
+      of({
+        templateId: template.template_id,
+        pdfSha256: template.pdf_sha256,
+        configurationRevision: 1,
+        configurationMd5,
+        sectionsRevision: 0,
+        sourceConfigurationRevision: null,
+        sourceConfigurationMd5: null,
+        state: 'absent',
+        sections: [],
+        canEditSections: true,
+      }),
+    );
+    TestBed.inject(ContractSectionsController)
+      .load(example.revision)
+      .subscribe();
+    TestBed.tick();
+    const submission = {
+      values: { client: 'Anna' },
+      render: { client: 'Anna' },
+    };
+    facade.generate(example, submission);
+    expect(getContext).toHaveBeenCalledOnceWith(template.template_id, id(4));
+    expect(generate).not.toHaveBeenCalled();
+    const unlinked = {
+      ...list,
+      contexts: list.contexts.map((entry, i) =>
+        i === 4 ? { ...list.contexts[0], familyId: entry.familyId } : entry,
+      ),
+    };
+    listFamilyContexts.and.returnValue(of(unlinked));
+    const pending = new Subject<ContractCatalogContext>();
+    getContext.and.returnValue(pending);
+    facade.generate(example, submission);
+    expect(pending.observed).toBeTrue();
+    loading.set(true);
+    TestBed.tick();
+    expect(pending.observed).toBeFalse();
+    expect(facade.preview()).toBeNull();
+    loading.set(false);
+    TestBed.tick();
+    getContext.and.returnValue(
+      of(context(template.template_id, null, unlinked)),
+    );
+    facade.generate(example, submission);
+    expect(getContext).toHaveBeenCalledWith(template.template_id, null);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(facade.preview()).not.toBeNull();
+    expect(facade.template().status).toBe('idle');
+    expect(start).not.toHaveBeenCalled();
   });
 
   it('uses the pinned history revision independently of family reads', async () => {
@@ -675,6 +903,7 @@ describe('Contract preparation selection', () => {
     expect(root.querySelector('p-select')).toBeNull();
     expect(root.textContent).toContain(edit.contract_number);
     expect(listFamilyContexts).not.toHaveBeenCalled();
+    expect(getContext).not.toHaveBeenCalled();
     expect(getFormSections).toHaveBeenCalledWith(jasmine.anything(), {
       mode: 'edit',
       document_id: edit.document_id,

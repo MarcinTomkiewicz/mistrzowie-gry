@@ -3,15 +3,22 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, defer, EMPTY, map, of, tap } from 'rxjs';
 
 import {
-  matchesContractSectionSave, matchesContractSectionTarget,
+  matchesContractSectionSave,
+  matchesContractSectionTarget,
 } from '../../../core/domain/client-contracts/contract-form-sections';
 import { equalJson } from '../../../core/domain/client-contracts/contract-template-validation';
 import {
-  createContractFormSectionsForm, resetContractFormSections, setContractSectionFields,
+  createContractFormSectionsForm,
+  resetContractFormSections,
+  setContractSectionFields,
 } from '../../../core/factories/contract-form-sections.factory';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import { UiToast } from '../../../core/services/ui-toast/ui-toast';
-import type { ContractFormSection, ContractFormSectionsState, ContractSectionError } from '../../../core/types/contract-form-sections';
+import type {
+  ContractFormSection,
+  ContractFormSectionsState,
+  ContractSectionError,
+} from '../../../core/types/contract-form-sections';
 import type { ContractConfiguration } from '../../../core/types/contract-template';
 import type { MutationReview } from '../../../core/types/contract-template-catalog-state';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
@@ -29,37 +36,55 @@ export class ContractSectionsController {
   readonly readError = signal<ContractSectionError | null>(null);
   readonly writeError = signal<ContractSectionError | null>(null);
   readonly review = signal<{
-    kind: MutationReview; previous: ContractFormSectionsState; sent: readonly ContractFormSection[];
+    kind: MutationReview;
+    previous: ContractFormSectionsState;
+    sent: readonly ContractFormSection[];
   } | null>(null);
-  readonly draft = toSignal(this.form.valueChanges.pipe(
-    tap(() => {
-      this.writeError.set(null);
-      this.generation.invalidate();
-    }),
-    map(() => this.form.getRawValue().sections),
-  ), { initialValue: this.form.getRawValue().sections });
-  readonly state = computed(() => this.readError() ? null : this.lastRead());
+  readonly draft = toSignal(
+    this.form.valueChanges.pipe(
+      tap(() => {
+        this.writeError.set(null);
+        this.generation.invalidate();
+      }),
+      map(() => this.form.getRawValue().sections),
+    ),
+    { initialValue: this.form.getRawValue().sections },
+  );
+  readonly state = computed(() => (this.readError() ? null : this.lastRead()));
   readonly dirty = computed(() => {
     const state = this.state();
-    return !!this.review() || (!!state && !equalJson(this.draft(), state.sections));
+    return (
+      !!this.review() || (!!state && !equalJson(this.draft(), state.sections))
+    );
   });
   readonly confirmed = computed(() => {
     const state = this.lastRead();
     return state && state.state !== 'stale' ? state : null;
   });
 
+  constructor() {
+    this.generation.bindExample(this.confirmed);
+  }
+
   load(target: ContractConfiguration, preserveDraft = false) {
     const previous = this.lastRead();
-    if (previous && !matchesContractSectionTarget(previous, target)) this.lastRead.set(null);
+    if (previous && !matchesContractSectionTarget(previous, target))
+      this.lastRead.set(null);
     this.readError.set(null);
     this.writeError.set(null);
     if (!preserveDraft) this.review.set(null);
-    return defer(() => this.api.getFormSections(target, { mode: 'catalog', document_id: null })).pipe(
+    return defer(() =>
+      this.api.getFormSections(target, { mode: 'catalog', document_id: null }),
+    ).pipe(
       tap((state) => {
         this.lastRead.set(state);
         setContractSectionFields(this.form, target.configuration?.fields ?? []);
         const review = this.review();
-        if (!review || (review.kind === 'unknown' && matchesContractSectionSave(review.previous, review.sent, state))) {
+        if (
+          !review ||
+          (review.kind === 'unknown' &&
+            matchesContractSectionSave(review.previous, review.sent, state))
+        ) {
           this.discard();
         }
       }),
@@ -82,8 +107,12 @@ export class ContractSectionsController {
   }
 
   canSave(): boolean {
-    return this.form.valid && !this.review() && !!this.state()?.canEditSections &&
-      (this.dirty() || this.state()?.state === 'stale');
+    return (
+      this.form.valid &&
+      !this.review() &&
+      !!this.state()?.canEditSections &&
+      (this.dirty() || this.state()?.state === 'stale')
+    );
   }
 
   save(target: ContractConfiguration) {
@@ -100,11 +129,19 @@ export class ContractSectionsController {
       catchError((error: unknown) => {
         const reason = contractSectionError(error);
         const conflict = reason === 'concurrentModification';
-        if (!conflict && reason !== 'invalidResponse' && reason !== 'readFailed') {
+        if (
+          !conflict &&
+          reason !== 'invalidResponse' &&
+          reason !== 'readFailed'
+        ) {
           this.writeError.set(reason);
           return EMPTY;
         }
-        this.review.set({ kind: conflict ? 'conflict' : 'unknown', previous: state, sent });
+        this.review.set({
+          kind: conflict ? 'conflict' : 'unknown',
+          previous: state,
+          sent,
+        });
         throw error;
       }),
     );

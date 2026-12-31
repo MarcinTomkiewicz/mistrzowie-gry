@@ -152,21 +152,24 @@
             }
           </div>
         </div>
-        @if (selection().valid() && choices.selected; as selected) {
-          @if (selected.categoryId !== null) {
-            <div
-              class="flex-col-start-stretch gap-xs text-wrap-anywhere"
-              role="status"
+        @if (
+          template.status === 'linked' &&
+            currentSelection() &&
+            choices.selected;
+          as selected
+        ) {
+          <div
+            class="flex-col-start-stretch gap-xs text-wrap-anywhere"
+            role="status"
+          >
+            <span
+              >{{ mapping.activeTemplate }}:
+              {{ selected.template.original_filename }}</span
             >
-              <span
-                >{{ mapping.activeTemplate }}:
-                {{ selected.template.original_filename }}</span
-              >
-              <span class="muted-text"
-                >{{ actions.preview }}: {{ i18n.values().notAvailable }}</span
-              >
-            </div>
-          }
+            <span class="muted-text"
+              >{{ actions.preview }}: {{ i18n.values().notAvailable }}</span
+            >
+          </div>
         }
       } @else {
         <p class="m-0 muted-text" role="status">{{ i18n.empty().noResults }}</p>
@@ -194,13 +197,8 @@
       </div>
     }
 
-    @if (active || template.status === 'ready') {
+    @if (currentSelection() || template.status === 'ready') {
       @switch (template.status) {
-        @case ('no-active-template') {
-          <p class="m-0 muted-text" role="status">
-            {{ copy.noActiveTemplate }}
-          </p>
-        }
         @case ('invalid-configuration') {
           <p class="m-0 error-text" role="alert">
             {{ copy.invalidConfiguration }}

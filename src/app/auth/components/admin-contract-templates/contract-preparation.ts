@@ -92,16 +92,18 @@ export class ContractPreparation {
       : null;
   });
   // A context retains its identity across criteria changes, never across catalog reads.
-  private readonly acceptedManual = signal<ContractPreparationContext | null>(
-    null,
-  );
-  protected readonly currentContext = computed(() => {
+  private readonly acceptedSelection =
+    signal<ContractPreparationContext | null>(null);
+  protected readonly currentSelection = computed(() => {
     if (this.facade.editId()) return true;
-    const accepted = this.acceptedManual();
+    const accepted = this.acceptedSelection();
     return !!accepted && this.options()?.selected === accepted;
   });
+  protected readonly currentContext = computed(
+    () => this.currentSelection() && this.facade.template().status === 'ready',
+  );
   protected readonly staleDraft = computed(() => {
-    const accepted = this.acceptedManual();
+    const accepted = this.acceptedSelection();
     return (
       !!accepted && !!this.options() && !this.contexts()?.includes(accepted)
     );
@@ -146,12 +148,17 @@ export class ContractPreparation {
       if (this.facade.editId() || this.facade.contextLocked()) return;
       const options = this.options();
       untracked(() => {
-        const previous = this.acceptedManual();
-        const selected = options?.selected;
-        const target = selected?.categoryId === null ? selected : null;
+        const previous = this.acceptedSelection();
+        const target = options?.selected ?? null;
         if (previous === target) return;
         if (previous) this.facade.invalidate();
-        if (!options) return;
+        if (!options) {
+          if (this.facade.template().status !== 'ready') {
+            this.acceptedSelection.set(null);
+            this.facade.load(null, null);
+          }
+          return;
+        }
 
         const decision = this.guardUnsavedChanges().subscribe((accepted) => {
           if (
@@ -161,12 +168,8 @@ export class ContractPreparation {
           )
             return;
           if (accepted) {
-            this.acceptedManual.set(target);
-            const template = target?.template;
-            this.facade.load(
-              template?.family ?? null,
-              template ? [template] : null,
-            );
+            this.acceptedSelection.set(target);
+            this.facade.load(target, this.links.snapshot());
           } else if (previous && !this.staleDraft()) {
             this.selection().reset({
               categoryId: null,

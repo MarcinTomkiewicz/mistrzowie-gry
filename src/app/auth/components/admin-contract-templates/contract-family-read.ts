@@ -6,23 +6,37 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 
 import { createContractFamilySnapshot } from '../../../core/domain/client-contracts/contract-family-snapshot';
 import { AdminContractTemplates } from '../../../core/services/admin-contract-templates/admin-contract-templates';
 import { CommercialCatalogAdmin } from '../../../core/services/commercial-catalog/commercial-catalog-admin';
+import type { ContractFamily } from '../../../core/types/contract-template';
 import type { ContractFamilyContextSnapshot } from '../../../core/types/contract-template-catalog-state';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { contractAccessError } from './contract-section-errors';
 import { ContractTemplatesFacade } from './contract-templates-facade';
+
+export function injectContractFamilySnapshotRead() {
+  const api = inject(AdminContractTemplates);
+  const commercial = inject(CommercialCatalogAdmin);
+  return (families: readonly ContractFamily[]) =>
+    forkJoin({
+      list: api.listFamilyContexts(),
+      catalog: commercial.get(),
+    }).pipe(
+      map(({ list, catalog }) =>
+        createContractFamilySnapshot(families, list, catalog),
+      ),
+    );
+}
 
 export function injectContractFamilyRead(
   stale: () => string,
   paused: () => boolean = () => false,
 ) {
   const catalog = inject(ContractTemplatesFacade);
-  const api = inject(AdminContractTemplates);
-  const commercial = inject(CommercialCatalogAdmin);
+  const read = injectContractFamilySnapshotRead();
   const i18n = createAdminContractTemplatesI18n();
   const started = signal(false);
   const data = signal<ContractFamilyContextSnapshot | null>(null);
@@ -40,16 +54,8 @@ export function injectContractFamilyRead(
       return;
     const families = catalog.families();
     const request = untracked(() =>
-      forkJoin({
-        list: api.listFamilyContexts(),
-        catalog: commercial.get(),
-      }).subscribe({
-        next: ({ list, catalog }) => {
-          const snapshot = createContractFamilySnapshot(
-            families,
-            list,
-            catalog,
-          );
+      read(families).subscribe({
+        next: (snapshot) => {
           if (snapshot) data.set(snapshot);
           else error.set(stale());
         },

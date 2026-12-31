@@ -1,12 +1,15 @@
+import type { ContractCatalogContext } from '../../types/contract-catalog-context';
 import type {
   ContractPreparationContext,
   ContractPreparationSelection,
 } from '../../types/contract-preparation-selection';
 import type {
+  ContractConfiguration,
   ContractFamily,
   ContractTemplate,
 } from '../../types/contract-template';
 import type { ContractFamilyContextSnapshot } from '../../types/contract-template-catalog-state';
+import { equalJson } from '../../utils/equal-json';
 import { getCatalogOrderEntries } from '../commercial-catalog/catalog-draft';
 import { contractFamilyMode } from './contract-families';
 
@@ -25,25 +28,36 @@ export function contractPreparationContexts(
   for (const family of families) {
     const template = active.get(family.family);
     if (!template) continue;
-    const mapping = snapshot.contexts.get(family.family_id);
-    if (!mapping) return null;
-    const { categoryId, categoryStatus, allowCategoryOnly, products } = mapping;
-    const mode = contractFamilyMode(
-      categoryId,
-      allowCategoryOnly,
-      products.length,
-    );
-    if (!mode) return null;
-    const base = { family, template, categoryId };
-    if (mode === 'unlinked') {
-      contexts.push({ ...base, productId: null });
-      continue;
-    }
-    if (categoryStatus !== 'available') continue;
-    if (allowCategoryOnly) contexts.push({ ...base, productId: null });
-    for (const { productId, status } of products) {
-      if (status === 'available') contexts.push({ ...base, productId });
-    }
+    const choices = contractTemplateContexts(snapshot, family, template);
+    if (!choices) return null;
+    contexts.push(...choices);
+  }
+  return contexts;
+}
+
+export function contractTemplateContexts(
+  snapshot: ContractFamilyContextSnapshot,
+  family: ContractFamily,
+  template: ContractTemplate,
+): ContractPreparationContext[] | null {
+  const mapping = snapshot.contexts.get(family.family_id);
+  if (!mapping) return null;
+  const { categoryId, categoryStatus, allowCategoryOnly, products } = mapping;
+  const mode = contractFamilyMode(
+    categoryId,
+    allowCategoryOnly,
+    products.length,
+  );
+  if (!mode) return null;
+  const base = { family, template, categoryId };
+  if (mode === 'unlinked') {
+    return [{ ...base, productId: null }];
+  }
+  if (categoryStatus !== 'available') return [];
+  const contexts: ContractPreparationContext[] = [];
+  if (allowCategoryOnly) contexts.push({ ...base, productId: null });
+  for (const { productId, status } of products) {
+    if (status === 'available') contexts.push({ ...base, productId });
   }
   return contexts;
 }
@@ -100,4 +114,47 @@ export function contractPreparationOptions(
     available: matches.length > 0,
     selected: matches.length === 1 ? matches[0] : null,
   };
+}
+
+export function matchesContractCatalogContext(
+  selected: ContractPreparationContext,
+  snapshot: ContractFamilyContextSnapshot,
+  revision: ContractConfiguration,
+  context: ContractCatalogContext,
+): boolean {
+  const { template, family, categoryId, productId } = selected;
+  const linked = categoryId !== null;
+  return (
+    context.ready &&
+    !context.selectionRequired &&
+    context.linked === linked &&
+    context.templateId === template.template_id &&
+    context.templateStatus === template.status &&
+    context.templateSha256 === template.pdf_sha256 &&
+    revision.template_id === template.template_id &&
+    revision.status === template.status &&
+    revision.family === family.family &&
+    template.family === family.family &&
+    revision.pdf_sha256 === template.pdf_sha256 &&
+    revision.configuration_revision === context.templateRevision &&
+    revision.configuration !== null &&
+    (linked || !revision.configuration.catalogBindings?.length) &&
+    context.familyId === family.family_id &&
+    equalJson(context.familyContext, snapshot.contexts.get(family.family_id)) &&
+    context.familyContext.categoryId === categoryId &&
+    context.catalogRevision === snapshot.catalogRevision &&
+    (linked
+      ? snapshot.catalogRevision !== null &&
+        equalJson(context.category, snapshot.categoriesById.get(categoryId))
+      : context.category === null) &&
+    context.productId === productId &&
+    (productId === null
+      ? context.product === null
+      : context.product?.id === productId &&
+        context.product.categoryId === categoryId &&
+        equalJson(
+          context.product.data,
+          snapshot.productsById.get(productId)?.data,
+        ))
+  );
 }
