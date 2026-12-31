@@ -1,17 +1,35 @@
-import { afterNextRender, Component, DestroyRef, effect, inject, untracked, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  signal,
+  DestroyRef,
+  effect,
+  inject,
+  untracked,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { disabled, form, FormField, validate } from '@angular/forms/signals';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { filter, map, type Observable, of, switchMap } from 'rxjs';
+import { filter, map, type Observable, of } from 'rxjs';
 
 import { LoadingOverlay } from '../../../common/loading-overlay/loading-overlay';
+import {
+  contractPreparationContexts,
+  contractPreparationOptions,
+} from '../../../core/domain/client-contracts/contract-preparation-selection';
 import { Platform } from '../../../core/services/platform/platform';
 import { UiConfirm } from '../../../core/services/ui-confirm/ui-confirm';
-import { setControlEnabled } from '../../../core/utils/form-controls';
+import type {
+  ContractPreparationContext,
+  ContractPreparationSelection,
+} from '../../../core/types/contract-preparation-selection';
 import { ReadError } from '../../common/read-error/read-error';
 import { createAdminContractTemplatesI18n } from './admin-contract-templates.i18n';
 import { ContractAgreementActions } from './contract-agreement-actions';
+import { injectContractFamilyRead } from './contract-family-read';
 import { ContractGeneratedPdf } from './contract-generated-pdf';
 import { ContractPreparationFacade } from './contract-preparation-facade';
 import { ContractTemplatesFacade } from './contract-templates-facade';
@@ -20,8 +38,14 @@ import { ContractValuesForm } from './contract-values-form';
 @Component({
   selector: 'app-contract-preparation',
   imports: [
-    ButtonModule, ReactiveFormsModule, ReadError, SelectModule, LoadingOverlay,
-    ContractValuesForm, ContractGeneratedPdf, ContractAgreementActions,
+    ButtonModule,
+    FormField,
+    ReadError,
+    SelectModule,
+    LoadingOverlay,
+    ContractValuesForm,
+    ContractGeneratedPdf,
+    ContractAgreementActions,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contract-preparation.html',
@@ -30,44 +54,139 @@ export class ContractPreparation {
   protected readonly facade = inject(ContractPreparationFacade);
   protected readonly catalog = inject(ContractTemplatesFacade);
   protected readonly i18n = createAdminContractTemplatesI18n();
-  protected readonly family = new FormControl<string | null>(null);
+  protected readonly wrap = {
+    label: { class: 'text-wrap-anywhere' },
+    optionLabel: { class: 'text-wrap-anywhere' },
+  };
+  protected readonly links = injectContractFamilyRead(
+    () => this.i18n.errors().concurrentModification,
+    () => !!this.facade.editId(),
+  );
+  private readonly criteria = signal<ContractPreparationSelection>({
+    categoryId: null,
+    product: null,
+    familyId: null,
+  });
+  private readonly contexts = computed(() => {
+    const snapshot = this.links.snapshot();
+    return snapshot
+      ? contractPreparationContexts(
+          snapshot,
+          this.catalog.families(),
+          this.catalog.templates(),
+        )
+      : undefined;
+  });
+  protected readonly readError = computed(() => {
+    if (this.catalog.loadFailed()) return this.i18n.copy().loadFailed;
+    if (this.contexts() === null)
+      return this.i18n.errors().concurrentModification;
+    return this.links.readError();
+  });
+  protected readonly options = computed(() => {
+    if (this.catalog.loading() || this.catalog.loadFailed()) return null;
+    const snapshot = this.links.snapshot();
+    const contexts = this.contexts();
+    return snapshot && contexts
+      ? contractPreparationOptions(contexts, snapshot, this.criteria())
+      : null;
+  });
+  // A context retains its identity across criteria changes, never across catalog reads.
+  private readonly acceptedManual = signal<ContractPreparationContext | null>(
+    null,
+  );
+  protected readonly currentContext = computed(() => {
+    if (this.facade.editId()) return true;
+    const accepted = this.acceptedManual();
+    return !!accepted && this.options()?.selected === accepted;
+  });
+  protected readonly staleDraft = computed(() => {
+    const accepted = this.acceptedManual();
+    return (
+      !!accepted && !!this.options() && !this.contexts()?.includes(accepted)
+    );
+  });
+  protected readonly products = computed(() => {
+    const options = this.options();
+    if (!options) return [];
+    return [
+      ...(options.categoryOnly
+        ? [
+            {
+              value: { id: null },
+              label: this.i18n.familyContext().categoryOnly,
+            },
+          ]
+        : []),
+      ...options.products.map(({ id, data }) => ({
+        value: { id },
+        label: data.name,
+      })),
+    ];
+  });
+  protected readonly selection = form(this.criteria, (path) => {
+    disabled(path, () => this.facade.contextLocked() || !this.options());
+    disabled(path.product, () => !this.products().length);
+    validate(path, () =>
+      this.options()?.selected ? null : { kind: 'incompleteSelection' },
+    );
+  });
+  protected readonly canClear = computed(() => {
+    const { categoryId, familyId, product } = this.criteria();
+    return !!(categoryId || familyId || product);
+  });
   private readonly values = viewChild(ContractValuesForm);
   private readonly details = viewChild(ContractAgreementActions);
   private readonly confirm = inject(UiConfirm);
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
-    effect(() => setControlEnabled(this.family, !this.catalog.loading() && !this.facade.contextLocked()));
-    this.family.valueChanges.pipe(
-      switchMap((family) => this.guardUnsavedChanges().pipe(map((accepted) => ({ family, accepted })))),
-      takeUntilDestroyed(),
-    ).subscribe(({ family, accepted }) => {
-      if (accepted) {
-        this.facade.load(family, this.catalog.templates());
-      } else {
-        const current = this.facade.template();
-        if (current.status === 'ready') this.family.setValue(current.snapshot.revision.family, { emitEvent: false });
-      }
-    });
-
-    effect(() => {
-      if (this.facade.editId() || this.catalog.loading() || this.catalog.loadFailed()) return;
-      const templates = this.catalog.templates();
+    this.facade.save.bindContext(this.currentContext, this.destroyRef);
+    effect((cleanup) => {
+      if (this.facade.editId() || this.facade.contextLocked()) return;
+      const options = this.options();
       untracked(() => {
-        if (!this.family.value || this.facade.contextLocked()) return;
-        this.afterDiscard(() => this.facade.load(this.family.value, templates));
+        const previous = this.acceptedManual();
+        const selected = options?.selected;
+        const target = selected?.categoryId === null ? selected : null;
+        if (previous === target) return;
+        if (previous) this.facade.invalidate();
+        if (!options) return;
+
+        const decision = this.guardUnsavedChanges().subscribe((accepted) => {
+          if (
+            this.facade.editId() ||
+            this.facade.contextLocked() ||
+            this.options() !== options
+          )
+            return;
+          if (accepted) {
+            this.acceptedManual.set(target);
+            const template = target?.template;
+            this.facade.load(
+              template?.family ?? null,
+              template ? [template] : null,
+            );
+          } else if (previous && !this.staleDraft()) {
+            this.selection().reset({
+              categoryId: null,
+              product: null,
+              familyId: previous.family.family_id,
+            });
+          }
+        });
+        cleanup(() => decision.unsubscribe());
       });
-    });
-    afterNextRender(() => {
-      if (!this.facade.editId()) this.catalog.refresh();
     });
     const platform = inject(Platform);
     effect((onCleanup) => {
       if (!this.facade.save.blocksExit() && !this.dirty()) return;
-      onCleanup(platform.onWindow('beforeunload', (event) => {
-        event.preventDefault();
-        event.returnValue = '';
-      }));
+      onCleanup(
+        platform.onWindow('beforeunload', (event) => {
+          event.preventDefault();
+          event.returnValue = '';
+        }),
+      );
     });
   }
 
@@ -75,14 +194,30 @@ export class ContractPreparation {
     if (this.facade.save.blocksExit()) return of(false);
     if (!this.dirty()) return of(true);
     const { discardChanges, cancel } = this.i18n.actions();
-    return this.confirm.modalDecision({
-      header: discardChanges, position: 'top', message: this.i18n.preparation().discardDraft,
-      acceptLabel: discardChanges, rejectLabel: cancel, acceptSeverity: 'danger',
-    }).pipe(map((accepted) => accepted && !this.facade.save.blocksExit()), takeUntilDestroyed(this.destroyRef));
+    return this.confirm
+      .modalDecision({
+        header: discardChanges,
+        position: 'top',
+        message: this.i18n.preparation().discardDraft,
+        acceptLabel: discardChanges,
+        rejectLabel: cancel,
+        acceptSeverity: 'danger',
+      })
+      .pipe(
+        map((accepted) => accepted && !this.facade.save.blocksExit()),
+        takeUntilDestroyed(this.destroyRef),
+      );
+  }
+
+  protected clearSelection(): void {
+    this.selection().reset({ categoryId: null, product: null, familyId: null });
   }
 
   protected cancelEdit(): void {
-    this.afterDiscard(() => this.facade.reset());
+    this.afterDiscard(() => {
+      this.facade.reset();
+      this.catalog.refresh();
+    });
   }
 
   protected reload(): void {
@@ -94,6 +229,9 @@ export class ContractPreparation {
   }
 
   private dirty(): boolean {
-    return this.facade.save.state().status !== 'saved' && (!!this.values()?.dirty() || !!this.details()?.dirty());
+    return (
+      this.facade.save.state().status !== 'saved' &&
+      (!!this.values()?.dirty() || !!this.details()?.dirty())
+    );
   }
 }

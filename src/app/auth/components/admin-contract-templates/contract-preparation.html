@@ -3,77 +3,261 @@
 @let template = facade.template();
 @let contextLocked = facade.contextLocked();
 @let editing = !!facade.editId();
-@let busy = facade.busy() || (!editing && catalog.loading());
+@let active = currentContext();
+@let mapping = i18n.familyContext();
+@let busy =
+  facade.busy() ||
+  (!editing && !contextLocked && (catalog.loading() || links.loading()));
 
-<section class="mg-card position-relative flex-col-start-stretch gap-md w-100" [aria-busy]="busy">
-  <app-loading-overlay [visible]="busy"
-    [label]="facade.generating() ? copy.generating : i18n.status().loading" />
+<section
+  class="mg-card position-relative flex-col-start-stretch gap-md w-100"
+  [aria-busy]="busy"
+>
+  <app-loading-overlay
+    [visible]="busy"
+    [label]="facade.generating() ? copy.generating : i18n.status().loading"
+  />
 
   @if (facade.save.state().status !== 'saved') {
-    @if (!editing && catalog.loadFailed() && !contextLocked) {
-      <app-read-error [message]="i18n.copy().loadFailed" [label]="actions.retry" icon="" size="small" (retry)="catalog.refresh()" />
-    }
-    <div class="gap-md min-w-0"
-      [class]="template.status === 'ready' ? 'flex-row-start-start flex-col-start-stretch-sm' : 'mg-grid-3 grid-items-start'">
-      @if (editing) {
-        <div class="flex-col-start-stretch gap-xs w-100 min-w-0 basis-50 basis-auto-md">
+    @if (editing) {
+      <div
+        class="flex-row-start-start flex-col-start-stretch-sm gap-md min-w-0"
+      >
+        <div
+          class="flex-col-start-stretch gap-xs w-100 min-w-0 basis-50 basis-auto-md"
+        >
           @if (facade.edit(); as edit) {
             <strong>{{ edit.contract_number }}</strong>
             <span>{{ i18n.archive().version }} {{ edit.version_number }}</span>
           }
           @if (!facade.save.blocksExit()) {
-            <p-button type="button" size="small" severity="secondary" [label]="actions.cancel" (onClick)="cancelEdit()" />
+            <p-button
+              type="button"
+              size="small"
+              severity="secondary"
+              [label]="actions.cancel"
+              (onClick)="cancelEdit()"
+            />
           }
         </div>
+      </div>
+    } @else if (!contextLocked && readError(); as message) {
+      <app-read-error
+        [message]="message"
+        [label]="actions.retry"
+        icon=""
+        size="small"
+        (retry)="catalog.refresh()"
+      />
+    } @else if (staleDraft()) {
+      <p-button
+        type="button"
+        size="small"
+        severity="secondary"
+        [label]="actions.refresh"
+        [disabled]="contextLocked"
+        (onClick)="catalog.refresh()"
+      />
+    } @else if (options(); as choices) {
+      @if (choices.available) {
+        <div class="mg-grid-3 grid-items-start gap-md min-w-0">
+          <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+            @if (
+              choices.categories.length === 0 ||
+              (choices.categories.length === 1 && !choices.manualAllowed)
+            ) {
+              <span>{{ i18n.labels().category }}</span>
+              <strong class="text-wrap-anywhere">{{
+                choices.categories.length
+                  ? choices.categories[0].data.name
+                  : i18n.values().unlinked
+              }}</strong>
+            } @else {
+              <label
+                id="contract-preparation-category-label"
+                for="contract-preparation-category"
+                >{{ i18n.labels().category }}</label
+              >
+              <p-select
+                size="small"
+                class="w-100 min-w-0"
+                inputId="contract-preparation-category"
+                ariaLabelledBy="contract-preparation-category-label"
+                [formField]="selection.categoryId"
+                [options]="choices.categories"
+                optionLabel="data.name"
+                optionValue="id"
+                [pt]="wrap"
+                [placeholder]="actions.select"
+                appendTo="body"
+              />
+            }
+          </div>
+          <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+            @if (
+              products().length === 1 || choices.selected?.categoryId === null
+            ) {
+              <span>{{ mapping.products }}</span>
+              <strong class="text-wrap-anywhere">{{
+                products().length
+                  ? products()[0].label
+                  : i18n.values().notApplicable
+              }}</strong>
+            } @else {
+              <label
+                id="contract-preparation-product-label"
+                for="contract-preparation-product"
+                >{{ mapping.products }}</label
+              >
+              <p-select
+                size="small"
+                class="w-100 min-w-0"
+                inputId="contract-preparation-product"
+                ariaLabelledBy="contract-preparation-product-label"
+                [formField]="selection.product"
+                [options]="products()"
+                optionLabel="label"
+                optionValue="value"
+                [pt]="wrap"
+                [placeholder]="actions.select"
+                appendTo="body"
+              />
+            }
+          </div>
+          <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+            @if (choices.families.length === 1) {
+              <span>{{ i18n.copy().family }}</span>
+              <strong class="text-wrap-anywhere">{{
+                choices.families[0].label
+              }}</strong>
+            } @else {
+              <label
+                id="contract-preparation-family-label"
+                for="contract-preparation-family"
+                >{{ i18n.copy().family }}</label
+              >
+              <p-select
+                size="small"
+                class="w-100 min-w-0"
+                inputId="contract-preparation-family"
+                ariaLabelledBy="contract-preparation-family-label"
+                [formField]="selection.familyId"
+                [options]="choices.families"
+                optionLabel="label"
+                optionValue="family_id"
+                [pt]="wrap"
+                [placeholder]="actions.select"
+                appendTo="body"
+              />
+            }
+          </div>
+        </div>
+        @if (selection().valid() && choices.selected; as selected) {
+          @if (selected.categoryId !== null) {
+            <div
+              class="flex-col-start-stretch gap-xs text-wrap-anywhere"
+              role="status"
+            >
+              <span
+                >{{ mapping.activeTemplate }}:
+                {{ selected.template.original_filename }}</span
+              >
+              <span class="muted-text"
+                >{{ actions.preview }}: {{ i18n.values().notAvailable }}</span
+              >
+            </div>
+          }
+        }
       } @else {
-        <div class="flex-col-start-stretch gap-xs w-100 min-w-0 basis-50 basis-auto-md">
-          <label id="contract-preparation-family-label" for="contract-preparation-family" class="text-wrap-anywhere">
-            {{ i18n.copy().family }}
-          </label>
-          <p-select class="w-100 min-w-0" size="small" inputId="contract-preparation-family"
-            ariaLabelledBy="contract-preparation-family-label" [formControl]="family"
-            [options]="catalog.families()" optionLabel="label" optionValue="family"
-            [pt]="{ label: { class: 'text-wrap-anywhere' }, optionLabel: { class: 'text-wrap-anywhere' } }"
-            [placeholder]="actions.select" appendTo="body" />
+        <p class="m-0 muted-text" role="status">{{ i18n.empty().noResults }}</p>
+      }
+      @if (canClear()) {
+        <div>
+          <p-button
+            type="button"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            [label]="actions.clear"
+            [disabled]="selection().disabled()"
+            (onClick)="clearSelection()"
+          />
         </div>
       }
-      @if (template.status === 'ready') {
-        <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
-          <span>{{ i18n.labels().sourceTemplate }}</span>
-          <span class="muted-text text-wrap-anywhere py-sm">{{ template.snapshot.original_filename }}</span>
-        </div>
-      }
-    </div>
+    }
+    @if (template.status === 'ready' && active) {
+      <div class="flex-col-start-stretch gap-xs w-100 min-w-0">
+        <span>{{ i18n.labels().sourceTemplate }}</span>
+        <span class="muted-text text-wrap-anywhere">{{
+          template.snapshot.original_filename
+        }}</span>
+      </div>
+    }
 
-    @switch (template.status) {
-      @case ('no-active-template') {
-        <p class="m-0 muted-text" role="status">{{ copy.noActiveTemplate }}</p>
-      }
-      @case ('invalid-configuration') {
-        <p class="m-0 error-text" role="alert">{{ copy.invalidConfiguration }}</p>
-      }
-      @case ('load-failed') {
-        <app-read-error [message]="template.accessError ? i18n.errors()[template.accessError] : copy.loadFailed"
-          [label]="actions.retry" size="small" (retry)="reload()" />
-      }
-      @case ('sections-failed') {
-        @let conflict = template.error === 'concurrentModification';
-        <app-read-error [message]="conflict ? i18n.sections().generatorConflict : i18n.sectionError(template.error)"
-          [label]="actions.retry" size="small" (retry)="facade.retrySections()" />
-      }
-      @case ('ready') {
-        @if (template.snapshot.revision.configuration; as configuration) {
-          <app-contract-values-form [configuration]="configuration" [boundaries]="template.sections"
-            [initialValues]="$safeNavigationMigration(template.edit?.values)" [contractNumber]="facade.contractNumber()"
-            [busy]="facade.generating()" [locked]="contextLocked"
-            [submitLabel]="copy.generate" (valuesChange)="facade.invalidate()"
-            (submitted)="facade.generate(template.snapshot, $event)" />
+    @if (active || template.status === 'ready') {
+      @switch (template.status) {
+        @case ('no-active-template') {
+          <p class="m-0 muted-text" role="status">
+            {{ copy.noActiveTemplate }}
+          </p>
+        }
+        @case ('invalid-configuration') {
+          <p class="m-0 error-text" role="alert">
+            {{ copy.invalidConfiguration }}
+          </p>
+        }
+        @case ('load-failed') {
+          <app-read-error
+            [message]="
+              template.accessError
+                ? i18n.errors()[template.accessError]
+                : copy.loadFailed
+            "
+            [label]="actions.retry"
+            size="small"
+            (retry)="reload()"
+          />
+        }
+        @case ('sections-failed') {
+          @let conflict = template.error === 'concurrentModification';
+          <app-read-error
+            [message]="
+              conflict
+                ? i18n.sections().generatorConflict
+                : i18n.sectionError(template.error)
+            "
+            [label]="actions.retry"
+            size="small"
+            (retry)="facade.retrySections()"
+          />
+        }
+        @case ('ready') {
+          @if (template.snapshot.revision.configuration; as configuration) {
+            <app-contract-values-form
+              [configuration]="configuration"
+              [boundaries]="template.sections"
+              [initialValues]="$safeNavigationMigration(template.edit?.values)"
+              [contractNumber]="facade.contractNumber()"
+              [busy]="facade.generating()"
+              [locked]="contextLocked || !active"
+              [submitLabel]="active ? copy.generate : null"
+              (valuesChange)="facade.invalidate()"
+              (submitted)="
+                currentContext() && facade.generate(template.snapshot, $event)
+              "
+            />
+          }
         }
       }
     }
   }
-  <app-contract-generated-pdf />
+  @if (active) {
+    <app-contract-generated-pdf />
+  }
   @if (template.status === 'ready') {
-    <app-contract-agreement-actions (reloadRequested)="reload()" />
+    <app-contract-agreement-actions
+      [inert]="!active && !contextLocked"
+      (reloadRequested)="reload()"
+    />
   }
 </section>
