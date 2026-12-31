@@ -124,6 +124,25 @@ exact failed command and owner action; no approval is permission to break a ban.
 
 ## Baseline and code boundaries
 
+An independently accepted local commit and a clean working tree are sufficient
+to start the next authorized task. HEAD may be ahead of origin. Verify the
+actual local HEAD, the accepted predecessor and scope, and explicit task
+prerequisites read-only. Do not require push, fetch, or HEAD/origin equality
+solely for task handoff. No push or deployment follows automatically from
+COMMIT GO; these are separate decisions reserved for Marcin. Preserve the
+existing exact expected-dirty procedure for authorized review repairs.
+
+If the preceding acceptance or current trigger explicitly requires a manual
+Edge Functions deployment, Marcin must commit, push, deploy the specified
+functions and provide the required confirmation/evidence before dependent
+implementation starts. Other explicit deployment or integration prerequisites
+remain binding. Do not infer completion of remote operations from local
+commits, call live services to prove deployment, or perform the operations on
+Marcin's behalf. If an actual prerequisite is missing, report BLOCKED before
+editing with the specific owner action. If push/deployment is optional or
+deferred by Marcin, local advancement alone is not a blocker. An explicit
+release guard remains in force independently of local acceptance.
+
 Read current package.json, package-lock.json and angular.json; generated README
 may be stale. MG is Angular 22 standalone, PrimeNG 22, strict TypeScript and
 templates, zoneless, hydration, SSR, Transloco, RxJS, Supabase.

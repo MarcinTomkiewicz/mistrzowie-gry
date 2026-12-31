@@ -11,6 +11,15 @@ acceptance, never overwrite. Identify independent outcomes and ask PO for a
 cohesive split before editing if required. Apply Search First and architecture
 gate, including legacy, before adding code.
 
+Apply the root Baseline and code boundaries rule before registration: verify
+the actual local HEAD and accepted predecessor, not equality with origin.
+An accepted clean local commit ahead of origin is valid. For a conditional
+trigger verify the explicit prerequisites, including Marcin's evidence of any
+required manual push/deployment. Missing required evidence blocks editing;
+an optional or deferred push/deployment does not. Never perform remote or
+Git-write operations to satisfy a prerequisite. Authorized review repairs
+continue to use the exact expected-dirty procedure below.
+
 Register exact relative path for every changed/new/deleted file and rename
 endpoint, actual read files (root AGENTS and each applicable skill included),
 UI analogue if applicable, and verification plan:

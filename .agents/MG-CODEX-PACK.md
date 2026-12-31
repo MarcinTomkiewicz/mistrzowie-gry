@@ -1,7 +1,7 @@
-# Mistrzowie Gry - Codex Pack 1.3.2 (2026-12-30)
+# Mistrzowie Gry - Codex Pack 1.3.3 (2026-12-31)
 
 Repozytoryjny pakiet dla MarcinTomkiewicz/mistrzowie-gry. Punkt odniesienia:
-zatwierdzony Pack 1.3.1, Angular 22, PrimeNG 22. Inspiracja: Affaan Mustafa i
+zatwierdzony Pack 1.3.2, Angular 22, PrimeNG 22. Inspiracja: Affaan Mustafa i
 współtwórcy, Everything Claude Code (https://github.com/affaan-m/everything-claude-code),
 rewizja analizowana wcześniej 292c2a2396ab88bf441be853fc5fbcd9a6ac6714.
 Nie kopiujemy ECC, nie instalujemy pluginu, nie zmieniamy konfiguracji
@@ -9,12 +9,12 @@ globalnej ani nie przekazujemy kodu do usług zewnętrznych.
 
 ## Instalacja (Marcin)
 
-Na czystej, uzgodnionej bazie między etapami, zmień rozszerzenie TXT na
-MJS i uruchom w root repozytorium:
+Na czystej, uzgodnionej lokalnej bazie między etapami uruchom plik MJS
+w root repozytorium (push nie jest wymagany):
 
-    node "$HOME\Downloads\MG-Codex-Pack-Update-1.3.2.mjs"
+    node "$HOME\Downloads\MG-Codex-Pack-Update-1.3.3.mjs"
 
-Instalator sprawdza dokładne hashe aktualizowanych plików 1.3.1 (ignoruje tylko
+Instalator sprawdza dokładne hashe aktualizowanych plików 1.3.2 (ignoruje tylko
 BOM i CRLF/LF), odmawia zapisu przy konflikcie, aktualizuje pakiet i uruchamia
 testy polityk oraz doctor. Sprawdza i instaluje trzy prompty startowe
 w docs/prompts (tworzy brakujące, nie nadpisuje nieznanej wersji). Bez zmian
@@ -25,7 +25,8 @@ idempotentne. W przypadku niepowodzenia testu/doctor pliki pozostają
 zainstalowane; BLOCKED, po usunięciu przyczyny ponów ten sam instalator.
 Nie wymuszaj nadpisania własnych zmian.
 
-Przejrzyj Git Changes i zatwierdź ręcznie osobny commit pakietu. Otwórz
+Przejrzyj Git Changes i zatwierdź ręcznie osobny commit pakietu. Push
+pozostaje odrębną decyzją Marcina. Otwórz
 nową sesję Codex w repo, w obsługiwanym hoście zaufaj wyłącznie znanym
 hookom po sprawdzeniu ich treści. Nie rozszerzaj uprawnień.
 
@@ -74,11 +75,11 @@ w autoryzowanym zakresie.
   są wyjątkiem tylko od LOC. Gate wyświetla wstępny structure na preflight,
   aby naprawa nie była odkładana na koniec. Ścieżki >300 wymagają rzeczywistej
   rewizji, eliminacji, potem ewentualnego podziału, nie samooceny.
-- Receipt wiąże finalny snapshot dirty paths, HEAD, revision 1.3.2,
+- Receipt wiąże finalny snapshot dirty paths, HEAD, revision 1.3.3,
   plan weryfikacji, hashe konfiguracji/polityki i wersje narzędzi.
   receipt zwraca niezerowy kod przy niefresh/nie-PASS. Stop używa tej samej
   funkcji i sprawdza sekcje ukończonego raportu. Nowy HEAD/revision =
-  nowy preflight. Stare receipts nie są ważnym dowodem 1.3.2.
+  nowy preflight. Stare receipts nie są ważnym dowodem 1.3.3.
 - Hook SessionStart wskazuje AGENTS. UserPromptSubmit może nadać techniczny
   identyfikator tury, nie przekazuje zadania. PreToolUse blokuje rozpoznane
   zakazane polecenia i patch poza zakresem. Jeśli rzeczywiście aktywny hook
@@ -120,6 +121,20 @@ Stop przy COMPLETE sprawdza zgodność skrótu z aktualnym receipt, gdy host
 dostarcza hook. Pozostałe bramki i semantyczne review bez zmian. GateGuard
 odrzuca .gitchanges jako ścieżkę edycji, hook blokuje rozpoznane polecenia
 eksportu; nie jest to pełny sandbox ani dowód działania hooków w hoście.
+
+## Zmiana 1.3.3 - lokalna baza i ręczne wydania
+
+Zaakceptowany lokalny commit i czyste drzewo wystarczają do następnego
+zadania. Nie wymagamy równości HEAD i origin ani pushu bez rzeczywistej
+zależności. COMMIT GO, PUSH i DEPLOYMENT to odrębne decyzje. Gdy wymagany
+jest deployment Edge Functions, Reviewer podaje Marcinowi ręczne kroki
+commit, push, dokładne komendy dla konkretnych funkcji i sposób potwierdzenia,
+a w tej samej odpowiedzi warunkowy trigger kolejnego gotowego zadania.
+Marcin wykonuje wymagane kroki przed przekazaniem triggera Codexowi. Codex
+weryfikuje warunki read-only i nie przejmuje operacji. Release guard pozostaje.
+Nowa rewizja unieważnia stare receipts; bez zmian mechaniki Quality Gate,
+hooków, buildów, testów ani uprawnień. Prompty w docs/prompts są lokalne
+i nadal ignorowane przez Git. Migrator zachowuje dotychczasową procedurę.
 
 ## Po instalacji: realny host, nie symulacja
 
