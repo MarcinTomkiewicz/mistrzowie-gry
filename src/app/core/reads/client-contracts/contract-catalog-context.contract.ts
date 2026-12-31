@@ -77,11 +77,8 @@ function readPublishedConstant(
   }
 }
 
-const readShape = createStrictEdgeObjectReader({
+export const contractCatalogIdentityFields = {
   templateId: readEdgeUuid,
-  templateStatus: createEdgeLiteralReader(
-    CONTRACT_TEMPLATE_STATUSES.filter((status) => status !== 'retired'),
-  ),
   templateRevision: readContractRevision,
   templateSha256: (value: unknown, path: string) => {
     const digest = readEdgeString(value, path);
@@ -92,21 +89,28 @@ const readShape = createStrictEdgeObjectReader({
     );
     return digest;
   },
-  configurationFingerprint: readFingerprint,
   familyId: readEdgeUuid,
-  familyContext: readFamilyContext,
   productId: readCatalogNullableId,
-  catalogRevision: createEdgeNullableReader(readContractRevision),
   catalogFingerprint: readFingerprint,
   constantsFingerprint: readFingerprint,
   dependencyFingerprint: readFingerprint,
+  constants: catalogUniqueArray(readPublishedConstant, ({ token }) => token),
+};
+
+const readShape = createStrictEdgeObjectReader({
+  ...contractCatalogIdentityFields,
+  templateStatus: createEdgeLiteralReader(
+    CONTRACT_TEMPLATE_STATUSES.filter((status) => status !== 'retired'),
+  ),
+  configurationFingerprint: readFingerprint,
+  familyContext: readFamilyContext,
+  catalogRevision: createEdgeNullableReader(readContractRevision),
   linked: readEdgeBoolean,
   ready: readEdgeBoolean,
   selectionRequired: readEdgeBoolean,
   category: createEdgeNullableReader(readCatalogCategory),
   products: catalogUniqueArray(readCatalogResolvedProduct, ({ id }) => id),
   ...resolvedCatalogFields,
-  constants: catalogUniqueArray(readPublishedConstant, ({ token }) => token),
 });
 
 export function contractCatalogContextReader(

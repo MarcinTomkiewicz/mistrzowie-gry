@@ -12,6 +12,7 @@ import {
   type CatalogResolvedProduct,
 } from '../../types/commercial-catalog';
 import type { ContractCatalogContext } from '../../types/contract-catalog-context';
+import type { AgreementSource } from '../../types/contract-catalog-line';
 import { assertEdgeContract } from '../../utils/edge-contract';
 import { equalJson } from '../../utils/equal-json';
 import { assertResolvedCatalogItems } from '../commercial-catalog/catalog-context.contract';
@@ -60,10 +61,10 @@ function quantitySource({
   }
 }
 
-function assertPublishedItem(
+export function assertPublishedItem(
   item: CatalogResolvedProduct | CatalogResolvedAddon,
   path: string,
-): void {
+): asserts item is AgreementSource {
   const { data, resolvedParameters, resolvedPrices, settlementParties } = item;
   assertEdgeContract(
     isCatalogName(data.name, CATALOG_MAX_DICTIONARY_NAME) &&
@@ -77,6 +78,21 @@ function assertPublishedItem(
     path,
     'a published item with complete active descriptions',
   );
+  if (item.kind === 'addon') {
+    const { availability } = item.data.addonPolicy;
+    assertEdgeContract(
+      'logisticsPurpose' in item
+        ? item.logisticsPurpose === 'client_charge' &&
+            data.classification === 'logistics' &&
+            item.categoryRuleId === null &&
+            item.productRuleId === null &&
+            (availability === 'paid' || availability === 'client_provided') &&
+            data.prices.every((price) => price.chargeMode !== 'reference')
+        : data.classification !== 'logistics' && availability !== 'unavailable',
+      path,
+      'an available add-on or client tariff',
+    );
+  }
   const partyIds = new Set(data.settlementPartyIds);
   assertEdgeContract(
     partyIds.size === settlementParties.length &&
@@ -159,8 +175,7 @@ export function assertContractCatalogItems(
   | 'logistics'
   | 'logisticsPolicies'
 > {
-  const { category, products, product, addons, logistics, logisticsPolicies } =
-    context;
+  const { category, products, product, addons, logisticsPolicies } = context;
   assertResolvedCatalogItems(category, products, context, path);
   assertEdgeContract(
     !category || isCatalogName(category.data.name, CATALOG_MAX_DICTIONARY_NAME),
@@ -173,24 +188,9 @@ export function assertContractCatalogItems(
     'products and add-ons ordered by position and ID',
   );
   assertEdgeContract(
-    addons.every(
-      (entry) =>
-        entry.data.addonPolicy.availability !== 'unavailable' &&
-        (product !== null || entry.productRuleId === null),
-    ),
+    product !== null || addons.every((entry) => entry.productRuleId === null),
     path,
-    'available add-ons with applicable rules',
-  );
-  assertEdgeContract(
-    logistics.every(
-      (entry) =>
-        entry.logisticsPurpose === 'client_charge' &&
-        (entry.data.addonPolicy.availability === 'paid' ||
-          entry.data.addonPolicy.availability === 'client_provided') &&
-        entry.data.prices.every((price) => price.chargeMode !== 'reference'),
-    ),
-    path,
-    'client logistics without reference pricing',
+    'applicable product rules',
   );
   assertEdgeContract(
     logisticsPolicies.every(

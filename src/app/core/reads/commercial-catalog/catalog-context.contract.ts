@@ -10,6 +10,7 @@ import {
   type CatalogContext,
   type CatalogDocument,
   type CatalogItem,
+  type CatalogResolvedAddon,
   type CatalogResolvedLogistics,
   type CatalogResolvedProduct,
 } from '../../types/commercial-catalog';
@@ -68,50 +69,11 @@ export function assertResolvedCatalogItems(
   assertEdgeContract(
     !category?.data.archived &&
       products.every((product) => product.categoryId === category?.id) &&
-      new Set(items.map(({ id }) => id)).size === items.length &&
-      items.every(({ data, resolvedPrices }) => {
-        const ids = new Set(resolvedPrices.map(({ id }) => id));
-        return (
-          !data.archived &&
-          ids.size === data.prices.length &&
-          data.prices.every(({ id }) => ids.has(id)) &&
-          allowsCatalogParameters(data.variantParameterKeys, data.prices) &&
-          allowsCatalogParameters(data.variantParameterKeys, resolvedPrices)
-        );
-      }),
+      new Set(items.map(({ id }) => id)).size === items.length,
     path,
-    'active context items with corresponding resolved variants',
+    'distinct items in the active category',
   );
-  for (const product of products) {
-    const options = new Set(
-      product.quantityOptions.map(({ priceVariantId }) => priceVariantId),
-    );
-    const selected = product.resolvedPrices.filter(
-      ({ status, chargeMode }) =>
-        status === 'active' && chargeMode === 'selected',
-    );
-    const tiered = product.resolvedPrices.some(({ chargeMode }) =>
-      isCatalogTier(chargeMode),
-    );
-    assertEdgeContract(
-      options.has(null) === tiered &&
-        options.size === selected.length + Number(tiered) &&
-        selected.every(({ id }) => options.has(id)),
-      path,
-      'quantity options for active selected prices or tiers',
-    );
-    assertEdgeContract(
-      product.quantityOptions.every(
-        ({ quantitySource, integerOnly }) =>
-          integerOnly ===
-          !['hours', 'facilitator_hours', 'kilometers'].includes(
-            quantitySource,
-          ),
-      ),
-      path,
-      'quantity precision matching the source',
-    );
-  }
+  for (const item of items) assertResolvedCatalogItem(item, path);
   assertEdgeContract(
     addons.every(({ data }) => data.classification !== 'logistics') &&
       logistics.every(
@@ -128,5 +90,49 @@ export function assertResolvedCatalogItems(
     logisticsPolicies,
     new Map(logistics.map((tariff) => [tariff.id, tariff])),
     path,
+  );
+}
+
+export function assertResolvedCatalogItem(
+  item: CatalogResolvedProduct | CatalogResolvedAddon,
+  path: string,
+): void {
+  const { data, resolvedPrices } = item;
+  const ids = new Set(resolvedPrices.map(({ id }) => id));
+  assertEdgeContract(
+    !data.archived &&
+      ids.size === data.prices.length &&
+      data.prices.every(({ id }) => ids.has(id)) &&
+      allowsCatalogParameters(data.variantParameterKeys, data.prices) &&
+      allowsCatalogParameters(data.variantParameterKeys, resolvedPrices),
+    path,
+    'an active item with corresponding resolved variants',
+  );
+  if (item.kind !== 'product') return;
+  const options = new Set(
+    item.quantityOptions.map(({ priceVariantId }) => priceVariantId),
+  );
+  const selected = item.resolvedPrices.filter(
+    ({ status, chargeMode }) =>
+      status === 'active' && chargeMode === 'selected',
+  );
+  const tiered = item.resolvedPrices.some(({ chargeMode }) =>
+    isCatalogTier(chargeMode),
+  );
+  assertEdgeContract(
+    options.has(null) === tiered &&
+      options.size === selected.length + Number(tiered) &&
+      selected.every(({ id }) => options.has(id)),
+    path,
+    'quantity options for active selected prices or tiers',
+  );
+  assertEdgeContract(
+    item.quantityOptions.every(
+      ({ quantitySource, integerOnly }) =>
+        integerOnly ===
+        !['hours', 'facilitator_hours', 'kilometers'].includes(quantitySource),
+    ),
+    path,
+    'quantity precision matching the source',
   );
 }
