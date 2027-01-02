@@ -1,10 +1,9 @@
 @let copy = i18n.terms();
 @let labels = i18n.labels();
 @let actions = i18n.actions();
-@let sources = i18n.sources();
 @let result = resolution.state();
 @let context = source().context;
-@if (copy.heading && sources.quantity && i18n.copy().priceVariant) {
+@if (copyReady()) {
   <form
     class="mg-form flex-col-start-stretch gap-md min-w-0"
     novalidate
@@ -76,6 +75,7 @@
           }}</strong>
         }
         <app-contract-terms-line
+          [id]="'terms-' + (line.rowId ?? 'base')"
           [row]="row"
           [choices]="line.rowId ? options().addons : options().base"
         />
@@ -90,34 +90,11 @@
         @let id = 'terms-included-' + addon.id;
         <section class="mg-card flex-col-start-stretch gap-md min-w-0">
           <strong class="text-wrap-anywhere">{{ addon.data.name }}</strong>
-          @if (source().groups.length) {
-            <div class="flex-col-start-stretch gap-xs min-w-0">
-              <label [id]="id + '-group-label'" [for]="id + '-group'">{{
-                admin.editor().group
-              }}</label>
-              <p-select
-                size="small"
-                class="w-100 min-w-0"
-                [inputId]="id + '-group'"
-                [ariaLabelledBy]="id + '-group-label'"
-                [formField]="row.groupId"
-                [options]="source().groups"
-                optionLabel="label"
-                optionValue="id"
-                [placeholder]="actions.select"
-                [pt]="{
-                  label: { class: 'text-wrap-anywhere' },
-                  optionLabel: { class: 'text-wrap-anywhere' },
-                }"
-                appendTo="body"
-              />
-              @if (row.groupId().invalid()) {
-                <small class="error-text" role="status">{{
-                  copy.placement
-                }}</small>
-              }
-            </div>
-          }
+          <app-contract-terms-group
+            [id]="id"
+            [field]="row.groupId"
+            [groups]="source().groups"
+          />
           <app-contract-terms-description
             [id]="id"
             [field]="row.descriptionId"
@@ -126,12 +103,27 @@
         </section>
       }
     }
+    @if (options().logistics.length || options().policies.length) {
+      <app-contract-terms-logistics
+        [texts]="i18n"
+        [fields]="fields"
+        [source]="source()"
+        [options]="options()"
+        [locked]="locked()"
+        [full]="full()"
+        [people]="people()"
+      />
+    }
     @if (options().noGroup) {
       <p class="m-0 muted-text" role="status">{{ copy.noGroup }}</p>
     }
     @for (entry of groups(); track entry.group.id) {
       @if (
-        options().addons.length || options().included.length || entry.invalid
+        options().addons.length ||
+        options().included.length ||
+        options().logistics.length ||
+        options().policies.length ||
+        entry.invalid
       ) {
         <div class="flex-row-between-center flex-wrap gap-sm">
           <div class="flex-col-start-stretch gap-xs text-wrap-anywhere">
@@ -188,7 +180,11 @@
         </div>
       }
     } @else if (result.status === 'resolved' || result.status === 'confirmed') {
-      <app-contract-terms-summary [terms]="result.terms.snapshot" />
+      <app-contract-terms-summary
+        [texts]="i18n"
+        [terms]="result.terms.snapshot"
+        [people]="people()"
+      />
       @if (confirmed()) {
         <strong role="status">{{ copy.confirmed }}</strong>
       } @else {

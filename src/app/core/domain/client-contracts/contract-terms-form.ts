@@ -1,4 +1,3 @@
-import type { ContractCatalogContext } from '../../types/contract-catalog-context';
 import type {
   AgreementLineRequest,
   ContractCatalogTermsRequest,
@@ -9,65 +8,15 @@ import type {
   ContractTermsDraft,
   LinkedPreparation,
 } from '../../types/contract-terms-form';
-import { isCatalogTier } from '../commercial-catalog/catalog-prices';
+import { isMealDay } from './contract-catalog-line-request';
 import { isContractCatalogTermsRequest } from './contract-catalog-request';
 import { contractGroupCapacity } from './contract-terms-groups';
-
-function priceOptions(
-  item: ContractPriceOption['item'],
-): ContractPriceOption[] {
-  const active = item.data.prices.filter((entry) => entry.status === 'active');
-  const tiers = active
-    .filter((entry) => isCatalogTier(entry.chargeMode))
-    .sort((a, b) => (a.quantityRange?.min ?? 0) - (b.quantityRange?.min ?? 0));
-  const variants = active.filter((entry) => entry.chargeMode === 'selected');
-  const options: ContractPriceOption[] = [];
-  for (const variant of tiers.length ? [null] : variants) {
-    const priceVariantId = variant?.id ?? null;
-    const quantity =
-      item.kind === 'product'
-        ? item.quantityOptions.find(
-            (option) => option.priceVariantId === priceVariantId,
-          )
-        : {
-            priceVariantId,
-            quantitySource: item.data.addonPolicy.quantitySource,
-          };
-    if (
-      !quantity ||
-      tiers.some((t) => t.quantityRange?.source !== quantity.quantitySource)
-    )
-      continue;
-    options.push({
-      ...quantity,
-      item,
-      key: item.id + '/' + (priceVariantId ?? 'tiers'),
-      tiers,
-      parameters: variant?.parameters,
-      period: variant ? variant.billingPeriod : tiers[0].billingPeriod,
-      price: variant?.price ?? null,
-    });
-  }
-  return options;
-}
-
-function includedAddons(context: ContractCatalogContext) {
-  return context.addons.filter(
-    (item) => item.data.addonPolicy.availability === 'included',
-  );
-}
-
-export function contractTermsOptions({ context, groups }: LinkedPreparation) {
-  const paid = context.addons.filter(
-    (item) => item.data.addonPolicy.availability === 'paid',
-  );
-  return {
-    base: context.product ? priceOptions(context.product) : [],
-    addons: groups.length ? paid.flatMap(priceOptions) : [],
-    noGroup: !groups.length && paid.length > 0,
-    included: includedAddons(context),
-  };
-}
+import {
+  type contractTermsOptions,
+  includedAddons,
+  mealDescriptions,
+  validDescription,
+} from './contract-terms-options';
 
 export function emptyContractLine({
   groupId,
@@ -100,6 +49,9 @@ export function contractTermsDraft(
     participants: null,
     facilitators: null,
     groupSizes: '',
+    logisticsLines: [],
+    logisticsPolicyId: null,
+    mealDays: [],
     includedPlacements: includedAddons(context).map(({ id, data }) => ({
       itemId: id,
       groupId:
@@ -120,16 +72,6 @@ export function requiresAgreement({ price }: ContractPriceOption): boolean {
     price?.type === 'from' ||
     price?.type === 'range' ||
     price?.type === 'custom_quote'
-  );
-}
-
-function validDescription(
-  item: ContractPriceOption['item'],
-  id: string | null,
-) {
-  return (
-    id === null ||
-    item.data.descriptions.some((d) => !d.archived && d.id === id)
   );
 }
 
@@ -154,7 +96,13 @@ function lineRequest(
     (integerOnly && !Number.isInteger(quantity)) ||
     !billingPeriod ||
     (requiresAgreement(option) && agreedAmount === null) ||
-    !validDescription(item, descriptionId)
+    !validDescription(item.data.descriptions, descriptionId) ||
+    (item.data.addonPolicy?.availability === 'client_provided' &&
+      (agreedAmount !== null ||
+        reason !== '' ||
+        percentage !== null ||
+        basisAmount !== null ||
+        row.promotionKind !== null))
   )
     return null;
 
@@ -221,6 +169,8 @@ export function contractTermsRequest(
   )
     return null;
   const ids = new Set(groups.map((group) => group.id));
+  const placed = (groupId: string | null) =>
+    groupId === null ? ids.size === 0 : ids.has(groupId);
   const includedPlacements: ContractCatalogTermsRequest['includedPlacements'] =
     [];
   for (const [index, item] of options.included.entries()) {
@@ -228,8 +178,8 @@ export function contractTermsRequest(
       draft.includedPlacements[index];
     if (
       itemId !== item.id ||
-      (groupId === null ? ids.size > 0 : !ids.has(groupId)) ||
-      !validDescription(item, descriptionId)
+      !placed(groupId) ||
+      !validDescription(item.data.descriptions, descriptionId)
     )
       return null;
     includedPlacements.push({ itemId, groupId, rowId, descriptionId });
@@ -243,7 +193,42 @@ export function contractTermsRequest(
     if (!line) return null;
     lines.push(line);
   }
-  const { participants, facilitators, groupSizes } = draft;
+  const logisticsLines: AgreementLineRequest[] = [];
+  for (const row of draft.logisticsLines) {
+    const option = options.logistics.find((o) => o.key === row.choice);
+    const line = option && lineRequest(row, option);
+    if (!line || !placed(row.groupId)) return null;
+    logisticsLines.push(line);
+  }
+  const { participants, facilitators, groupSizes, logisticsPolicyId } = draft;
+  if (
+    draft.mealDays.length &&
+    !options.policies.some((policy) => policy.id === logisticsPolicyId)
+  )
+    return null;
+  const mealDays: ContractCatalogTermsRequest['mealDays'] = [];
+  for (const day of draft.mealDays) {
+    if (
+      !isMealDay(day) ||
+      !placed(day.groupId) ||
+      !validDescription(
+        mealDescriptions(context, logisticsPolicyId, day.travelMinutes),
+        day.descriptionId,
+      )
+    )
+      return null;
+    mealDays.push({
+      personKey: day.personKey,
+      serviceDate: day.serviceDate,
+      travelMinutes: day.travelMinutes,
+      breakfastProvided: day.breakfastProvided,
+      lunchProvided: day.lunchProvided,
+      dinnerProvided: day.dinnerProvided,
+      groupId: day.groupId,
+      rowId: day.rowId,
+      descriptionId: day.descriptionId,
+    });
+  }
   const sizes = groupSizes.trim();
   if (sizes && !/^\d+(?:\s*,\s*\d+)*$/u.test(sizes)) return null;
   const request: ContractCatalogTermsRequest = {
@@ -256,9 +241,9 @@ export function contractTermsRequest(
       groupSizes: sizes ? sizes.split(',').map(Number) : null,
     },
     includedPlacements,
-    logisticsLines: [],
-    logisticsPolicyId: null,
-    mealDays: [],
+    logisticsLines,
+    logisticsPolicyId,
+    mealDays,
   };
   return isContractCatalogTermsRequest(request) ? request : null;
 }

@@ -7,21 +7,36 @@ import {
   createCommonStatusI18n,
   createCommonValuesI18n,
 } from '../../../core/translations/common.i18n';
-import { createScopedObjectI18n, createScopedSectionsI18n } from '../../../core/translations/scoped.i18n';
-import { createStaffingI18n, GM_STAFFING_SCOPE } from '../../../core/translations/staffing.i18n';
+import {
+  createScopedObjectI18n,
+  createScopedSectionsI18n,
+} from '../../../core/translations/scoped.i18n';
+import {
+  createStaffingI18n,
+  createStaffingTravelTermsI18n,
+  GM_STAFFING_SCOPE,
+} from '../../../core/translations/staffing.i18n';
 import type {
   AdminStaffingEditorCopy,
   AdminStaffingRecruitmentPolicyCopy,
   AdminStaffingScheduleEditorCopy,
-  AdminStaffingTravelTermsEditorCopy,
 } from '../../../core/types/i18n/admin-staffing';
 import type { GmStaffingDetailCopy } from '../../../core/types/i18n/gm-staffing';
 
 export function createGmStaffingRealizationDetailI18n() {
-  const { realizationStatusLabel, realizationTypes, candidateStateLabel, staffingLabels, commonEntityStatuses } = createStaffingI18n();
+  const {
+    realizationStatusLabel,
+    realizationTypes,
+    candidateStateLabel,
+    staffingLabels,
+    commonEntityStatuses,
+  } = createStaffingI18n();
 
   return {
-    copy: createScopedObjectI18n<GmStaffingDetailCopy>(GM_STAFFING_SCOPE, 'detail'),
+    copy: createScopedObjectI18n<GmStaffingDetailCopy>(
+      GM_STAFFING_SCOPE,
+      'detail',
+    ),
     ...createScopedSectionsI18n<{
       coreFields: AdminStaffingEditorCopy['fields'];
       basicSection: AdminStaffingEditorCopy['sections']['basic'];
@@ -52,16 +67,11 @@ export function createGmStaffingRealizationDetailI18n() {
 }
 
 export function createGmStaffingTravelTermsI18n() {
-  const { transportModes, reimbursementModes, workTimeScopes } = createStaffingI18n();
+  const { transportModes, reimbursementModes, workTimeScopes } =
+    createStaffingI18n();
 
   return {
-    ...createScopedSectionsI18n<{
-      fields: AdminStaffingTravelTermsEditorCopy['fields'];
-      sections: AdminStaffingTravelTermsEditorCopy['sections'];
-    }>('adminStaffing', {
-      fields: 'travelTerms.fields',
-      sections: 'travelTerms.sections',
-    }),
+    ...createStaffingTravelTermsI18n(),
     transportModes,
     reimbursementModes,
     workTimeScopes,

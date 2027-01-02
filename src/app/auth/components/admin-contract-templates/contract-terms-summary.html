@@ -1,7 +1,9 @@
+@let i18n = texts();
 @let snapshot = terms();
 @let copy = i18n.terms();
 @let labels = i18n.labels();
 @let sources = i18n.sources();
+@let mealCopy = i18n.copy().mealAllowance;
 <div role="status" class="flex-row-start-center flex-wrap gap-md">
   <strong>{{ snapshot.categoryName }}</strong>
   <span
@@ -15,7 +17,8 @@
 </div>
 @for (line of snapshot.lines; track line) {
   @let values = line.values;
-  @if (values.availability === 'paid' || values.isIncluded) {
+  @let logistics = line.sourceDefinition.data.classification === 'logistics';
+  @if (values.availability === 'paid' || values.isIncluded || logistics) {
     <section class="mg-card flex-col-start-stretch gap-xs text-wrap-anywhere">
       <strong
         >{{ values.itemName }} -
@@ -23,6 +26,64 @@
       >
       @if (values.descriptionText) {
         <span>{{ values.descriptionText }}</span>
+      }
+      @if (logistics) {
+        <strong
+          >{{ i18n.copy().logistics }} -
+          {{ i18n.commercial().addonAvailability[values.availability] }}</strong
+        >
+        @if (line.selectedVariant; as variant) {
+          <span
+            >{{ i18n.copy().priceVariant }}:
+            {{
+              i18n.variantLabel(line.sourceDefinition.data.prices, variant.id)
+            }}</span
+          >
+        }
+      }
+      @if (line.mealAllowance; as meal) {
+        @let band = meal.band;
+        <strong
+          >{{ copy.mealPerson }} {{ people().get(meal.personKey) }} -
+          {{ meal.serviceDate }}</strong
+        >
+        <span
+          >{{ i18n.commercial().fields.logisticsPolicyName }}:
+          {{ meal.policy.data.name }}</span
+        >
+        <span
+          >{{ i18n.commercial().fields.travelMinutes }}:
+          {{ meal.facts.travelMinutes }}</span
+        >
+        @for (choice of i18n.meals; track choice.key) {
+          <span
+            >{{ mealCopy.provided[choice.key] }}:
+            {{
+              meal.facts[choice.field] ? i18n.values().yes : i18n.values().no
+            }}</span
+          >
+        }
+        <span
+          >{{ mealCopy.band }}:
+          {{ i18n.rangeLabel({ min: band.minMinutes, max: band.maxMinutes }) }}
+          {{ i18n.minutes().minutesShort }}</span
+        >
+        <span
+          >{{ mealCopy.rate }}: {{ i18n.amount(meal.rate) }} /
+          {{
+            i18n.price().presentation.units[meal.selectedVariant.price.unit]
+          }}</span
+        >
+        <span
+          >{{ mealCopy.deduction }}:
+          {{ i18n.mealPercent(meal.deductionPercent) }} ({{
+            i18n.amount(meal.deductionAmount)
+          }})</span
+        >
+        <strong
+          >{{ mealCopy.payable.client_charge }}:
+          {{ i18n.amount(meal.payableAmount) }}</strong
+        >
       }
       <span
         >{{ sources.quantity }}: {{ values.quantity }} -

@@ -3,6 +3,7 @@ import type {
   CatalogServiceFacts,
 } from './catalog-agreement';
 import type {
+  CatalogMealFacts,
   CatalogPriceEntry,
   CatalogQuantityOption,
 } from './commercial-catalog';
@@ -10,6 +11,7 @@ import type { ContractCatalogContext } from './contract-catalog-context';
 import type {
   AgreementLineRequest,
   ContractCatalogTermsRequest,
+  MealDay,
 } from './contract-catalog-request';
 import type { ContractCatalogTerms } from './contract-catalog-terms';
 import type { ContractPreparationLoadState } from './contract-preparation-state';
@@ -26,7 +28,7 @@ export type ContractPriceOption = Pick<
   integerOnly?: boolean;
   item:
     | NonNullable<ContractCatalogContext['product']>
-    | ContractCatalogContext['addons'][number];
+    | ContractCatalogContext['addons' | 'logistics'][number];
   key: string;
   tiers: CatalogPriceEntry[];
   parameters?: CatalogPriceEntry['parameters'];
@@ -54,7 +56,14 @@ export type ContractLineDraft = Pick<
   startMonth: string;
 };
 
+export type ContractMealDayDraft = Omit<MealDay, keyof CatalogMealFacts> & {
+  [K in keyof CatalogMealFacts]: CatalogMealFacts[K] | null;
+};
+
 export type ContractTermsDraft = Omit<CatalogServiceFacts, 'groupSizes'> & {
+  logisticsLines: ContractLineDraft[];
+  logisticsPolicyId: ContractCatalogTermsRequest['logisticsPolicyId'];
+  mealDays: ContractMealDayDraft[];
   groupSizes: string;
   lines: ContractLineDraft[];
   includedPlacements: ContractCatalogTermsRequest['includedPlacements'];

@@ -1,0 +1,28 @@
+@if (groups().length) {
+  <div class="flex-col-start-stretch gap-xs min-w-0">
+    <label [id]="id() + '-group-label'" [for]="id() + '-group'">{{
+      admin.editor().group
+    }}</label>
+    <p-select
+      size="small"
+      class="w-100 min-w-0"
+      [inputId]="id() + '-group'"
+      [ariaLabelledBy]="id() + '-group-label'"
+      [formField]="field()"
+      [options]="groups()"
+      optionLabel="label"
+      optionValue="id"
+      [placeholder]="admin.actions().select"
+      [pt]="{
+        label: { class: 'text-wrap-anywhere' },
+        optionLabel: { class: 'text-wrap-anywhere' },
+      }"
+      appendTo="body"
+    />
+    @if (field()().invalid()) {
+      <small class="error-text" role="status">{{
+        i18n.terms().placement
+      }}</small>
+    }
+  </div>
+}

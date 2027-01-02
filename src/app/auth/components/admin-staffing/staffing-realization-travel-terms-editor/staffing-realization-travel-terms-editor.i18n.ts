@@ -7,25 +7,27 @@ import {
   createCommonStatusI18n,
 } from '../../../../core/translations/common.i18n';
 import { createScopedSectionsI18n } from '../../../../core/translations/scoped.i18n';
-import { createStaffingI18n } from '../../../../core/translations/staffing.i18n';
-import { AdminStaffingTravelTermsEditorCopy } from '../../../../core/types/i18n/admin-staffing';
+import {
+  createStaffingI18n,
+  createStaffingTravelTermsI18n,
+} from '../../../../core/translations/staffing.i18n';
+import type { AdminStaffingTravelTermsEditorCopy } from '../../../../core/types/i18n/admin-staffing';
 
 export function createStaffingRealizationTravelTermsEditorI18n() {
   return {
-    ...createScopedSectionsI18n<{
-      page: AdminStaffingTravelTermsEditorCopy['page'];
-      sections: AdminStaffingTravelTermsEditorCopy['sections'];
-      fields: AdminStaffingTravelTermsEditorCopy['fields'];
-      validation: AdminStaffingTravelTermsEditorCopy['validation'];
-      toast: AdminStaffingTravelTermsEditorCopy['toast'];
-    }>('adminStaffing', {
+    ...createStaffingTravelTermsI18n(),
+    ...createScopedSectionsI18n<
+      Pick<AdminStaffingTravelTermsEditorCopy, 'page' | 'validation' | 'toast'>
+    >('adminStaffing', {
       page: 'travelTerms.page',
-      sections: 'travelTerms.sections',
-      fields: 'travelTerms.fields',
       validation: 'travelTerms.validation',
       toast: 'travelTerms.toast',
     }),
-    title: translateSignal('shell.tabs.travelTerms', {}, { scope: 'adminStaffing' }),
+    title: translateSignal(
+      'shell.tabs.travelTerms',
+      {},
+      { scope: 'adminStaffing' },
+    ),
     ...createStaffingI18n(),
     commonActions: createCommonActionsI18n(),
     commonErrors: createCommonErrorsI18n(),

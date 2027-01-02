@@ -1,0 +1,195 @@
+@let i18n = texts();
+@let form = fields();
+@let copy = i18n.terms();
+@let actions = i18n.actions();
+@let labels = i18n.commercial().fields;
+@let meal = i18n.copy().mealAllowance;
+@let groups = source().groups;
+@if (options().logistics.length) {
+  <div class="flex-row-between-center flex-wrap gap-sm">
+    <h4 class="mg-section__title mg-section__title--sm m-0">
+      {{ i18n.copy().logistics }}
+    </h4>
+    <p-button
+      type="button"
+      size="small"
+      severity="secondary"
+      [label]="actions.addItem"
+      [disabled]="locked() || full()"
+      (onClick)="addLine()"
+    />
+  </div>
+  @for (row of form.logisticsLines; track row) {
+    @let id = 'terms-logistics-' + $index;
+    <section class="mg-card flex-col-start-stretch gap-md min-w-0">
+      <app-contract-terms-group
+        [id]="id"
+        [field]="row.groupId"
+        [groups]="groups"
+      />
+      <app-contract-terms-line
+        [row]="row"
+        [id]="id"
+        [choices]="options().logistics"
+      />
+      <div>
+        <p-button
+          type="button"
+          size="small"
+          severity="danger"
+          [outlined]="true"
+          [label]="actions.removeItem"
+          [disabled]="locked()"
+          (onClick)="removeLine($index)"
+        />
+      </div>
+    </section>
+  }
+}
+@if (options().policies.length) {
+  <div class="flex-row-between-center flex-wrap gap-sm">
+    <h4 class="mg-section__title mg-section__title--sm m-0">
+      {{ copy.mealDays }}
+    </h4>
+    <p-button
+      type="button"
+      size="small"
+      severity="secondary"
+      [label]="copy.addPerson"
+      [disabled]="locked() || full()"
+      (onClick)="addDay()"
+    />
+  </div>
+  @if (days().length) {
+    <p class="muted-text m-0">{{ copy.travelHint }}</p>
+    <div class="flex-col-start-stretch gap-xs min-w-0">
+      <label id="terms-policy-label" for="terms-policy">{{
+        labels.logisticsPolicyName
+      }}</label>
+      <p-select
+        size="small"
+        class="w-100 min-w-0"
+        inputId="terms-policy"
+        ariaLabelledBy="terms-policy-label"
+        [formField]="form.logisticsPolicyId"
+        [options]="options().policies"
+        optionLabel="data.name"
+        optionValue="id"
+        [placeholder]="actions.select"
+        appendTo="body"
+        [pt]="{
+          label: { class: 'text-wrap-anywhere' },
+          optionLabel: { class: 'text-wrap-anywhere' },
+        }"
+      />
+    </div>
+  }
+  @for (row of form.mealDays; track row) {
+    @let id = 'terms-meal-' + $index;
+    @let day = days()[$index];
+    @let person = row.personKey().value();
+    <section class="mg-card flex-col-start-stretch gap-md min-w-0">
+      <div class="flex-row-between-center flex-wrap gap-sm">
+        <strong>{{ copy.mealPerson }} {{ people().get(person) }}</strong>
+        <p-button
+          type="button"
+          size="small"
+          severity="danger"
+          [outlined]="true"
+          [label]="actions.removeItem"
+          [disabled]="locked()"
+          (onClick)="removeDay($index)"
+        />
+      </div>
+      <div class="mg-grid-2 grid-items-start gap-md min-w-0">
+        <label class="flex-col-start-stretch gap-xs min-w-0"
+          >{{ i18n.labels().date }}
+          <input
+            pInputText
+            pSize="small"
+            [id]="id + '-date'"
+            type="date"
+            [formField]="row.serviceDate"
+          />
+          @if (day.duplicate) {
+            <small class="error-text" role="alert">{{
+              copy.duplicateDay
+            }}</small>
+          }
+        </label>
+        <label class="flex-col-start-stretch gap-xs min-w-0"
+          >{{ labels.travelMinutes }}
+          <input
+            pInputText
+            pSize="small"
+            [id]="id + '-minutes'"
+            type="number"
+            step="1"
+            [formField]="row.travelMinutes"
+          />
+          @if (row.travelMinutes().touched() && row.travelMinutes().invalid()) {
+            <small class="error-text" role="alert">{{
+              meal.invalidMinutes
+            }}</small>
+          }
+        </label>
+      </div>
+      <div class="mg-grid-3 grid-items-start gap-md min-w-0">
+        @for (choice of i18n.meals; track choice.key) {
+          @let inputId = id + '-' + choice.key;
+          <div class="flex-col-start-stretch gap-xs min-w-0">
+            <label [for]="inputId" [id]="inputId + '-label'">{{
+              meal.provided[choice.key]
+            }}</label>
+            <p-select
+              size="small"
+              class="w-100 min-w-0"
+              [inputId]="inputId"
+              [ariaLabelledBy]="inputId + '-label'"
+              [formField]="row[choice.field]"
+              [options]="answers()"
+              [placeholder]="actions.select"
+              appendTo="body"
+            />
+          </div>
+        }
+      </div>
+      <app-contract-terms-group
+        [id]="id"
+        [field]="row.groupId"
+        [groups]="groups"
+      />
+      <app-contract-terms-description
+        [id]="id"
+        [field]="row.descriptionId"
+        [descriptions]="day.descriptions"
+      />
+      @if (day.stale) {
+        <div class="flex-row-start-center flex-wrap gap-sm">
+          <small class="error-text" role="alert">{{
+            copy.staleDescription
+          }}</small>
+          <p-button
+            type="button"
+            size="small"
+            [outlined]="true"
+            [label]="actions.clear"
+            [disabled]="locked()"
+            (onClick)="row.descriptionId().reset(null)"
+          />
+        </div>
+      }
+      <div>
+        <p-button
+          type="button"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          [label]="copy.addDay"
+          [disabled]="locked() || full()"
+          (onClick)="addDay(person)"
+        />
+      </div>
+    </section>
+  }
+}

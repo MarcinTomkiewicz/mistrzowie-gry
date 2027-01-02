@@ -5,10 +5,10 @@ import type {
 import type { LinkedPreparation } from '../../types/contract-terms-form';
 import {
   contractTermsDraft,
-  contractTermsOptions,
   contractTermsRequest,
   emptyContractLine,
 } from './contract-terms-form';
+import { contractTermsOptions } from './contract-terms-options';
 
 describe('Contract terms from configured catalog choices', () => {
   const id = (n: number) =>
@@ -309,6 +309,200 @@ describe('Contract terms from configured catalog choices', () => {
     );
   });
 
+  const meal = {
+    groupId: null,
+    rowId: null,
+    descriptionId: null,
+    personKey: id(40),
+    serviceDate: '2028-02-29',
+    travelMinutes: 420,
+    breakfastProvided: false,
+    lunchProvided: true,
+    dinnerProvided: false,
+  };
+  const travel: LinkedPreparation['context']['logistics'][number] = {
+    ...addon,
+    id: id(41),
+    categoryRuleId: null,
+    productRuleId: null,
+    logisticsPurpose: 'client_charge',
+    data: {
+      ...addon.data,
+      classification: 'logistics',
+      prices: [actual, prices[3]],
+      addonPolicy: {
+        ...addon.data.addonPolicy,
+        availability: 'paid',
+        quantitySource: 'kilometers',
+      },
+    },
+    resolvedPrices: [actual, prices[3]],
+  };
+  const daily = {
+    ...variant,
+    billingPeriod: 'day',
+    price: { ...price, unit: 'day' },
+  } satisfies CatalogPriceEntry;
+  const tariff: typeof travel = {
+    ...travel,
+    id: id(42),
+    resolvedPrices: [daily],
+    data: {
+      ...travel.data,
+      prices: [daily],
+      addonPolicy: {
+        ...travel.data.addonPolicy,
+        quantitySource: 'person_days',
+      },
+    },
+  };
+  const policy: LinkedPreparation['context']['logisticsPolicies'][number] = {
+    id: id(43),
+    data: {
+      name: 'Wyżywienie',
+      position: 0,
+      archived: false,
+      purpose: 'client_charge',
+      mealBands: [
+        {
+          minMinutes: 1,
+          maxMinutes: null,
+          itemId: tariff.id,
+          priceVariantId: daily.id,
+        },
+      ],
+      mealDeductions: { breakfast: 25, lunch: 50, dinner: 25 },
+    },
+  };
+  const journey: LinkedPreparation = {
+    ...category,
+    groups: [],
+    context: {
+      ...category.context,
+      logistics: [tariff, travel],
+      logisticsPolicies: [policy],
+    },
+  };
+
+  it('does not drop an entered meal day when no active policy is selected', () => {
+    const draft = contractTermsDraft(journey, nextRowId);
+    const options = contractTermsOptions(journey);
+    const request = () => contractTermsRequest(journey, options, draft);
+    expect(request()?.logisticsPolicyId).toBeNull();
+    draft.mealDays.push({ ...meal });
+    expect(request()).toBeNull();
+    draft.logisticsPolicyId = id(44);
+    expect(request()).toBeNull();
+    draft.logisticsPolicyId = policy.id;
+    expect(request()?.mealDays).toEqual([meal]);
+    for (const invalid of [
+      { travelMinutes: null },
+      { travelMinutes: 0 },
+      { travelMinutes: 1.5 },
+      { breakfastProvided: null },
+      { lunchProvided: null },
+      { dinnerProvided: null },
+      { serviceDate: '2027-02-29' },
+      { descriptionId: id(21) },
+      { groupId: group.id, rowId: id(45) },
+    ]) {
+      draft.mealDays = [{ ...meal, ...invalid }];
+      expect(request()).toBeNull();
+    }
+    const days = [
+      { ...meal, descriptionId: id(20) },
+      { ...meal, personKey: id(46) },
+      { ...meal, serviceDate: '2028-03-01' },
+    ];
+    draft.mealDays = [...days];
+    expect(request()?.mealDays).toEqual(days);
+    expect(request()?.logisticsLines).toEqual([]);
+    draft.mealDays.push({ ...meal });
+    expect(request()).toBeNull();
+    draft.mealDays = [];
+    expect(request()).toBeNull();
+  });
+
+  it('keeps explicit logistics separate and excludes planned prices and direct person-day tariffs', () => {
+    for (const quantitySource of [
+      'manual',
+      'kilometers',
+      'vehicle_kilometers',
+      'nights',
+    ] as const) {
+      const current = structuredClone(journey);
+      current.context.logistics[1].data.addonPolicy.quantitySource =
+        quantitySource;
+      const options = contractTermsOptions(current);
+      expect(options.logistics.map((o) => o.priceVariantId)).toEqual([
+        actual.id,
+      ]);
+      const draft = contractTermsDraft(current, nextRowId);
+      const row = emptyContractLine({ groupId: null, rowId: null });
+      draft.logisticsLines.push(row);
+      const request = () => contractTermsRequest(current, options, draft);
+      row.choice = tariff.id + '/' + daily.id;
+      row.quantity = 1.5;
+      expect(request()).toBeNull();
+      row.choice = options.logistics[0].key;
+      if (quantitySource === 'nights') {
+        expect(request()).toBeNull();
+        row.quantity = 2;
+      }
+      expect(request()?.logisticsLines[0]).toEqual(
+        jasmine.objectContaining({
+          itemId: travel.id,
+          priceVariantId: actual.id,
+          quantitySource,
+          quantity: row.quantity,
+          agreedAmount: null,
+          groupId: null,
+          rowId: null,
+        }),
+      );
+      expect(request()?.lines).toEqual([]);
+      row.agreedAmount = 0;
+      expect(request()).toBeNull();
+      row.reason = 'Rozliczenie';
+      expect(request()?.logisticsLines[0].agreedAmount).toBe(0);
+      row.quantity = 0;
+      expect(request()).toBeNull();
+    }
+  });
+
+  it('requires an explicit period and no price or promotion when the client provides transport', () => {
+    const current = structuredClone(journey);
+    const client = current.context.logistics[1];
+    client.data.addonPolicy.availability = 'client_provided';
+    client.data.prices = [];
+    client.resolvedPrices = [];
+    const options = contractTermsOptions(current);
+    const draft = contractTermsDraft(current, nextRowId);
+    const row = emptyContractLine({ groupId: null, rowId: null });
+    row.choice = options.logistics[0].key;
+    row.quantity = 12;
+    draft.logisticsLines.push(row);
+    const request = () => contractTermsRequest(current, options, draft);
+    expect(request()).toBeNull();
+    row.billingPeriod = 'one_time';
+    expect(request()?.logisticsLines[0]).toEqual(
+      jasmine.objectContaining({
+        priceVariantId: null,
+        agreedAmount: null,
+        promotion: null,
+      }),
+    );
+    row.agreedAmount = 10;
+    row.reason = 'Koszt';
+    expect(request()).toBeNull();
+    row.agreedAmount = null;
+    row.reason = '';
+    row.promotionKind = 'amount';
+    row.promotionScope = 'once';
+    row.promotionValue = 1;
+    expect(request()).toBeNull();
+  });
+
   const included = structuredClone(addon);
   included.id = id(30);
   included.data.addonPolicy = {
@@ -403,6 +597,47 @@ describe('Contract terms from configured catalog choices', () => {
     expect(request()).toBeNull();
     placement.groupId = group.id;
     expect(request()).toBeNull();
+  });
+
+  it('shares group capacity and row identities across all four kinds of rows', () => {
+    const limit = { ...group, required: true, minRows: 4, maxRows: 4 };
+    const current = {
+      ...journey,
+      groups: [limit],
+      context: { ...journey.context, addons: [addon, included] },
+    };
+    const draft = contractTermsDraft(current, nextRowId);
+    const options = contractTermsOptions(current);
+    const request = () => contractTermsRequest(current, options, draft);
+    draft.participants = 6;
+    draft.lines.push({
+      ...emptyContractLine({ groupId: group.id, rowId: id(12) }),
+      choice: options.addons[1].key,
+      quantity: 1,
+    });
+    draft.logisticsLines.push({
+      ...emptyContractLine({ groupId: null, rowId: id(13) }),
+      choice: options.logistics[0].key,
+      quantity: 5,
+    });
+    expect(request()).toBeNull();
+    draft.logisticsPolicyId = policy.id;
+    draft.mealDays.push({ ...meal, groupId: group.id, rowId: id(14) });
+    expect(request()).toBeNull();
+    draft.logisticsLines[0].groupId = group.id;
+    expect(request()?.mealDays[0].rowId).toBe(id(14));
+    draft.mealDays[0].rowId = id(13);
+    expect(request()).toBeNull();
+    draft.mealDays[0].rowId = id(14);
+    draft.mealDays[0].groupId = 'manual';
+    expect(request()).toBeNull();
+    draft.mealDays[0].groupId = group.id;
+    limit.required = false;
+    limit.minRows = 1;
+    limit.maxRows = 3;
+    expect(request()).toBeNull();
+    draft.lines = [];
+    expect(request()?.logisticsLines[0].rowId).toBe(id(13));
   });
 
   it('shares row bounds and UUIDs with paid items and rejects duplicate or substituted entitlements', () => {

@@ -232,21 +232,8 @@
       "label": "Kalkulator diety",
       "hint": "Kalkulator pokazuje należność za wyżywienie jednej osoby w ciągu jednego dnia. Korzysta wyłącznie z zapisanych stawek i zasad z wybranej wersji katalogu.",
       "empty": "W wybranej wersji katalogu nie ma aktywnych polityk logistycznych dla tego rodzaju rozliczeń.",
-      "invalidMinutes": "Podaj czas w pełnych minutach, większy od zera.",
-      "provided": {
-        "breakfast": "Zapewniono śniadanie",
-        "lunch": "Zapewniono obiad",
-        "dinner": "Zapewniono kolację"
-      },
       "calculate": "Wylicz dietę",
-      "unavailable": "W wybranej wersji katalogu nie ma już tej polityki logistycznej. Odśwież katalog.",
-      "band": "Przedział czasu",
-      "rate": "Stawka",
-      "deduction": "Odliczenie za zapewnione posiłki",
-      "payable": {
-        "client_charge": "Kwota do zapłaty przez klienta",
-        "personnel_reimbursement": "Kwota zwrotu dla personelu"
-      }
+      "unavailable": "W wybranej wersji katalogu nie ma już tej polityki logistycznej. Odśwież katalog."
     },
     "logisticsPurposes": {
       "client_charge": "Opłaty naliczane klientowi",
@@ -288,7 +275,6 @@
     },
     "addonClassifications": {
       "variant": "Wariant",
-      "logistics": "Logistyka",
       "standard": "Standard"
     }
   }

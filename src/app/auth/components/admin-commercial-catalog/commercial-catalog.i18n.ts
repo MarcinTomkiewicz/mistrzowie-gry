@@ -6,7 +6,6 @@ import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial
 import type { CatalogRuleField } from '../../../core/factories/commercial-catalog/catalog-rule-form';
 import {
   createCommonActionsI18n,
-  createCommonDurationUnitI18n,
   createCommonStatusI18n,
   createCommonTableI18n,
 } from '../../../core/translations/common.i18n';
@@ -17,16 +16,17 @@ import {
   createScopedSectionsI18n,
 } from '../../../core/translations/scoped.i18n';
 import type { CatalogPublicationError } from '../../../core/types/catalog-publication';
-import type {
-  CatalogAddon,
-  CatalogCategory,
-  CatalogChargeMode,
-  CatalogIssue,
-  CatalogLogisticsPolicy,
-  CatalogLogisticsPurpose,
-  CatalogMealDeductions,
-  CatalogPolicy,
-  CatalogVersion,
+import {
+  CATALOG_LOGISTICS_PURPOSES,
+  type CatalogAddon,
+  type CatalogCategory,
+  type CatalogChargeMode,
+  type CatalogIssue,
+  type CatalogLogisticsPolicy,
+  type CatalogLogisticsPurpose,
+  type CatalogMealDeductions,
+  type CatalogPolicy,
+  type CatalogVersion,
 } from '../../../core/types/commercial-catalog';
 import type { CatalogServicePresetKind } from '../../../core/types/catalog-service-parameters';
 import { formatCurrency, formatPrice } from '../../../core/utils/price-format';
@@ -64,7 +64,12 @@ export function createCommercialCatalogI18n() {
       ...catalog,
       ...rates,
       versions: { draft: draftVersion, published: publishedVersion },
-      addonClassifications: { addon, ...catalog.addonClassifications },
+      addonClassifications: {
+        addon,
+        variant: catalog.addonClassifications?.variant,
+        logistics: rates.logistics,
+        standard: catalog.addonClassifications?.standard,
+      },
       meetingsAndCooperation: page.productFieldLabel('meetings'),
       period: fields?.billingPeriod,
       chargeMode: fields?.chargeMode,
@@ -82,6 +87,7 @@ export function createCommercialCatalogI18n() {
       },
       mealAllowance: {
         ...catalog.mealAllowance,
+        ...rates.mealAllowance,
         policy: fields?.logisticsPolicyName,
         travelMinutes: fields?.travelMinutes,
       },
@@ -180,7 +186,9 @@ export function createCommercialCatalogI18n() {
     actions: createCommonActionsI18n(),
     status: createCommonStatusI18n(),
     table: createCommonTableI18n(),
-    minutes: createCommonDurationUnitI18n(),
+    mealReady: computed(() =>
+      pricing.hasMealLabels(...CATALOG_LOGISTICS_PURPOSES),
+    ),
     purposes: computed(() => catalogOptions(copy().logisticsPurposes)),
     policyLabel: ({ data }: CatalogLogisticsPolicy) =>
       data.archived

@@ -3,7 +3,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormGroupDirective } from '@angular/forms';
 import { FormField } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { Select } from 'primeng/select';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 
@@ -388,7 +388,7 @@ describe('Contract preparation selection', () => {
       .find(
         (node) =>
           node.injector.get(Select).inputId() ===
-          'contract-preparation-' + name,
+          (name.startsWith('terms-') ? name : 'contract-preparation-' + name),
       );
     if (!element) throw new Error('Missing selector: ' + name);
     return {
@@ -1093,6 +1093,356 @@ describe('Contract preparation selection', () => {
       expect(resolveTerms.calls.mostRecent().args[1].lines).toEqual([]);
     });
 
+    const singleUnit = {
+      descriptionText: null,
+      settlement: null,
+      amountBasis: 'unit',
+      quantity: 1,
+      isClientProvided: false,
+      includedMaxUnits: null,
+      includedWorkMinutes: null,
+      promotionKind: 'none',
+      promotionScope: 'none',
+      promotionValue: 0,
+      promotionMonths: null,
+      discountAmount: null,
+      durationMinutes: null,
+      meetingCount: null,
+      frequencyCount: null,
+      frequencyInterval: null,
+      frequencyUnit: null,
+      cooperationMode: null,
+      cooperationCount: null,
+      cooperationUnit: null,
+      participantsMin: null,
+      participantsMax: null,
+      facilitatorsMin: null,
+      facilitatorsMax: null,
+    };
+
+    it('keeps transport provided by the client unpriced and ungrouped without addon bindings', async () => {
+      revision.configuration = structuredClone(configuration);
+      const item = linked.addons[0];
+      linked.addons = [];
+      linked.logistics.push({
+        ...item,
+        categoryRuleId: null,
+        productRuleId: null,
+        logisticsPurpose: 'client_charge',
+        resolvedPrices: [],
+        data: {
+          ...item.data,
+          classification: 'logistics',
+          name: 'Transport',
+          prices: [],
+          addonPolicy: {
+            availability: 'client_provided',
+            quantitySource: 'vehicle_kilometers',
+            defaultSelected: false,
+            includedQuantity: null,
+          },
+        },
+      });
+      await render();
+      await choose('family', 'category');
+      expect(root.textContent).toContain(commercialPages.pricing.logistics);
+      await clickAction(common.actions.addItem);
+      await choose(
+        'terms-logistics-0-variant',
+        'Transport - ' + common.commercial.addonAvailability.client_provided,
+      );
+      await choose('terms-logistics-0-period', common.values.oneTime);
+      const quantity = root.querySelector<HTMLInputElement>(
+        '#terms-logistics-0-quantity',
+      );
+      if (!quantity) throw new Error('Missing distance');
+      quantity.value = '15.5';
+      quantity.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(root.textContent).not.toContain(contractCatalog.terms.agreed);
+      await clickAction(contractCatalog.terms.resolve);
+      const request = resolveTerms.calls.mostRecent().args[1];
+      expect(request.lines).toEqual([]);
+      expect(request.logisticsLines).toEqual([
+        jasmine.objectContaining({
+          itemId: item.id,
+          quantitySource: 'vehicle_kilometers',
+          quantity: 15.5,
+          groupId: null,
+          rowId: null,
+          priceVariantId: null,
+          agreedAmount: null,
+          promotion: null,
+          billingPeriod: 'one_time',
+        }),
+      ]);
+      await clickAction(common.actions.removeItem);
+      await clickAction(contractCatalog.terms.resolve);
+      expect(resolveTerms.calls.mostRecent().args[1].logisticsLines).toEqual(
+        [],
+      );
+    });
+
+    it('requires explicit meal facts and re-resolves the same person and row after travel time changes', async () => {
+      const item = linked.addons[0];
+      linked.addons = [];
+      const daily = {
+        id: id(75),
+        label: 'Pełna doba',
+        primary: true,
+        status: 'active',
+        chargeMode: 'selected',
+        billingPeriod: 'day',
+        quantityRange: null,
+        parameters: {},
+        price: {
+          type: 'fixed',
+          amount: 120,
+          unit: 'day',
+          currency: 'PLN',
+          note: null,
+        },
+      } as const;
+      const tariff = {
+        ...item,
+        categoryRuleId: null,
+        productRuleId: null,
+        logisticsPurpose: 'client_charge' as const,
+        resolvedPrices: [daily],
+        data: {
+          ...item.data,
+          name: 'Dieta',
+          classification: 'logistics' as const,
+          prices: [daily],
+          addonPolicy: {
+            availability: 'paid' as const,
+            quantitySource: 'person_days' as const,
+            defaultSelected: false,
+            includedQuantity: null,
+          },
+        },
+      };
+      const band = {
+        minMinutes: 1,
+        maxMinutes: null,
+        itemId: tariff.id,
+        priceVariantId: daily.id,
+      };
+      const policy = {
+        id: id(76),
+        data: {
+          name: 'Wyjazd',
+          purpose: 'client_charge' as const,
+          archived: false as const,
+          position: 0,
+          mealBands: [band],
+          mealDeductions: { breakfast: 25, lunch: 50, dinner: 25 },
+        },
+      };
+      linked.logistics.push(tariff);
+      linked.logisticsPolicies.push(policy);
+      await render();
+      await choose('family', 'category');
+      const view = fixture.debugElement
+        .query(By.directive(ContractTerms))
+        .injector.get(ContractTerms);
+      const form = root.querySelector<HTMLFormElement>(
+        'app-contract-terms form',
+      );
+      if (!form) throw new Error('Missing meal terms');
+      await clickAction(contractCatalog.terms.addPerson);
+      const { field, select } = picker('terms-policy');
+      expect(field().value()).toBeNull();
+      expect(field().invalid()).toBeTrue();
+      expect(picker('terms-meal-0-breakfast').field().value()).toBeNull();
+      await choose('terms-policy', 'Wyjazd');
+      await choose('terms-meal-0-group', 'Pakiety');
+      await choose('terms-meal-0-breakfast', common.values.yes);
+      await choose('terms-meal-0-lunch', common.values.no);
+      const date = form.querySelector<HTMLInputElement>('#terms-meal-0-date');
+      const minutes = form.querySelector<HTMLInputElement>(
+        '#terms-meal-0-minutes',
+      );
+      if (!date || !minutes) throw new Error('Missing day inputs');
+      date.value = '2028-02-29';
+      date.dispatchEvent(new Event('input'));
+      minutes.value = '480';
+      minutes.dispatchEvent(new Event('input'));
+      minutes.dispatchEvent(new Event('blur'));
+      await fixture.whenStable();
+      form.requestSubmit();
+      expect(resolveTerms).not.toHaveBeenCalled();
+      await choose('terms-meal-0-dinner', common.values.no);
+      expect(field().dirty()).toBeTrue();
+      expect(field().touched()).toBeTrue();
+      locked.set(true);
+      await fixture.whenStable();
+      expect(select.$disabled()).toBeTrue();
+      expect(minutes.disabled).toBeTrue();
+      locked.set(false);
+      await fixture.whenStable();
+      const pending = new Subject<ContractCatalogTerms>();
+      resolveTerms.and.returnValue(pending);
+      await clickAction(contractCatalog.terms.resolve);
+      const request = resolveTerms.calls.mostRecent().args[1];
+      const facts = {
+        travelMinutes: 480,
+        breakfastProvided: true,
+        lunchProvided: false,
+        dinnerProvided: false,
+      };
+      expect(request.logisticsPolicyId).toBe(policy.id);
+      expect(request.logisticsLines).toEqual([]);
+      expect(request.lines).toEqual([]);
+      expect(request.mealDays).toEqual([
+        {
+          ...facts,
+          groupId: 'extras',
+          rowId: jasmine.any(String),
+          descriptionId: null,
+          personKey: jasmine.any(String),
+          serviceDate: '2028-02-29',
+        },
+      ]);
+      const { personKey, serviceDate, rowId, groupId, descriptionId } =
+        request.mealDays[0];
+      const result = readContractCatalogTerms(
+        {
+          ...terms,
+          snapshot: {
+            ...terms.snapshot,
+            serviceFacts: request.serviceFacts,
+            logisticsPolicyId: policy.id,
+            prefill: { extras: [{ id: rowId, values: { extra: tariff.id } }] },
+            lines: [
+              {
+                itemId: tariff.id,
+                kind: 'addon',
+                groupId,
+                rowId,
+                descriptionId,
+                sourceDefinition: tariff,
+                selectedDescription: null,
+                effectiveParameters: tariff.resolvedParameters,
+                selectedVariant: daily,
+                quantityTiers: [],
+                agreedAmount: null,
+                agreementReason: null,
+                percentage: null,
+                percentageBasisAmount: null,
+                promotion: null,
+                mealAllowance: {
+                  policy,
+                  band,
+                  selectedVariant: daily,
+                  facts,
+                  rate: 120,
+                  deductionPercent: 25,
+                  deductionAmount: 30,
+                  payableAmount: 90,
+                  personKey,
+                  serviceDate,
+                },
+                values: {
+                  ...singleUnit,
+                  itemName: tariff.data.name,
+                  priceVariantId: daily.id,
+                  priceType: 'fixed',
+                  priceUnit: 'day',
+                  billingPeriod: 'day',
+                  chargeMode: 'selected',
+                  quantitySource: 'person_days',
+                  availability: 'paid',
+                  isIncluded: false,
+                  includedMultiplier: null,
+                  includedDiscountPercent: 0,
+                  catalogAmount: 120,
+                  referenceAmount: 120,
+                  referenceTotal: 120,
+                  baseAmount: 90,
+                  amountAfterPromotion: 90,
+                  totalBeforePromotion: 90,
+                  totalAfterPromotion: 90,
+                  discountMode: 'none',
+                  discountPercent: null,
+                  logisticsPolicyName: policy.data.name,
+                  travelMinutes: 480,
+                  mealDeductionPercent: 25,
+                  mealDeductionAmount: 30,
+                },
+              },
+            ],
+          },
+        },
+        'terms',
+      );
+      pending.next(result);
+      pending.complete();
+      await fixture.whenStable();
+      const translations = TestBed.inject(TranslocoService);
+      const labels = commercialPages.pricing.mealAllowance;
+      const key = 'commercialPages.pricing.mealAllowance.provided.breakfast';
+      translations.setTranslationKey(key, '  ');
+      await fixture.whenStable();
+      const termsView = root.querySelector('app-contract-terms');
+      expect(
+        termsView?.querySelector('[role="status"]')?.textContent,
+      ).toContain(common.status.loading);
+      expect(termsView?.querySelector('button')).toBeNull();
+      expect(view.confirmed()).toBeNull();
+      translations.setTranslationKey(key, labels.provided.breakfast);
+      await fixture.whenStable();
+      await clickAction(common.actions.confirm);
+      expect(view.confirmed()?.terms).toBe(result);
+      const summary = root
+        .querySelector('app-contract-terms-summary')
+        ?.textContent?.replace(/\s+/gu, ' ');
+      for (const value of [
+        commercialPages.pricing.logistics,
+        common.commercial.fields.logisticsPolicyName + ': ' + policy.data.name,
+        daily.label,
+        contractCatalog.terms.mealPerson + ' 1 - ' + serviceDate,
+        common.commercial.fields.travelMinutes + ': 480',
+        labels.band +
+          ': ' +
+          common.labels.from +
+          ' 1 ' +
+          common.durationUnit.minutesShort,
+        labels.rate + ': 120',
+        labels.provided.breakfast + ': ' + common.values.yes,
+        labels.provided.lunch + ': ' + common.values.no,
+        labels.provided.dinner + ': ' + common.values.no,
+        labels.deduction + ': 25% (30',
+        labels.payable.client_charge + ': 90',
+      ]) {
+        expect(summary).toContain(value);
+      }
+      const restored = root.querySelector<HTMLInputElement>(
+        '#terms-meal-0-minutes',
+      );
+      if (!restored)
+        throw new Error('Missing meal facts after labels returned');
+      expect(restored.value).toBe('480');
+      restored.value = '481';
+      restored.dispatchEvent(new Event('input'));
+      expect(view.confirmed()).toBeNull();
+      await fixture.whenStable();
+      expect(resolveTerms).toHaveBeenCalledTimes(1);
+      resolveTerms.and.returnValue(NEVER);
+      await clickAction(contractCatalog.terms.resolve);
+      expect(resolveTerms.calls.mostRecent().args[1].mealDays).toEqual([
+        { ...request.mealDays[0], travelMinutes: 481 },
+      ]);
+      await clickAction(common.actions.removeItem);
+      await clickAction(contractCatalog.terms.resolve);
+      expect(resolveTerms.calls.mostRecent().args[1].mealDays).toEqual([]);
+      expect(
+        resolveTerms.calls.mostRecent().args[1].logisticsPolicyId,
+      ).toBeNull();
+      expect(generate).not.toHaveBeenCalled();
+      expect(start).not.toHaveBeenCalled();
+    });
+
     it('keeps the included row through retry and description changes, invalidating the confirmed snapshot', async () => {
       const item = linked.addons[0];
       item.data.classification = 'standard';
@@ -1203,23 +1553,17 @@ describe('Contract preparation selection', () => {
                 percentageBasisAmount: null,
                 promotion: null,
                 values: {
+                  ...singleUnit,
                   itemName: item.data.name,
-                  descriptionText: null,
-                  settlement: null,
                   priceVariantId: null,
                   priceType: null,
                   priceUnit: null,
                   billingPeriod: 'month',
                   chargeMode: 'unpriced',
-                  amountBasis: 'unit',
                   quantitySource: 'one',
-                  quantity: 1,
                   availability: 'included',
                   isIncluded: true,
-                  isClientProvided: false,
-                  includedMaxUnits: null,
                   includedMultiplier: 1,
-                  includedWorkMinutes: null,
                   includedDiscountPercent: 100,
                   catalogAmount: null,
                   referenceAmount: null,
@@ -1228,25 +1572,8 @@ describe('Contract preparation selection', () => {
                   amountAfterPromotion: 0,
                   totalBeforePromotion: 0,
                   totalAfterPromotion: 0,
-                  promotionKind: 'none',
-                  promotionScope: 'none',
-                  promotionValue: 0,
-                  promotionMonths: null,
                   discountMode: 'percent',
                   discountPercent: 100,
-                  discountAmount: null,
-                  durationMinutes: null,
-                  meetingCount: null,
-                  frequencyCount: null,
-                  frequencyInterval: null,
-                  frequencyUnit: null,
-                  cooperationMode: null,
-                  cooperationCount: null,
-                  cooperationUnit: null,
-                  participantsMin: null,
-                  participantsMax: null,
-                  facilitatorsMin: null,
-                  facilitatorsMax: null,
                 },
               },
             ],

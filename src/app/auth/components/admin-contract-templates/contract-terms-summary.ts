@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 
 import type { ContractCatalogSnapshot } from '../../../core/types/contract-catalog-terms';
-import { createContractTermsI18n } from './contract-terms.i18n';
+import type { createContractTermsI18n } from './contract-terms.i18n';
 
 @Component({
   selector: 'app-contract-terms-summary',
@@ -16,7 +16,8 @@ import { createContractTermsI18n } from './contract-terms.i18n';
 })
 export class ContractTermsSummary {
   readonly terms = input.required<ContractCatalogSnapshot>();
-  protected readonly i18n = createContractTermsI18n();
+  readonly people = input.required<ReadonlyMap<string, number>>();
+  readonly texts = input.required<ReturnType<typeof createContractTermsI18n>>();
   protected readonly entitlements = computed(
     () =>
       new Map(

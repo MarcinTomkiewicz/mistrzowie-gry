@@ -47,9 +47,7 @@ export class ContractTermsLine {
   readonly row = input.required<FieldTree<ContractLineDraft>>();
   readonly choices = input.required<ContractPriceOption[]>();
   protected readonly i18n = createContractTermsI18n();
-  protected readonly id = computed(
-    () => 'terms-' + (this.row().rowId().value() ?? 'base'),
-  );
+  readonly id = input.required<string>();
   protected readonly wrap = {
     label: { class: 'text-wrap-anywhere' },
     optionLabel: { class: 'text-wrap-anywhere' },

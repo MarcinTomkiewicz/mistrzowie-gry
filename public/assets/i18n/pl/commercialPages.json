@@ -51,7 +51,6 @@
       "facilitator_hours": "Łączna liczba godzin pracy wszystkich prowadzących",
       "days": "Liczba dni",
       "person_days": "Suma dni dla wszystkich osób",
-      "nights": "Liczba noclegów",
       "kilometers": "Długość trasy w kilometrach",
       "vehicle_kilometers": "Łączna liczba kilometrów przejechanych przez wszystkie pojazdy"
     },
@@ -86,6 +85,22 @@
     "participants": "Liczba uczestników na prowadzącego",
     "unitDuration": "Czas trwania pojedynczego świadczenia",
     "selectedVariant": "Wybrany wariant",
-    "bands": "Przedziały czasu"
+    "bands": "Przedziały czasu",
+    "logistics": "Logistyka",
+    "mealAllowance": {
+      "invalidMinutes": "Podaj czas w pełnych minutach, większy od zera.",
+      "provided": {
+        "breakfast": "Zapewniono śniadanie",
+        "lunch": "Zapewniono obiad",
+        "dinner": "Zapewniono kolację"
+      },
+      "band": "Przedział czasu",
+      "rate": "Stawka",
+      "deduction": "Odliczenie za zapewnione posiłki",
+      "payable": {
+        "client_charge": "Kwota do zapłaty przez klienta",
+        "personnel_reimbursement": "Kwota zwrotu dla personelu"
+      }
+    }
   }
 }

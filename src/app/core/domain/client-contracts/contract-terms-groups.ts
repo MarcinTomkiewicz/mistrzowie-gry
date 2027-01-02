@@ -25,10 +25,15 @@ export function contractAddonGroups(
 
 export function contractGroupCapacity(
   groups: LinkedPreparation['groups'],
-  { lines, includedPlacements }: ContractTermsDraft,
+  { lines, includedPlacements, logisticsLines, mealDays }: ContractTermsDraft,
 ) {
   const counts = new Map<string, number>();
-  for (const { groupId } of [...lines, ...includedPlacements]) {
+  for (const { groupId } of [
+    ...lines,
+    ...includedPlacements,
+    ...logisticsLines,
+    ...mealDays,
+  ]) {
     if (groupId !== null) counts.set(groupId, (counts.get(groupId) ?? 0) + 1);
   }
   return groups.map((group) => {

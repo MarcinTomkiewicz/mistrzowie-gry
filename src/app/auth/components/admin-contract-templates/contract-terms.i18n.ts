@@ -3,8 +3,14 @@ import { COMMERCIAL_PAGE_DEFAULT_LOCALE } from '../../../core/configs/commercial
 import { createCommercialPricingI18n } from '../../../core/translations/commercial-pricing.i18n';
 import { createCommonActionsI18n } from '../../../core/translations/common.i18n';
 import { createScopedSectionsI18n } from '../../../core/translations/scoped.i18n';
+import { CATALOG_MEALS } from '../../../core/types/commercial-catalog';
 import type { ContractPriceOption } from '../../../core/types/contract-terms-form';
 import { formatCurrency, formatPrice } from '../../../core/utils/price-format';
+
+const meals = CATALOG_MEALS.map((key) => ({
+  key,
+  field: `${key}Provided` as const,
+}));
 
 export function createContractTermsI18n() {
   const pricing = createCommercialPricingI18n();
@@ -15,6 +21,7 @@ export function createContractTermsI18n() {
   return {
     ...copy,
     ...pricing,
+    meals,
     actions: createCommonActionsI18n(),
     amount: (value: number | null) =>
       value === null
@@ -29,7 +36,9 @@ export function createContractTermsI18n() {
     }: ContractPriceOption) => {
       const variant = priceVariantId
         ? pricing.variantLabel(item.data.prices, priceVariantId)
-        : pricing.copy().quantityRange;
+        : item.data.addonPolicy?.availability === 'client_provided'
+          ? pricing.commercial().addonAvailability.client_provided
+          : pricing.copy().quantityRange;
       const rate =
         price &&
         formatPrice(
