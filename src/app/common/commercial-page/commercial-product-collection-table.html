@@ -8,9 +8,8 @@
       @for (field of block().fields; track field.id) {
         <th
           scope="col"
-          class="small-caps"
-          [class.w-50]="$last"
-          [class.w-auto-sm]="$last"
+          class="small-caps text-wrap-break-word"
+          [class.w-35]="field.key === 'description'"
         >
           {{ label(field) }}
         </th>
@@ -24,16 +23,17 @@
         @let visible = isVisible(field, product);
         @let productLabel = overrideLabel(field, product);
 
-        <td
-          class="mg-responsive-table__cell align-top"
-          [class.w-50]="$last"
-          [class.w-auto-sm]="$last"
-        >
-          <span class="mg-responsive-table__label small-caps font-bold">
+        <td class="mg-responsive-table__cell align-top">
+          <span
+            class="mg-responsive-table__label small-caps font-bold text-wrap-anywhere"
+          >
             {{ productLabel ?? label(field) }}
           </span>
           <div
-            class="mg-responsive-table__value flex-col-start-stretch gap-xs text-wrap-anywhere"
+            class="mg-responsive-table__value flex-col-start-stretch gap-xs text-wrap-break-word text-wrap-anywhere-sm"
+            [class.text-wrap-anywhere]="
+              field.key === 'name' || field.key === 'description'
+            "
           >
             @if (visible) {
               @if (productLabel) {
@@ -46,7 +46,7 @@
                 [field]="field"
                 [mixedTax]="mixedTax()"
                 [locale]="locale()"
-                [richContentSectionSpacing]="false"
+                [collection]="block()"
               />
             } @else {
               <span>{{ i18n.commonValues().notAvailable }}</span>

@@ -5,9 +5,11 @@
     }
     @case ('rich_content') {
       @if (data.value; as content) {
+        @let inTable = collection()?.presentation.type !== 'cards';
         <app-expandable-text
           [richContent]="content"
-          [richContentSectionSpacing]="richContentSectionSpacing()"
+          [richContentSectionSpacing]="!inTable"
+          [fitTableRow]="inTable"
         />
       }
     }
@@ -18,6 +20,7 @@
         [locale]="locale()"
         [mixedTax]="mixedTax()"
         [accent]="priceAccent()"
+        [nameVisible]="nameVisible()"
       />
     }
   }

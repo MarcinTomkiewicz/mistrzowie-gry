@@ -1,1 +1,1 @@
-export const EXPANDABLE_TEXT_THRESHOLD = 180;
+export const EXPANDABLE_TEXT_MIN_LINES = 3;

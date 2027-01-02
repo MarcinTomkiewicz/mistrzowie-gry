@@ -1,29 +1,76 @@
 @for (group of rows(); track group.id) {
   <div class="flex-col-start-stretch gap-xs">
-    @if (group.name) { <strong>{{ group.name }}</strong> }
-    @if (group.availability) { <span>{{ group.availability }}</span> }
-    @if (group.scope) { <span>{{ group.scope }}</span> }
+    @if (group.name) {
+      <strong>{{ group.name }}</strong>
+    }
+    @if (group.availability) {
+      <span>{{ group.availability }}</span>
+    }
+    @if (group.scope) {
+      <span>{{ group.scope }}</span>
+    }
     @for (entry of group.variants; track entry.id) {
+      @let paired = group.surcharge && !entry.terms && entry.label;
       <div>
-        @if (entry.label) { <div>{{ entry.label }}</div> }
-        @if (entry.terms) { <div>{{ entry.terms }}</div> }
-        @if (entry.scope) {
-          <div>{{ entry.scope }}</div>
-        } @else if (entry.price; as price) {
-          <app-price-value [price]="price" [locale]="locale()" [accent]="accent()" [precisePercentage]="true">
-            @if (entry.conditions) { <span>&ngsp;{{ entry.conditions }}</span> }
-            @if (entry.tax) { <span>&ngsp;({{ entry.tax }})</span> }
-          </app-price-value>
-        } @else {
-          <span>{{ i18n.price().presentation.notProvided }} {{ entry.conditions }}</span>
-        }
+        <div
+          class="gap-xs"
+          [class.mg-grid]="paired"
+          [class.grid-cols-2]="paired"
+          [class.flex-wrap]="!paired"
+          [class.flex-row-between-baseline]="group.billing"
+          [class.flex-row-start-baseline]="!paired && !group.billing"
+        >
+          @if (entry.label) {
+            <span class="min-w-0">{{ entry.label }}</span>
+          }
+          @if (entry.terms) {
+            <span class="min-w-0">{{ entry.terms }}</span>
+          }
+          @if (entry.scope) {
+            <div>{{ entry.scope }}</div>
+          } @else if (entry.price; as price) {
+            <div class="min-w-0">
+              @if (entry.incremental) {
+                <strong [class.heading-color]="accent()">+</strong>
+              }
+              <app-price-value
+                class="d-contents"
+                [price]="price"
+                [amountOnly]="
+                  group.surcharge ? 'symbol' : group.billing ? 'code' : null
+                "
+                [locale]="locale()"
+                [accent]="accent()"
+                [precisePercentage]="true"
+              >
+                @if (entry.conditions) {
+                  <span>&ngsp;{{ entry.conditions }}</span>
+                }
+                @if (entry.tax) {
+                  <span>&ngsp;({{ entry.tax }})</span>
+                }
+              </app-price-value>
+            </div>
+          } @else {
+            <span
+              >{{ i18n.price().presentation.notProvided }}
+              {{ entry.conditions }}</span
+            >
+          }
+        </div>
         @for (detail of entry.meals; track detail.meal.id) {
           <div>{{ detail.meal.name }} - {{ detail.ranges }}</div>
           @for (meal of meals; track meal) {
-            <div>{{ i18n.copy().deductions[meal] }}: {{ i18n.mealPercent(detail.meal.mealDeductions[meal]) }}</div>
+            <div>
+              {{ i18n.copy().deductions[meal] }}:
+              {{ i18n.mealPercent(detail.meal.mealDeductions[meal]) }}
+            </div>
           }
         }
       </div>
+    }
+    @if (group.billing) {
+      <small class="align-self-end">{{ group.billing }}</small>
     }
   </div>
 }

@@ -1,7 +1,14 @@
 @let labels = cta();
+@let lines = expanded() ? null : previewLines();
 
 <div class="flex-col-start-start">
-  <div [class.truncate-3]="collapsed()">
+  <div
+    #preview
+    class="w-100"
+    [class.truncate-3]="lines !== null"
+    [style.webkitLineClamp]="lines"
+    (focusin)="revealFocusedContent()"
+  >
     <app-rich-content
       [content]="richContent()"
       [sectionSpacing]="richContentSectionSpacing()"
@@ -10,15 +17,19 @@
 
   @if (expandable()) {
     <p-button
+      #toggleButton
       styleClass="arcane"
       [label]="expanded() ? labels.showLess : labels.showMore"
       icon="pi pi-lever"
       iconPos="right"
       size="small"
       class="align-self-end"
+      [class.flex-row-end-center]="fitTableRow()"
+      [class.w-100]="fitTableRow()"
+      [style.contain]="fitTableRow() ? 'inline-size' : null"
       [outlined]="true"
-      (click)="toggle()"
-      [attr.aria-expanded]="expanded()"
+      (onClick)="toggle()"
+      [pt]="{ root: { 'aria-expanded': expanded() } }"
     />
   }
 </div>

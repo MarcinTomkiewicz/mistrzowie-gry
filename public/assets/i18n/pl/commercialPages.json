@@ -29,6 +29,10 @@
     "audienceTax": "Brutto lub netto zależnie od odbiorcy",
     "indicativeRate": "Cena informacyjna (bez osobnej opłaty)",
     "perPerson": "za osobę",
+    "perGroup": "za grupę",
+    "perMarginalPerson": "za każdą z tych osób",
+    "personPair": "{{first}}. i {{last}}. osoba",
+    "eachPersonFrom": "Każda osoba od {{first}}.",
     "perVehicle": "za każdy pojazd",
     "allowance": {
       "participants": "na uczestnika",

@@ -7,7 +7,9 @@
     <tr class="hide-down-sm">
       <th scope="col"></th>
       @for (product of products(); track product.id) {
-        <th scope="col">{{ product.presentationName }}</th>
+        <th scope="col" class="text-wrap-anywhere">
+          {{ product.presentationName }}
+        </th>
       }
     </tr>
   </ng-template>
@@ -29,14 +31,16 @@
       <tr class="mg-responsive-table__row">
         <th
           scope="row"
-          class="mg-responsive-table__row-heading small-caps align-top"
+          class="mg-responsive-table__row-heading small-caps align-top text-wrap-anywhere"
         >
-          {{ row.label }}
+          <span class="d-block">{{ row.label }}</span>
         </th>
         @let fields = fieldsForRow(row);
         @for (product of products(); track product.id) {
           <td class="mg-responsive-table__cell align-top">
-            <span class="mg-responsive-table__label small-caps font-bold">
+            <span
+              class="mg-responsive-table__label small-caps font-bold text-wrap-anywhere"
+            >
               {{ product.presentationName }}
             </span>
             <div class="mg-responsive-table__value text-wrap-anywhere">

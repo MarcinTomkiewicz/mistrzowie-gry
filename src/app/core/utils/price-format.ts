@@ -49,11 +49,12 @@ export function formatCurrency(
   value: number,
   currency: string,
   locale: string,
+  currencyDisplay: 'code' | 'symbol' = 'code',
 ): string {
   return formatNumber(value, locale, {
     style: 'currency',
     currency,
-    currencyDisplay: 'code',
+    currencyDisplay,
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   });
@@ -70,12 +71,14 @@ function formatPercentage(
   precise: boolean,
 ): string {
   const options = precise ? { maximumSignificantDigits: 21 } : undefined;
-  const formatValue = (value: number) => `+${formatNumber(value, locale, options)}%`;
-  const percentage = price.value !== null
-    ? formatValue(price.value)
-    : price.minValue !== null && price.maxValue !== null
-      ? `${formatValue(price.minValue)} - ${formatValue(price.maxValue)}`
-      : '';
+  const formatValue = (value: number) =>
+    `+${formatNumber(value, locale, options)}%`;
+  const percentage =
+    price.value !== null
+      ? formatValue(price.value)
+      : price.minValue !== null && price.maxValue !== null
+        ? `${formatValue(price.minValue)} - ${formatValue(price.maxValue)}`
+        : '';
 
   return percentage
     ? `${percentage} ${translations.percentageBases[price.basis]}`

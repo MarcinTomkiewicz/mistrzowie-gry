@@ -158,6 +158,28 @@ export function createCommercialPricingI18n() {
     },
     cooperationLabel: ({ mode, count, unit }: CatalogCooperationLength) =>
       `${values()[mode]} ${formatPluralNumber(count, commercial().periodForms[unit], COMMERCIAL_PAGE_DEFAULT_LOCALE)}`,
+    marginalPersonLabel: ({
+      min,
+      max,
+    }: NonNullable<CatalogPriceEntry['quantityRange']>) => {
+      const { eachPersonFrom, personPair } = copy();
+      const locale = COMMERCIAL_PAGE_DEFAULT_LOCALE;
+      const first = formatNumber(min, locale);
+      if (max === null) return eachPersonFrom.replace('{{first}}', first);
+      if (max === min) {
+        return (
+          first +
+          '. ' +
+          price().editor.billingUnits.participant.toLocaleLowerCase(locale)
+        );
+      }
+      const last = formatNumber(max, locale);
+      if (max === min + 1) {
+        return personPair.replace('{{first}}', first).replace('{{last}}', last);
+      }
+      const { from, toLowercase } = labels();
+      return `${from} ${first}. ${toLowercase} ${last}. ${price().presentation.units.participant}`;
+    },
     rangeLabel: ({ min, max }: CatalogParameterRange) => {
       const { from, to } = labels();
       return (
